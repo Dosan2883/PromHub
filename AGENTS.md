@@ -1,5 +1,10 @@
 # Project Agent Guidelines
 
+## Language requirement
+
+- Write all production code, tests, scripts, and configuration code in TypeScript only.
+- Use `.ts` or `.tsx` files; do not create or add JavaScript files.
+
 ## Feature-oriented implementation
 
 - Organize new code by feature or domain. Keep the files, components, services, tests, and documentation for one feature together when the project structure allows it.
