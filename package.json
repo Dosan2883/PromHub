@@ -1,0 +1,20 @@
+{
+  "name": "promhub",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "server:build": "tsc --project tsconfig.server.json",
+    "server": "pnpm run server:build && pnpm exec node server-dist/post-server.js",
+    "posts:build": "tsc --project tsconfig.cli.json",
+    "posts": "pnpm run posts:build && pnpm exec node cli-dist/post-console.js",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}

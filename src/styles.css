@@ -1,0 +1,27 @@
+:root { color: #17251f; background: #f7f8f3; font-family: Inter, "Noto Sans KR", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; cursor: pointer; }
+#app { max-width: 920px; margin: 0 auto; padding: 48px 24px 72px; }
+.post-feed__header { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; margin-bottom: 32px; }
+.eyebrow { margin: 0 0 8px; color: #5d7d55; font-weight: 750; font-size: 0.75rem; letter-spacing: 0.14em; }
+h1, h2, p { margin-top: 0; }
+h1 { margin-bottom: 10px; font-size: clamp(2rem, 6vw, 3.5rem); letter-spacing: -0.06em; }
+.post-feed__summary { color: #62716a; margin-bottom: 0; }
+.refresh-button, .pagination button, .post-card__open { border: 0; border-radius: 999px; background: #1f4d38; color: white; padding: 10px 16px; font-weight: 700; }
+.post-list { display: grid; gap: 14px; }
+.post-card { background: white; border: 1px solid #e4e9e1; border-radius: 18px; padding: 24px; box-shadow: 0 5px 18px rgba(26, 53, 38, 0.05); }
+.post-card h2 { margin-bottom: 10px; font-size: 1.25rem; }
+.post-card__meta { color: #718078; font-size: 0.86rem; }
+.post-card__content, .post-dialog__content { color: #3d4d45; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.post-card__content { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.post-card__open { background: #eaf1e7; color: #29553c; padding: 8px 12px; font-size: 0.9rem; }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 28px; }
+.pagination button:disabled { cursor: not-allowed; opacity: 0.4; }
+.notice, .loading, .empty-state { background: white; border: 1px solid #e4e9e1; border-radius: 18px; padding: 32px; }
+.post-dialog { width: min(640px, calc(100% - 32px)); border: 0; border-radius: 18px; padding: 0; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.25); }
+.post-dialog::backdrop { background: rgba(17, 28, 21, 0.55); }
+.post-dialog article { padding: 30px; position: relative; }
+.post-dialog h2 { margin-right: 32px; }
+.post-dialog__close { position: absolute; top: 16px; right: 16px; border: 0; background: transparent; font-size: 2rem; color: #536259; }
+@media (max-width: 560px) { #app { padding: 32px 16px; } .post-feed__header { flex-direction: column; } .post-card { padding: 20px; } }
