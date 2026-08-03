@@ -1,0 +1,37 @@
+export type ContentBrief = {
+  topic: string;
+  audience: string;
+  channel: string;
+  tone: string;
+  goal: string;
+};
+
+export type GeneratedCopy = {
+  title: string;
+  content: string;
+  hashtags: string[];
+  cardNewsPrompt: string;
+  shortFormScript: string;
+  provider: "gemini";
+  model: string;
+};
+
+export type StudioConfig = {
+  copywriting: { provider: string; model: string; ready: boolean };
+  cardNews: { provider: string; model: string; ready: boolean };
+  shortForm: { provider: string; environment: string; ready: boolean };
+};
+
+export type GeneratedImage = {
+  url: string;
+  sourceUrl: string;
+  provider: "pollinations";
+  model: string;
+};
+
+export type RenderStatus = {
+  id: string;
+  status: string;
+  url?: string;
+  error?: string;
+};

@@ -17,10 +17,24 @@ function formatDate(value: string): string {
   return Number.isNaN(date.valueOf()) ? value : dateFormatter.format(date);
 }
 
+function safeMediaUrl(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value, window.location.origin);
+    const isSameOrigin = url.origin === window.location.origin;
+    return url.protocol === "https:" || isSameOrigin ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function postCard(post: Post): string {
+  const imageUrl = safeMediaUrl(post.media?.cardNewsImageUrl);
   return `
     <article class="post-card">
       <p class="post-card__meta">${escapeHtml(post.author)} · ${escapeHtml(formatDate(post.createdAt))}</p>
+      ${post.generation ? '<span class="ai-badge">GEMINI GENERATED</span>' : ""}
+      ${imageUrl ? `<img class="post-card__image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(post.title)} 카드뉴스" loading="lazy" />` : ""}
       <h2>${escapeHtml(post.title)}</h2>
       <p class="post-card__content">${escapeHtml(post.content)}</p>
       <button class="post-card__open" type="button" data-post-id="${escapeHtml(post.id)}">자세히 보기</button>
@@ -61,6 +75,8 @@ function renderError(root: HTMLElement, error: unknown): void {
 }
 
 function openPostDialog(post: Post): void {
+  const imageUrl = safeMediaUrl(post.media?.cardNewsImageUrl);
+  const videoUrl = safeMediaUrl(post.media?.shortFormVideoUrl);
   const dialog = document.createElement("dialog");
   dialog.className = "post-dialog";
   dialog.innerHTML = `
@@ -68,7 +84,10 @@ function openPostDialog(post: Post): void {
       <button class="post-dialog__close" type="button" aria-label="닫기">×</button>
       <p class="post-card__meta">${escapeHtml(post.author)} · ${escapeHtml(formatDate(post.createdAt))}</p>
       <h2>${escapeHtml(post.title)}</h2>
+      ${imageUrl ? `<img class="post-dialog__image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(post.title)} 카드뉴스" />` : ""}
       <p class="post-dialog__content">${escapeHtml(post.content)}</p>
+      ${post.generation?.hashtags.length ? `<p class="post-dialog__hashtags">${escapeHtml(post.generation.hashtags.join("  "))}</p>` : ""}
+      ${videoUrl ? `<video class="post-dialog__video" src="${escapeHtml(videoUrl)}" controls></video>` : ""}
     </article>`;
   dialog.querySelector("button")?.addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => dialog.remove());
@@ -111,6 +130,8 @@ export function mountPostFeed(root: HTMLElement): void {
     const post = lastPage?.posts.find((item) => item.id === postId);
     if (post) openPostDialog(post);
   });
+
+  window.addEventListener("promhub:post-saved", () => void load(1));
 
   void load();
 }

@@ -3,6 +3,13 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { handleContentStudioRoute } from "./features/content-studio/content-studio-routes.js";
+import {
+  isGeneratedPostDetails,
+  isPostMedia,
+  type GeneratedPostDetails,
+  type PostMedia,
+} from "./features/content-studio/types.js";
 
 type StoredPost = {
   id: string;
@@ -10,13 +17,16 @@ type StoredPost = {
   content: string;
   author: string;
   createdAt: string;
+  generation?: GeneratedPostDetails;
+  media?: PostMedia;
 };
 
-type CreatePostInput = Pick<StoredPost, "title" | "content" | "author">;
+type CreatePostInput = Pick<StoredPost, "title" | "content" | "author" | "generation" | "media">;
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const dataPath = join(currentDirectory, "..", "data", "posts.json");
-const port = 3000;
+const configuredPort = Number(process.env.PROMHUB_PORT);
+const port = Number.isInteger(configuredPort) && configuredPort > 0 ? configuredPort : 3000;
 
 function sendJson(response: ServerResponse, statusCode: number, body: unknown): void {
   response.writeHead(statusCode, {
@@ -56,9 +66,12 @@ async function readRequestBody(request: IncomingMessage): Promise<unknown> {
 function isCreatePostInput(value: unknown): value is CreatePostInput {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
-  return [candidate.title, candidate.content, candidate.author].every(
+  const hasRequiredFields = [candidate.title, candidate.content, candidate.author].every(
     (field) => typeof field === "string" && field.trim().length > 0,
   );
+  const hasValidGeneration = candidate.generation === undefined || isGeneratedPostDetails(candidate.generation);
+  const hasValidMedia = candidate.media === undefined || isPostMedia(candidate.media);
+  return hasRequiredFields && hasValidGeneration && hasValidMedia;
 }
 
 function getPageParameter(value: string | null, fallback: number): number {
@@ -75,6 +88,12 @@ const server = createServer(async (request, response) => {
   }
 
   try {
+    const handledByContentStudio = await handleContentStudioRoute(request, response, requestUrl, {
+      readBody: readRequestBody,
+      sendJson,
+    });
+    if (handledByContentStudio) return;
+
     if (request.method === "GET" && requestUrl.pathname === "/api/posts") {
       const page = getPageParameter(requestUrl.searchParams.get("page"), 1);
       const limit = Math.min(getPageParameter(requestUrl.searchParams.get("limit"), 10), 100);
@@ -106,6 +125,8 @@ const server = createServer(async (request, response) => {
         content: input.content.trim(),
         author: input.author.trim(),
         createdAt: new Date().toISOString(),
+        ...(input.generation ? { generation: input.generation } : {}),
+        ...(input.media ? { media: input.media } : {}),
       };
       const posts = await readPosts();
       posts.push(post);

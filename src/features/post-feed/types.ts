@@ -5,6 +5,19 @@ export type Post = {
   author: string;
   createdAt: string;
   updatedAt?: string;
+  generation?: {
+    provider: "gemini";
+    model: string;
+    topic: string;
+    cardNewsPrompt: string;
+    shortFormScript: string;
+    hashtags: string[];
+  };
+  media?: {
+    cardNewsImageUrl?: string;
+    shortFormVideoUrl?: string;
+    shotstackRenderId?: string;
+  };
 };
 
 export type PostPage = {
