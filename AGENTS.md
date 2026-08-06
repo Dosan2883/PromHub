@@ -4,6 +4,7 @@
 
 - Write all production code, tests, scripts, and configuration code in TypeScript only.
 - Use `.ts` or `.tsx` files; do not create or add JavaScript files.
+- Exception: build tool config files such as `babel.config.js`, `metro.config.js`, and `tailwind.config.js` must stay as CommonJS `.js`, because Babel, Metro, and Tailwind load them that way.
 
 ## Feature-oriented implementation
 
