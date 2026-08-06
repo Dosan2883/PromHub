@@ -3,3 +3,7 @@ dist/
 server-dist/
 cli-dist/
 data/
+.expo/
+.env*.local
+mobile/android/
+mobile/ios/

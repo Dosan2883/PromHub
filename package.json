@@ -5,12 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:mobile": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "server:build": "tsc --project tsconfig.server.json",
     "server": "pnpm run server:build && pnpm exec node server-dist/post-server.js",
     "posts:build": "tsc --project tsconfig.cli.json",
     "posts": "pnpm run posts:build && pnpm exec node cli-dist/post-console.js",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "preview:mobile": "vite preview --host 0.0.0.0",
+    "app": "pnpm --filter @promhub/mobile start",
+    "app:android": "pnpm --filter @promhub/mobile android",
+    "app:ios": "pnpm --filter @promhub/mobile ios",
+    "app:typecheck": "pnpm --filter @promhub/mobile typecheck"
   },
   "devDependencies": {
     "@types/node": "^22.15.3",

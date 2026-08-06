@@ -1,5 +1,6 @@
 import "./styles.css";
 import { mountContentStudio } from "./features/content-studio/content-studio";
+import { mountMobileApp } from "./features/mobile-app/mobile-app";
 import { mountPostFeed } from "./features/post-feed/post-feed";
 
 const application = document.querySelector<HTMLElement>("#app");
@@ -21,3 +22,4 @@ if (!contentStudioRoot || !postFeedRoot) {
 
 mountContentStudio(contentStudioRoot);
 mountPostFeed(postFeedRoot);
+mountMobileApp();
