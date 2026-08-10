@@ -183,6 +183,7 @@ export function mountContentStudio(root: HTMLElement): void {
           </div>
           <p class="media-status" hidden role="status"></p>
           <button class="save-action" type="button" data-action="save">서버에 저장하기</button>
+          <button class="feed-link" type="button" data-action="feed" hidden>홍보물 피드에서 확인하기 <span aria-hidden="true">→</span></button>
         </section>
       </div>
     </section>`;
@@ -200,10 +201,11 @@ export function mountContentStudio(root: HTMLElement): void {
   const imageButton = root.querySelector<HTMLButtonElement>('[data-action="image"]');
   const videoButton = root.querySelector<HTMLButtonElement>('[data-action="video"]');
   const saveButton = root.querySelector<HTMLButtonElement>('[data-action="save"]');
+  const feedLink = root.querySelector<HTMLButtonElement>('[data-action="feed"]');
 
   if (!providerGrid || !form || !formStatus || !draftPanel || !titleInput || !contentInput
     || !mediaStatus || !mediaPreview || !imageElement || !videoElement || !imageButton
-    || !videoButton || !saveButton) {
+    || !videoButton || !saveButton || !feedLink) {
     throw new Error("콘텐츠 스튜디오 화면을 초기화하지 못했습니다.");
   }
 
@@ -254,8 +256,14 @@ export function mountContentStudio(root: HTMLElement): void {
       if (imagePrompt) imagePrompt.textContent = draft.cardNewsPrompt;
       if (script) script.textContent = draft.shortFormScript;
       draftPanel.hidden = false;
+      // 새 초안이므로 앞선 초안의 카드뉴스·숏폼 결과를 화면에서 모두 지운다.
       mediaPreview.hidden = true;
+      imageElement.removeAttribute("src");
+      videoElement.removeAttribute("src");
+      videoElement.load();
       videoElement.hidden = true;
+      mediaStatus.hidden = true;
+      feedLink.hidden = true;
       videoButton.disabled = true;
       imageButton.disabled = !(config?.cardNews.ready ?? true);
       setStatus(formStatus, "초안이 완성되었습니다. 내용을 다듬거나 바로 저장할 수 있습니다.", "success");
@@ -319,6 +327,10 @@ export function mountContentStudio(root: HTMLElement): void {
     }
   });
 
+  feedLink.addEventListener("click", () => {
+    window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "feed" } }));
+  });
+
   saveButton.addEventListener("click", async () => {
     if (!draft || !brief) return;
     const author = fieldValue(new FormData(form), "author");
@@ -343,7 +355,8 @@ export function mountContentStudio(root: HTMLElement): void {
           ...(video?.id ? { shotstackRenderId: video.id } : {}),
         },
       });
-      setStatus(mediaStatus, "서버에 저장했습니다. 아래 게시물 목록을 갱신했습니다.", "success");
+      setStatus(mediaStatus, "서버에 저장했습니다. 홍보물 피드 화면에서 확인할 수 있습니다.", "success");
+      feedLink.hidden = false;
       window.dispatchEvent(new CustomEvent("promhub:post-saved"));
     } catch (error) {
       setStatus(mediaStatus, errorMessage(error), "error");
