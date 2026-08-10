@@ -3,12 +3,16 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "vite",
     "dev:mobile": "vite --host 0.0.0.0",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && tsc --project tsconfig.server.json",
     "server:build": "tsc --project tsconfig.server.json",
-    "server": "pnpm run server:build && pnpm exec node server-dist/post-server.js",
+    "start": "node server-dist/post-server.js",
+    "server": "pnpm run server:build && pnpm start",
     "posts:build": "tsc --project tsconfig.cli.json",
     "posts": "pnpm run posts:build && pnpm exec node cli-dist/post-console.js",
     "preview": "vite preview",

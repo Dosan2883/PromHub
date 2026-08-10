@@ -6,6 +6,9 @@ import { generateCardNewsImage } from "./providers/pollinations-card-news.js";
 import { getShortFormVideoStatus, queueShortFormVideo } from "./providers/shotstack-short-form.js";
 import type { ContentBrief } from "./types.js";
 import { readGeneratedImage } from "./generated-media-store.js";
+import { loadServerRuntimeConfig } from "../deployment/runtime-config.js";
+
+const allowedOrigin = loadServerRuntimeConfig().allowedOrigin;
 
 type RouteDependencies = {
   readBody(request: IncomingMessage): Promise<unknown>;
@@ -70,7 +73,7 @@ export async function handleContentStudioRoute(
         "Content-Type": media.mediaType,
         "Content-Length": media.body.byteLength,
         "Cache-Control": "public, max-age=31536000, immutable",
-        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Allow-Origin": allowedOrigin,
       });
       response.end(media.body);
       return true;

@@ -2,8 +2,9 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { handleContentStudioRoute } from "./features/content-studio/content-studio-routes.js";
+import { loadServerRuntimeConfig } from "./features/deployment/runtime-config.js";
+import { handleStaticWebRoute } from "./features/static-web/static-web-routes.js";
 import {
   isGeneratedPostDetails,
   isPostMedia,
@@ -23,15 +24,13 @@ type StoredPost = {
 
 type CreatePostInput = Pick<StoredPost, "title" | "content" | "author" | "generation" | "media">;
 
-const currentDirectory = dirname(fileURLToPath(import.meta.url));
-const dataPath = join(currentDirectory, "..", "data", "posts.json");
-const configuredPort = Number(process.env.PROMHUB_PORT);
-const port = Number.isInteger(configuredPort) && configuredPort > 0 ? configuredPort : 3000;
+const runtimeConfig = loadServerRuntimeConfig();
+const dataPath = join(runtimeConfig.dataDirectory, "posts.json");
 
 function sendJson(response: ServerResponse, statusCode: number, body: unknown): void {
   response.writeHead(statusCode, {
     "Content-Type": "application/json; charset=utf-8",
-    "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+    "Access-Control-Allow-Origin": runtimeConfig.allowedOrigin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
   });
@@ -88,6 +87,11 @@ const server = createServer(async (request, response) => {
   }
 
   try {
+    if (request.method === "GET" && requestUrl.pathname === "/api/health") {
+      sendJson(response, 200, { status: "ok" });
+      return;
+    }
+
     const handledByContentStudio = await handleContentStudioRoute(request, response, requestUrl, {
       readBody: readRequestBody,
       sendJson,
@@ -135,13 +139,26 @@ const server = createServer(async (request, response) => {
       return;
     }
 
-    sendJson(response, 404, { message: "요청한 API를 찾을 수 없습니다." });
+    if (requestUrl.pathname === "/api" || requestUrl.pathname.startsWith("/api/")) {
+      sendJson(response, 404, { message: "요청한 API를 찾을 수 없습니다." });
+      return;
+    }
+
+    const handledByStaticWeb = await handleStaticWebRoute(
+      request,
+      response,
+      requestUrl,
+      runtimeConfig.webDirectory,
+    );
+    if (handledByStaticWeb) return;
+
+    sendJson(response, 404, { message: "요청한 파일을 찾을 수 없습니다." });
   } catch (error) {
     console.error(error);
     sendJson(response, 500, { message: "서버 처리 중 오류가 발생했습니다." });
   }
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log(`PromHub API server is listening on http://127.0.0.1:${port}`);
+server.listen(runtimeConfig.port, runtimeConfig.host, () => {
+  console.log(`PromHub server is listening on http://${runtimeConfig.host}:${runtimeConfig.port}`);
 });
