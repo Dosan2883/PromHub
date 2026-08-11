@@ -1,13 +1,12 @@
-import type { HomeCard, HomeCardFoot, HomeCardIcon, HomeMockup, HomeMockupId, WorkflowStep } from "./types";
+import type { HomeCard, HomeCardFoot, HomeCardIcon, HomeMockup, HomePhotoId, HomePhotoMockup, WorkflowStep } from "./types";
 
 /**
  * 목업 사진. 현재는 Unsplash 임시 이미지이며 한국관광공사 관광사진 API로 교체할 예정이다.
  * 교체 시 이 상수의 URL만 바꾸면 화면 전체에 반영된다.
  */
-const MOCKUP_IMAGES: Record<HomeMockupId, string> = {
+const MOCKUP_IMAGES: Record<HomePhotoId, string> = {
   feed: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
   short: "https://images.unsplash.com/photo-1533050487297-09b450131914?auto=format&fit=crop&w=900&q=80",
-  blog: "https://images.unsplash.com/photo-1498654896293-37aacf113fd9?auto=format&fit=crop&w=1600&q=80",
 };
 
 /**
@@ -16,6 +15,7 @@ const MOCKUP_IMAGES: Record<HomeMockupId, string> = {
  */
 const MOCKUPS: HomeMockup[] = [
   {
+    kind: "photo",
     id: "feed",
     imageUrl: MOCKUP_IMAGES.feed,
     imageAlt: "여름 해변 풍경",
@@ -25,8 +25,10 @@ const MOCKUPS: HomeMockup[] = [
     sub: "8월 한 달간 이어지는 해변 문화 프로그램",
     captionName: "인스타그램 피드",
     ratio: "1:1",
+    source: "한국관광공사 실사진 기반",
   },
   {
+    kind: "photo",
     id: "short",
     imageUrl: MOCKUP_IMAGES.short,
     imageAlt: "해 질 무렵의 거리",
@@ -37,22 +39,22 @@ const MOCKUPS: HomeMockup[] = [
     progress: 3,
   },
   {
-    id: "blog",
-    imageUrl: MOCKUP_IMAGES.blog,
-    imageAlt: "식탁에 차려진 음식",
-    label: "BLOG COVER · 1200×630",
-    headline: ["주말 1박 2일, 강릉 미식 코스 8곳"],
-    sub: "본문 1,200자 초안 포함",
-    captionName: "블로그 커버",
-    ratio: "16:7",
-    source: "한국관광공사 실사진 기반",
+    kind: "text",
+    id: "text",
+    label: "GENERATED TEXT",
+    badge: "KO",
+    body: "해가 지면 바다가 켜집니다. 파도 소리 옆에서 열리는 여름 야시장, 8월의 저녁을 이곳에서 보내보세요.",
+    tags: [
+      { label: "#여름밤바다", tone: "violet" },
+      { label: "#야시장", tone: "pink" },
+      { label: "#로컬푸드", tone: "mint" },
+      { label: "#8월여행", tone: "amber" },
+    ],
+    captionName: "문구 · 해시태그",
+    ratio: "TXT",
   },
 ];
 
-/**
- * 제작 흐름 4단계. 히어로 아래에 붙일 단계별 데모 섹션에서 그대로 재사용할 수 있도록
- * 화면 마크업과 분리해 둔다. 데모가 준비되면 각 항목에 demoUrl/demoAlt만 채우면 된다.
- */
 const WORKFLOW_STEPS: WorkflowStep[] = [
   { id: "brief", index: "01", name: "주제 입력", description: "축제명과 타깃, 톤만 선택합니다" },
   { id: "generate", index: "02", name: "생성", description: "문구·카드뉴스·숏폼이 동시에 만들어집니다" },
@@ -119,15 +121,16 @@ function headline(lines: string[]): string {
   return lines.map(escapeHtml).join("<br>");
 }
 
-function mockupImage(mockup: HomeMockup): string {
+function mockupImage(mockup: HomePhotoMockup): string {
   return `<img class="home-mock__image" src="${escapeHtml(mockup.imageUrl)}" alt="${escapeHtml(mockup.imageAlt)}" loading="lazy" />`;
 }
 
 function mockupCaption(mockup: HomeMockup): string {
-  const meta = mockup.source
+  const source = mockup.kind === "photo" ? mockup.source : undefined;
+  const meta = source
     ? `
             <span class="home-mock__meta">
-              <span class="home-mock__source">${escapeHtml(mockup.source)}</span>
+              <span class="home-mock__source">${escapeHtml(source)}</span>
               <span class="home-mock__ratio">${escapeHtml(mockup.ratio)}</span>
             </span>`
     : `<span class="home-mock__ratio">${escapeHtml(mockup.ratio)}</span>`;
@@ -141,7 +144,7 @@ function mockupCaption(mockup: HomeMockup): string {
 function mockup(item: HomeMockup, position: number): string {
   const reveal = `home-reveal home-reveal--${position}`;
 
-  if (item.id === "short") {
+  if (item.kind === "photo" && item.id === "short") {
     const bars = Array.from({ length: item.progress ?? 3 }, (_, index) =>
       `<span class="home-mock__bar ${index === 0 ? "home-mock__bar--on" : ""}"></span>`).join("");
     return `
@@ -157,16 +160,19 @@ function mockup(item: HomeMockup, position: number): string {
         </figure>`;
   }
 
-  if (item.id === "blog") {
+  if (item.kind === "text") {
+    const chips = item.tags
+      .map((tag) => `<span class="home-mock__tag" data-tone="${escapeHtml(tag.tone)}">${escapeHtml(tag.label)}</span>`)
+      .join("");
     return `
-        <figure class="home-mock home-mock--blog ${reveal}">
-          <div class="home-mock__frame">
-            ${mockupImage(item)}
-            <div class="home-mock__body">
-              <span class="home-mock__label">${escapeHtml(item.label)}</span>
-              <p class="home-mock__headline">${headline(item.headline)}</p>
+        <figure class="home-mock home-mock--text ${reveal}">
+          <div class="home-mock__card">
+            <div class="home-mock__top">
+              <span class="home-mock__label home-mock__label--accent">${escapeHtml(item.label)} · ${item.body.length}자</span>
+              <span class="home-mock__badge">${escapeHtml(item.badge)}</span>
             </div>
-            ${item.sub ? `<span class="home-mock__note">${escapeHtml(item.sub)}</span>` : ""}
+            <p class="home-mock__text">${escapeHtml(item.body)}</p>
+            <div class="home-mock__tags">${chips}</div>
           </div>${mockupCaption(item)}
         </figure>`;
   }
@@ -222,6 +228,7 @@ function cardFoot(foot: HomeCardFoot): string {
   if (foot.kind === "swatches") {
     return `
             <span class="feature-card__swatches" aria-hidden="true">${MOCKUPS
+              .filter((item) => item.kind === "photo")
               .map((item) => `
               <span class="feature-card__swatch"><img src="${escapeHtml(item.imageUrl)}" alt="" loading="lazy" /></span>`)
               .join("")}

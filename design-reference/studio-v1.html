@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;background:#f6f3fc;font-family:Pretendard,system-ui,sans-serif;color:#25204a}
+a{color:#7a3ff2;text-decoration:none}a:hover{color:#6430d6}
+@keyframes pmspin{to{transform:rotate(360deg)}}
+@keyframes pmbar{0%{transform:translateX(-100%)}100%{transform:translateX(320%)}}
+@keyframes pmpulse{0%,100%{opacity:.35}50%{opacity:.85}}
+@media (max-width:800px){.pm-grid{grid-template-columns:1fr !important}.pm-shots{grid-template-columns:1fr 1fr !important}}
+</style>
+</helmet>
+
+<div style="padding:36px 36px 64px;display:flex;flex-direction:column;gap:44px">
+
+<div style="display:flex;align-items:baseline;gap:12px">
+<span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#767191">PromHub / Content Studio · 상태별 시안 3종</span>
+</div>
+
+<!-- ══════════ 상태 A ══════════ -->
+<section style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:baseline;gap:10px">
+<span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500;letter-spacing:.1em;padding:4px 8px;border-radius:4px;background:#25204a;color:#ffffff">A</span>
+<span style="font-size:13px;font-weight:600">초기 — 아직 생성 전</span>
+<span style="font-size:12px;color:#6e6a8f">입력 폼 + 빈 결과 영역</span>
+</div>
+
+<div style="width:1360px;flex:none;background:#ffffff;border:1px solid #ede9f6;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(37,32,74,.05)">
+
+  <!-- nav -->
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px;border-bottom:1px solid #ede9f6">
+    <div style="display:flex;align-items:center;gap:36px">
+      <div style="display:flex;align-items:center;gap:9px">
+        <div style="width:16px;height:16px;border:1.5px solid #7a3ff2;border-radius:3px"></div>
+        <span style="font-size:15px;font-weight:700;letter-spacing:-.01em">PromHub</span>
+      </div>
+      <div style="display:flex;gap:24px;font-size:13.5px;color:#6e6a8f">
+        <span>홈</span><span style="color:#25204a;font-weight:600">홍보물 만들기</span><span>피드</span><span>관광 데이터</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.08em;color:#767191">DRAFT · 저장 안 됨</span>
+      <div style="width:26px;height:26px;border-radius:50%;background:#ede9f6"></div>
+    </div>
+  </div>
+
+  <!-- hero + steps -->
+  <div style="padding:22px 32px 20px;border-bottom:1px solid #ede9f6">
+    <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:20px">
+      <span style="font-size:17px;font-weight:700;letter-spacing:-.01em">콘텐츠 스튜디오</span>
+      <span style="font-size:12.5px;color:#6e6a8f">주제 하나로 문구 · 카드뉴스 · 숏폼까지</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0;align-items:center">
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;border:1.5px solid #7a3ff2;color:#7a3ff2;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500">01</div>
+        <span style="font-size:13px;font-weight:600;color:#25204a">주제 입력</span>
+        <div style="flex:1;height:1px;border-top:1px dashed #e2dbf0;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;border:1px solid #ede9f6;color:#767191;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10.5px">02</div>
+        <span style="font-size:13px;color:#767191">생성</span>
+        <div style="flex:1;height:1px;border-top:1px dashed #ede9f6;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;border:1px solid #ede9f6;color:#767191;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10.5px">03</div>
+        <span style="font-size:13px;color:#767191">검수</span>
+        <div style="flex:1;height:1px;border-top:1px dashed #ede9f6;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:24px;height:24px;border-radius:50%;border:1px solid #ede9f6;color:#767191;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10.5px">04</div>
+        <span style="font-size:13px;color:#767191">배포</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- body -->
+  <div class="pm-grid" style="display:grid;grid-template-columns:376px 1fr;gap:0;align-items:stretch">
+    <!-- form -->
+    <div style="padding:26px 28px 28px;border-right:1px solid #ede9f6;display:flex;flex-direction:column;gap:18px">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#767191">01 · INPUT</div>
+
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font-size:12px;font-weight:600">글 주제</label>
+        <div style="border:1px solid #e2dbf0;border-radius:6px;background:#fff;padding:10px 12px;font-size:13.5px;color:#767191;line-height:1.5">예: 여름 밤바다 야시장 축제 홍보</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font-size:12px;font-weight:600">독자</label>
+        <div style="border:1px solid #e2dbf0;border-radius:6px;background:#fff;padding:10px 12px;font-size:13.5px;color:#767191">20~30대 국내 여행객</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font-size:12px;font-weight:600">채널</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <span style="font-size:12.5px;padding:6px 11px;border-radius:99px;border:1px solid #7a3ff2;color:#7a3ff2;background:rgba(122,63,242,.06)">인스타그램</span>
+          <span style="font-size:12.5px;padding:6px 11px;border-radius:99px;border:1px solid #ede9f6;color:#6e6a8f">블로그</span>
+          <span style="font-size:12.5px;padding:6px 11px;border-radius:99px;border:1px solid #ede9f6;color:#6e6a8f">유튜브 숏츠</span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <label style="font-size:12px;font-weight:600">말투</label>
+          <div style="border:1px solid #e2dbf0;border-radius:6px;background:#fff;padding:10px 12px;font-size:13.5px;color:#6e6a8f;display:flex;justify-content:space-between">친근한<span style="color:#767191">▾</span></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <label style="font-size:12px;font-weight:600">목표</label>
+          <div style="border:1px solid #e2dbf0;border-radius:6px;background:#fff;padding:10px 12px;font-size:13.5px;color:#6e6a8f;display:flex;justify-content:space-between">방문 유도<span style="color:#767191">▾</span></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font-size:12px;font-weight:600">작성자</label>
+        <div style="border:1px solid #e2dbf0;border-radius:6px;background:#fff;padding:10px 12px;font-size:13.5px;color:#6e6a8f">관광진흥과 김O은</div>
+      </div>
+
+      <div style="height:1px;border-top:1px dashed #ede9f6;margin-top:2px"></div>
+      <div style="display:flex;flex-direction:column;gap:9px">
+        <div style="padding:13px;text-align:center;border-radius:999px;background:#7a3ff2;color:#ffffff;font-size:13.5px;font-weight:600">문구 만들기</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.06em;color:#767191;text-align:center">문구 → 카드뉴스 → 숏폼 순서로 진행됩니다</div>
+      </div>
+    </div>
+
+    <!-- empty result -->
+    <div style="padding:26px 28px 28px;display:flex;flex-direction:column;gap:18px;background:repeating-linear-gradient(135deg,rgba(226,219,240,.5) 0 1px,transparent 1px 9px)">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#767191">OUTPUT · 대기 중</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#767191">0 / 3 ASSETS</div>
+      </div>
+      <div class="pm-shots" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;align-items:start">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="aspect-ratio:1/1;border:1px dashed #e2dbf0;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#767191;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em">1 : 1</div>
+          <span style="font-size:11.5px;color:#767191">카드뉴스 이미지</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="aspect-ratio:9/16;border:1px dashed #e2dbf0;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#767191;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em">9 : 16</div>
+          <span style="font-size:11.5px;color:#767191">숏폼 영상</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="aspect-ratio:16/7;border:1px dashed #e2dbf0;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#767191;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em">16 : 7</div>
+          <span style="font-size:11.5px;color:#767191">배너 · 문구</span>
+        </div>
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:34px 0 26px">
+        <div style="font-size:14px;font-weight:600;color:#6e6a8f">주제를 입력하면 여기에 결과물이 만들어집니다</div>
+        <div style="font-size:12.5px;color:#767191">문구는 즉시, 이미지는 약 30초, 숏폼은 최대 3분이 걸립니다</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- provider -->
+  <div style="border-top:1px solid #ede9f6;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;background:rgba(246,243,252,.7)">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;color:#6e6a8f">▸ PROVIDER STATUS</span>
+      <span style="font-size:11.5px;color:#767191">3개 연결됨</span>
+    </div>
+    <div style="display:flex;gap:18px;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#6e6a8f">
+      <span><span style="color:#7a3ff2">●</span> Gemini</span>
+      <span><span style="color:#7a3ff2">●</span> Pollinations</span>
+      <span><span style="color:#7a3ff2">●</span> Shotstack</span>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ══════════ 상태 B ══════════ -->
+<section style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:baseline;gap:10px">
+<span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500;letter-spacing:.1em;padding:4px 8px;border-radius:4px;background:#25204a;color:#ffffff">B</span>
+<span style="font-size:13px;font-weight:600">생성 진행 중 — 숏폼 렌더링</span>
+<span style="font-size:12px;color:#6e6a8f">문구·카드뉴스 완료, 영상 대기</span>
+</div>
+
+<div style="width:1360px;flex:none;background:#ffffff;border:1px solid #ede9f6;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(37,32,74,.05)">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px;border-bottom:1px solid #ede9f6">
+    <div style="display:flex;align-items:center;gap:36px">
+      <div style="display:flex;align-items:center;gap:9px">
+        <div style="width:16px;height:16px;border:1.5px solid #7a3ff2;border-radius:3px"></div>
+        <span style="font-size:15px;font-weight:700;letter-spacing:-.01em">PromHub</span>
+      </div>
+      <div style="display:flex;gap:24px;font-size:13.5px;color:#6e6a8f">
+        <span>홈</span><span style="color:#25204a;font-weight:600">홍보물 만들기</span><span>피드</span><span>관광 데이터</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.08em;color:#7a3ff2">RENDERING · 01:42</span>
+      <div style="width:26px;height:26px;border-radius:50%;background:#ede9f6"></div>
+    </div>
+  </div>
+
+  <div style="padding:22px 32px 20px;border-bottom:1px solid #ede9f6">
+    <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:20px">
+      <span style="font-size:17px;font-weight:700;letter-spacing:-.01em">콘텐츠 스튜디오</span>
+      <span style="font-size:12.5px;color:#6e6a8f">여름 밤바다 야시장 축제 홍보</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);align-items:center">
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">주제 입력</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.4;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">생성</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.4;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;border:1.5px solid #7a3ff2;color:#7a3ff2;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500;box-shadow:0 0 0 3px rgba(122,63,242,.14)">03</div>
+        <span style="font-size:13px;font-weight:600">검수</span>
+        <div style="flex:1;height:1px;border-top:1px dashed #e2dbf0;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:24px;height:24px;border-radius:50%;border:1px solid #ede9f6;color:#767191;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10.5px">04</div>
+        <span style="font-size:13px;color:#767191">배포</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="pm-grid" style="display:grid;grid-template-columns:376px 1fr;align-items:stretch">
+    <div style="padding:26px 28px 28px;border-right:1px solid #ede9f6;display:flex;flex-direction:column;gap:18px;opacity:.62">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#767191">01 · INPUT · 잠김</div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font-size:12px;font-weight:600">글 주제</label>
+        <div style="border:1px solid #ede9f6;border-radius:6px;background:#f7f5fd;padding:10px 12px;font-size:13.5px;line-height:1.5">여름 밤바다 야시장 축제 홍보</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font-size:12px;font-weight:600">독자</label>
+        <div style="border:1px solid #ede9f6;border-radius:6px;background:#f7f5fd;padding:10px 12px;font-size:13.5px">20~30대 국내 여행객</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font-size:12px;font-weight:600">채널</label>
+        <div style="display:flex;gap:6px"><span style="font-size:12.5px;padding:6px 11px;border-radius:99px;border:1px solid #e2dbf0;color:#6e6a8f">인스타그램</span><span style="font-size:12.5px;padding:6px 11px;border-radius:99px;border:1px solid #e2dbf0;color:#6e6a8f">유튜브 숏츠</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div style="display:flex;flex-direction:column;gap:7px"><label style="font-size:12px;font-weight:600">말투</label><div style="border:1px solid #ede9f6;border-radius:6px;background:#f7f5fd;padding:10px 12px;font-size:13.5px">친근한</div></div>
+        <div style="display:flex;flex-direction:column;gap:7px"><label style="font-size:12px;font-weight:600">목표</label><div style="border:1px solid #ede9f6;border-radius:6px;background:#f7f5fd;padding:10px 12px;font-size:13.5px">방문 유도</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font-size:12px;font-weight:600">작성자</label>
+        <div style="border:1px solid #ede9f6;border-radius:6px;background:#f7f5fd;padding:10px 12px;font-size:13.5px">관광진흥과 김O은</div>
+      </div>
+      <div style="height:1px;border-top:1px dashed #ede9f6"></div>
+      <div style="padding:13px;text-align:center;border-radius:999px;border:1px solid #e2dbf0;color:#767191;font-size:13.5px;font-weight:600">생성 중…</div>
+    </div>
+
+    <div style="padding:26px 28px 28px;display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#767191">OUTPUT · 2 / 3 완료</div>
+        <span style="font-size:12px;color:#6e6a8f;border:1px solid #ede9f6;border-radius:99px;padding:4px 10px">취소</span>
+      </div>
+
+      <!-- 문구 done -->
+      <div style="display:flex;flex-direction:column;gap:9px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;color:#7a3ff2">✓ 01 문구</span>
+          <div style="flex:1;height:1px;border-top:1px dashed #ede9f6"></div>
+        </div>
+        <div style="border:1px solid #ede9f6;border-radius:8px;background:#fff;padding:14px 16px;font-size:13.5px;line-height:1.65;color:#25204a">해가 지면 바다가 켜집니다. 파도 소리 옆에서 열리는 여름 야시장, 8월의 저녁을 이곳에서 보내보세요.</div>
+      </div>
+
+      <!-- 카드뉴스 done -->
+      <div style="display:flex;flex-direction:column;gap:9px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;color:#7a3ff2">✓ 02 카드뉴스 · 3 / 3 컷 완료</span>
+          <div style="flex:1;height:1px;border-top:1px dashed #ede9f6"></div>
+          <div style="display:flex;gap:6px">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.06em;padding:3px 7px;border-radius:99px;background:#f1e9ff;color:#7a3ff2">CUT 01 ✓</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.06em;padding:3px 7px;border-radius:99px;background:#f1e9ff;color:#7a3ff2">CUT 02 ✓</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.06em;padding:3px 7px;border-radius:99px;background:#f1e9ff;color:#7a3ff2">CUT 03 ✓</span>
+          </div>
+        </div>
+        <div class="pm-shots" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">
+          <div style="aspect-ratio:1/1;border-radius:8px;overflow:hidden;border:1px solid #ede9f6"><img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=70" alt="해변" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+          <div style="aspect-ratio:1/1;border-radius:8px;overflow:hidden;border:1px solid #ede9f6"><img src="https://images.unsplash.com/photo-1533900298318-6b8da08a523e?w=800&q=70" alt="야시장" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+          <div style="aspect-ratio:1/1;border-radius:8px;overflow:hidden;border:1px solid #ede9f6"><img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=70" alt="로컬 음식" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+        </div>
+      </div>
+
+      <!-- 숏폼 progress -->
+      <div style="display:flex;flex-direction:column;gap:9px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;color:#6e6a8f">03 숏폼 영상</span>
+          <div style="flex:1;height:1px;border-top:1px dashed #ede9f6"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:200px 1fr;gap:20px;border:1px solid #e2dbf0;border-radius:8px;padding:18px;background:rgba(246,243,252,.55)">
+          <div style="aspect-ratio:9/16;border:1px dashed #e2dbf0;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:repeating-linear-gradient(135deg,rgba(226,219,240,.6) 0 1px,transparent 1px 9px)">
+            <div style="width:26px;height:26px;border:2px solid #e2dbf0;border-top-color:#7a3ff2;border-radius:50%;animation:pmspin 1s linear infinite"></div>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.08em;color:#767191">9 : 16</span>
+          </div>
+          <div style="display:flex;flex-direction:column;justify-content:center;gap:14px">
+            <div style="display:flex;align-items:baseline;gap:10px">
+              <span style="font-size:14.5px;font-weight:700">Shotstack에서 영상을 렌더링하고 있습니다</span>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#7a3ff2">경과 01:42 / 최대 03:00</span>
+            </div>
+            <div style="height:5px;border-radius:99px;background:#ede9f6;overflow:hidden;position:relative">
+              <div style="position:absolute;inset:0;width:58%;background:#7a3ff2;border-radius:99px"></div>
+              <div style="position:absolute;top:0;left:0;width:24%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:pmbar 1.6s linear infinite"></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:7px;font-size:12.5px">
+              <div style="display:flex;gap:9px;color:#6e6a8f"><span style="color:#7a3ff2">✓</span>대본 생성 · 6초 × 4컷</div>
+              <div style="display:flex;gap:9px;color:#6e6a8f"><span style="color:#7a3ff2">✓</span>장면 합성 · 자막 삽입</div>
+              <div style="display:flex;gap:9px;color:#25204a;font-weight:600"><span style="color:#7a3ff2;animation:pmpulse 1.4s ease-in-out infinite">◐</span>인코딩 중 (1080×1920, 24fps)</div>
+              <div style="display:flex;gap:9px;color:#767191"><span>·</span>미리보기 준비</div>
+            </div>
+            <div style="font-size:12px;color:#767191">이 화면을 닫아도 렌더링은 계속됩니다. 완료되면 알림을 보내드립니다.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="border-top:1px solid #ede9f6;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;background:rgba(246,243,252,.7)">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;color:#6e6a8f">▾ PROVIDER STATUS</span>
+    </div>
+    <div style="display:flex;gap:18px;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#6e6a8f">
+      <span><span style="color:#7a3ff2">●</span> Gemini · 응답 1.2s</span>
+      <span><span style="color:#7a3ff2">●</span> Pollinations · 3컷 완료</span>
+      <span><span style="color:#7a3ff2">◐</span> Shotstack · 렌더링 58%</span>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ══════════ 상태 C ══════════ -->
+<section style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:baseline;gap:10px">
+<span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500;letter-spacing:.1em;padding:4px 8px;border-radius:4px;background:#25204a;color:#ffffff">C</span>
+<span style="font-size:13px;font-weight:600">전체 완료 — 검수 · 저장</span>
+<span style="font-size:12px;color:#6e6a8f">문구 편집 가능, 해시태그·프롬프트·대본 확인</span>
+</div>
+
+<div style="width:1360px;flex:none;background:#ffffff;border:1px solid #ede9f6;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(37,32,74,.05)">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px;border-bottom:1px solid #ede9f6">
+    <div style="display:flex;align-items:center;gap:36px">
+      <div style="display:flex;align-items:center;gap:9px">
+        <div style="width:16px;height:16px;border:1.5px solid #7a3ff2;border-radius:3px"></div>
+        <span style="font-size:15px;font-weight:700;letter-spacing:-.01em">PromHub</span>
+      </div>
+      <div style="display:flex;gap:24px;font-size:13.5px;color:#6e6a8f">
+        <span>홈</span><span style="color:#25204a;font-weight:600">홍보물 만들기</span><span>피드</span><span>관광 데이터</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.08em;color:#7a3ff2">READY · 3 ASSETS</span>
+      <div style="width:26px;height:26px;border-radius:50%;background:#ede9f6"></div>
+    </div>
+  </div>
+
+  <div style="padding:22px 32px 20px;border-bottom:1px solid #ede9f6">
+    <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:20px">
+      <span style="font-size:17px;font-weight:700;letter-spacing:-.01em">콘텐츠 스튜디오</span>
+      <span style="font-size:12.5px;color:#6e6a8f">여름 밤바다 야시장 축제 홍보</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);align-items:center">
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">주제 입력</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.4;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">생성</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.4;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">검수</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.4;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:24px;height:24px;border-radius:50%;border:1.5px solid #7a3ff2;color:#7a3ff2;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500;box-shadow:0 0 0 3px rgba(122,63,242,.14)">04</div>
+        <span style="font-size:13px;font-weight:600">배포</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="pm-grid" style="display:grid;grid-template-columns:376px 1fr;align-items:stretch">
+    <div style="padding:26px 28px 28px;border-right:1px solid #ede9f6;display:flex;flex-direction:column;gap:18px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#767191">01 · INPUT</div>
+        <span style="font-size:11.5px;color:#7a3ff2">수정 후 재생성</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font-size:12px;font-weight:600">글 주제</label>
+        <div style="border:1px solid #e2dbf0;border-radius:6px;background:#fff;padding:10px 12px;font-size:13.5px;line-height:1.5">여름 밤바다 야시장 축제 홍보</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font-size:12px;font-weight:600">독자</label>
+        <div style="border:1px solid #e2dbf0;border-radius:6px;background:#fff;padding:10px 12px;font-size:13.5px">20~30대 국내 여행객</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font-size:12px;font-weight:600">채널</label>
+        <div style="display:flex;gap:6px"><span style="font-size:12.5px;padding:6px 11px;border-radius:99px;border:1px solid #7a3ff2;color:#7a3ff2;background:rgba(122,63,242,.06)">인스타그램</span><span style="font-size:12.5px;padding:6px 11px;border-radius:99px;border:1px solid #7a3ff2;color:#7a3ff2;background:rgba(122,63,242,.06)">유튜브 숏츠</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div style="display:flex;flex-direction:column;gap:7px"><label style="font-size:12px;font-weight:600">말투</label><div style="border:1px solid #e2dbf0;border-radius:6px;background:#fff;padding:10px 12px;font-size:13.5px;display:flex;justify-content:space-between">친근한<span style="color:#767191">▾</span></div></div>
+        <div style="display:flex;flex-direction:column;gap:7px"><label style="font-size:12px;font-weight:600">목표</label><div style="border:1px solid #e2dbf0;border-radius:6px;background:#fff;padding:10px 12px;font-size:13.5px;display:flex;justify-content:space-between">방문 유도<span style="color:#767191">▾</span></div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font-size:12px;font-weight:600">작성자</label>
+        <div style="border:1px solid #e2dbf0;border-radius:6px;background:#fff;padding:10px 12px;font-size:13.5px">관광진흥과 김O은</div>
+      </div>
+      <div style="height:1px;border-top:1px dashed #ede9f6"></div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;color:#767191">GENERATED · 08.09 14:22</div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#6e6a8f"><span>문구</span><span style="font-family:'JetBrains Mono',monospace;color:#767191">Gemini · 1.2s</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#6e6a8f"><span>카드뉴스</span><span style="font-family:'JetBrains Mono',monospace;color:#767191">Pollinations · 3컷</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#6e6a8f"><span>숏폼</span><span style="font-family:'JetBrains Mono',monospace;color:#767191">Shotstack · 00:24</span></div>
+      </div>
+    </div>
+
+    <div style="padding:26px 28px 28px;display:flex;flex-direction:column;gap:22px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#767191">OUTPUT · 3 / 3 완료</div>
+        <div style="display:flex;gap:8px">
+          <span style="font-size:12px;color:#6e6a8f;border:1px solid #ede9f6;border-radius:99px;padding:5px 11px">다시 생성</span>
+          <span style="font-size:12px;color:#6e6a8f;border:1px solid #ede9f6;border-radius:99px;padding:5px 11px">전체 내려받기</span>
+        </div>
+      </div>
+
+      <!-- 문구 편집 -->
+      <div style="display:flex;flex-direction:column;gap:9px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;color:#6e6a8f">01 문구 · 편집 가능</span>
+          <div style="flex:1;height:1px;border-top:1px dashed #ede9f6"></div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#767191">148 / 300</span>
+        </div>
+        <div style="border:1px solid #7a3ff2;border-radius:8px;background:#fff;padding:14px 16px;font-size:13.5px;line-height:1.7;box-shadow:0 0 0 3px rgba(122,63,242,.08)">해가 지면 바다가 켜집니다. 파도 소리 옆에서 열리는 여름 야시장, 8월의 저녁을 이곳에서 보내보세요. 로컬 셰프의 야식 골목과 라이브 무대가 자정까지 이어집니다.<span style="display:inline-block;width:1.5px;height:15px;background:#7a3ff2;vertical-align:-3px;margin-left:2px"></span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px">
+          <span style="font-size:12px;padding:5px 10px;border-radius:99px;background:#f1e9ff;color:#6e6a8f">#여름밤바다</span>
+          <span style="font-size:12px;padding:5px 10px;border-radius:99px;background:#f1e9ff;color:#6e6a8f">#야시장</span>
+          <span style="font-size:12px;padding:5px 10px;border-radius:99px;background:#f1e9ff;color:#6e6a8f">#로컬푸드</span>
+          <span style="font-size:12px;padding:5px 10px;border-radius:99px;background:#f1e9ff;color:#6e6a8f;display:flex;align-items:center;gap:6px">#8월여행<span style="color:#767191">✕</span></span>
+          <span style="font-size:12px;padding:5px 10px;border-radius:99px;border:1px dashed #7a3ff2;color:#7a3ff2">+ 태그 추가</span>
+        </div>
+        <span style="font-size:11.5px;color:#767191">태그를 눌러 수정하거나 ✕로 삭제할 수 있습니다</span>
+      </div>
+
+      <!-- 카드뉴스 + 숏폼 -->
+      <div style="display:grid;grid-template-columns:1fr 232px;gap:24px;align-items:start">
+        <div style="display:flex;flex-direction:column;gap:9px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;color:#6e6a8f">02 카드뉴스 · 1:1 · 3컷</span>
+            <div style="flex:1;height:1px;border-top:1px dashed #ede9f6"></div>
+          </div>
+          <div class="pm-shots" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">
+            <div style="display:flex;flex-direction:column;gap:7px">
+              <div style="aspect-ratio:1/1;border-radius:8px;overflow:hidden;border:1px solid #ede9f6"><img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=70" alt="해변" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.06em;color:#767191">CUT 01</span>
+              <div style="display:flex;gap:5px">
+                <span style="font-size:11px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:99px;padding:3px 8px">재생성</span>
+                <span style="font-size:11px;color:#6e6a8f;border:1px solid #e2dbf0;border-radius:99px;padding:3px 8px">업로드</span>
+              </div>
+            </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:7px">
+              <div style="aspect-ratio:1/1;border-radius:8px;overflow:hidden;border:1px solid #ede9f6"><img src="https://images.unsplash.com/photo-1533900298318-6b8da08a523e?w=800&q=70" alt="야시장" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.06em;color:#767191">CUT 02</span>
+              <div style="display:flex;gap:5px">
+                <span style="font-size:11px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:99px;padding:3px 8px">재생성</span>
+                <span style="font-size:11px;color:#6e6a8f;border:1px solid #e2dbf0;border-radius:99px;padding:3px 8px">업로드</span>
+              </div>
+            </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:7px">
+              <div style="aspect-ratio:1/1;border-radius:8px;overflow:hidden;border:1px solid #ede9f6"><img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=70" alt="로컬 음식" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.06em;color:#767191">CUT 03</span>
+              <div style="display:flex;gap:5px">
+                <span style="font-size:11px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:99px;padding:3px 8px">재생성</span>
+                <span style="font-size:11px;color:#6e6a8f;border:1px solid #e2dbf0;border-radius:99px;padding:3px 8px">업로드</span>
+              </div>
+            </div>
+            </div>
+          </div>
+          <div style="border:1px solid #ede9f6;border-radius:8px;background:rgba(246,243,252,.6);padding:12px 14px;display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;color:#767191">▾ 제작 프롬프트 · 편집 가능</span>
+              <span style="font-size:11px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:99px;padding:3px 9px;background:#ffffff">수정 후 재생성</span>
+            </div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.6;color:#6e6a8f;border:1px solid #e2dbf0;border-radius:6px;background:#ffffff;padding:9px 11px">warm summer night market by the sea, lanterns, film grain, 35mm, muted violet palette, no text overlay</div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:9px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;color:#6e6a8f">03 숏폼 · 9:16</span>
+            <div style="flex:1;height:1px;border-top:1px dashed #ede9f6"></div>
+          </div>
+          <div style="aspect-ratio:9/16;border-radius:8px;overflow:hidden;border:1px solid #ede9f6;position:relative;background:#25204a">
+            <img src="https://images.unsplash.com/photo-1528181304800-259b08848526?w=700&q=70" alt="숏폼 미리보기" style="width:100%;height:100%;object-fit:cover;display:block;opacity:.86">
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+              <div style="width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;color:#25204a;font-size:14px">▶</div>
+            </div>
+            <div style="position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px">
+              <div style="height:3px;border-radius:99px;background:rgba(255,255,255,.45)"><div style="width:0%;height:100%;background:#ffffff;border-radius:99px"></div></div>
+              <div style="display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:9.5px;color:rgba(255,255,255,.9)"><span>00:00</span><span>00:24</span></div>
+            </div>
+          </div>
+          <div style="border:1px solid #ede9f6;border-radius:8px;background:rgba(246,243,252,.6);padding:12px 14px;display:flex;flex-direction:column;gap:7px">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;color:#767191">▾ 숏폼 대본 · 컷별 편집</span>
+            <div style="display:flex;gap:8px;align-items:center;font-size:11.5px;line-height:1.55;color:#25204a;border:1px solid #e2dbf0;border-radius:6px;background:#ffffff;padding:7px 9px"><span style="font-family:'JetBrains Mono',monospace;color:#767191">01</span><span style="flex:1">해가 지면 바다가 켜집니다</span></div>
+            <div style="display:flex;gap:8px;align-items:center;font-size:11.5px;line-height:1.55;color:#25204a;border:1px solid #e2dbf0;border-radius:6px;background:#ffffff;padding:7px 9px"><span style="font-family:'JetBrains Mono',monospace;color:#767191">02</span><span style="flex:1">파도 소리 옆 야식 골목</span></div>
+            <div style="display:flex;gap:8px;align-items:center;font-size:11.5px;line-height:1.55;color:#25204a;border:1px solid #7a3ff2;border-radius:6px;background:#ffffff;padding:7px 9px;box-shadow:0 0 0 3px rgba(122,63,242,.08)"><span style="font-family:'JetBrains Mono',monospace;color:#7a3ff2">03</span><span style="flex:1">자정까지 이어지는 라이브<span style="display:inline-block;width:1.5px;height:12px;background:#7a3ff2;vertical-align:-2px;margin-left:2px"></span></span></div>
+            <div style="display:flex;gap:8px;align-items:center;font-size:11.5px;line-height:1.55;color:#25204a;border:1px solid #e2dbf0;border-radius:6px;background:#ffffff;padding:7px 9px"><span style="font-family:'JetBrains Mono',monospace;color:#767191">04</span><span style="flex:1">8월 매주 금·토 · 광안리</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="height:1px;border-top:1px dashed #ede9f6"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+        <span style="font-size:12px;color:#767191">저장하면 피드에 초안으로 등록되고, 담당자 승인 후 배포됩니다.</span>
+        <div style="display:flex;gap:10px">
+          <div style="padding:12px 18px;border-radius:999px;border:1px solid #e2dbf0;color:#6e6a8f;font-size:13.5px;font-weight:600">임시 저장</div>
+          <div style="padding:12px 24px;border-radius:999px;background:#7a3ff2;color:#ffffff;font-size:13.5px;font-weight:600">서버에 저장하기</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="border-top:1px solid #ede9f6;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;background:rgba(246,243,252,.7)">
+    <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;color:#6e6a8f">▸ PROVIDER STATUS</span>
+    <div style="display:flex;gap:18px;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#6e6a8f">
+      <span><span style="color:#7a3ff2">●</span> Gemini</span>
+      <span><span style="color:#7a3ff2">●</span> Pollinations</span>
+      <span><span style="color:#7a3ff2">●</span> Shotstack</span>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ══════════ 상태 D ══════════ -->
+<section style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:baseline;gap:10px">
+<span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500;letter-spacing:.1em;padding:4px 8px;border-radius:4px;background:#25204a;color:#ffffff">D</span>
+<span style="font-size:13px;font-weight:600">배포 — 채널 선택</span>
+<span style="font-size:12px;color:#6e6a8f">저장 직후, 04단계</span>
+</div>
+
+<div style="width:1360px;flex:none;background:#ffffff;border:1px solid #ede9f6;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(37,32,74,.05)">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px;border-bottom:1px solid #ede9f6">
+    <div style="display:flex;align-items:center;gap:36px">
+      <div style="display:flex;align-items:center;gap:9px">
+        <div style="width:16px;height:16px;border:1.5px solid #7a3ff2;border-radius:3px"></div>
+        <span style="font-size:15px;font-weight:700;letter-spacing:-.01em">PromHub</span>
+      </div>
+      <div style="display:flex;gap:24px;font-size:13.5px;color:#6e6a8f">
+        <span>홈</span><span style="color:#25204a;font-weight:600">홍보물 만들기</span><span>피드</span><span>관광 데이터</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.08em;color:#7a3ff2">SAVED · #PH-2408-117</span>
+      <div style="width:26px;height:26px;border-radius:50%;background:#ede9f6"></div>
+    </div>
+  </div>
+
+  <div style="padding:22px 32px 20px;border-bottom:1px solid #ede9f6">
+    <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:20px">
+      <span style="font-size:17px;font-weight:700;letter-spacing:-.01em">콘텐츠 스튜디오</span>
+      <span style="font-size:12.5px;color:#6e6a8f">여름 밤바다 야시장 축제 홍보</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);align-items:center">
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">주제 입력</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.4;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">생성</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.4;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">검수</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.4;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:24px;height:24px;border-radius:50%;border:1.5px solid #7a3ff2;color:#7a3ff2;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500;box-shadow:0 0 0 3px rgba(122,63,242,.14)">04</div>
+        <span style="font-size:13px;font-weight:600">배포</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:22px 32px;border-bottom:1px solid #ede9f6;display:grid;grid-template-columns:1fr 300px;gap:32px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#767191">배포할 결과물</div>
+      <div style="font-size:13.5px;line-height:1.65;color:#25204a;max-width:660px">해가 지면 바다가 켜집니다. 파도 소리 옆에서 열리는 여름 야시장, 8월의 저녁을 이곳에서 보내보세요. 로컬 셰프의 야식 골목과 라이브 무대가 자정까지 이어집니다.</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <span style="font-size:12px;padding:5px 10px;border-radius:99px;background:#f1e9ff;color:#6e6a8f">#여름밤바다</span>
+        <span style="font-size:12px;padding:5px 10px;border-radius:99px;background:#f1e9ff;color:#6e6a8f">#야시장</span>
+        <span style="font-size:12px;padding:5px 10px;border-radius:99px;background:#f1e9ff;color:#6e6a8f">#로컬푸드</span>
+        <span style="font-size:12px;padding:5px 10px;border-radius:99px;background:#f1e9ff;color:#6e6a8f">#8월여행</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:flex-end;justify-content:flex-end">
+      <div style="display:flex;gap:8px">
+        <div style="width:62px;height:62px;border-radius:6px;overflow:hidden;border:1px solid #ede9f6"><img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=300&q=70" alt="컷1" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+        <div style="width:62px;height:62px;border-radius:6px;overflow:hidden;border:1px solid #ede9f6"><img src="https://images.unsplash.com/photo-1533900298318-6b8da08a523e?w=300&q=70" alt="컷2" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+        <div style="width:62px;height:62px;border-radius:6px;overflow:hidden;border:1px solid #ede9f6"><img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=300&q=70" alt="컷3" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+      </div>
+      <div style="width:44px;height:78px;border-radius:6px;overflow:hidden;border:1px solid #ede9f6;position:relative;background:#25204a">
+        <img src="https://images.unsplash.com/photo-1528181304800-259b08848526?w=300&q=70" alt="숏폼" style="width:100%;height:100%;object-fit:cover;display:block;opacity:.86">
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffffff;font-size:11px">▶</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:24px 32px 26px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#767191">04 · 채널 선택</div>
+      <div style="display:flex;gap:16px;align-items:center;font-size:11.5px;color:#6e6a8f">
+        <span style="display:flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:#7a3ff2"></span>즉시 게시</span>
+        <span style="display:flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;border:1px solid #767191"></span>파일 준비됨 · 수동 업로드</span>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:grid;grid-template-columns:26px 1fr 210px 190px;gap:16px;align-items:center;border:1px solid #7a3ff2;border-radius:8px;background:rgba(122,63,242,.05);padding:15px 18px">
+        <div style="width:18px;height:18px;border-radius:4px;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:11px">✓</div>
+        <div style="display:flex;flex-direction:column;gap:3px">
+          <div style="display:flex;align-items:center;gap:9px">
+            <span style="font-size:14px;font-weight:700">자체 피드</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.08em;padding:3px 7px;border-radius:99px;background:#7a3ff2;color:#ffffff">즉시 게시</span>
+          </div>
+          <span style="font-size:12.5px;color:#6e6a8f">PromHub 홍보물 피드에 바로 올라갑니다</span>
+        </div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#6e6a8f">문구 + 이미지 3 + 영상 1</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#7a3ff2">API 게시</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:26px 1fr 210px 190px;gap:16px;align-items:center;border:1px solid #ede9f6;border-radius:8px;background:#fff;padding:15px 18px">
+        <div style="width:18px;height:18px;border-radius:4px;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:11px">✓</div>
+        <div style="display:flex;flex-direction:column;gap:3px">
+          <div style="display:flex;align-items:center;gap:9px">
+            <span style="font-size:14px;font-weight:700">인스타그램 피드</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.08em;padding:3px 7px;border-radius:99px;border:1px solid #e2dbf0;color:#6e6a8f">파일 준비됨</span>
+          </div>
+          <span style="font-size:12.5px;color:#6e6a8f">이미지 내려받고 문구를 복사해 업로드</span>
+        </div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#6e6a8f">1080 × 1080 · JPG ×3</span>
+        <div style="display:flex;gap:8px">
+          <span style="font-size:12px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:99px;padding:5px 10px">내려받기</span>
+          <span style="font-size:12px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:99px;padding:5px 10px">문구 복사</span>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:26px 1fr 210px 190px;gap:16px;align-items:center;border:1px solid #ede9f6;border-radius:8px;background:#fff;padding:15px 18px">
+        <div style="width:18px;height:18px;border-radius:4px;border:1px solid #e2dbf0;background:#ffffff"></div>
+        <div style="display:flex;flex-direction:column;gap:3px">
+          <div style="display:flex;align-items:center;gap:9px">
+            <span style="font-size:14px;font-weight:700">인스타그램 스토리</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.08em;padding:3px 7px;border-radius:99px;border:1px solid #e2dbf0;color:#6e6a8f">파일 준비됨</span>
+          </div>
+          <span style="font-size:12.5px;color:#6e6a8f">세로 규격으로 다시 자른 이미지</span>
+        </div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#6e6a8f">1080 × 1920 · JPG ×3</span>
+        <div style="display:flex;gap:8px">
+          <span style="font-size:12px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:99px;padding:5px 10px">내려받기</span>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:26px 1fr 210px 190px;gap:16px;align-items:center;border:1px solid #ede9f6;border-radius:8px;background:#fff;padding:15px 18px">
+        <div style="width:18px;height:18px;border-radius:4px;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:11px">✓</div>
+        <div style="display:flex;flex-direction:column;gap:3px">
+          <div style="display:flex;align-items:center;gap:9px">
+            <span style="font-size:14px;font-weight:700">블로그</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.08em;padding:3px 7px;border-radius:99px;border:1px solid #e2dbf0;color:#6e6a8f">파일 준비됨</span>
+          </div>
+          <span style="font-size:12.5px;color:#6e6a8f">본문 텍스트와 대표 이미지 한 벌</span>
+        </div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#6e6a8f">본문 TXT · 썸네일 1200 × 630</span>
+        <div style="display:flex;gap:8px">
+          <span style="font-size:12px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:99px;padding:5px 10px">본문 복사</span>
+          <span style="font-size:12px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:99px;padding:5px 10px">썸네일</span>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:26px 1fr 210px 190px;gap:16px;align-items:center;border:1px solid #ede9f6;border-radius:8px;background:#fff;padding:15px 18px">
+        <div style="width:18px;height:18px;border-radius:4px;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:11px">✓</div>
+        <div style="display:flex;flex-direction:column;gap:3px">
+          <div style="display:flex;align-items:center;gap:9px">
+            <span style="font-size:14px;font-weight:700">숏폼 (릴스 · 쇼츠)</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.08em;padding:3px 7px;border-radius:99px;border:1px solid #e2dbf0;color:#6e6a8f">파일 준비됨</span>
+          </div>
+          <span style="font-size:12.5px;color:#6e6a8f">자막이 입혀진 완성본 영상</span>
+        </div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#6e6a8f">1080 × 1920 · MP4 · 00:24</span>
+        <div style="display:flex;gap:8px">
+          <span style="font-size:12px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:99px;padding:5px 10px">영상 내려받기</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:1px;border-top:1px dashed #ede9f6;margin-top:4px"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+      <span style="font-size:12px;color:#767191">4개 채널 선택됨 · 자체 피드만 자동 게시되고 나머지는 파일로 준비됩니다.</span>
+      <div style="display:flex;gap:10px">
+        <div style="padding:12px 18px;border-radius:999px;border:1px solid #e2dbf0;color:#6e6a8f;font-size:13.5px;font-weight:600">나중에 하기</div>
+        <div style="padding:12px 24px;border-radius:999px;background:#7a3ff2;color:#ffffff;font-size:13.5px;font-weight:600">선택한 채널로 배포</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="border-top:1px solid #ede9f6;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;background:rgba(246,243,252,.7)">
+    <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;color:#6e6a8f">▸ PROVIDER STATUS</span>
+    <div style="display:flex;gap:18px;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#6e6a8f">
+      <span><span style="color:#7a3ff2">●</span> Gemini</span>
+      <span><span style="color:#7a3ff2">●</span> Pollinations</span>
+      <span><span style="color:#7a3ff2">●</span> Shotstack</span>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ══════════ 상태 D-2 ══════════ -->
+<section style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:baseline;gap:10px">
+<span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500;letter-spacing:.1em;padding:4px 8px;border-radius:4px;background:#25204a;color:#ffffff">D-2</span>
+<span style="font-size:13px;font-weight:600">배포 완료</span>
+<span style="font-size:12px;color:#6e6a8f">채널별 결과</span>
+</div>
+
+<div style="width:1360px;flex:none;background:#ffffff;border:1px solid #ede9f6;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(37,32,74,.05)">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px;border-bottom:1px solid #ede9f6">
+    <div style="display:flex;align-items:center;gap:36px">
+      <div style="display:flex;align-items:center;gap:9px">
+        <div style="width:16px;height:16px;border:1.5px solid #7a3ff2;border-radius:3px"></div>
+        <span style="font-size:15px;font-weight:700;letter-spacing:-.01em">PromHub</span>
+      </div>
+      <div style="display:flex;gap:24px;font-size:13.5px;color:#6e6a8f">
+        <span>홈</span><span style="color:#25204a;font-weight:600">홍보물 만들기</span><span>피드</span><span>관광 데이터</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.08em;color:#7a3ff2">PUBLISHED · 08.09 14:31</span>
+      <div style="width:26px;height:26px;border-radius:50%;background:#ede9f6"></div>
+    </div>
+  </div>
+
+  <div style="padding:22px 32px 20px;border-bottom:1px solid #ede9f6">
+    <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:20px">
+      <span style="font-size:17px;font-weight:700;letter-spacing:-.01em">콘텐츠 스튜디오</span>
+      <span style="font-size:12.5px;color:#6e6a8f">여름 밤바다 야시장 축제 홍보</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);align-items:center">
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">주제 입력</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.4;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">생성</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.4;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">검수</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.4;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:24px;height:24px;border-radius:50%;border:1.5px solid #7a3ff2;color:#7a3ff2;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500;box-shadow:0 0 0 3px rgba(122,63,242,.14)">04</div>
+        <span style="font-size:13px;font-weight:600">배포</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:26px 32px 28px;display:flex;flex-direction:column;gap:18px">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="width:26px;height:26px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:13px">✓</div>
+      <span style="font-size:16px;font-weight:700">배포가 끝났습니다</span>
+      <span style="font-size:12.5px;color:#6e6a8f">자체 피드 1건 게시 · 파일 3벌 준비됨</span>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:grid;grid-template-columns:26px 1fr 210px 170px;gap:16px;align-items:center;border:1px solid #7a3ff2;border-radius:8px;background:rgba(122,63,242,.05);padding:15px 18px">
+        <div style="width:18px;height:18px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:11px">✓</div>
+        <div style="display:flex;flex-direction:column;gap:3px">
+          <span style="font-size:14px;font-weight:700">자체 피드</span>
+          <span style="font-size:12.5px;color:#6e6a8f">홍보물 피드 · 승인 대기 없이 공개됨</span>
+        </div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#7a3ff2">게시 완료 · 14:31</span>
+        <span style="font-size:12.5px;color:#7a3ff2;font-weight:600">게시물 보기 →</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:26px 1fr 210px 170px;gap:16px;align-items:center;border:1px solid #ede9f6;border-radius:8px;background:#fff;padding:15px 18px">
+        <div style="width:18px;height:18px;border-radius:50%;border:1px solid #e2dbf0;color:#6e6a8f;display:flex;align-items:center;justify-content:center;font-size:10px">↓</div>
+        <div style="display:flex;flex-direction:column;gap:3px">
+          <span style="font-size:14px;font-weight:700">인스타그램 피드</span>
+          <span style="font-size:12.5px;color:#6e6a8f">문구가 클립보드에 복사되었습니다</span>
+        </div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#6e6a8f">1080 × 1080 · JPG ×3</span>
+        <span style="font-size:12.5px;color:#7a3ff2;font-weight:600">다운로드 준비됨 ↓</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:26px 1fr 210px 170px;gap:16px;align-items:center;border:1px solid #ede9f6;border-radius:8px;background:#fff;padding:15px 18px">
+        <div style="width:18px;height:18px;border-radius:50%;border:1px solid #e2dbf0;color:#6e6a8f;display:flex;align-items:center;justify-content:center;font-size:10px">↓</div>
+        <div style="display:flex;flex-direction:column;gap:3px">
+          <span style="font-size:14px;font-weight:700">블로그</span>
+          <span style="font-size:12.5px;color:#6e6a8f">본문 텍스트와 썸네일 한 벌</span>
+        </div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#6e6a8f">본문 TXT · 1200 × 630</span>
+        <span style="font-size:12.5px;color:#7a3ff2;font-weight:600">다운로드 준비됨 ↓</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:26px 1fr 210px 170px;gap:16px;align-items:center;border:1px solid #ede9f6;border-radius:8px;background:#fff;padding:15px 18px">
+        <div style="width:18px;height:18px;border-radius:50%;border:1px solid #e2dbf0;color:#6e6a8f;display:flex;align-items:center;justify-content:center;font-size:10px">↓</div>
+        <div style="display:flex;flex-direction:column;gap:3px">
+          <span style="font-size:14px;font-weight:700">숏폼 (릴스 · 쇼츠)</span>
+          <span style="font-size:12.5px;color:#6e6a8f">자막 포함 완성본</span>
+        </div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#6e6a8f">1080 × 1920 · MP4 · 00:24</span>
+        <span style="font-size:12.5px;color:#7a3ff2;font-weight:600">다운로드 준비됨 ↓</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:26px 1fr 210px 170px;gap:16px;align-items:center;border:1px dashed #ede9f6;border-radius:8px;padding:15px 18px;opacity:.55">
+        <div style="width:18px;height:18px;border-radius:50%;border:1px solid #e2dbf0"></div>
+        <div style="display:flex;flex-direction:column;gap:3px">
+          <span style="font-size:14px;font-weight:700">인스타그램 스토리</span>
+          <span style="font-size:12.5px;color:#6e6a8f">선택하지 않음</span>
+        </div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#767191">1080 × 1920</span>
+        <span style="font-size:12.5px;color:#6e6a8f">지금 준비하기</span>
+      </div>
+    </div>
+
+    <div style="height:1px;border-top:1px dashed #ede9f6;margin-top:4px"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+      <span style="font-size:12px;color:#767191">배포 기록은 홍보물 상세에서 다시 확인할 수 있습니다 · #PH-2408-117</span>
+      <div style="display:flex;gap:10px">
+        <div style="padding:12px 18px;border-radius:999px;border:1px solid #e2dbf0;color:#6e6a8f;font-size:13.5px;font-weight:600">새 홍보물 만들기</div>
+        <div style="padding:12px 24px;border-radius:999px;background:#7a3ff2;color:#ffffff;font-size:13.5px;font-weight:600">홍보물 피드에서 확인하기</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="border-top:1px solid #ede9f6;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;background:rgba(246,243,252,.7)">
+    <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;color:#6e6a8f">▸ PROVIDER STATUS</span>
+    <div style="display:flex;gap:18px;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#6e6a8f">
+      <span><span style="color:#7a3ff2">●</span> Gemini</span>
+      <span><span style="color:#7a3ff2">●</span> Pollinations</span>
+      <span><span style="color:#7a3ff2">●</span> Shotstack</span>
+    </div>
+  </div>
+</div>
+</section>
+
+</div>
+</x-dc>
+</body>
+</html>

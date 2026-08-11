@@ -46,28 +46,43 @@ export type WorkflowStep = {
   demoAlt?: string;
 };
 
-export type HomeMockupId = "feed" | "short" | "blog";
+/** 사진을 쓰는 목업. 관광공사 관광사진 API로 교체할 대상이다. */
+export type HomePhotoId = "feed" | "short";
 
-/**
- * 히어로에 놓이는 생성 결과 목업.
- * 지금은 전부 더미 값이며, 한국관광공사 관광사진 API를 붙이면 이 객체만 실제 데이터로 교체한다.
- */
-export type HomeMockup = {
+export type HomeMockupId = HomePhotoId | "text";
+
+type HomeMockupBase = {
   id: HomeMockupId;
-  imageUrl: string;
-  imageAlt: string;
-  /** 좌상단 모노 라벨. 예: "GANGNEUNG · 1/6", "BLOG COVER · 1200×630" */
+  /** 좌상단 모노 라벨. 지금은 목업용 더미이고 나중에 실제 데이터로 교체한다. */
   label: string;
-  /** 우상단 규격 배지. 인스타그램 목업만 사용한다. */
-  spec?: string;
-  /** 줄바꿈 단위로 나눈 제목. */
-  headline: string[];
-  /** 제목 아래(피드) 또는 우측(블로그)에 붙는 보조 문구. */
-  sub?: string;
   captionName: string;
   ratio: string;
+};
+
+export type HomePhotoMockup = HomeMockupBase & {
+  kind: "photo";
+  id: HomePhotoId;
+  imageUrl: string;
+  imageAlt: string;
+  /** 우상단 규격 배지. 인스타그램 목업만 사용한다. */
+  spec?: string;
+  headline: string[];
+  sub?: string;
   /** 캡션 우측 출처 표기. */
   source?: string;
   /** 숏폼 상단 진행 바 개수. */
   progress?: number;
 };
+
+/** 생성된 문구를 그대로 보여 주는 카드. 사진이 아니라 텍스트로 구성된다. */
+export type HomeTextMockup = HomeMockupBase & {
+  kind: "text";
+  id: "text";
+  /** 우상단 언어 배지. */
+  badge: string;
+  /** 본문. 라벨 뒤의 글자 수는 이 값의 길이에서 자동으로 계산된다. */
+  body: string;
+  tags: { label: string; tone: HomeCardTone }[];
+};
+
+export type HomeMockup = HomePhotoMockup | HomeTextMockup;

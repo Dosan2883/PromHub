@@ -63,7 +63,7 @@ application.innerHTML = `
   <div class="screen" id="studio-screen" tabindex="-1" hidden>
     <div id="content-studio-root"></div>
   </div>
-  <div class="screen screen--dark" id="feed-screen" tabindex="-1" hidden>
+  <div class="screen" id="feed-screen" tabindex="-1" hidden>
     <div id="post-feed-root"></div>
   </div>`;
 
