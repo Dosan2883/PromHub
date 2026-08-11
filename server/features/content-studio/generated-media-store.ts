@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { loadServerRuntimeConfig } from "../deployment/runtime-config.js";
 
-const currentDirectory = dirname(fileURLToPath(import.meta.url));
-const mediaDirectory = join(currentDirectory, "..", "..", "..", "data", "generated-media");
+const mediaDirectory = join(loadServerRuntimeConfig().dataDirectory, "generated-media");
 
 const mediaExtensions = new Map([
   ["image/jpeg", "jpg"],

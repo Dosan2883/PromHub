@@ -130,7 +130,12 @@ API 키는 프런트엔드로 전달되지 않으며 Node.js 서버 프로세스
 | `POLLINATIONS_IMAGE_MODEL` | Pollinations 이미지 모델 | `flux` |
 | `SHOTSTACK_API_KEY` | Shotstack 동영상 렌더 | 필수 |
 | `SHOTSTACK_ENVIRONMENT` | Shotstack API 환경 | `stage` (`v1` 사용 가능) |
+| `PORT` | Azure App Service 등 호스팅 환경이 제공하는 서버 포트 | 미설정 시 `PROMHUB_PORT` 사용 |
 | `PROMHUB_PORT` | Node.js API 서버 포트 | `3000` |
+| `PROMHUB_HOST` | Node.js 서버 바인딩 주소 | `0.0.0.0` |
+| `PROMHUB_ALLOWED_ORIGIN` | API 응답에 허용할 프런트엔드 Origin | `http://127.0.0.1:5173` |
+| `PROMHUB_DATA_DIR` | 게시물과 생성 이미지 저장 디렉터리 | 프로젝트의 `data/` |
+| `PROMHUB_WEB_DIR` | Node.js 서버가 제공할 웹 빌드 디렉터리 | 프로젝트의 `dist/` |
 | `PROMHUB_API_TARGET` | Vite 개발 프록시 대상 | `http://localhost:3000` |
 
 PowerShell에서 현재 터미널 세션에 키를 설정하는 예시:
@@ -166,6 +171,68 @@ pnpm run dev
 ```
 
 브라우저에서 Vite가 표시한 주소(기본값 `http://localhost:5173`)를 엽니다. 개발 서버는 `/api` 요청을 `http://localhost:3000`의 API 서버로 전달합니다.
+
+### 로컬 프런트엔드에서 Azure API 개발 서버 사용
+
+프런트엔드는 로컬 Vite 개발 서버에서 실행하고 API만 Azure App Service에서 실행할 수 있습니다. 이 구성에서는 TypeScript 서버를 로컬에서 JavaScript로 컴파일한 뒤 API 실행에 필요한 결과물만 Azure에 올립니다.
+
+먼저 서버를 컴파일합니다.
+
+```powershell
+pnpm run server:build
+```
+
+Azure App Service의 `/home/site/wwwroot/`에는 다음 항목만 업로드합니다.
+
+```text
+package.json
+server-dist/
+```
+
+API 전용 서버에는 프런트엔드 빌드 결과인 `dist/`가 필요하지 않습니다. `src/`, `server/`, `mobile/`, `node_modules/`, TypeScript 설정 파일도 업로드하지 않습니다. Azure에서 서버 코드를 직접 수정하거나 다시 빌드하려는 경우에는 이 배포 방식 대신 원본 저장소 전체를 사용해야 합니다.
+
+Azure App Service의 Node.js 런타임은 Node.js 20 이상으로 설정하고 Startup Command에는 다음을 입력합니다.
+
+```text
+npm start
+```
+
+Azure App Service의 환경 변수에는 AI 제공자 API 키와 함께 영구 데이터 경로를 등록합니다. `PORT`는 Azure가 자동으로 제공하므로 직접 설정하지 않습니다.
+
+```text
+PROMHUB_DATA_DIR=/home/promhub-data
+GEMINI_API_KEY=...
+GEMINI_MODEL=gemini-3.6-flash
+POLLINATIONS_API_KEY=...
+POLLINATIONS_IMAGE_MODEL=flux
+SHOTSTACK_API_KEY=...
+SHOTSTACK_ENVIRONMENT=stage
+```
+
+배포 후 다음 주소에서 API 상태를 확인합니다.
+
+```text
+https://<앱이름>.azurewebsites.net/api/health
+```
+
+정상 상태에서는 다음 응답이 반환됩니다.
+
+```json
+{"status":"ok"}
+```
+
+`dist/`를 올리지 않은 API 전용 구성에서는 앱의 루트 주소(`/`)가 `404`를 반환해도 정상이며, `/api/health`와 필요한 `/api/*` 경로로 동작을 확인합니다.
+
+로컬 PowerShell에서 Vite 프록시 대상을 Azure API 주소로 설정하고 프런트엔드를 실행합니다.
+
+```powershell
+$env:PROMHUB_API_TARGET = "https://<앱이름>.azurewebsites.net"
+pnpm run dev
+```
+
+브라우저는 계속 `http://localhost:5173`으로 접속합니다. 브라우저의 `/api` 요청은 로컬 Vite 프록시를 거쳐 Azure API로 전달되므로 프런트엔드의 API 경로를 변경할 필요가 없습니다.
+
+Azure API는 인터넷에서 접근할 수 있으므로 개발용 App Service에는 Access Restrictions를 설정해 개발자의 공인 IP만 허용하는 것을 권장합니다. CORS는 접근 인증을 대신하지 않습니다.
 
 ### 모바일 브라우저에서 실행
 
@@ -239,7 +306,9 @@ pnpm run app:android
 | --- | --- |
 | `pnpm run dev` | Vite 개발 서버 실행 |
 | `pnpm run dev:mobile` | 같은 Wi-Fi의 휴대폰에서 접속 가능한 Vite 서버 실행 |
-| `pnpm run build` | 웹 TypeScript 검사 및 프로덕션 빌드 |
+| `pnpm run build` | 웹 TypeScript 검사, 웹 프로덕션 빌드 및 API 서버 컴파일 |
+| `pnpm run server:build` | API 서버만 컴파일 |
+| `pnpm start` | 컴파일된 Node.js 서버 실행 (`dist/`가 있으면 웹도 함께 제공) |
 | `pnpm run server` | API 서버 컴파일 및 실행 |
 | `pnpm run posts` | 저장된 게시물 목록 출력 |
 | `pnpm run posts -- add "제목" "내용" "작성자"` | 터미널에서 게시물 등록 |
