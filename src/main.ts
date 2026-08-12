@@ -54,6 +54,7 @@ application.innerHTML = `
       </button>
       <nav class="app-nav__links" aria-label="주요 기능">${NAV_ITEMS.map(navItem).join("")}
       </nav>
+      <div class="app-nav__actions"></div>
     </div>
   </header>
   <p class="app-notice" role="status" hidden></p>
