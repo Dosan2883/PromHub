@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;background:#f6f3fc;font-family:Pretendard,system-ui,sans-serif;color:#25204a}
+a{color:#7a3ff2;text-decoration:none}a:hover{color:#6430d6}
+@media (max-width:800px){.ph-ch{grid-template-columns:1fr !important}.ph-sum{grid-template-columns:1fr !important}}
+</style>
+</helmet>
+
+<div style="padding:36px 36px 64px;display:flex;flex-direction:column;gap:44px">
+
+<div style="display:flex;align-items:baseline;gap:12px">
+<span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#767191">PromHub / Distribute · 채널 8종 · 규격 미리보기</span>
+</div>
+
+<!-- ══════════ E — 채널 선택 ══════════ -->
+<section style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:baseline;gap:10px">
+<span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500;letter-spacing:.1em;padding:4px 8px;border-radius:4px;background:#25204a;color:#ffffff">E</span>
+<span style="font-size:13px;font-weight:600">배포 — 채널 선택 · 규격 미리보기</span>
+<span style="font-size:12px;color:#6e6a8f">2열 그리드 · 선택한 채널만 미리보기 펼침</span>
+</div>
+
+<div style="width:1360px;flex:none;background:#ffffff;border:1px solid #ede9f6;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(37,32,74,.05)">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px;border-bottom:1px solid #ede9f6">
+    <div style="display:flex;align-items:center;gap:36px">
+      <div style="display:flex;align-items:center;gap:9px">
+        <div style="width:16px;height:16px;border:1.5px solid #7a3ff2;border-radius:3px"></div>
+        <span style="font-size:15px;font-weight:700;letter-spacing:-.01em">PromHub</span>
+      </div>
+      <div style="display:flex;gap:24px;font-size:13.5px;color:#6e6a8f">
+        <span>홈</span><span style="color:#25204a;font-weight:600">홍보물 만들기</span><span>피드</span><span>관광 데이터</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.08em;color:#7a3ff2">SAVED · #PH-2408-117</span>
+      <div style="width:26px;height:26px;border-radius:50%;background:#ede9f6"></div>
+    </div>
+  </div>
+
+  <div style="padding:22px 32px 20px;border-bottom:1px solid #ede9f6">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div style="display:flex;align-items:baseline;gap:12px">
+        <span style="font-size:17px;font-weight:700;letter-spacing:-.01em">배포</span>
+        <span style="font-size:12.5px;color:#6e6a8f">경복궁 야간개장 가을 특별관람 홍보</span>
+      </div>
+      <span style="font-size:12.5px;color:#6e6a8f;border:1px solid #e2dbf0;border-radius:999px;padding:7px 14px">← 검수로 돌아가기</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);align-items:center">
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">주제 입력</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.35;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">생성</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.35;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">검수</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.35;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:24px;height:24px;border-radius:50%;border:1.5px solid #7a3ff2;color:#7a3ff2;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500;box-shadow:0 0 0 3px rgba(122,63,242,.14)">04</div>
+        <span style="font-size:13px;font-weight:600">배포</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 결과물 요약 -->
+  <div class="ph-sum" style="padding:22px 32px;border-bottom:1px solid #ede9f6;display:grid;grid-template-columns:1fr 330px;gap:32px;align-items:start;background:#fbfaff">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#767191">배포할 결과물</div>
+      <div style="font-size:13.5px;line-height:1.65;max-width:660px">가을밤, 불 켜진 근정전을 걷습니다. 경복궁 야간개장이 10월 한 달간 열립니다. 해설사와 함께 도는 야간 관람 코스는 하루 네 차례 운영됩니다.</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <span style="font-size:12px;padding:5px 10px;border-radius:99px;background:#f1e9ff;color:#6e6a8f">#경복궁야간개장</span>
+        <span style="font-size:12px;padding:5px 10px;border-radius:99px;background:#f1e9ff;color:#6e6a8f">#서울가볼만한곳</span>
+        <span style="font-size:12px;padding:5px 10px;border-radius:99px;background:#f1e9ff;color:#6e6a8f">#가을여행</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:flex-end;justify-content:flex-end">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;gap:8px">
+          <div style="width:66px;height:66px;border-radius:8px;overflow:hidden;border:1px solid #ede9f6"><img src="https://images.unsplash.com/photo-1538485399081-7191377e8241?w=300&q=70" alt="경복궁" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+          <div style="width:66px;height:66px;border-radius:8px;overflow:hidden;border:1px solid #ede9f6"><img src="https://images.unsplash.com/photo-1548115184-bc6544d06a58?w=300&q=70" alt="북촌 한옥마을" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+          <div style="width:66px;height:66px;border-radius:8px;overflow:hidden;border:1px solid #ede9f6"><img src="https://images.unsplash.com/photo-1517154421773-0529f29ea451?w=300&q=70" alt="서울 야경" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+        </div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.06em;color:#767191">카드뉴스 3컷 · 1080 × 1080</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:center">
+        <div style="width:46px;height:82px;border-radius:8px;overflow:hidden;border:1px solid #ede9f6;position:relative;background:#25204a">
+          <img src="https://images.unsplash.com/photo-1517154421773-0529f29ea451?w=300&q=70" alt="숏폼" style="width:100%;height:100%;object-fit:cover;display:block;opacity:.82">
+          <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffffff;font-size:11px">▶</div>
+        </div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.06em;color:#767191">00:24</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 채널 -->
+  <div style="padding:24px 32px 28px;display:flex;flex-direction:column;gap:18px">
+
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#767191">04 · 채널 선택 · 5 / 8 선택됨</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span style="font-size:12px;color:#6e6a8f;border:1px solid #e2dbf0;border-radius:999px;padding:5px 12px">전체 선택</span>
+        <span style="font-size:12px;color:#6e6a8f;border:1px solid #e2dbf0;border-radius:999px;padding:5px 12px">선택 해제</span>
+      </div>
+    </div>
+
+    <!-- 자동 게시 -->
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;align-items:center;gap:9px">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;color:#7a3ff2">AUTO · 자동 게시</span>
+        <div style="flex:1;height:1px;border-top:1px dashed #e2dbf0"></div>
+        <span style="font-size:11.5px;color:#767191">1개</span>
+      </div>
+      <div style="display:grid;grid-template-columns:26px 1fr 240px 150px;gap:16px;align-items:center;border:1px solid #7a3ff2;border-radius:10px;background:rgba(122,63,242,.05);padding:16px 18px">
+        <div style="width:18px;height:18px;border-radius:5px;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:11px">✓</div>
+        <div style="display:flex;flex-direction:column;gap:3px">
+          <div style="display:flex;align-items:center;gap:9px">
+            <span style="font-size:14px;font-weight:700">자체 피드</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.08em;padding:3px 8px;border-radius:99px;background:#7a3ff2;color:#ffffff">즉시 게시</span>
+          </div>
+          <span style="font-size:12.5px;color:#6e6a8f">PromHub 홍보물 피드에 원본 규격 그대로 올라갑니다</span>
+        </div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#6e6a8f">문구 + 이미지 3 + 영상 1</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#7a3ff2">크롭 없음 · API 게시</span>
+      </div>
+    </div>
+
+    <!-- 파일 준비 -->
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:9px">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;color:#6e6a8f">MANUAL · 파일 준비 · 수동 업로드</span>
+        <div style="flex:1;height:1px;border-top:1px dashed #e2dbf0"></div>
+        <span style="font-size:11.5px;color:#767191">7개 중 4개 선택</span>
+      </div>
+
+      <div class="ph-ch" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start">
+
+        <!-- 인스타 피드 · 선택 -->
+        <div style="border:1px solid #7a3ff2;border-radius:10px;background:#ffffff;padding:16px 18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 1px 3px rgba(37,32,74,.05)">
+          <div style="display:grid;grid-template-columns:26px 1fr auto;gap:14px;align-items:center">
+            <div style="width:18px;height:18px;border-radius:5px;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:11px">✓</div>
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:14px;font-weight:700">인스타그램 피드</span>
+              <span style="font-size:12px;color:#6e6a8f">이미지 3장 + 문구 복사</span>
+            </div>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#767191">1080 × 1080</span>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="width:112px;flex:none;display:flex;flex-direction:column;gap:6px">
+              <div style="aspect-ratio:1/1;border-radius:6px;overflow:hidden;border:1px solid #ede9f6"><img src="https://images.unsplash.com/photo-1538485399081-7191377e8241?w=500&q=70" alt="미리보기" style="width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block"></div>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.06em;color:#767191;text-align:center">1080 × 1080</span>
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.1em;color:#767191">CROP · 원본과 동일</span>
+              <div style="display:flex;border:1px solid #e2dbf0;border-radius:999px;overflow:hidden;font-size:11.5px;opacity:.5">
+                <span style="flex:1;text-align:center;padding:6px 0;color:#767191">좌</span>
+                <span style="flex:1;text-align:center;padding:6px 0;color:#767191;border-left:1px solid #e2dbf0;border-right:1px solid #e2dbf0">가운데</span>
+                <span style="flex:1;text-align:center;padding:6px 0;color:#767191">우</span>
+              </div>
+              <span style="font-size:11.5px;color:#767191;line-height:1.5">정사각 원본이라 크롭 없이 그대로 씁니다.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 인스타 스토리 · 선택 -->
+        <div style="border:1px solid #7a3ff2;border-radius:10px;background:#ffffff;padding:16px 18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 1px 3px rgba(37,32,74,.05)">
+          <div style="display:grid;grid-template-columns:26px 1fr auto;gap:14px;align-items:center">
+            <div style="width:18px;height:18px;border-radius:5px;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:11px">✓</div>
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:14px;font-weight:700">인스타그램 스토리</span>
+              <span style="font-size:12px;color:#6e6a8f">세로 이미지 3장</span>
+            </div>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#767191">1080 × 1920</span>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="width:70px;flex:none;display:flex;flex-direction:column;gap:6px">
+              <div style="aspect-ratio:9/16;border-radius:6px;overflow:hidden;border:1px solid #ede9f6"><img src="https://images.unsplash.com/photo-1538485399081-7191377e8241?w=500&q=70" alt="미리보기" style="width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block"></div>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.06em;color:#767191;text-align:center">1080 × 1920</span>
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.1em;color:#767191">CROP · 좌우 잘림</span>
+              <div style="display:flex;border:1px solid #e2dbf0;border-radius:999px;overflow:hidden;font-size:11.5px">
+                <span style="flex:1;text-align:center;padding:6px 0;color:#6e6a8f">좌</span>
+                <span style="flex:1;text-align:center;padding:6px 0;background:#7a3ff2;color:#ffffff;font-weight:600">가운데</span>
+                <span style="flex:1;text-align:center;padding:6px 0;color:#6e6a8f">우</span>
+              </div>
+              <span style="font-size:11.5px;color:#767191;line-height:1.5">세로 규격이라 원본 좌우가 잘립니다.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 숏폼 · 선택 -->
+        <div style="border:1px solid #7a3ff2;border-radius:10px;background:#ffffff;padding:16px 18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 1px 3px rgba(37,32,74,.05)">
+          <div style="display:grid;grid-template-columns:26px 1fr auto;gap:14px;align-items:center">
+            <div style="width:18px;height:18px;border-radius:5px;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:11px">✓</div>
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:14px;font-weight:700">숏폼 릴스 · 쇼츠</span>
+              <span style="font-size:12px;color:#6e6a8f">자막 포함 완성본 MP4</span>
+            </div>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#767191">1080 × 1920</span>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="width:70px;flex:none;display:flex;flex-direction:column;gap:6px">
+              <div style="aspect-ratio:9/16;border-radius:6px;overflow:hidden;border:1px solid #ede9f6;position:relative;background:#25204a">
+                <img src="https://images.unsplash.com/photo-1517154421773-0529f29ea451?w=500&q=70" alt="숏폼 미리보기" style="width:100%;height:100%;object-fit:cover;display:block;opacity:.82">
+                <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffffff;font-size:12px">▶</div>
+              </div>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.06em;color:#767191;text-align:center">MP4 · 00:24</span>
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.1em;color:#767191">CROP · 해당 없음</span>
+              <div style="display:flex;border:1px solid #e2dbf0;border-radius:999px;overflow:hidden;font-size:11.5px;opacity:.5">
+                <span style="flex:1;text-align:center;padding:6px 0;color:#767191">좌</span>
+                <span style="flex:1;text-align:center;padding:6px 0;color:#767191;border-left:1px solid #e2dbf0;border-right:1px solid #e2dbf0">가운데</span>
+                <span style="flex:1;text-align:center;padding:6px 0;color:#767191">우</span>
+              </div>
+              <span style="font-size:11.5px;color:#767191;line-height:1.5">영상은 렌더링 규격 그대로 내려받습니다.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 페이스북 · 선택 -->
+        <div style="border:1px solid #7a3ff2;border-radius:10px;background:#ffffff;padding:16px 18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 1px 3px rgba(37,32,74,.05)">
+          <div style="display:grid;grid-template-columns:26px 1fr auto;gap:14px;align-items:center">
+            <div style="width:18px;height:18px;border-radius:5px;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:11px">✓</div>
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:14px;font-weight:700">페이스북</span>
+              <span style="font-size:12px;color:#6e6a8f">가로 이미지 + 본문</span>
+            </div>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#767191">1200 × 630</span>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="width:150px;flex:none;display:flex;flex-direction:column;gap:6px">
+              <div style="aspect-ratio:1200/630;border-radius:6px;overflow:hidden;border:1px solid #ede9f6"><img src="https://images.unsplash.com/photo-1538485399081-7191377e8241?w=600&q=70" alt="미리보기" style="width:100%;height:100%;object-fit:cover;object-position:50% 28%;display:block"></div>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.06em;color:#767191;text-align:center">1200 × 630</span>
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.1em;color:#767191">CROP · 위아래 잘림</span>
+              <div style="display:flex;border:1px solid #e2dbf0;border-radius:999px;overflow:hidden;font-size:11.5px">
+                <span style="flex:1;text-align:center;padding:6px 0;background:#7a3ff2;color:#ffffff;font-weight:600">위</span>
+                <span style="flex:1;text-align:center;padding:6px 0;color:#6e6a8f">가운데</span>
+                <span style="flex:1;text-align:center;padding:6px 0;color:#6e6a8f">아래</span>
+              </div>
+              <span style="font-size:11.5px;color:#767191;line-height:1.5">가로 규격이라 위아래가 잘립니다.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- X · 선택 · 화질 경고 -->
+        <div style="border:1px solid #7a3ff2;border-radius:10px;background:#ffffff;padding:16px 18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 1px 3px rgba(37,32,74,.05)">
+          <div style="display:grid;grid-template-columns:26px 1fr auto;gap:14px;align-items:center">
+            <div style="width:18px;height:18px;border-radius:5px;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:11px">✓</div>
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:14px;font-weight:700">X · 트위터</span>
+              <span style="font-size:12px;color:#6e6a8f">가로 이미지 + 본문 280자</span>
+            </div>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#767191">1600 × 900</span>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="width:150px;flex:none;display:flex;flex-direction:column;gap:6px">
+              <div style="aspect-ratio:16/9;border-radius:6px;overflow:hidden;border:1px solid #ede9f6;position:relative"><img src="https://images.unsplash.com/photo-1538485399081-7191377e8241?w=600&q=70" alt="미리보기" style="width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block"></div>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.06em;color:#767191;text-align:center">1600 × 900</span>
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.1em;color:#767191">CROP · 위아래 잘림</span>
+              <div style="display:flex;border:1px solid #e2dbf0;border-radius:999px;overflow:hidden;font-size:11.5px">
+                <span style="flex:1;text-align:center;padding:6px 0;color:#6e6a8f">위</span>
+                <span style="flex:1;text-align:center;padding:6px 0;background:#7a3ff2;color:#ffffff;font-weight:600">가운데</span>
+                <span style="flex:1;text-align:center;padding:6px 0;color:#6e6a8f">아래</span>
+              </div>
+              <div style="display:flex;gap:7px;align-items:flex-start;border:1px solid #e2dbf0;border-radius:6px;background:#fbfaff;padding:8px 10px">
+                <span style="color:#7a3ff2;font-size:11px;line-height:1.4">▲</span>
+                <span style="font-size:11.5px;color:#6e6a8f;line-height:1.5">원본 1080px보다 넓은 규격입니다. 확대 저장되어 화질이 다소 떨어질 수 있습니다.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 카카오톡 · 미선택 -->
+        <div style="border:1px solid #ede9f6;border-radius:10px;background:#ffffff;padding:16px 18px;display:grid;grid-template-columns:26px 1fr auto;gap:14px;align-items:center">
+          <div style="width:18px;height:18px;border-radius:5px;border:1px solid #e2dbf0;background:#ffffff"></div>
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:14px;font-weight:700;color:#6e6a8f">카카오톡 채널</span>
+            <span style="font-size:12px;color:#767191">선택하면 규격 미리보기가 열립니다</span>
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#767191">800 × 800</span>
+        </div>
+
+        <!-- 유튜브 커뮤니티 · 미선택 -->
+        <div style="border:1px solid #ede9f6;border-radius:10px;background:#ffffff;padding:16px 18px;display:grid;grid-template-columns:26px 1fr auto;gap:14px;align-items:center">
+          <div style="width:18px;height:18px;border-radius:5px;border:1px solid #e2dbf0;background:#ffffff"></div>
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:14px;font-weight:700;color:#6e6a8f">유튜브 커뮤니티</span>
+            <span style="font-size:12px;color:#767191">선택하면 규격 미리보기가 열립니다</span>
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#767191">1080 × 1080</span>
+        </div>
+
+      </div>
+    </div>
+
+    <div style="height:1px;border-top:1px dashed #e2dbf0;margin-top:4px"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+      <span style="font-size:12px;color:#767191">자체 피드만 자동 게시되고, 나머지 4개는 크롭된 파일로 준비됩니다.</span>
+      <div style="display:flex;gap:10px">
+        <div style="padding:12px 18px;border-radius:999px;border:1px solid #e2dbf0;color:#6e6a8f;font-size:13.5px;font-weight:600">나중에 하기</div>
+        <div style="padding:12px 26px;border-radius:999px;background:#7a3ff2;color:#ffffff;font-size:13.5px;font-weight:600">선택한 5개 채널로 배포</div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ══════════ E-2 — 배포 완료 ══════════ -->
+<section style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:baseline;gap:10px">
+<span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500;letter-spacing:.1em;padding:4px 8px;border-radius:4px;background:#25204a;color:#ffffff">E-2</span>
+<span style="font-size:13px;font-weight:600">배포 완료</span>
+<span style="font-size:12px;color:#6e6a8f">채널별 결과 · 미선택 채널은 지금 준비하기</span>
+</div>
+
+<div style="width:1360px;flex:none;background:#ffffff;border:1px solid #ede9f6;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(37,32,74,.05)">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px;border-bottom:1px solid #ede9f6">
+    <div style="display:flex;align-items:center;gap:36px">
+      <div style="display:flex;align-items:center;gap:9px">
+        <div style="width:16px;height:16px;border:1.5px solid #7a3ff2;border-radius:3px"></div>
+        <span style="font-size:15px;font-weight:700;letter-spacing:-.01em">PromHub</span>
+      </div>
+      <div style="display:flex;gap:24px;font-size:13.5px;color:#6e6a8f">
+        <span>홈</span><span style="color:#25204a;font-weight:600">홍보물 만들기</span><span>피드</span><span>관광 데이터</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.08em;color:#7a3ff2">PUBLISHED · 14:31</span>
+      <div style="width:26px;height:26px;border-radius:50%;background:#ede9f6"></div>
+    </div>
+  </div>
+
+  <div style="padding:22px 32px 20px;border-bottom:1px solid #ede9f6">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div style="display:flex;align-items:baseline;gap:12px">
+        <span style="font-size:17px;font-weight:700;letter-spacing:-.01em">배포</span>
+        <span style="font-size:12.5px;color:#6e6a8f">경복궁 야간개장 가을 특별관람 홍보</span>
+      </div>
+      <span style="font-size:12.5px;color:#6e6a8f;border:1px solid #e2dbf0;border-radius:999px;padding:7px 14px">← 검수로 돌아가기</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);align-items:center">
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">주제 입력</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.35;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">생성</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.35;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding-right:16px">
+        <div style="width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <span style="font-size:13px;color:#6e6a8f">검수</span>
+        <div style="flex:1;height:1px;border-top:1px solid #7a3ff2;opacity:.35;margin-left:6px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:24px;height:24px;border-radius:50%;border:1.5px solid #7a3ff2;color:#7a3ff2;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500;box-shadow:0 0 0 3px rgba(122,63,242,.14)">04</div>
+        <span style="font-size:13px;font-weight:600">배포</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:26px 32px 28px;display:flex;flex-direction:column;gap:18px">
+
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="width:26px;height:26px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:13px">✓</div>
+      <span style="font-size:16px;font-weight:700">배포가 끝났습니다</span>
+      <span style="font-size:12.5px;color:#6e6a8f">자체 피드 1건 게시 · 파일 4벌 준비됨</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:26px 1fr 200px 200px;gap:16px;align-items:center;border:1px solid #7a3ff2;border-radius:10px;background:rgba(122,63,242,.05);padding:16px 18px">
+      <div style="width:18px;height:18px;border-radius:50%;background:#7a3ff2;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:11px">✓</div>
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <span style="font-size:14px;font-weight:700">자체 피드</span>
+        <span style="font-size:12.5px;color:#6e6a8f">홍보물 피드에 공개됨</span>
+      </div>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#7a3ff2">게시 완료 · 14:31</span>
+      <span style="font-size:12.5px;color:#7a3ff2;font-weight:600;text-align:right">게시물 보기 →</span>
+    </div>
+
+    <div class="ph-ch" style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+
+      <div style="border:1px solid #ede9f6;border-radius:10px;background:#ffffff;padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:14px;font-weight:700">인스타그램 피드</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#767191">1080 × 1080 · JPG ×3</span>
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.08em;padding:4px 9px;border-radius:99px;background:#f1e9ff;color:#7a3ff2">다운로드 준비됨</span>
+        </div>
+        <div style="display:flex;gap:8px">
+          <span style="font-size:12.5px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:999px;padding:7px 14px">내려받기</span>
+          <span style="font-size:12.5px;color:#6e6a8f;border:1px solid #e2dbf0;border-radius:999px;padding:7px 14px">문구 복사</span>
+        </div>
+      </div>
+
+      <div style="border:1px solid #ede9f6;border-radius:10px;background:#ffffff;padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:14px;font-weight:700">인스타그램 스토리</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#767191">1080 × 1920 · JPG ×3</span>
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.08em;padding:4px 9px;border-radius:99px;background:#f1e9ff;color:#7a3ff2">다운로드 준비됨</span>
+        </div>
+        <div style="display:flex;gap:8px">
+          <span style="font-size:12.5px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:999px;padding:7px 14px">내려받기</span>
+          <span style="font-size:12.5px;color:#6e6a8f;border:1px solid #e2dbf0;border-radius:999px;padding:7px 14px">문구 복사</span>
+        </div>
+      </div>
+
+      <div style="border:1px solid #ede9f6;border-radius:10px;background:#ffffff;padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:14px;font-weight:700">숏폼 릴스 · 쇼츠</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#767191">1080 × 1920 · MP4 · 00:24</span>
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.08em;padding:4px 9px;border-radius:99px;background:#f1e9ff;color:#7a3ff2">다운로드 준비됨</span>
+        </div>
+        <div style="display:flex;gap:8px">
+          <span style="font-size:12.5px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:999px;padding:7px 14px">내려받기</span>
+          <span style="font-size:12.5px;color:#6e6a8f;border:1px solid #e2dbf0;border-radius:999px;padding:7px 14px">대본 복사</span>
+        </div>
+      </div>
+
+      <div style="border:1px solid #ede9f6;border-radius:10px;background:#ffffff;padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:14px;font-weight:700">페이스북</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#767191">1200 × 630 · JPG</span>
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.08em;padding:4px 9px;border-radius:99px;background:#f1e9ff;color:#7a3ff2">다운로드 준비됨</span>
+        </div>
+        <div style="display:flex;gap:8px">
+          <span style="font-size:12.5px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:999px;padding:7px 14px">내려받기</span>
+          <span style="font-size:12.5px;color:#6e6a8f;border:1px solid #e2dbf0;border-radius:999px;padding:7px 14px">문구 복사</span>
+        </div>
+      </div>
+
+      <div style="border:1px solid #ede9f6;border-radius:10px;background:#ffffff;padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:14px;font-weight:700">X · 트위터</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#767191">1600 × 900 · JPG · 확대 저장</span>
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.08em;padding:4px 9px;border-radius:99px;background:#f1e9ff;color:#7a3ff2">다운로드 준비됨</span>
+        </div>
+        <div style="display:flex;gap:8px">
+          <span style="font-size:12.5px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:999px;padding:7px 14px">내려받기</span>
+          <span style="font-size:12.5px;color:#6e6a8f;border:1px solid #e2dbf0;border-radius:999px;padding:7px 14px">문구 복사</span>
+        </div>
+      </div>
+
+      <div style="border:1px dashed #e2dbf0;border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;background:#fbfaff">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:14px;font-weight:700;color:#6e6a8f">선택하지 않은 채널</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#767191">카카오톡 채널 800 × 800 · 유튜브 커뮤니티 1080 × 1080</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <span style="font-size:12.5px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:999px;padding:7px 14px;background:#ffffff">카카오톡 지금 준비하기</span>
+          <span style="font-size:12.5px;color:#7a3ff2;border:1px solid #e2dbf0;border-radius:999px;padding:7px 14px;background:#ffffff">유튜브 지금 준비하기</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div style="height:1px;border-top:1px dashed #e2dbf0;margin-top:4px"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+      <span style="font-size:12px;color:#767191">배포 기록은 홍보물 상세에서 다시 확인할 수 있습니다 · #PH-2408-117</span>
+      <div style="display:flex;gap:10px">
+        <div style="padding:12px 18px;border-radius:999px;border:1px solid #e2dbf0;color:#6e6a8f;font-size:13.5px;font-weight:600">새 홍보물 만들기</div>
+        <div style="padding:12px 26px;border-radius:999px;background:#7a3ff2;color:#ffffff;font-size:13.5px;font-weight:600">홍보물 피드에서 확인하기</div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+</div>
+</x-dc>
+</body>
+</html>
