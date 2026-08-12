@@ -340,19 +340,19 @@ export function mountContentStudio(root: HTMLElement): void {
               <span>채널</span>
               <select name="channel">
                 <option>인스타그램</option>
-                <option>블로그</option>
                 <option>뉴스레터</option>
                 <option>웹사이트</option>
               </select>
             </label>
             <label class="field">
               <span>말투</span>
-              <select name="tone">
+              <input name="tone" required value="친근하고 설득력 있게" list="tone-presets" placeholder="예: 사투리를 섞어 정겹게" />
+              <datalist id="tone-presets">
                 <option>친근하고 설득력 있게</option>
                 <option>전문적이고 신뢰감 있게</option>
                 <option>재치 있고 경쾌하게</option>
                 <option>간결하고 담백하게</option>
-              </select>
+              </datalist>
             </label>
           </div>
           <label class="field">

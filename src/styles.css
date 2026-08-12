@@ -46,7 +46,7 @@
 
   /* 상단 워시. 아래로 갈수록 마스크로 순백에 녹는다. */
   --wash: linear-gradient(115deg, #efe6ff 0%, #e4effe 42%, #fde9f3 78%, #fbf2f8 100%);
-  --wash-mask: linear-gradient(to bottom, #000 0px, #000 130px, transparent 300px);
+  --wash-mask: linear-gradient(to bottom, #000 0, #000 43.33%, transparent 100%);
 
   /* 기능 카드 톤 */
   --tone-violet-bg: #f1e9ff;
@@ -91,31 +91,6 @@ button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.48; }
 img, video { max-width: 100%; }
 #app { overflow: hidden; }
-
-.mobile-toolbar {
-  position: fixed;
-  z-index: 1000;
-  right: max(14px, env(safe-area-inset-right));
-  bottom: max(14px, env(safe-area-inset-bottom));
-  left: max(14px, env(safe-area-inset-left));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: min(520px, calc(100% - 28px));
-  margin: 0 auto;
-  padding: 11px 12px 11px 16px;
-  border: 1px solid var(--accent-soft);
-  background: var(--toolbar-veil);
-  color: var(--paper);
-  box-shadow: 0 12px 36px -12px var(--card-shadow);
-  backdrop-filter: blur(16px);
-}
-
-.mobile-toolbar[hidden] { display: none; }
-.mobile-toolbar__status { font-size: 0.76rem; line-height: 1.4; }
-.mobile-toolbar__install { min-height: 42px; border: 0; padding: 9px 13px; background: var(--accent); color: var(--paper); font-size: 0.76rem; font-weight: 800; white-space: nowrap; }
-.mobile-toolbar--offline { border-color: var(--accent); }
 
 .content-studio {
   width: min(var(--shell-max), 100%);
@@ -756,6 +731,16 @@ img, video { max-width: 100%; }
   top: 0;
   z-index: 30;
   border-bottom: 1px solid var(--line-faint);
+}
+
+/* 프로스트 배경을 가상 요소로 분리한다. backdrop-filter가 .app-nav에 직접 걸려 있으면
+   .app-nav가 fixed 자손의 컨테이닝 블록이 되어, 슬롯 안의 하단 고정 바가 뷰포트가 아니라
+   네비게이션 박스 기준으로 배치된다. inset 아래쪽 -1px은 border 자리까지 덮기 위한 것이다. */
+.app-nav::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -1px;
   background: var(--veil);
   backdrop-filter: saturate(140%) blur(10px);
 }
@@ -819,9 +804,6 @@ img, video { max-width: 100%; }
 
 .app-notice[hidden] { display: none; }
 
-/* 설치 배너는 홈에서만 노출한다. 오프라인 경고는 어느 화면에서든 유지한다. */
-html:not([data-screen="home"]) .mobile-toolbar:not(.mobile-toolbar--offline) { display: none; }
-
 /* 시안의 sticky 헤더가 동작하려면 #app이 스크롤 컨테이너가 아니어야 한다.
    overflow: clip은 hidden과 같은 클리핑을 하면서 스크롤 컨테이너를 만들지 않는다. */
 #app { position: relative; overflow: clip; }
@@ -840,7 +822,11 @@ html:not([data-screen="home"]) .mobile-toolbar:not(.mobile-toolbar--offline) { d
   mask-image: var(--wash-mask);
 }
 
-html:not([data-screen="home"]) #app::before { display: none; }
+/* 워시 농도 위계. 홈이 기준값(opacity 1 · 300px)이고 아래 화면일수록 옅고 낮아진다.
+   마스크가 비율 기준이라 height를 줄여도 아랫단이 잘리지 않고 함께 페이드된다. */
+html[data-screen="feed"] #app::before { opacity: 0.5; height: 220px; }
+html[data-screen="studio"] #app::before { opacity: 0.28; height: 160px; }
+html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studio"]) #app::before { display: none; }
 
 .home__band { width: min(var(--shell-max), 100%); margin: 0 auto; padding-inline: var(--gutter); }
 
@@ -1197,6 +1183,63 @@ html:not([data-screen="home"]) #app::before { display: none; }
   to { opacity: 1; transform: none; }
 }
 
+/* 채널 <select>와 말투 <input>이 한 줄에 나란히 서면서, 브라우저마다 다른 두 컨트롤의
+   기본 높이 차이가 눈에 띄게 됐다. .field-row는 두 칸을 같은 높이로 늘리므로
+   컨트롤이 그 여유분만큼 자라게 해 두면 어느 쪽이 더 크든 아랫변이 맞는다.
+   한 칸짜리 .field는 높이가 내용으로 정해져 자랄 여유가 없어 그대로다. */
+.field-row .field input, .field-row .field select { flex-grow: 1; }
+
+/* 설치·오프라인 슬롯. 마크업은 항상 네비게이션 안에만 있고,
+   폭에 따른 위치(우측 인라인 ↔ 하단 고정)는 전부 CSS가 정한다. */
+.app-nav__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+}
+
+/* 보여줄 게 없으면 슬롯이 사라져야 .app-nav__inner의 gap이 빈자리로 남지 않는다.
+   네이티브 셸처럼 툴바를 아예 붙이지 않는 경우까지 :empty로 함께 처리한다. */
+.app-nav__actions:empty,
+.app-nav__actions:has(> .mobile-toolbar[hidden]) { display: none; }
+
+.mobile-toolbar { display: flex; align-items: center; gap: 10px; }
+.mobile-toolbar[hidden] { display: none; }
+.mobile-toolbar__status { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.mobile-toolbar__status[hidden] { display: none; }
+
+/* 눈에는 짧은 라벨만, 보조기기에는 원문 그대로. 520px 이하에서 둘을 맞바꾼다. */
+.mobile-toolbar__full {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 아웃라인 pill. 채운 보라 버튼은 브랜드 마크보다 시선을 끌어 쓰지 않는다. */
+.mobile-toolbar__install {
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 7px 15px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  transition: border-color 160ms ease, color 160ms ease;
+}
+
+.mobile-toolbar__install:hover { border-color: var(--accent-soft); color: var(--accent-strong); }
+.mobile-toolbar__install:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.mobile-toolbar__install[hidden] { display: none; }
+
+/* 오프라인은 에러가 아니라 상태 안내라 --danger 계열을 쓰지 않는다.
+   네비게이션 아래 얇은 띠 하나로만 알리고, box-shadow라 레이아웃도 밀리지 않는다. */
+html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
+
 @media (prefers-reduced-motion: reduce) {
   .home-reveal, .home-reveal[data-revealed="true"] { opacity: 1; animation: none; }
   .post-card { transition: none; }
@@ -1220,6 +1263,16 @@ html:not([data-screen="home"]) #app::before { display: none; }
   .post-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :root { --gutter: 28px; --rail: 40px; }
   .app-nav__inner { gap: 24px; height: 68px; }
+
+  /* 슬롯이 링크를 밀어내지 않게, 좁아지면 링크 줄이 먼저 가로로 스크롤된다.
+     padding/margin 상쇄는 스크롤 컨테이너에 잘리는 포커스 링 자리를 확보하려는 것이다. */
+  .app-nav__links { overflow-x: auto; scrollbar-width: none; padding-block: 6px; margin-block: -6px; }
+  .app-nav__links::-webkit-scrollbar { display: none; }
+  .app-nav__actions { margin-left: 12px; }
+  .mobile-toolbar { gap: 8px; }
+  .mobile-toolbar__status { font-size: 12px; }
+  .mobile-toolbar__install { padding: 6px 12px; font-size: 12px; }
+
   .home-hero { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 56px; }
   .home-hero__text { padding-top: 0; }
   .home-hero__title { white-space: normal; font-size: clamp(2rem, 5.4vw, 2.6rem); }
@@ -1258,11 +1311,45 @@ html:not([data-screen="home"]) #app::before { display: none; }
   .feed-empty__slots { gap: 8px; }
   .post-dialog { width: 100%; height: var(--mobile-viewport-height, 100dvh); max-height: none; margin: 0; border-radius: 0; }
   .post-dialog__body { min-height: 100%; padding: calc(28px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
-  .mobile-toolbar { bottom: max(10px, env(safe-area-inset-bottom)); }
+  /* 폰에서는 하단 고정이 맞는 패턴이라 기존 방식을 그대로 둔다.
+     슬롯은 display:contents로 레이아웃에서 빠져 네비 gap을 차지하지 않고,
+     fixed인 툴바만 뷰포트 하단에 그려진다. */
+  .app-nav__actions,
+  .app-nav__actions:empty,
+  .app-nav__actions:has(> .mobile-toolbar[hidden]) { display: contents; }
+
+  .mobile-toolbar {
+    position: fixed;
+    z-index: 1000;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: max(14px, env(safe-area-inset-left));
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: min(520px, calc(100% - 28px));
+    margin: 0 auto;
+    padding: 11px 12px 11px 16px;
+    border: 1px solid var(--accent-soft);
+    background: var(--toolbar-veil);
+    color: var(--paper);
+    box-shadow: 0 12px 36px -12px var(--card-shadow);
+    backdrop-filter: blur(16px);
+  }
+
+  /* 하단 바는 폭이 넉넉해 긴 문장을 그대로 보여준다. */
+  .mobile-toolbar__status { color: var(--paper); font-size: 0.76rem; line-height: 1.4; white-space: normal; }
+  .mobile-toolbar__short { display: none; }
+  .mobile-toolbar__full { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+  .mobile-toolbar__install { min-height: 42px; border: 0; border-radius: 0; padding: 9px 13px; background: var(--accent); color: var(--paper); font-size: 0.76rem; font-weight: 800; }
+
+  /* 화면을 가리는 바라서 홈에서만 노출한다. 오프라인 안내는 어느 화면에서든 유지한다. */
+  html:not([data-screen="home"]):not([data-offline="true"]) .mobile-toolbar { display: none; }
+  html[data-offline="true"] .mobile-toolbar { border-color: var(--accent); }
+
   :root { --gutter: 20px; }
   .app-nav__inner { gap: 18px; height: 60px; }
-  .app-nav__links { gap: 18px; overflow-x: auto; scrollbar-width: none; }
-  .app-nav__links::-webkit-scrollbar { display: none; }
+  .app-nav__links { gap: 18px; }
   .home-hero { gap: 26px; padding-top: calc(34px + env(safe-area-inset-top)); }
   .home-hero__title { font-size: clamp(1.7rem, 8.4vw, 2.15rem); }
   .home-hero__lead { margin-top: 18px; font-size: 15px; }
