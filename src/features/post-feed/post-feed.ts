@@ -39,9 +39,9 @@ function postCard(post: Post, state: PostCardState = {}): string {
   const imageUrl = safeMediaUrl(post.media?.cardNewsImageUrl);
   return `
     <article class="post-card"${state.highlighted ? ' data-highlight="true"' : ""}>
-      ${imageUrl ? `<img class="post-card__image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(post.title)} 카드뉴스" loading="lazy" />` : ""}
+      ${imageUrl ? `<img class="post-card__image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(post.title)} 카드뉴스" loading="lazy" data-post-id="${escapeHtml(post.id)}" />` : ""}
       ${post.generation ? '<span class="ai-badge">GEMINI GENERATED</span>' : ""}
-      <h2 class="post-card__title">${escapeHtml(post.title)}</h2>
+      <h2 class="post-card__title" data-post-id="${escapeHtml(post.id)}">${escapeHtml(post.title)}</h2>
       <p class="post-card__meta">${escapeHtml(post.author)} · ${escapeHtml(formatDate(post.createdAt))}</p>
       <p class="post-card__content">${escapeHtml(post.content)}</p>
       <button class="post-card__open" type="button" data-post-id="${escapeHtml(post.id)}">자세히 보기</button>
@@ -134,10 +134,18 @@ export function mountPostFeed(root: HTMLElement): void {
   let currentPage = 1;
   let lastPage: PostPage | undefined;
 
+  /** 페이지네이션 버튼 값이 NaN·0·음수·마지막 페이지 초과로 새지 않게 가둔다. */
+  const clampPage = (value: number): number => {
+    if (!Number.isFinite(value)) return currentPage;
+    const last = lastPage?.totalPages ?? Number.MAX_SAFE_INTEGER;
+    return Math.min(Math.max(Math.trunc(value), 1), Math.max(last, 1));
+  };
+
   const load = async (page = currentPage): Promise<void> => {
+    const target = clampPage(page);
     root.innerHTML = '<p class="loading" role="status">게시물을 불러오는 중…</p>';
     try {
-      const postPage = await fetchPosts(page);
+      const postPage = await fetchPosts(target);
       currentPage = postPage.page;
       lastPage = postPage;
       renderPosts(root, postPage);
@@ -150,24 +158,25 @@ export function mountPostFeed(root: HTMLElement): void {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
     if (!target) return;
 
-    if (target.classList.contains("refresh-button")) {
+    if (target.closest(".refresh-button")) {
       void load();
       return;
     }
 
-    const screen = target.closest<HTMLElement>("[data-screen]")?.dataset.screen;
+    // <html>에도 data-screen이 붙어 있어 selector를 button으로 좁힌다. 안 그러면 모든 클릭이 여기서 끝난다.
+    const screen = target.closest<HTMLElement>("button[data-screen]")?.dataset.screen;
     if (screen) {
       window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));
       return;
     }
 
-    const page = target.dataset.page;
+    const page = target.closest<HTMLElement>("[data-page]")?.dataset.page;
     if (page) {
       void load(Number(page));
       return;
     }
 
-    const postId = target.dataset.postId;
+    const postId = target.closest<HTMLElement>("[data-post-id]")?.dataset.postId;
     const post = lastPage?.posts.find((item) => item.id === postId);
     if (post) openPostDialog(post);
   });

@@ -363,7 +363,8 @@ export function mountHome(root: HTMLElement): void {
 
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
-    const trigger = target?.closest<HTMLElement>("[data-screen], [data-card-id]");
+    // <html>의 data-screen까지 올라가지 않도록 button으로 한정한다.
+    const trigger = target?.closest<HTMLElement>("button[data-screen], button[data-card-id]");
     if (!trigger) return;
 
     const screen = trigger.dataset.screen;

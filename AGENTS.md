@@ -99,11 +99,18 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
   --line-strong #e2dbf0, --line-dash #e2dbf0 (점선),
   --accent-soft #c6b0fb (호버 테두리), --accent-tint #f1e9ff (연한 포인트 면)
 
+  경고·오류:
+  --danger #b3261e (오류 글자), --danger-tint #fdecea (오류 배경)
+
   기능 카드 파스텔 톤은 --tone-<색>-* 계열로 묶여 있다
   (violet / pink / mint / amber, 각각 bg·icon·mark·ink·sub).
 
+  사진 목업 위에 얹는 흰 계열은 --on-mock-* 계열이다
+  (--on-mock, --on-mock-soft, --on-mock-note, --on-mock-line, --on-mock-dim).
+
   그 외 :root에는 반투명 값(--veil, --line-faint, --line-card, --chip-veil,
-  --badge-veil, --button-veil, --accent-shadow, --card-shadow 계열),
+  --badge-veil, --button-veil, --surface-soft, --accent-halo, --accent-shadow,
+  --card-shadow, --card-shadow-soft, --dialog-scrim, --toolbar-veil),
   상단 워시(--wash, --wash-mask), 목업 아트워크(--mock-* 계열),
   --mono(JetBrains Mono 스택), 레이아웃 값(--gutter, --shell-max, --rail)이 있다.
 

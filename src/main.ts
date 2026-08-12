@@ -109,7 +109,7 @@ const showScreen = (screen: Screen, moveFocus = true): void => {
   notice.hidden = true;
   document.documentElement.dataset.screen = screen;
   document.title = SCREEN_TITLES[screen];
-  window.scrollTo({ top: 0, behavior: "instant" });
+  window.scrollTo({ top: 0, behavior: "auto" });
   if (moveFocus) screens[screen].focus({ preventScroll: true });
 };
 

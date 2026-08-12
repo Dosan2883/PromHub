@@ -2,6 +2,9 @@ import type { Post, PostPage } from "./types";
 
 const POST_API_PATH = "/api/posts";
 
+/** 한 페이지에 담는 게시물 수. 카드가 3열 그리드라 12개면 4행이 딱 맞는다. */
+const POSTS_PER_PAGE = 12;
+
 type PostListPayload =
   | Post[]
   | {
@@ -12,7 +15,7 @@ type PostListPayload =
     };
 
 export async function fetchPosts(page: number, signal?: AbortSignal): Promise<PostPage> {
-  const response = await fetch(`${POST_API_PATH}?page=${page}&limit=10`, {
+  const response = await fetch(`${POST_API_PATH}?page=${page}&limit=${POSTS_PER_PAGE}`, {
     headers: { Accept: "application/json" },
     signal,
   });

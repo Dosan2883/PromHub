@@ -23,66 +23,169 @@ const RENDER_MAX_POLLS = 45;
 /** 우측 패널이 보여 줄 단계. 저장이 끝나면 publish로 넘어간다. */
 type Phase = "empty" | "review" | "publish";
 
-type ChannelAction = "copy-text" | "download-image" | "download-video";
+type ChannelAsset = "feed" | "image" | "video";
+
+/** 크롭으로 잘려 나가는 축. none이면 위치 조정이 의미가 없어 UI를 감춘다. */
+type CropAxis = "none" | "horizontal" | "vertical";
+
+type CropAnchor = "start" | "center" | "end";
 
 type Channel = {
   id: string;
   name: string;
   note: string;
-  spec: string;
+  asset: ChannelAsset;
   /** auto는 저장과 동시에 게시되는 자체 피드, manual은 파일을 받아 직접 올리는 채널. */
   mode: "auto" | "manual";
-  actions: ChannelAction[];
+  /** 목표 규격. 자체 피드는 원본 그대로라 규격이 없다. */
+  size?: { width: number; height: number };
   defaultSelected: boolean;
-  /** 아직 제공하지 못하는 규격이면 사유를 적는다. */
-  pending?: string;
 };
 
 const CHANNELS: Channel[] = [
   {
     id: "promhub",
     name: "자체 피드",
-    note: "PromHub 홍보물 피드에 바로 올라갑니다",
-    spec: "문구 + 이미지 + 영상",
+    note: "PromHub 홍보물 피드에 원본 규격 그대로 올라갑니다",
+    asset: "feed",
     mode: "auto",
-    actions: [],
     defaultSelected: true,
   },
   {
     id: "instagram-feed",
     name: "인스타그램 피드",
-    note: "이미지를 내려받고 문구를 복사해 업로드",
-    spec: "1080 × 1080 · JPG",
+    note: "이미지 + 문구 복사",
+    asset: "image",
     mode: "manual",
-    actions: ["download-image", "copy-text"],
+    size: { width: 1080, height: 1080 },
     defaultSelected: true,
   },
   {
     id: "instagram-story",
     name: "인스타그램 스토리",
-    note: "세로 규격 변환은 아직 준비 중이라 원본 이미지를 그대로 제공합니다",
-    spec: "1080 × 1920 · JPG",
+    note: "세로 이미지",
+    asset: "image",
     mode: "manual",
-    actions: ["download-image"],
-    defaultSelected: false,
-    pending: "규격 변환 준비 중",
+    size: { width: 1080, height: 1920 },
+    defaultSelected: true,
   },
   {
     id: "shortform",
-    name: "숏폼 (릴스 · 쇼츠)",
-    note: "자막이 입혀진 완성본 영상",
-    spec: "1080 × 1920 · MP4",
+    name: "숏폼 릴스 · 쇼츠",
+    note: "자막 포함 완성본 MP4",
+    asset: "video",
     mode: "manual",
-    actions: ["download-video"],
+    size: { width: 1080, height: 1920 },
+    defaultSelected: true,
+  },
+  {
+    id: "facebook",
+    name: "페이스북",
+    note: "가로 이미지 + 본문",
+    asset: "image",
+    mode: "manual",
+    size: { width: 1200, height: 630 },
+    defaultSelected: true,
+  },
+  {
+    id: "kakao",
+    name: "카카오톡 채널",
+    note: "정사각 이미지 + 짧은 문구",
+    asset: "image",
+    mode: "manual",
+    size: { width: 800, height: 800 },
+    defaultSelected: false,
+  },
+  {
+    id: "youtube",
+    name: "유튜브 커뮤니티",
+    note: "정사각 이미지 + 문구",
+    asset: "image",
+    mode: "manual",
+    size: { width: 1080, height: 1080 },
+    defaultSelected: false,
+  },
+  {
+    id: "x",
+    name: "X · 트위터",
+    note: "가로 이미지 + 본문 280자",
+    asset: "image",
+    mode: "manual",
+    size: { width: 1600, height: 900 },
     defaultSelected: true,
   },
 ];
 
-const ACTION_LABELS: Record<ChannelAction, string> = {
-  "copy-text": "문구 복사",
-  "download-image": "이미지 내려받기",
-  "download-video": "영상 내려받기",
+const CROP_LABELS: Record<CropAxis, string> = {
+  none: "CROP · 원본과 동일",
+  horizontal: "CROP · 좌우 잘림",
+  vertical: "CROP · 위아래 잘림",
 };
+
+const CROP_NOTES: Record<CropAxis, string> = {
+  none: "원본 비율과 같아 크롭 없이 그대로 씁니다.",
+  horizontal: "세로 규격이라 원본 좌우가 잘립니다.",
+  vertical: "가로 규격이라 원본 위아래가 잘립니다.",
+};
+
+const ANCHOR_LABELS: Record<CropAxis, Record<CropAnchor, string>> = {
+  none: { start: "", center: "", end: "" },
+  horizontal: { start: "좌", center: "가운데", end: "우" },
+  vertical: { start: "위", center: "가운데", end: "아래" },
+};
+
+const ANCHORS: CropAnchor[] = ["start", "center", "end"];
+/** 이 배율을 넘으면 확대 저장으로 보고 경고한다. */
+const UPSCALE_THRESHOLD = 1.1;
+
+function upscaleWarning(factor: number): string {
+  return `원본보다 약 ${Math.round((factor - 1) * 100)}% 확대 저장됩니다. 화질이 다소 떨어질 수 있습니다.`;
+}
+const VIDEO_CROP_NOTE = "영상은 렌더링 규격 그대로 내려받습니다.";
+const FEED_CROP_NOTE = "크롭 없음 · API 게시";
+
+/** cover 방식으로 잘라낼 원본 영역. anchor가 그 영역을 원본 안에서 옮긴다. */
+function cropRect(
+  source: { width: number; height: number },
+  target: { width: number; height: number },
+  anchor: CropAnchor,
+): { x: number; y: number; width: number; height: number } {
+  const scale = Math.max(target.width / source.width, target.height / source.height);
+  const width = Math.min(source.width, target.width / scale);
+  const height = Math.min(source.height, target.height / scale);
+  const factor = anchor === "start" ? 0 : anchor === "end" ? 1 : 0.5;
+  return { x: (source.width - width) * factor, y: (source.height - height) * factor, width, height };
+}
+
+function drawCrop(
+  canvas: HTMLCanvasElement,
+  image: HTMLImageElement,
+  target: { width: number; height: number },
+  anchor: CropAnchor,
+): void {
+  canvas.width = target.width;
+  canvas.height = target.height;
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  const rect = cropRect({ width: image.naturalWidth, height: image.naturalHeight }, target, anchor);
+  context.drawImage(image, rect.x, rect.y, rect.width, rect.height, 0, 0, target.width, target.height);
+}
+
+/** 미리보기 캔버스는 화면 크기에 맞춰 줄여 그린다. */
+function previewSize(size: { width: number; height: number }): { width: number; height: number } {
+  const scale = Math.min(1, 420 / Math.max(size.width, size.height));
+  return { width: Math.round(size.width * scale), height: Math.round(size.height * scale) };
+}
+
+function triggerDownload(url: string, fileName: string): void {
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.rel = "noreferrer";
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
 
 /** Shotstack이 돌려주는 status 값을 진행 단계로 옮긴 목록. */
 const RENDER_STAGES = [
@@ -104,6 +207,21 @@ function fieldValue(formData: FormData, name: string): string {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "요청 중 알 수 없는 오류가 발생했습니다.";
+}
+
+/**
+ * 서버가 준 미디어 주소를 화면에 걸기 전에 검증한다.
+ * feature 간 직접 import를 하지 않는 규칙이라 post-feed의 같은 함수와 별개로 둔다.
+ */
+function safeMediaUrl(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value, window.location.origin);
+    const isSameOrigin = url.origin === window.location.origin;
+    return url.protocol === "https:" || isSameOrigin ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function escapeHtml(value: string): string {
@@ -445,6 +563,10 @@ export function mountContentStudio(root: HTMLElement): void {
   let phase: Phase = "empty";
   let published = false;
   const selected = new Set(CHANNELS.filter((channel) => channel.defaultSelected).map((channel) => channel.id));
+  /** 채널별 크롭 위치. 기본은 가운데라 값이 없으면 center로 읽는다. */
+  const anchors = new Map<string, CropAnchor>();
+  /** 캔버스에 그릴 원본. 로드가 끝나야 비율을 알 수 있어 캐시해 둔다. */
+  let cropSource: HTMLImageElement | undefined;
 
   /**
    * 백엔드 API가 준비되면 이 함수들의 본문만 교체하면 된다.
@@ -470,9 +592,11 @@ export function mountContentStudio(root: HTMLElement): void {
 
   /** 컷 단위 반복 렌더. 응답이 1건이면 1개만 그리고 CUT 라벨도 생략한다. */
   const renderCuts = (applySrc = true): void => {
-    cutGrid.innerHTML = cuts.map((url, index) => `
+    cutGrid.innerHTML = cuts.map((url, index) => {
+      const safeUrl = safeMediaUrl(url);
+      return `
       <figure class="cut">
-        <img class="cut__image" alt="카드뉴스 ${index + 1}번째 컷"${applySrc ? ` src="${escapeHtml(url)}"` : ""} />
+        <img class="cut__image" alt="카드뉴스 ${index + 1}번째 컷"${applySrc && safeUrl ? ` src="${escapeHtml(safeUrl)}"` : ""} />
         <figcaption class="cut__meta">
           ${cuts.length > 1 ? `<span class="cut__label">CUT ${String(index + 1).padStart(2, "0")}</span>` : ""}
           <span class="cut__actions">
@@ -480,65 +604,225 @@ export function mountContentStudio(root: HTMLElement): void {
             <button class="cut__action" type="button" data-cut-action="upload" data-cut-index="${index}">업로드</button>
           </span>
         </figcaption>
-      </figure>`).join("");
+      </figure>`;
+    }).join("");
   };
 
-  const channelAction = (channel: Channel, action: ChannelAction): string => {
-    const label = ACTION_LABELS[action];
-    if (action === "copy-text") {
-      return `<button class="channel-row__action" type="button" data-copy="${escapeHtml(channel.id)}">${escapeHtml(label)}</button>`;
+  const anchorFor = (id: string): CropAnchor => anchors.get(id) ?? "center";
+
+  /**
+   * 크롭 영역을 목표 규격까지 키워야 하는 배율. 1보다 크면 확대 저장이다.
+   * 채널마다 손으로 켜지 않고 원본 크기에서 계산해 기준을 하나로 유지한다.
+   */
+  const upscaleFactor = (channel: Channel): number => {
+    if (channel.asset !== "image" || !channel.size || !cropSource) return 1;
+    return Math.max(channel.size.width / cropSource.naturalWidth, channel.size.height / cropSource.naturalHeight);
+  };
+
+  /** 원본과 목표 비율을 비교해 잘리는 축을 구한다. 잘리지 않으면 조정 UI를 감춘다. */
+  const cropAxisFor = (channel: Channel): CropAxis => {
+    if (channel.asset !== "image" || !channel.size || !cropSource) return "none";
+    const source = cropSource.naturalWidth / cropSource.naturalHeight;
+    const target = channel.size.width / channel.size.height;
+    if (Math.abs(source - target) < 0.01) return "none";
+    return target < source ? "horizontal" : "vertical";
+  };
+
+  const loadCropSource = async (): Promise<HTMLImageElement | undefined> => {
+    const url = safeMediaUrl(cuts[0]);
+    if (!url) return undefined;
+    if (cropSource?.dataset.url === url) return cropSource;
+    const image = new Image();
+    // 미디어가 외부로 옮겨져도 캔버스가 오염되지 않도록 CORS 모드로 읽는다.
+    image.crossOrigin = "anonymous";
+    image.dataset.url = url;
+    await new Promise<void>((resolve, reject) => {
+      image.addEventListener("load", () => resolve(), { once: true });
+      image.addEventListener("error", () => reject(new Error("미리보기 원본을 불러오지 못했습니다.")), { once: true });
+      image.src = url;
+    });
+    cropSource = image;
+    return image;
+  };
+
+  const specText = (channel: Channel): string => {
+    if (channel.asset === "feed") return `문구 + 이미지 ${cuts.length} + 영상 ${video?.url ? 1 : 0}`;
+    if (!channel.size) return "";
+    const size = `${channel.size.width} × ${channel.size.height}`;
+    if (channel.asset === "video") return `${size} · MP4`;
+    return `${size} · JPG ×${cuts.length}`;
+  };
+
+  const cropPanel = (channel: Channel): string => {
+    if (channel.asset === "feed") {
+      return `<p class="crop__note">${escapeHtml(FEED_CROP_NOTE)}</p>`;
     }
-    const url = action === "download-video" ? video?.url : cuts[0];
-    if (!url) return `<span class="channel-row__action channel-row__action--off">파일 없음</span>`;
-    return `<a class="channel-row__action" href="${escapeHtml(url)}" download target="_blank" rel="noreferrer">${escapeHtml(label)}</a>`;
+    if (channel.asset === "video") {
+      return `
+              <span class="crop__label">CROP · 해당 없음</span>
+              ${video?.url
+                ? `<video class="crop__video" src="${escapeHtml(safeMediaUrl(video.url) ?? "")}" preload="metadata" muted playsinline></video>`
+                : '<p class="crop__missing">숏폼 영상이 아직 없습니다.</p>'}
+              <p class="crop__note">${escapeHtml(VIDEO_CROP_NOTE)}</p>`;
+    }
+    if (!cuts.length) {
+      return `
+              <span class="crop__label">${escapeHtml(CROP_LABELS.none)}</span>
+              <p class="crop__missing">카드뉴스 이미지가 없습니다. 검수 화면에서 먼저 만들어 주세요.</p>`;
+    }
+
+    const axis = cropAxisFor(channel);
+    const anchor = anchorFor(channel.id);
+    const factor = upscaleFactor(channel);
+    const sourceLabel = cropSource ? ` · 원본 ${cropSource.naturalWidth}×${cropSource.naturalHeight}` : "";
+    const anchorRow = axis === "none" ? "" : `
+              <div class="crop__anchors" role="group" aria-label="크롭 위치">${ANCHORS
+                .map((value) => `<button class="crop__anchor" type="button" data-anchor="${value}" data-anchor-channel="${escapeHtml(channel.id)}" aria-pressed="${value === anchor}">${escapeHtml(ANCHOR_LABELS[axis][value])}</button>`)
+                .join("")}
+              </div>`;
+
+    return `
+              <span class="crop__label">${escapeHtml(CROP_LABELS[axis] + sourceLabel)}</span>
+              <canvas class="crop__canvas" data-canvas-channel="${escapeHtml(channel.id)}"></canvas>${anchorRow}
+              <p class="crop__note">${escapeHtml(CROP_NOTES[axis])}</p>
+              ${factor > UPSCALE_THRESHOLD ? `<p class="crop__warning">▲ ${escapeHtml(upscaleWarning(factor))}</p>` : ""}`;
+  };
+
+  const channelActions = (channel: Channel): string => {
+    if (channel.asset === "feed") return "";
+    const copyLabel = channel.asset === "video" ? "대본 복사" : "문구 복사";
+    const hasFile = channel.asset === "video" ? Boolean(video?.url) : cuts.length > 0;
+    return `
+              <span class="channel-card__actions">
+                <button class="channel-card__action" type="button" data-download="${escapeHtml(channel.id)}"${hasFile ? "" : " disabled"}>내려받기</button>
+                <button class="channel-card__action" type="button" data-copy="${escapeHtml(channel.id)}">${copyLabel}</button>
+              </span>`;
+  };
+
+  const channelCard = (channel: Channel): string => {
+    const isOn = selected.has(channel.id);
+    const body = published
+      ? `
+              <span class="channel-card__result">${channel.mode === "auto"
+                ? "게시 완료"
+                : isOn ? `다운로드 준비됨${upscaleFactor(channel) > UPSCALE_THRESHOLD ? " · 확대 저장" : ""}` : "선택하지 않음"}</span>
+              ${channel.mode !== "auto" && !isOn
+                ? `<button class="channel-card__action" type="button" data-prepare="${escapeHtml(channel.id)}">지금 준비하기</button>`
+                : channelActions(channel)}`
+      : isOn
+        ? `<div class="crop">${cropPanel(channel)}</div>${channelActions(channel)}`
+        : '<p class="channel-card__hint">선택하면 규격 미리보기가 열립니다</p>';
+
+    const mark = published
+      ? `<span class="channel-card__mark" data-done="${channel.mode === "auto" || isOn}">${channel.mode === "auto" ? "✓" : isOn ? "↓" : ""}</span>`
+      : `<input class="channel-card__check" type="checkbox" id="channel-${escapeHtml(channel.id)}" data-channel="${escapeHtml(channel.id)}"${isOn ? " checked" : ""} />`;
+
+    return `
+        <div class="channel-card" data-mode="${channel.mode}" data-selected="${isOn}">
+          <div class="channel-card__head">
+            ${mark}
+            <span class="channel-card__id">
+              <label class="channel-card__name" for="channel-${escapeHtml(channel.id)}">${escapeHtml(channel.name)}</label>
+              <span class="channel-card__note">${escapeHtml(channel.note)}</span>
+            </span>
+            <span class="channel-card__spec">${escapeHtml(specText(channel))}</span>
+          </div>
+          ${body}
+        </div>`;
   };
 
   const renderChannels = (): void => {
-    publishChannels.innerHTML = CHANNELS.map((channel) => {
-      const isOn = selected.has(channel.id);
-      const right = published
-        ? `<span class="channel-row__result">${channel.mode === "auto" ? "게시 완료" : isOn ? "다운로드 준비됨 ↓" : ""}${channel.mode !== "auto" && !isOn ? `<button class="channel-row__action" type="button" data-prepare="${escapeHtml(channel.id)}">지금 준비하기</button>` : ""}</span>`
-        : `<span class="channel-row__actions">${channel.actions.map((action) => channelAction(channel, action)).join("")}</span>`;
-      const mark = published
-        ? `<span class="channel-row__mark" data-done="${channel.mode === "auto" || isOn}">${channel.mode === "auto" ? "✓" : isOn ? "↓" : ""}</span>`
-        : `<input class="channel-row__check" type="checkbox" id="channel-${escapeHtml(channel.id)}" data-channel="${escapeHtml(channel.id)}"${isOn ? " checked" : ""} />`;
+    const auto = CHANNELS.filter((channel) => channel.mode === "auto");
+    const manual = CHANNELS.filter((channel) => channel.mode === "manual");
+    const manualOn = manual.filter((channel) => selected.has(channel.id)).length;
 
-      return `
-        <div class="channel-row" data-mode="${channel.mode}" data-selected="${isOn}">
-          ${mark}
-          <span class="channel-row__body">
-            <span class="channel-row__title">
-              <label class="channel-row__name" for="channel-${escapeHtml(channel.id)}">${escapeHtml(channel.name)}</label>
-              <span class="channel-row__badge" data-mode="${channel.mode}">${channel.mode === "auto" ? "즉시 게시" : "파일 준비됨"}</span>
-              ${channel.pending ? `<span class="channel-row__pending">${escapeHtml(channel.pending)}</span>` : ""}
-            </span>
-            <span class="channel-row__note">${escapeHtml(channel.note)}</span>
-          </span>
-          <span class="channel-row__spec">${escapeHtml(channel.spec)}</span>
-          ${right}
-        </div>`;
-    }).join("");
+    publishChannels.innerHTML = `
+      <section class="publish-group">
+        <div class="publish-group__head">
+          <span class="publish-group__label">AUTO · 자동 게시</span>
+          <span class="publish-group__count">${auto.length}개</span>
+        </div>
+        <div class="publish-group__grid">${auto.map(channelCard).join("")}
+        </div>
+      </section>
+      <section class="publish-group">
+        <div class="publish-group__head">
+          <span class="publish-group__label">MANUAL · 파일 준비 · 수동 업로드</span>
+          <span class="publish-group__count">${manual.length}개 중 ${manualOn}개 선택</span>
+        </div>
+        <div class="publish-group__grid">${manual.map(channelCard).join("")}
+        </div>
+      </section>`;
+
+    void paintPreviews();
+  };
+
+  /** 선택된 채널의 캔버스를 채운다. 원본을 처음 읽은 뒤에는 축이 정해지므로 한 번 다시 그린다. */
+  const paintPreviews = async (): Promise<void> => {
+    const canvases = Array.from(publishChannels.querySelectorAll<HTMLCanvasElement>(".crop__canvas"));
+    if (!canvases.length) return;
+    const knewSource = Boolean(cropSource);
+    const image = await loadCropSource().catch(() => undefined);
+    if (!image) return;
+    if (!knewSource) {
+      renderChannels();
+      return;
+    }
+    for (const canvas of canvases) {
+      const channel = CHANNELS.find((item) => item.id === canvas.dataset.canvasChannel);
+      if (!channel?.size) continue;
+      drawCrop(canvas, image, previewSize(channel.size), anchorFor(channel.id));
+    }
+  };
+
+  const downloadForChannel = async (channel: Channel): Promise<void> => {
+    if (channel.asset === "video") {
+      const videoUrl = safeMediaUrl(video?.url);
+      if (videoUrl) triggerDownload(videoUrl, `${channel.id}.mp4`);
+      return;
+    }
+    const original = safeMediaUrl(cuts[0]);
+    if (!original || !channel.size) return;
+    try {
+      const image = await loadCropSource();
+      if (!image) throw new Error("원본 이미지를 불러오지 못했습니다.");
+      const canvas = document.createElement("canvas");
+      drawCrop(canvas, image, channel.size, anchorFor(channel.id));
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+      if (!blob) throw new Error("이미지를 만들지 못했습니다.");
+      const objectUrl = URL.createObjectURL(blob);
+      triggerDownload(objectUrl, `${channel.id}-${channel.size.width}x${channel.size.height}.jpg`);
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+      setStatus(mediaStatus, `${channel.name} 규격(${channel.size.width}×${channel.size.height})으로 내려받았습니다.`, "success");
+    } catch {
+      // 캔버스가 막히면 크롭을 포기하고 원본을 그대로 내려받는다.
+      triggerDownload(original, "card-news-original");
+      setStatus(mediaStatus, `${channel.name} 규격으로 자르지 못해 원본 이미지를 그대로 내려받았습니다.`, "error");
+    }
   };
 
   const renderPublish = (): void => {
     publishCopy.textContent = contentInput.value.trim() || draft?.content || "";
     publishTags.innerHTML = tags.map((tag) => `<span class="draft-tags__chip draft-tags__chip--plain">${escapeHtml(tag)}</span>`).join("");
     publishThumbs.innerHTML = [
-      ...cuts.map((url, index) => `<span class="publish-thumb"><img src="${escapeHtml(url)}" alt="카드뉴스 ${index + 1}번째 컷" /></span>`),
-      video?.url ? `<span class="publish-thumb publish-thumb--video"><video src="${escapeHtml(video.url)}" preload="metadata" muted playsinline></video></span>` : "",
+      ...cuts.map((url, index) => {
+        const safeUrl = safeMediaUrl(url);
+        return safeUrl ? `<span class="publish-thumb"><img src="${escapeHtml(safeUrl)}" alt="카드뉴스 ${index + 1}번째 컷" /></span>` : "";
+      }),
+      safeMediaUrl(video?.url) ? `<span class="publish-thumb publish-thumb--video"><video src="${escapeHtml(safeMediaUrl(video?.url) ?? "")}" preload="metadata" muted playsinline></video></span>` : "",
     ].join("");
 
     renderChannels();
 
     const manualCount = CHANNELS.filter((channel) => channel.mode === "manual" && selected.has(channel.id)).length;
     publishNote.textContent = published
-      ? `자체 피드 게시 완료 · 파일 ${manualCount}벌 준비됨. 내려받기는 새 탭에서 열립니다.`
-      : `${selected.size}개 채널 선택됨 · 자체 피드만 자동 게시되고 나머지는 파일로 준비됩니다.`;
+      ? `자체 피드 1건 게시 · 파일 ${manualCount}벌 준비됨.`
+      : `자체 피드만 자동 게시되고, 나머지 ${manualCount}개는 크롭된 파일로 준비됩니다.`;
 
     publishActions.innerHTML = published
       ? `<button class="feed-link" type="button" data-action="feed">홍보물 피드에서 확인하기 →</button>
          <button class="save-action" type="button" data-action="restart">새 홍보물 만들기</button>`
-      : `<button class="save-action" type="button" data-action="publish">선택한 채널로 배포</button>`;
+      : `<button class="save-action" type="button" data-action="publish">선택한 ${selected.size}개 채널로 배포</button>`;
   };
 
   const renderTags = (): void => {
@@ -571,8 +855,12 @@ export function mountContentStudio(root: HTMLElement): void {
     tagInput.focus();
   });
 
+  /** Escape로 닫으면 곧이어 오는 blur가 값을 다시 확정하지 않도록 표시해 둔다. */
+  let tagInputCancelled = false;
+
   tagInput.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
+      tagInputCancelled = true;
       tagInput.value = "";
       tagInput.hidden = true;
       return;
@@ -583,7 +871,8 @@ export function mountContentStudio(root: HTMLElement): void {
   });
 
   tagInput.addEventListener("blur", () => {
-    commitTag();
+    if (!tagInputCancelled) commitTag();
+    tagInputCancelled = false;
     tagInput.hidden = true;
   });
 
@@ -860,7 +1149,7 @@ export function mountContentStudio(root: HTMLElement): void {
     imageButton.disabled = !(config?.cardNews.ready ?? true);
     headTopic.textContent = "주제 하나로 문구 · 카드뉴스 · 숏폼까지";
     syncState();
-    window.scrollTo({ top: 0, behavior: "instant" });
+    window.scrollTo({ top: 0, behavior: "auto" });
   };
 
   root.addEventListener("click", (event) => {
@@ -875,9 +1164,32 @@ export function mountContentStudio(root: HTMLElement): void {
       return;
     }
 
+    const anchorButton = target.closest<HTMLElement>("[data-anchor-channel]");
+    if (anchorButton) {
+      const id = anchorButton.dataset.anchorChannel;
+      const value = anchorButton.dataset.anchor;
+      if (id && (value === "start" || value === "center" || value === "end")) {
+        anchors.set(id, value);
+        renderChannels();
+      }
+      return;
+    }
+
+    const downloadButton = target.closest<HTMLElement>("[data-download]");
+    if (downloadButton) {
+      const channel = CHANNELS.find((item) => item.id === downloadButton.dataset.download);
+      if (channel) void downloadForChannel(channel);
+      return;
+    }
+
     const copyButton = target.closest<HTMLElement>("[data-copy]");
     if (copyButton) {
-      void copyToClipboard(contentInput.value.trim() || draft?.content || "", "문구");
+      const channel = CHANNELS.find((item) => item.id === copyButton.dataset.copy);
+      const isScript = channel?.asset === "video";
+      const text = isScript
+        ? scriptInput.value.trim() || draft?.shortFormScript || ""
+        : contentInput.value.trim() || draft?.content || "";
+      void copyToClipboard(text, isScript ? "대본" : "문구");
       return;
     }
 
@@ -900,6 +1212,8 @@ export function mountContentStudio(root: HTMLElement): void {
       renderPublish();
       syncState();
       setStatus(mediaStatus, "자체 피드에 게시했습니다. 나머지 채널은 파일로 준비되었습니다.", "success");
+    } else if (action === "feed") {
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "feed" } }));
     } else if (action === "restart") {
       resetStudio();
     } else if (action === "regen-prompt") {
