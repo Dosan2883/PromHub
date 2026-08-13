@@ -1321,12 +1321,19 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 }
 
 /* 사진 위 대비용이라 :root 팔레트가 아니라 검정·흰색을 직접 쓴다.
-   시안에서 강·중·약 세 단계를 비교해 고른 "중" 값이므로 임의로 조정하지 않는다. */
+   캡션이 놓이는 하단 4.6~12.3%에만 농도를 몰아 넣는다.
+   시안의 "강"은 66%까지 뻗어 글자 뒤와 그 위쪽 밝기가 비슷해지는 바람에
+   사진은 넓게 손상되면서 글자는 배경에서 분리되지 않았다.
+   폭을 40%로 줄인 대신 하단 알파를 올리고 그림자를 보강해 분리를 만든다.
+
+   14% 알파가 0.50인 이유: 글자 윗변(12.3%)의 농도는 0%와 14% 정지점 사이의
+   보간값이라 26% 이후 값에는 전혀 영향받지 않는다. 0%를 0.68로 두면
+   12.3%에서 AA(4.5:1)를 넘기는 데 0.514가 필요하고, 그러려면 14%가 0.50이어야 한다. */
 .gallery-photo::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.14) 28%, rgba(0, 0, 0, 0) 54%);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.5) 14%, rgba(0, 0, 0, 0.14) 26%, rgba(0, 0, 0, 0) 40%);
   pointer-events: none;
 }
 
@@ -1337,20 +1344,23 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   bottom: 12px;
   left: 14px;
   display: grid;
-  gap: 2px;
   min-width: 0;
 }
 
-.gallery-photo__title, .gallery-photo__region {
+.gallery-photo__title {
   overflow: hidden;
+  /* 우하단 워터마크 자리까지 글자가 뻗지 않도록 폭을 묶는다.
+     62%만 쓰면 9:16처럼 좁은 카드에서 제목이 몇 글자만 남으므로 140px을 하한으로 둔다. */
+  max-width: max(140px, 62%);
+  color: var(--on-mock);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  /* 그라디언트가 좁아진 만큼 글자 자체의 분리를 그림자로 보강한다. */
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
 }
-
-.gallery-photo__title { color: var(--on-mock); font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
-/* 시안이 고른 값 그대로. --on-mock-soft(0.92)는 이보다 진해 위계가 덜 벌어진다. */
-.gallery-photo__region { color: rgba(255, 255, 255, 0.82); font-size: 12px; }
 
 .gallery-photo--skeleton { background: var(--line); animation: gallery-pulse 1.4s ease-in-out infinite; }
 .gallery-photo--skeleton::after { display: none; }

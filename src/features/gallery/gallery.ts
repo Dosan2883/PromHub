@@ -176,10 +176,14 @@ function layoutRows(photos: Photo[], containerWidth: number): GalleryRow[] {
   return buildRows(photos, containerWidth, ROW_GAP);
 }
 
+/**
+ * 그리드 오버레이는 관광지명 한 줄만 얹는다.
+ * 지역·촬영자는 관광공사 사진 우하단의 워터마크 자리까지 뻗어 로고와 겹쳤다.
+ * 두 값은 photo에 그대로 남아 있으므로, 사진 상세 모달을 만들 때 거기서 보여주면 된다.
+ */
 function photoFrame(photo: Photo, ratioSum: number): string {
   const ratio = photoRatio(photo);
   const imageUrl = safeMediaUrl(photo.imageUrl);
-  const metadata = [photo.region, photo.photographer].filter(Boolean).join(" · ");
   return `
           <figure class="gallery-photo" style="--photo-ratio: ${ratio.toFixed(4)}; --photo-grow: ${(ratio / ratioSum).toFixed(4)};">
             ${imageUrl
@@ -187,7 +191,6 @@ function photoFrame(photo: Photo, ratioSum: number): string {
     : `<span class="gallery-photo__placeholder" aria-hidden="true">${escapeHtml(ratioLabel(photo))}</span>`}
             <figcaption class="gallery-photo__caption">
               <span class="gallery-photo__title">${escapeHtml(photo.title)}</span>
-              <span class="gallery-photo__region">${escapeHtml(metadata)}</span>
             </figcaption>
           </figure>`;
 }
