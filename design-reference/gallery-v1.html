@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  body { margin:0; background:#ede9f6; color:#25204a; font-family:Pretendard, -apple-system, sans-serif; }
+  a { color:#7a3ff2; text-decoration:none; }
+  a:hover { color:#6430d6; }
+</style>
+</helmet>
+
+<section style="padding:56px 56px 96px; display:flex; flex-direction:column; gap:72px; align-items:flex-start">
+
+  <sc-for list="{{ variants }}" as="v" hint-placeholder-count="3">
+    <div id="{{ v.anchor }}" style="display:flex; flex-direction:column; gap:20px">
+      <div style="display:flex; align-items:baseline; gap:16px">
+        <span style="font-family:'JetBrains Mono', monospace; font-size:13px; font-weight:500; color:#7a3ff2; letter-spacing:.08em">{{ v.code }}</span>
+        <span style="font-size:22px; font-weight:700; letter-spacing:-0.02em">{{ v.name }}</span>
+        <span style="font-size:14px; color:#6e6a8f">{{ v.desc }}</span>
+      </div>
+
+      <div style="box-sizing:border-box; width:1200px; background:#ffffff; border-radius:20px; box-shadow:0 10px 40px rgba(37,32,74,.07)">
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:0 56px; height:60px; border-bottom:1px solid #ede9f6">
+          <div style="display:flex; align-items:center; gap:26px">
+            <span style="font-family:'JetBrains Mono', monospace; font-size:14px; font-weight:500; letter-spacing:.02em">PromHub</span>
+            <span style="font-size:14px; color:#767191">홈</span>
+            <span style="font-size:14px; color:#767191">홍보물 만들기</span>
+            <span style="font-size:14px; color:#767191">피드</span>
+            <span style="font-size:14px; color:#25204a; font-weight:600">관광 데이터</span>
+          </div>
+          <button style="height:32px; padding:0 16px; border:1px solid #e2dbf0; border-radius:16px; background:#ffffff; color:#7a3ff2; font-size:12.5px; font-weight:600; cursor:pointer" style-hover="border-color:#c6b0fb">앱으로 설치</button>
+        </div>
+
+        <div style="padding:44px 56px 56px">
+          <div style="display:flex; align-items:center; gap:20px">
+            <h2 style="margin:0; font-size:38px; font-weight:700; letter-spacing:-0.03em; flex:none">사진첩</h2>
+            <div style="flex:1; display:flex; align-items:center; gap:12px; height:52px; padding:0 4px; border-bottom:1px solid #e2dbf0">
+              <span style="font-family:'JetBrains Mono', monospace; font-size:12px; color:#b9b5cb">Q</span>
+              <span style="font-size:16px; color:#25204a">강릉시</span>
+              <span style="flex:1"></span>
+              <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#7a3ff2; letter-spacing:.1em">SEARCH</span>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:24px; margin-top:24px">
+            <div style="display:flex; gap:10px; flex-wrap:wrap">
+              <sc-for list="{{ chips }}" as="c" hint-placeholder-count="8">
+                <button style="{{ c.style }}">{{ c.label }}</button>
+              </sc-for>
+            </div>
+            <span style="font-size:14px; color:#6e6a8f; white-space:nowrap">사진 <span style="color:#25204a; font-weight:600">342</span>장</span>
+          </div>
+
+          <div style="margin-top:28px">
+            <sc-for list="{{ v.rows }}" as="row" hint-placeholder-count="5">
+              <div style="{{ row.style }}">
+                <sc-for list="{{ row.items }}" as="p" hint-placeholder-count="3">
+                  <div style="{{ p.frameStyle }}">
+                    <div style="{{ p.scrimStyle }}"></div>
+                    <div style="{{ p.capStyle }}">
+                      <div style="{{ p.titleStyle }}">{{ p.title }}</div>
+                      <div style="{{ p.regionStyle }}">{{ p.region }}</div>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-top:32px; padding-top:24px; border-top:1px solid #ede9f6">
+            <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#b9b5cb; letter-spacing:.1em">14 OF 342</span>
+            <button style="height:48px; padding:0 32px; border:1px solid #e2dbf0; border-radius:24px; background:#ffffff; color:#25204a; font-size:14.5px; font-weight:600; cursor:pointer" style-hover="border-color:#c6b0fb; color:#6430d6">사진 더 불러오기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-for>
+
+  <div id="1d" style="display:flex; flex-direction:column; gap:20px">
+    <div style="display:flex; align-items:baseline; gap:16px">
+      <span style="font-family:'JetBrains Mono', monospace; font-size:13px; font-weight:500; color:#7a3ff2; letter-spacing:.08em">RESPONSIVE</span>
+      <span style="font-size:22px; font-weight:700; letter-spacing:-0.02em">중 기준 축소본</span>
+      <span style="font-size:14px; color:#6e6a8f">800px에서는 행이 2장까지, 520px에서는 한 장씩. 두 폭 모두 이름은 오버레이로 남는다.</span>
+    </div>
+
+    <div style="display:flex; gap:24px; align-items:flex-start">
+      <div>
+        <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#767191; letter-spacing:.1em; margin-bottom:10px">800PX</div>
+        <div style="box-sizing:border-box; width:800px; background:#ffffff; border-radius:18px; box-shadow:0 10px 40px rgba(37,32,74,.07); padding:32px">
+          <div style="display:flex; align-items:center; justify-content:space-between; height:40px; margin:-8px 0 20px; border-bottom:1px solid #ede9f6; padding-bottom:16px">
+            <div style="display:flex; align-items:center; gap:18px">
+              <span style="font-family:'JetBrains Mono', monospace; font-size:13px; font-weight:500">PromHub</span>
+              <span style="font-size:13px; color:#767191">홈</span>
+              <span style="font-size:13px; color:#767191">홍보물 만들기</span>
+              <span style="font-size:13px; color:#767191">피드</span>
+              <span style="font-size:13px; color:#25204a; font-weight:600">관광 데이터</span>
+            </div>
+            <button style="height:32px; padding:0 14px; border:1px solid #e2dbf0; border-radius:16px; background:#ffffff; color:#7a3ff2; font-size:12px; font-weight:600; cursor:pointer">앱으로 설치</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:16px">
+            <div style="font-size:24px; font-weight:700; letter-spacing:-0.02em">사진첩</div>
+            <div style="flex:1; display:flex; align-items:center; height:44px; border-bottom:1px solid #e2dbf0; font-size:15px">강릉시</div>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:16px; flex-wrap:wrap">
+            <sc-for list="{{ chipsSmall }}" as="c" hint-placeholder-count="5">
+              <button style="{{ c.style }}">{{ c.label }}</button>
+            </sc-for>
+          </div>
+          <div style="margin-top:24px">
+            <sc-for list="{{ rows800 }}" as="row" hint-placeholder-count="4">
+              <div style="{{ row.style }}">
+                <sc-for list="{{ row.items }}" as="p" hint-placeholder-count="2">
+                  <div style="{{ p.frameStyle }}">
+                    <div style="{{ p.scrimStyle }}"></div>
+                    <div style="{{ p.capStyle }}">
+                      <div style="{{ p.titleStyle }}">{{ p.title }}</div>
+                      <div style="{{ p.regionStyle }}">{{ p.region }}</div>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#767191; letter-spacing:.1em; margin-bottom:10px">520PX · 1COL</div>
+        <div style="box-sizing:border-box; width:520px; background:#ffffff; border-radius:18px; box-shadow:0 10px 40px rgba(37,32,74,.07); padding:24px 20px">
+          <div style="display:flex; align-items:center; justify-content:space-between; padding-bottom:14px; border-bottom:1px solid #ede9f6">
+            <span style="font-family:'JetBrains Mono', monospace; font-size:13px; font-weight:500">PromHub</span>
+            <button style="height:30px; padding:0 13px; border:1px solid #e2dbf0; border-radius:15px; background:#ffffff; color:#7a3ff2; font-size:11.5px; font-weight:600; cursor:pointer">앱으로 설치</button>
+          </div>
+          <div style="font-size:22px; font-weight:700; letter-spacing:-0.02em; margin-top:16px">사진첩</div>
+          <div style="display:flex; align-items:center; height:42px; margin-top:10px; border-bottom:1px solid #e2dbf0; font-size:15px">강릉시</div>
+          <div style="display:flex; gap:8px; margin-top:14px; overflow:hidden">
+            <sc-for list="{{ chipsSmall }}" as="c" hint-placeholder-count="5">
+              <button style="{{ c.style }}">{{ c.label }}</button>
+            </sc-for>
+          </div>
+          <div style="margin-top:22px">
+            <sc-for list="{{ rows520 }}" as="row" hint-placeholder-count="4">
+              <div style="{{ row.style }}">
+                <sc-for list="{{ row.items }}" as="p" hint-placeholder-count="1">
+                  <div style="{{ p.frameStyle }}">
+                    <div style="{{ p.scrimStyle }}"></div>
+                    <div style="{{ p.capStyle }}">
+                      <div style="{{ p.titleStyle }}">{{ p.title }}</div>
+                      <div style="{{ p.regionStyle }}">{{ p.region }}</div>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="1e" style="display:flex; flex-direction:column; gap:20px">
+    <div style="display:flex; align-items:baseline; gap:16px">
+      <span style="font-family:'JetBrains Mono', monospace; font-size:13px; font-weight:500; color:#7a3ff2; letter-spacing:.08em">MODAL</span>
+      <span style="font-size:22px; font-weight:700; letter-spacing:-0.02em">사진 상세</span>
+      <span style="font-size:14px; color:#6e6a8f">가장 극단적인 21:9 파노라마 기준. 사진은 폭을 채우고 정보는 오른쪽 고정 폭에 선다.</span>
+    </div>
+
+    <div style="position:relative; box-sizing:border-box; width:1200px; height:720px; overflow:hidden; background:#ffffff; border-radius:20px; box-shadow:0 10px 40px rgba(37,32,74,.07)">
+      <div style="padding:44px 56px">
+        <div style="display:flex; align-items:center; gap:20px">
+          <h2 style="margin:0; font-size:38px; font-weight:700; letter-spacing:-0.03em">사진첩</h2>
+          <div style="flex:1; height:52px; border-bottom:1px solid #e2dbf0"></div>
+        </div>
+        <div style="margin-top:28px">
+          <sc-for list="{{ rowsBackdrop }}" as="row" hint-placeholder-count="3">
+            <div style="{{ row.style }}">
+              <sc-for list="{{ row.items }}" as="p" hint-placeholder-count="3">
+                <div style="{{ p.frameStyle }}"></div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="position:absolute; inset:0; background:rgba(37,32,74,.42); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center">
+        <div style="box-sizing:border-box; width:1000px; background:#ffffff; border-radius:20px; padding:28px; box-shadow:0 24px 60px rgba(37,32,74,.28); position:relative">
+          <button style="position:absolute; top:20px; right:20px; width:34px; height:34px; border-radius:17px; border:1px solid #e2dbf0; background:#ffffff; color:#6e6a8f; font-size:15px; line-height:1; cursor:pointer" style-hover="border-color:#c6b0fb; color:#6430d6">×</button>
+          <div style="display:flex; gap:28px; align-items:flex-start">
+            <div style="{{ modalPhotoStyle }}"></div>
+            <div style="width:296px; flex:none; padding-top:4px">
+              <div style="font-size:22px; font-weight:700; letter-spacing:-0.02em">{{ modalPhoto.title }}</div>
+              <div style="font-size:14px; color:#6e6a8f; margin-top:6px">{{ modalPhoto.region }}</div>
+
+              <div style="margin-top:20px; display:flex; flex-direction:column">
+                <div style="display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #ede9f6">
+                  <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#b9b5cb; letter-spacing:.06em">촬영일</span>
+                  <span style="font-size:13px; color:#25204a">2024.10.12</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #ede9f6">
+                  <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#b9b5cb; letter-spacing:.06em">촬영자</span>
+                  <span style="font-size:13px; color:#25204a">한국관광공사 김지호</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #ede9f6">
+                  <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#b9b5cb; letter-spacing:.06em">원본 크기</span>
+                  <span style="font-size:13px; color:#25204a">4200 × 1800</span>
+                </div>
+              </div>
+
+              <div style="margin-top:16px; padding:12px 14px; background:#f1e9ff; border-radius:10px; font-size:12px; color:#6430d6; line-height:1.6">한국관광공사 제공 · 공공누리 제1유형<br />홍보물에 출처를 함께 표기하세요.</div>
+
+              <button style="width:100%; height:52px; margin-top:20px; border:none; border-radius:26px; background:#7a3ff2; color:#ffffff; font-size:15px; font-weight:600; cursor:pointer" style-hover="background:#6430d6">이 사진으로 홍보물 만들기</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:8px">
+      <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#767191; letter-spacing:.1em; margin-bottom:10px">520PX · 세로 적층</div>
+      <div style="position:relative; box-sizing:border-box; width:520px; padding:20px; background:rgba(37,32,74,.42); border-radius:18px">
+        <div style="box-sizing:border-box; width:100%; background:#ffffff; border-radius:18px; padding:16px; box-shadow:0 20px 50px rgba(37,32,74,.28); position:relative">
+          <button style="position:absolute; top:12px; right:12px; width:32px; height:32px; border-radius:16px; border:1px solid #e2dbf0; background:#ffffff; color:#6e6a8f; font-size:15px; line-height:1; cursor:pointer">×</button>
+          <div style="{{ modalPhotoStyle520 }}"></div>
+          <div style="padding:16px 4px 4px">
+            <div style="font-size:19px; font-weight:700; letter-spacing:-0.02em">{{ modalPhoto.title }}</div>
+            <div style="font-size:13.5px; color:#6e6a8f; margin-top:5px">{{ modalPhoto.region }}</div>
+            <div style="margin-top:14px">
+              <div style="display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid #ede9f6">
+                <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#b9b5cb">촬영일</span>
+                <span style="font-size:13px">2024.10.12</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid #ede9f6">
+                <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#b9b5cb">촬영자</span>
+                <span style="font-size:13px">한국관광공사 김지호</span>
+              </div>
+            </div>
+            <div style="margin-top:14px; padding:11px 13px; background:#f1e9ff; border-radius:10px; font-size:11.5px; color:#6430d6; line-height:1.6">한국관광공사 제공 · 공공누리 제1유형</div>
+            <button style="width:100%; height:48px; margin-top:16px; border:none; border-radius:24px; background:#7a3ff2; color:#ffffff; font-size:14.5px; font-weight:600; cursor:pointer">이 사진으로 홍보물 만들기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1360,&quot;height&quot;:1100}}">
+const U = (id, w) => `https://images.unsplash.com/photo-${id}?w=${w}&q=60`;
+
+const PHOTOS = {
+  p1:  { title:"벚꽃 도심 전망",   region:"서울",      r:2.33,   src:U("1538669715315-155098f0fb1d", 1400) },
+  p2:  { title:"설경 산책로",      region:"강원 인제", r:2.33,   src:U("1477601263568-180e2c6d046e", 1400) },
+  p3:  { title:"동해 일출 바다",   region:"강원 양양", r:1.5,    src:U("1471922694854-ff1b63b20054", 1100) },
+  p4:  { title:"한옥마을 지붕선",  region:"전북 전주", r:1.333,  src:U("1548115184-bc6544d06a58", 1000) },
+  p5:  { title:"대관령 초원",      region:"강원 평창", r:1.5,    src:U("1472214103451-9374bd1c798e", 1100) },
+  p6:  { title:"야시장 거리",      region:"부산",      r:1.333,  src:U("1517154421773-0529f29ea451", 1000) },
+  p7:  { title:"설산 능선",        region:"강원 태백", r:1.333,  src:U("1418985991508-e47386d96a71", 1000) },
+  p8:  { title:"축제 인파",        region:"경남 진주", r:1,      src:U("1492684223066-81342ee5ff30", 900) },
+  p9:  { title:"향토 밥상",        region:"경북 안동", r:1,      src:U("1498654896293-37aacf113fd9", 900) },
+  p10: { title:"도심 야경",        region:"서울",      r:1,      src:U("1546874177-9e664107314e", 900) },
+  p11: { title:"숲길 트레킹 코스", region:"강원 평창", r:0.75,   src:U("1511497584788-876760111969", 800) },
+  p12: { title:"밤하늘 은하수",    region:"경북 영양", r:0.75,   src:U("1465101162946-4377e57745c3", 800) },
+  p13: { title:"한옥 식당 실내",   region:"전북 전주", r:0.75,   src:U("1517248135467-4c7edcad34c4", 800) },
+  p14: { title:"용소폭포",         region:"강원 인제", r:0.5625, src:U("1433086966358-54859d0ed716", 800) }
+};
+
+const SPEC = [
+  ["p1", "p13"],
+  ["p4", "p8", "p3"],
+  ["p14", "p6", "p9", "p11"],
+  ["p2", "p12"],
+  ["p5", "p10", "p7"]
+];
+
+const REGIONS = ["전체", "서울", "부산", "강원", "충청", "전라", "경상", "제주"];
+
+const chip = (label, on, sm) => {
+  const base = `flex:0 0 auto; white-space:nowrap; padding:${sm ? "7px 14px" : "9px 18px"}; font-size:${sm ? "12.5px" : "13.5px"}; font-weight:500; border-radius:999px; cursor:pointer; transition:all .16s`;
+  return on
+    ? `${base}; background:#7a3ff2; color:#ffffff; border:1px solid #7a3ff2`
+    : `${base}; background:#ffffff; color:#6e6a8f; border:1px solid #e2dbf0`;
+};
+
+const SCRIM = {
+  strong: "position:absolute; inset:0; border-radius:12px; background:linear-gradient(to top, rgba(0,0,0,.66) 0%, rgba(0,0,0,.34) 34%, rgba(0,0,0,0) 66%)",
+  mid:    "position:absolute; inset:0; border-radius:12px; background:linear-gradient(to top, rgba(0,0,0,.42) 0%, rgba(0,0,0,.14) 28%, rgba(0,0,0,0) 54%)",
+  soft:   "display:none"
+};
+const SHADOW_TEXT = {
+  strong: "",
+  mid:    "; text-shadow:0 1px 3px rgba(0,0,0,.35)",
+  soft:   "; text-shadow:0 1px 4px rgba(0,0,0,.85), 0 0 14px rgba(0,0,0,.6)"
+};
+
+class Component extends DCLogic {
+  rows(spec, width, gap, level, scale) {
+    const s = scale || 1;
+    return spec.map(ids => {
+      const items = ids.map(id => PHOTOS[id]);
+      const sum = items.reduce((a, p) => a + p.r, 0);
+      const h = Math.round((width - gap * (items.length - 1)) / sum);
+      return {
+        style: `display:flex; gap:${gap}px; height:${h}px; margin-bottom:${gap}px`,
+        items: items.map(p => ({
+          ...p,
+          frameStyle: `position:relative; flex:${(p.r / sum).toFixed(4)} 1 0; min-width:0; border-radius:12px; background:#ede9f6 center/cover no-repeat url(${p.src}); box-shadow:0 6px 20px rgba(37,32,74,.09); overflow:hidden`,
+          scrimStyle: SCRIM[level],
+          capStyle: `position:absolute; left:${14 * s}px; right:${14 * s}px; bottom:${12 * s}px`,
+          titleStyle: `font-size:${(14.5 * s).toFixed(1)}px; font-weight:600; letter-spacing:-0.01em; color:#ffffff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap${SHADOW_TEXT[level]}`,
+          regionStyle: `font-size:${(12 * s).toFixed(1)}px; color:rgba(255,255,255,.82); margin-top:2px${SHADOW_TEXT[level]}`
+        }))
+      };
+    });
+  }
+
+  renderVals() {
+    const modalPhoto = PHOTOS.p1;
+    return {
+      chips: REGIONS.map(r => ({ label: r, style: chip(r, r === "강원") })),
+      chipsSmall: REGIONS.slice(0, 5).map(r => ({ label: r, style: chip(r, r === "강원", true) })),
+      variants: [
+        { anchor:"1a", code:"강", name:"뚜렷한 그라디언트", desc:"하단 66%까지 어둡게 깔아 밝은 하늘 사진에서도 이름이 확실히 읽힌다. 대신 사진 아랫부분이 눌린다.", rows:this.rows(SPEC, 1088, 20, "strong") },
+        { anchor:"1b", code:"중", name:"은은한 그라디언트", desc:"하단 절반에만 옅게. 대부분 읽히지만 눈 덮인 숲처럼 아주 밝은 사진에서는 아쉬울 수 있다.", rows:this.rows(SPEC, 1088, 20, "mid") },
+        { anchor:"1c", code:"약", name:"그림자만", desc:"면을 전혀 덮지 않고 글자 그림자로만 버틴다. 사진은 가장 온전하지만 밝은 사진에서 가독성이 흔들린다.", rows:this.rows(SPEC, 1088, 20, "soft") }
+      ],
+      rows800: this.rows([["p1"], ["p4", "p8"], ["p3", "p11"], ["p9", "p6"]], 736, 16, "mid", 0.95),
+      rows520: this.rows([["p1"], ["p4"], ["p13"], ["p10"]], 480, 16, "mid", 0.92),
+      rowsBackdrop: this.rows([["p1", "p13"], ["p4", "p8", "p3"], ["p14", "p6", "p9", "p11"]], 1088, 20, "soft"),
+      modalPhoto,
+      modalPhotoStyle: `flex:1 1 auto; min-width:0; aspect-ratio:${modalPhoto.r}; border-radius:14px; background:#ede9f6 center/cover no-repeat url(${modalPhoto.src})`,
+      modalPhotoStyle520: `width:100%; aspect-ratio:${modalPhoto.r}; border-radius:12px; background:#ede9f6 center/cover no-repeat url(${modalPhoto.src})`
+    };
+  }
+}
+
+</script>
+</body>
+</html>

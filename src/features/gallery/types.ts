@@ -1,0 +1,21 @@
+export type Photo = {
+  id: string;
+  title: string;
+  /** 표시용 지역 문자열. "강원 인제"처럼 시도와 시군구가 함께 온다. */
+  region: string;
+  imageUrl: string;
+  /**
+   * 원본 픽셀 크기. 정렬된 행 배치는 가로세로비가 있어야 계산할 수 있다.
+   * 관광공사 API가 크기를 주지 않을 가능성이 있어 옵셔널로 두고,
+   * 없으면 이미지를 먼저 읽어 naturalWidth / naturalHeight로 채운다.
+   */
+  width?: number;
+  height?: number;
+};
+
+export type PhotoPage = {
+  photos: Photo[];
+  page: number;
+  totalPages: number;
+  totalItems: number;
+};
