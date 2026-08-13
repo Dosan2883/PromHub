@@ -1,5 +1,5 @@
-import { fetchPhotos } from "./gallery-api";
-import type { Photo } from "./types";
+import { fetchAudioGuides, fetchPhotos, fetchTourismDataConfig } from "./gallery-api";
+import type { AudioGuide, Photo, TourismDataConfig } from "./types";
 
 const REGIONS = ["전체", "서울", "부산", "강원", "충청", "전라", "경상", "제주"];
 
@@ -58,6 +58,7 @@ type GalleryRow = {
 };
 
 type LoadMode = "replace" | "append";
+type DataMode = "photo" | "audio";
 
 // escapeHtml / safeMediaUrl은 기능 간 import 금지 규칙에 따라 여기에 다시 선언한다.
 function escapeHtml(value: string): string {
@@ -178,6 +179,7 @@ function layoutRows(photos: Photo[], containerWidth: number): GalleryRow[] {
 function photoFrame(photo: Photo, ratioSum: number): string {
   const ratio = photoRatio(photo);
   const imageUrl = safeMediaUrl(photo.imageUrl);
+  const metadata = [photo.region, photo.photographer].filter(Boolean).join(" · ");
   return `
           <figure class="gallery-photo" style="--photo-ratio: ${ratio.toFixed(4)}; --photo-grow: ${(ratio / ratioSum).toFixed(4)};">
             ${imageUrl
@@ -185,7 +187,7 @@ function photoFrame(photo: Photo, ratioSum: number): string {
     : `<span class="gallery-photo__placeholder" aria-hidden="true">${escapeHtml(ratioLabel(photo))}</span>`}
             <figcaption class="gallery-photo__caption">
               <span class="gallery-photo__title">${escapeHtml(photo.title)}</span>
-              <span class="gallery-photo__region">${escapeHtml(photo.region)}</span>
+              <span class="gallery-photo__region">${escapeHtml(metadata)}</span>
             </figcaption>
           </figure>`;
 }
@@ -200,11 +202,11 @@ function galleryRow(row: GalleryRow): string {
         </div>`;
 }
 
-function skeletonState(): string {
+function skeletonState(mode: DataMode): string {
   return `
       <div class="gallery-skeleton" role="status" aria-live="polite">
-        <span class="gallery-skeleton__label">사진을 불러오는 중…</span>
-        ${SKELETON_ROWS.map((row) => {
+        <span class="gallery-skeleton__label">${mode === "photo" ? "관광사진" : "오디오 가이드"}를 불러오는 중…</span>
+        ${mode === "photo" ? SKELETON_ROWS.map((row) => {
     const ratioSum = row.ratios.reduce((total, ratio) => total + ratio, 0);
     return `
         <div class="gallery-row" style="--row-height: ${row.height}px;">${row.ratios
@@ -212,15 +214,15 @@ function skeletonState(): string {
           <span class="gallery-photo gallery-photo--skeleton" style="--photo-ratio: ${ratio}; --photo-grow: ${(ratio / ratioSum).toFixed(4)};"></span>`)
       .join("")}
         </div>`;
-  }).join("")}
+  }).join("") : Array.from({ length: 4 }, () => '<span class="gallery-audio-card gallery-audio-card--skeleton"></span>').join("")}
       </div>`;
 }
 
-function emptyState(region: string, keyword: string): string {
+function emptyState(region: string, keyword: string, mode: DataMode): string {
   const conditions = [region === ALL_REGIONS ? "" : `'${region}'`, keyword ? `'${keyword}'` : ""].filter(Boolean);
   const hint = conditions.length > 0
-    ? `${conditions.join(" · ")} 조건에 맞는 사진을 찾지 못했습니다. 검색어를 지우거나 다른 지역을 선택해 보세요.`
-    : "불러올 사진이 아직 없습니다. 잠시 뒤 다시 확인해 주세요.";
+    ? `${conditions.join(" · ")} 조건에 맞는 ${mode === "photo" ? "사진" : "오디오 가이드"}를 찾지 못했습니다. 검색어를 지우거나 다른 지역을 선택해 보세요.`
+    : `불러올 ${mode === "photo" ? "사진" : "오디오 가이드"}가 아직 없습니다. 잠시 뒤 다시 확인해 주세요.`;
 
   return `
       <div class="gallery-empty" role="status">
@@ -230,22 +232,63 @@ function emptyState(region: string, keyword: string): string {
       </div>`;
 }
 
-function errorState(error: unknown): string {
+function errorState(error: unknown, mode: DataMode): string {
   const message = error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다.";
   return `
       <div class="gallery-error" role="alert">
         <p class="gallery-error__label">CONNECTION ERROR</p>
-        <p class="gallery-error__title">사진을 불러올 수 없습니다</p>
+        <p class="gallery-error__title">${mode === "photo" ? "사진을" : "오디오 가이드를"} 불러올 수 없습니다</p>
         <p class="gallery-error__message">${escapeHtml(message)}</p>
         <button class="refresh-button" type="button" data-action="retry">다시 시도</button>
       </div>`;
+}
+
+function audioGuideCard(guide: AudioGuide): string {
+  const audioUrl = safeMediaUrl(guide.audioUrl);
+  const imageUrl = safeMediaUrl(guide.imageUrl);
+  return `
+        <article class="gallery-audio-card">
+          <div class="gallery-audio-card__visual">
+            ${imageUrl
+    ? `<img class="gallery-audio-card__image" src="${escapeHtml(imageUrl)}" alt="" loading="lazy" />`
+    : '<span class="gallery-audio-card__mark" aria-hidden="true">ODII</span>'}
+          </div>
+          <div class="gallery-audio-card__body">
+            <p class="gallery-audio-card__place">${escapeHtml(guide.title)}</p>
+            <h2 class="gallery-audio-card__title">${escapeHtml(guide.audioTitle)}</h2>
+            <p class="gallery-audio-card__meta">${escapeHtml(guide.playTime || "재생 시간 미제공")} · ${escapeHtml(guide.language.toUpperCase())}</p>
+            ${audioUrl
+    ? `<audio class="gallery-audio-card__player" controls preload="none" src="${escapeHtml(audioUrl)}">오디오 재생을 지원하지 않는 브라우저입니다.</audio>`
+    : '<p class="gallery-audio-card__unavailable" role="status">재생 가능한 음원 주소가 없습니다.</p>'}
+            ${guide.script
+    ? `<details class="gallery-audio-card__script"><summary>해설 대본 보기</summary><p>${escapeHtml(guide.script)}</p></details>`
+    : ""}
+          </div>
+        </article>`;
+}
+
+function audioGuideList(guides: AudioGuide[]): string {
+  return `<div class="gallery-audio-list">${guides.map(audioGuideCard).join("")}</div>`;
+}
+
+function providerState(config: TourismDataConfig | undefined): string {
+  const photoReady = config?.photo.ready ?? false;
+  const audioReady = config?.audio.ready ?? false;
+  return `
+        <div class="gallery-providers" aria-label="한국관광공사 API 연결 상태">
+          <span class="gallery-provider" data-ready="${photoReady}">관광사진 ${photoReady ? "연결됨" : "키 필요"}</span>
+          <span class="gallery-provider" data-ready="${audioReady}">오디오 가이드 ${audioReady ? "연결됨" : "키 필요"}</span>
+        </div>`;
 }
 
 function shell(): string {
   return `
     <section class="gallery" aria-labelledby="gallery-title">
       <header class="gallery__head">
-        <h1 class="gallery__title" id="gallery-title">사진첩</h1>
+        <div>
+          <p class="gallery__eyebrow">KTO OPEN API</p>
+          <h1 class="gallery__title" id="gallery-title">관광 데이터</h1>
+        </div>
         <form class="gallery-search" role="search">
           <span class="gallery-search__mark" aria-hidden="true">Q</span>
           <input
@@ -254,10 +297,17 @@ function shell(): string {
             name="keyword"
             autocomplete="off"
             placeholder="관광지나 지역으로 검색"
-            aria-label="사진 검색" />
+            aria-label="관광 데이터 검색" />
           <span class="gallery-search__hint" aria-hidden="true">SEARCH</span>
         </form>
       </header>
+      <div class="gallery__source">
+        <div class="gallery-tabs" role="tablist" aria-label="관광 데이터 종류">
+          <button class="gallery-tab" type="button" role="tab" data-mode="photo" data-active="true" aria-selected="true">관광사진</button>
+          <button class="gallery-tab" type="button" role="tab" data-mode="audio" data-active="false" aria-selected="false">오디오 가이드</button>
+        </div>
+        <div class="gallery__provider-state">${providerState(undefined)}</div>
+      </div>
       <div class="gallery__filters">
         <div class="gallery-chips" role="group" aria-label="지역 선택">${REGIONS.map((region) => `
           <button class="gallery-chip" type="button" data-region="${escapeHtml(region)}" data-active="${region === ALL_REGIONS}" aria-pressed="${region === ALL_REGIONS}">${escapeHtml(region)}</button>`).join("")}
@@ -281,9 +331,12 @@ export function mountGallery(root: HTMLElement): void {
   const more = root.querySelector<HTMLButtonElement>(".gallery__more");
   const count = root.querySelector<HTMLElement>(".gallery__count");
   const search = root.querySelector<HTMLInputElement>(".gallery-search__input");
-  if (!body || !foot || !progress || !more || !count || !search) return;
+  const providerStateRoot = root.querySelector<HTMLElement>(".gallery__provider-state");
+  if (!body || !foot || !progress || !more || !count || !search || !providerStateRoot) return;
 
   let photos: Photo[] = [];
+  let audioGuides: AudioGuide[] = [];
+  let dataMode: DataMode = "photo";
   let region = ALL_REGIONS;
   let keyword = "";
   let page = 1;
@@ -307,10 +360,25 @@ export function mountGallery(root: HTMLElement): void {
     }
   };
 
+  const syncTabs = (): void => {
+    for (const tab of root.querySelectorAll<HTMLElement>(".gallery-tab")) {
+      const active = tab.dataset.mode === dataMode;
+      tab.dataset.active = String(active);
+      tab.setAttribute("aria-selected", String(active));
+    }
+  };
+
   const renderBody = (mode: LoadMode): void => {
-    if (photos.length === 0) {
-      body.innerHTML = emptyState(region, keyword);
+    const itemCount = dataMode === "photo" ? photos.length : audioGuides.length;
+    if (itemCount === 0) {
+      body.innerHTML = emptyState(region, keyword, dataMode);
       renderedWidth = 0;
+      return;
+    }
+
+    if (dataMode === "audio") {
+      body.innerHTML = audioGuideList(audioGuides);
+      renderedWidth = body.clientWidth;
       return;
     }
 
@@ -333,14 +401,15 @@ export function mountGallery(root: HTMLElement): void {
 
   const renderFoot = (message?: string): void => {
     more.disabled = false;
-    more.textContent = message ? "다시 시도" : "사진 더 불러오기";
+    more.textContent = message ? "다시 시도" : `${dataMode === "photo" ? "사진" : "오디오"} 더 불러오기`;
     more.hidden = !message && page >= totalPages;
-    progress.textContent = message ?? `${photos.length} OF ${totalItems}`;
+    const loaded = dataMode === "photo" ? photos.length : audioGuides.length;
+    progress.textContent = message ?? `${loaded} OF ${totalItems}`;
     progress.dataset.error = message ? "true" : "false";
-    foot.hidden = photos.length === 0;
+    foot.hidden = loaded === 0;
 
-    count.hidden = photos.length === 0;
-    count.innerHTML = `사진 <strong>${totalItems.toLocaleString("ko-KR")}</strong>장`;
+    count.hidden = loaded === 0;
+    count.innerHTML = `${dataMode === "photo" ? "사진" : "오디오"} <strong>${totalItems.toLocaleString("ko-KR")}</strong>${dataMode === "photo" ? "장" : "개"}`;
   };
 
   const load = async (mode: LoadMode): Promise<void> => {
@@ -352,7 +421,8 @@ export function mountGallery(root: HTMLElement): void {
 
     if (mode === "replace") {
       photos = [];
-      body.innerHTML = skeletonState();
+      audioGuides = [];
+      body.innerHTML = skeletonState(dataMode);
       foot.hidden = true;
       count.hidden = true;
     } else {
@@ -362,14 +432,22 @@ export function mountGallery(root: HTMLElement): void {
     }
 
     try {
-      const photoPage = await fetchPhotos(target, query(), signal);
-      await fillMissingSizes(photoPage.photos);
-      if (signal.aborted) return;
-
-      photos = mode === "append" ? [...photos, ...photoPage.photos] : photoPage.photos;
-      page = photoPage.page;
-      totalPages = photoPage.totalPages;
-      totalItems = photoPage.totalItems;
+      if (dataMode === "photo") {
+        const photoPage = await fetchPhotos(target, query(), signal);
+        await fillMissingSizes(photoPage.photos);
+        if (signal.aborted) return;
+        photos = mode === "append" ? [...photos, ...photoPage.photos] : photoPage.photos;
+        page = photoPage.page;
+        totalPages = photoPage.totalPages;
+        totalItems = photoPage.totalItems;
+      } else {
+        const audioPage = await fetchAudioGuides(target, query(), signal);
+        if (signal.aborted) return;
+        audioGuides = mode === "append" ? [...audioGuides, ...audioPage.audioGuides] : audioPage.audioGuides;
+        page = audioPage.page;
+        totalPages = audioPage.totalPages;
+        totalItems = audioPage.totalItems;
+      }
       renderBody(mode);
       renderFoot();
     } catch (error) {
@@ -379,7 +457,7 @@ export function mountGallery(root: HTMLElement): void {
         renderFoot(error instanceof Error ? error.message : "사진을 더 불러오지 못했습니다.");
         return;
       }
-      body.innerHTML = errorState(error);
+      body.innerHTML = errorState(error, dataMode);
       foot.hidden = true;
       count.hidden = true;
     }
@@ -401,6 +479,14 @@ export function mountGallery(root: HTMLElement): void {
       if (nextRegion === region) return;
       region = nextRegion;
       syncChips();
+      void load("replace");
+      return;
+    }
+
+    const nextMode = target.closest<HTMLElement>("button[data-mode]")?.dataset.mode;
+    if ((nextMode === "photo" || nextMode === "audio") && nextMode !== dataMode) {
+      dataMode = nextMode;
+      syncTabs();
       void load("replace");
       return;
     }
@@ -440,9 +526,12 @@ export function mountGallery(root: HTMLElement): void {
 
   // 폭이 바뀌면 행 높이를 다시 계산해야 한다. 사진은 그대로라 다시 불러오지는 않는다.
   new ResizeObserver(() => {
-    if (photos.length === 0 || body.clientWidth === renderedWidth) return;
+    if (dataMode !== "photo" || photos.length === 0 || body.clientWidth === renderedWidth) return;
     renderBody("replace");
   }).observe(body);
 
+  void fetchTourismDataConfig()
+    .then((config) => { providerStateRoot.innerHTML = providerState(config); })
+    .catch(() => { providerStateRoot.innerHTML = providerState(undefined); });
   void load("replace");
 }

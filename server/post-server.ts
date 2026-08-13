@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { handleContentStudioRoute } from "./features/content-studio/content-studio-routes.js";
 import { loadServerRuntimeConfig } from "./features/deployment/runtime-config.js";
 import { handleStaticWebRoute } from "./features/static-web/static-web-routes.js";
+import { handleTourismDataRoute } from "./features/tourism-data/tourism-data-routes.js";
 import {
   isGeneratedPostDetails,
   isPostMedia,
@@ -97,6 +98,9 @@ const server = createServer(async (request, response) => {
       sendJson,
     });
     if (handledByContentStudio) return;
+
+    const handledByTourismData = await handleTourismDataRoute(request, response, requestUrl, { sendJson });
+    if (handledByTourismData) return;
 
     if (request.method === "GET" && requestUrl.pathname === "/api/posts") {
       const page = getPageParameter(requestUrl.searchParams.get("page"), 1);

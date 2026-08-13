@@ -69,10 +69,10 @@ export async function generateCardNewsImage(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      prompt: `${prompt}. Editorial card news artwork, clean composition, premium social media design, no text, no letters, 4:5 portrait`,
+      prompt: `${prompt}. Editorial card news artwork, clean square composition, premium social media design, no text, no letters, 1:1 aspect ratio`,
       model,
       n: 1,
-      size: "1080x1350",
+      size: "2048x2048",
       quality: "high",
       response_format: "b64_json",
     }),

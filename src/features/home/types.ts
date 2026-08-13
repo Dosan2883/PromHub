@@ -6,7 +6,7 @@ export type HomeCardTone = "violet" | "pink" | "mint" | "amber";
 export type HomeCardStatus = "ready" | "preparing";
 
 /** 홈에서 이동할 수 있는 화면. feature 간 직접 import를 피하기 위해 여기에 다시 선언한다. */
-export type HomeTarget = "studio" | "feed";
+export type HomeTarget = "studio" | "feed" | "gallery";
 
 /** 카드 하단에 붙는 시각 요소. 카드마다 형태가 달라 유니온으로 구분한다. */
 export type HomeCardFoot =

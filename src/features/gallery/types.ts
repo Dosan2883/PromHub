@@ -11,6 +11,7 @@ export type Photo = {
    */
   width?: number;
   height?: number;
+  photographer?: string;
 };
 
 export type PhotoPage = {
@@ -18,4 +19,28 @@ export type PhotoPage = {
   page: number;
   totalPages: number;
   totalItems: number;
+};
+
+export type AudioGuide = {
+  id: string;
+  attractionId: string;
+  title: string;
+  audioTitle: string;
+  script: string;
+  playTime?: string;
+  audioUrl: string;
+  imageUrl?: string;
+  language: string;
+};
+
+export type AudioGuidePage = {
+  audioGuides: AudioGuide[];
+  page: number;
+  totalPages: number;
+  totalItems: number;
+};
+
+export type TourismDataConfig = {
+  photo: { provider: string; ready: boolean };
+  audio: { provider: string; ready: boolean };
 };

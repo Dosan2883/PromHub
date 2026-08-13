@@ -84,6 +84,7 @@
 
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
 body { margin: 0; min-width: 320px; }
 button, input, textarea, select { font: inherit; }
@@ -1191,6 +1192,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 }
 
 .gallery__head { display: flex; align-items: center; gap: 20px; }
+.gallery__eyebrow { margin: 0 0 6px; color: var(--accent); font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; }
 .gallery__title { flex: none; margin: 0; font-size: 38px; font-weight: 700; letter-spacing: -0.03em; }
 
 /* 시안의 밑줄 검색창. 테두리를 두르지 않아 헤더가 조용하게 유지된다. */
@@ -1222,6 +1224,37 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 }
 
 .gallery-search__input::placeholder { color: var(--faint); }
+
+.gallery__source { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 28px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.gallery-tabs { display: flex; align-items: center; gap: 8px; }
+
+.gallery-tab {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 10px 18px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 650;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.gallery-tab:hover { color: var(--accent-strong); }
+.gallery-tab[data-active="true"] { border-color: var(--accent-soft); background: var(--accent-tint); color: var(--accent-strong); }
+.gallery-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.gallery-providers { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+.gallery-provider {
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 6px 10px;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+}
+
+.gallery-provider[data-ready="true"] { border-color: var(--accent-soft); color: var(--accent); }
 
 .gallery__filters { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 24px; }
 .gallery-chips { display: flex; flex-wrap: wrap; gap: 10px; min-width: 0; }
@@ -1321,6 +1354,39 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 
 .gallery-photo--skeleton { background: var(--line); animation: gallery-pulse 1.4s ease-in-out infinite; }
 .gallery-photo--skeleton::after { display: none; }
+
+.gallery-audio-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+
+.gallery-audio-card {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 12px 30px -24px var(--card-shadow-soft);
+}
+
+.gallery-audio-card__visual { position: relative; min-height: 210px; overflow: hidden; background: var(--accent-tint); }
+.gallery-audio-card__image { width: 100%; height: 100%; object-fit: cover; }
+.gallery-audio-card__mark { position: absolute; right: 14px; bottom: 14px; color: var(--accent); font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; }
+.gallery-audio-card__body { display: flex; flex-direction: column; align-items: stretch; min-width: 0; padding: 20px; }
+.gallery-audio-card__place { overflow: hidden; margin: 0; color: var(--accent); font-size: 11px; font-weight: 650; white-space: nowrap; text-overflow: ellipsis; }
+.gallery-audio-card__title { margin: 8px 0 0; color: var(--ink); font-size: 18px; line-height: 1.35; letter-spacing: -0.02em; }
+.gallery-audio-card__meta { margin: 8px 0 16px; color: var(--faint); font-family: var(--mono); font-size: 10px; }
+.gallery-audio-card__player { width: 100%; height: 38px; margin-top: auto; accent-color: var(--accent); }
+.gallery-audio-card__unavailable { margin: auto 0 0; color: var(--danger); font-size: 12px; }
+.gallery-audio-card__script { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; color: var(--muted); font-size: 12px; }
+.gallery-audio-card__script summary { cursor: pointer; color: var(--dim); font-weight: 600; }
+.gallery-audio-card__script p { max-height: 160px; overflow: auto; margin: 10px 0 0; line-height: 1.7; white-space: pre-wrap; }
+
+.gallery-audio-card--skeleton {
+  min-height: 210px;
+  border: 0;
+  background: var(--line);
+  animation: gallery-pulse 1.4s ease-in-out infinite;
+}
 
 @keyframes gallery-pulse {
   0%, 100% { opacity: 1; }
@@ -1448,6 +1514,8 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
      이 구간에서는 한 행에 1~2장만 들어간다. 여기서는 머리글과 칩만 좁힌다. */
   .gallery__title { font-size: 28px; }
   .gallery-search { height: 46px; }
+  .gallery__source { align-items: flex-start; flex-direction: column; gap: 14px; }
+  .gallery-providers { justify-content: flex-start; }
   .gallery__filters { flex-wrap: wrap; gap: 14px; }
   .gallery-chip { padding: 7px 14px; font-size: 12.5px; }
   .gallery__more { height: 44px; padding: 0 24px; font-size: 13.5px; }
@@ -1534,6 +1602,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .gallery__head { flex-direction: column; align-items: stretch; gap: 12px; }
   .gallery__title { font-size: 22px; }
   .gallery-search { height: 42px; }
+  .gallery-tabs { width: 100%; }
+  .gallery-tab { flex: 1; padding-inline: 12px; }
+  .gallery-providers { display: grid; width: 100%; }
   .gallery__filters { flex-direction: column; align-items: flex-start; gap: 12px; }
   .gallery-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
   .gallery-chips::-webkit-scrollbar { display: none; }
@@ -1542,6 +1613,10 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .gallery-photo, .gallery-row[data-partial="true"] .gallery-photo { flex: none; width: auto; aspect-ratio: var(--photo-ratio); }
   .gallery__foot { flex-direction: column; align-items: stretch; gap: 14px; }
   .gallery__more { width: 100%; }
+  .gallery-audio-list { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .gallery-audio-card { grid-template-columns: 108px minmax(0, 1fr); }
+  .gallery-audio-card__visual { min-height: 230px; }
+  .gallery-audio-card__body { padding: 16px; }
 
   .home-hero { gap: 26px; padding-top: calc(34px + env(safe-area-inset-top)); }
   .home-hero__title { font-size: clamp(1.7rem, 8.4vw, 2.15rem); }

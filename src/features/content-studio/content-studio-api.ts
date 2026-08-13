@@ -1,4 +1,5 @@
 import type { ContentBrief, GeneratedCopy, GeneratedImage, RenderStatus, StudioConfig } from "./types";
+import { readJsonResponse } from "../api-client/json-response";
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
@@ -9,11 +10,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     },
   });
 
-  const payload = await response.json() as T & { message?: string };
-  if (!response.ok) {
-    throw new Error(payload.message || `요청을 처리하지 못했습니다. (${response.status})`);
-  }
-  return payload;
+  return readJsonResponse<T>(response, "요청을 처리하지 못했습니다.");
 }
 
 export function fetchStudioConfig(): Promise<StudioConfig> {

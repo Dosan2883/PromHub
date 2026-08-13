@@ -11,7 +11,7 @@ PromHub는 AI로 게시물 문구, 카드뉴스 이미지, 숏폼 동영상을 �
   - 제목, 본문, 해시태그, 카드뉴스 제작 프롬프트, 15초 숏폼 대본을 구조화된 데이터로 생성합니다.
   - 기본 모델은 `gemini-3.6-flash`이며 환경 변수로 변경할 수 있습니다.
 - 카드뉴스 이미지 제작에는 Pollinations.ai를 사용합니다.
-  - 4:5 비율의 카드뉴스 이미지를 생성합니다.
+  - 2048×2048 정사각형 카드뉴스 이미지를 생성합니다.
   - 생성된 이미지 파일은 `data/generated-media`에 보관해 웹 미리보기와 게시물 재조회에 사용합니다.
   - Shotstack에는 외부에서 접근 가능한 Pollinations 공개 HTTPS 원본을 전달합니다.
 - 숏폼 동영상 제작에는 Shotstack Edit API를 사용합니다.
@@ -94,6 +94,20 @@ curl -X POST http://127.0.0.1:3000/api/posts \
 | `GET` | `/api/content-studio/short-form/:renderId` | Shotstack 렌더 상태와 실패 사유 조회 |
 | `GET` | `/api/content-studio/media/:fileName` | 서버에 저장된 생성 이미지 조회 |
 
+### 한국관광공사 관광 데이터
+
+- `한국관광공사_관광사진 정보_GW`에서 포토코리아 관광사진을 목록·키워드 검색으로 불러옵니다.
+- `한국관광공사_관광지 오디오 가이드정보_GW`에서 오디(Odii)의 한국어 음원, 대본과 관광지 이미지를 불러옵니다.
+- 관광 데이터 화면에서 `관광사진`과 `오디오 가이드` 탭을 독립적으로 사용할 수 있습니다.
+- 두 OpenAPI 키는 서버에서만 사용하며 브라우저와 Expo 앱에는 노출하지 않습니다.
+- 공공데이터포털에서 두 API를 각각 활용신청한 뒤 발급된 키를 별도 환경변수로 등록해야 합니다.
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| `GET` | `/api/tourism-data/config` | 관광사진·오디오 API의 개별 연결 준비 상태 조회 |
+| `GET` | `/api/tourism-data/photos` | 관광사진 목록·지역·키워드 검색 및 페이지 조회 |
+| `GET` | `/api/tourism-data/audio-guides` | 오디오 가이드 목록·지역·키워드 검색 및 페이지 조회 |
+
 ### 터미널 도구
 
 - `pnpm run posts`로 저장된 모든 게시물을 최신순으로 출력합니다.
@@ -108,6 +122,8 @@ curl -X POST http://127.0.0.1:3000/api/posts \
 - Gemini Generate Content API
 - Pollinations.ai Images 및 Media API
 - Shotstack Edit API
+- 한국관광공사 관광사진 정보 OpenAPI
+- 한국관광공사 관광지 오디오 가이드정보 OpenAPI
 - pnpm
 
 ## 실행 환경
@@ -130,6 +146,8 @@ API 키는 프런트엔드로 전달되지 않으며 Node.js 서버 프로세스
 | `POLLINATIONS_IMAGE_MODEL` | Pollinations 이미지 모델 | `flux` |
 | `SHOTSTACK_API_KEY` | Shotstack 동영상 렌더 | 필수 |
 | `SHOTSTACK_ENVIRONMENT` | Shotstack API 환경 | `stage` (`v1` 사용 가능) |
+| `TOURISM_PHOTO_API_KEY` | 한국관광공사 관광사진 정보_GW 인증키 | 필수 |
+| `TOURISM_AUDIO_API_KEY` | 한국관광공사 관광지 오디오 가이드정보_GW 인증키 | 필수 |
 | `PORT` | Azure App Service 등 호스팅 환경이 제공하는 서버 포트 | 미설정 시 `PROMHUB_PORT` 사용 |
 | `PROMHUB_PORT` | Node.js API 서버 포트 | `3000` |
 | `PROMHUB_HOST` | Node.js 서버 바인딩 주소 | `0.0.0.0` |
@@ -145,6 +163,8 @@ $env:GEMINI_API_KEY = "..."
 $env:POLLINATIONS_API_KEY = "sk_..."
 $env:SHOTSTACK_API_KEY = "..."
 $env:SHOTSTACK_ENVIRONMENT = "stage"
+$env:TOURISM_PHOTO_API_KEY = "관광사진_API_일반_인증키"
+$env:TOURISM_AUDIO_API_KEY = "오디오_가이드_API_일반_인증키"
 ```
 
 환경 변수는 서버가 시작될 때 읽습니다. 값을 추가하거나 변경했다면 실행 중인 서버를 종료한 후 같은 터미널에서 다시 시작해야 합니다. PowerShell의 `$env:`로 설정한 값은 해당 터미널을 닫으면 사라집니다.
@@ -156,6 +176,12 @@ Invoke-RestMethod http://127.0.0.1:3000/api/content-studio/config
 ```
 
 각 제공자의 `ready` 값이 `True`인지 확인합니다. 이 응답에는 실제 API 키가 포함되지 않습니다.
+
+관광 데이터 API의 개별 연결 준비 상태도 확인할 수 있습니다.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:3000/api/tourism-data/config
+```
 
 ### 서버와 웹 실행
 
@@ -207,6 +233,8 @@ POLLINATIONS_API_KEY=...
 POLLINATIONS_IMAGE_MODEL=flux
 SHOTSTACK_API_KEY=...
 SHOTSTACK_ENVIRONMENT=stage
+TOURISM_PHOTO_API_KEY=...
+TOURISM_AUDIO_API_KEY=...
 ```
 
 배포 후 다음 주소에서 API 상태를 확인합니다.
@@ -324,10 +352,12 @@ pnpm run app:android
 ```text
 src/features/post-feed/  웹 게시물 목록 기능과 API 클라이언트
 src/features/content-studio/ AI 콘텐츠 생성 화면과 API 클라이언트
+src/features/gallery/      관광사진·오디오 가이드 화면과 API 클라이언트
 src/features/mobile-app/ 모바일 설치, 네트워크 상태 및 서비스 워커
 mobile/src/              Expo React Native 네이티브 앱 화면
 mobile/app.config.ts     Android·iOS 앱 식별자와 Expo 설정
 server/features/content-studio/ AI 제공자 연동, 미디어 저장 및 API 라우트
+server/features/tourism-data/ 한국관광공사 관광사진·오디오 API 연동
 server/                  게시물 REST API 서버와 콘텐츠 스튜디오 연결점
 cli/                     게시물 조회·등록 명령줄 도구
 data/posts.json          실행 중 생성되는 게시물 데이터 (Git 제외)
@@ -354,4 +384,4 @@ Shotstack의 `stage` 키는 `SHOTSTACK_ENVIRONMENT=stage`에서, 프로덕션 �
 
 ## 현재 범위
 
-게시물의 AI 생성, 등록, 조회와 이미지·숏폼 제작, 모바일 PWA 및 Expo 기반 Android·iOS 앱 실행을 지원합니다. 게시물 수정·삭제, 사용자 인증, 원격 데이터베이스, 영구 외부 미디어 보관, 앱스토어 제출용 서명 APK·AAB·IPA 빌드는 아직 구현되어 있지 않습니다. 외부 AI 호출에는 각 제공자의 잔액, 사용량 제한 및 보존 정책이 적용됩니다.
+게시물의 AI 생성, 등록, 조회와 이미지·숏폼 제작, 한국관광공사 관광사진·오디오 가이드 조회, 모바일 PWA 및 Expo 기반 Android·iOS 앱 실행을 지원합니다. 게시물 수정·삭제, 사용자 인증, 원격 데이터베이스, 성과 대시보드, 영구 외부 미디어 보관, 앱스토어 제출용 서명 APK·AAB·IPA 빌드는 아직 구현되어 있지 않습니다. 외부 API 호출에는 각 제공자의 잔액과 사용량 제한이 적용됩니다.

@@ -1,4 +1,5 @@
 import type { Post, PostPage } from "./types";
+import { readJsonResponse } from "../api-client/json-response";
 
 const POST_API_PATH = "/api/posts";
 
@@ -20,11 +21,7 @@ export async function fetchPosts(page: number, signal?: AbortSignal): Promise<Po
     signal,
   });
 
-  if (!response.ok) {
-    throw new Error(`게시물을 불러오지 못했습니다. (${response.status})`);
-  }
-
-  const payload: PostListPayload = await response.json();
+  const payload = await readJsonResponse<PostListPayload>(response, "게시물을 불러오지 못했습니다.");
 
   if (Array.isArray(payload)) {
     return { posts: payload, page, totalPages: 1, totalItems: payload.length };
