@@ -1293,6 +1293,8 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 
 .gallery-photo {
   position: relative;
+  /* 카드 안에서만 층을 쌓는다. z-index 1~3이 이웃 카드나 바깥으로 새지 않는다. */
+  isolation: isolate;
   flex: var(--photo-grow) 1 0;
   min-width: 0;
   overflow: hidden;
@@ -1333,6 +1335,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 1;
   background: linear-gradient(to top, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.5) 14%, rgba(0, 0, 0, 0.14) 26%, rgba(0, 0, 0, 0) 40%);
   pointer-events: none;
 }
@@ -1343,8 +1346,13 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   right: 14px;
   bottom: 12px;
   left: 14px;
+  /* 그라디언트(::after)는 트리 순서상 캡션보다 뒤라 z-index가 없으면 글자를 덮는다.
+     홈 목업(.home-mock__top 등)과 같은 방식으로 글자를 스크림 위로 올린다. */
+  z-index: 2;
   display: grid;
   min-width: 0;
+  /* 글자는 장식이고 클릭은 아래의 히트 버튼이 받는다. */
+  pointer-events: none;
 }
 
 .gallery-photo__title {
@@ -1598,8 +1606,24 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 .photo-dialog__esc { margin: 6px 26px 0 0; color: var(--faint-mark); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em; text-align: right; }
 
 /* 그리드 사진은 눌러서 상세를 여는 자리다. 겉모습은 그대로 두고 커서와 포커스 링만 더한다. */
-.gallery-photo[data-photo-id] { cursor: pointer; }
-.gallery-photo[data-photo-id]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* 카드 전체를 덮는 히트 영역. 버튼 기본 모양을 모두 지워 카드 겉모습은 그대로 둔다.
+   min-height는 520px의 button { min-height: 48px }가 inset을 밀어내지 않게 되돌린다. */
+.gallery-photo__hit {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  min-height: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* 포커스 링은 버튼이 아니라 카드에 두른다. 버튼에 두르면 카드의 overflow: hidden에 잘린다. */
+.gallery-photo__hit:focus-visible { outline: 0; }
+.gallery-photo:has(.gallery-photo__hit:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* 채널 <select>와 말투 <input>이 한 줄에 나란히 서면서, 브라우저마다 다른 두 컨트롤의
    기본 높이 차이가 눈에 띄게 됐다. .field-row는 두 칸을 같은 높이로 늘리므로

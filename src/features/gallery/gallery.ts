@@ -232,17 +232,20 @@ function layoutRows(photos: Photo[], containerWidth: number): GalleryRow[] {
 function photoFrame(photo: Photo, ratioSum: number): string {
   const ratio = photoRatio(photo);
   const imageUrl = safeMediaUrl(photo.imageUrl);
+  // 카드를 덮는 빈 <button>이 상세 열기를 맡는다. <figure>에 role="button"을 씌우면
+  // 삽화 묶음을 버튼이라고 우기는 셈이고, 나중에 카드 안에 버튼을 하나라도 넣으면 중첩이 된다.
+  // <figcaption>은 <figure>의 첫째나 막내여야 유효해서 버튼 뒤(막내)에 두고,
+  // 대신 캡션이 클릭을 먹지 않도록 CSS에서 pointer-events를 끈다.
   return `
-          <figure
-            class="gallery-photo"
-            style="--photo-ratio: ${ratio.toFixed(4)}; --photo-grow: ${(ratio / ratioSum).toFixed(4)};"
-            data-photo-id="${escapeHtml(photo.id)}"
-            role="button"
-            tabindex="0"
-            aria-label="${escapeHtml(photo.title)} 상세 보기">
+          <figure class="gallery-photo" style="--photo-ratio: ${ratio.toFixed(4)}; --photo-grow: ${(ratio / ratioSum).toFixed(4)};">
             ${imageUrl
     ? `<img class="gallery-photo__image" src="${escapeHtml(imageUrl)}" alt="" loading="lazy" />`
     : `<span class="gallery-photo__placeholder" aria-hidden="true">${escapeHtml(ratioLabel(photo))}</span>`}
+            <button
+              class="gallery-photo__hit"
+              type="button"
+              data-photo-id="${escapeHtml(photo.id)}"
+              aria-label="${escapeHtml(photo.title)} 상세 보기"></button>
             <figcaption class="gallery-photo__caption">
               <span class="gallery-photo__title">${escapeHtml(photo.title)}</span>
             </figcaption>
@@ -717,17 +720,6 @@ export function mountGallery(root: HTMLElement): void {
       const photo = photos.find((item) => item.id === photoId);
       if (photo) openPhotoDialog(photo);
     }
-  });
-
-  // 사진은 figure라 기본 키보드 조작이 없다. role="button"에 맞춰 Enter/Space를 받는다.
-  root.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    const target = event.target instanceof HTMLElement ? event.target : undefined;
-    const photoId = target?.closest<HTMLElement>("[data-photo-id]")?.dataset.photoId;
-    if (!photoId) return;
-    event.preventDefault();
-    const photo = photos.find((item) => item.id === photoId);
-    if (photo) openPhotoDialog(photo);
   });
 
   root.addEventListener("input", (event) => {
