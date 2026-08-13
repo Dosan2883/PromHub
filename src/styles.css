@@ -1429,6 +1429,178 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 .gallery__more:hover:not(:disabled) { border-color: var(--accent-soft); color: var(--accent-strong); }
 .gallery__more[hidden] { display: none; }
 
+/* ---------- 사진 상세 모달 ---------- */
+.photo-dialog {
+  /* 사진이 모달의 가장 큰 요소가 되도록, 뷰포트에서 머리글·바닥글·안내 띠 몫을 뺀 나머지를 사진에 준다.
+     안내 띠가 나타났다 사라져도 사진 크기가 흔들리지 않게 띠 몫은 늘 빼 둔다. */
+  --stage-max-w: min(952px, calc(100vw - 80px));
+  --stage-max-h: max(180px, calc(100dvh - 320px));
+  width: fit-content;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 24px);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+.photo-dialog::backdrop { background: var(--dialog-scrim); backdrop-filter: blur(9px); }
+
+.photo-dialog__card {
+  overflow: hidden;
+  min-width: min(780px, calc(100vw - 32px));
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: 0 30px 80px -24px var(--card-shadow);
+}
+
+.photo-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 18px 18px 18px 28px; border-bottom: 1px solid var(--line); }
+.photo-dialog__id { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+.photo-dialog__title { flex: none; margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }
+.photo-dialog__meta { overflow: hidden; margin: 0; color: var(--muted); font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+
+.photo-dialog__close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.photo-dialog__close:hover { border-color: var(--accent-soft); background: var(--accent-tint); color: var(--accent); }
+.photo-dialog__close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.photo-dialog__stage { display: flex; align-items: center; justify-content: center; padding: 24px; }
+
+/* 크롭 마스크가 어긋나지 않으려면 이 틀이 그려진 이미지와 정확히 같은 상자여야 한다.
+   틀에 사진 비율을 주고 이미지를 100%로 채우면 object-fit이 잘라낼 여백 자체가 없다.
+   폭 상한을 높이 상한에서 역산해, 파노라마든 세로 사진이든 뷰포트를 넘지 않는다. */
+.photo-dialog__frame {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  width: min(var(--stage-max-w), calc(var(--stage-max-h) * var(--photo-ratio)));
+  aspect-ratio: var(--photo-ratio);
+  border-radius: 10px;
+  background: var(--line);
+  box-shadow: 0 4px 18px -10px var(--card-shadow-soft);
+}
+
+.photo-dialog__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  filter: blur(16px);
+  transform: scale(1.03);
+  transition: opacity 260ms ease, filter 260ms ease, transform 260ms ease;
+}
+
+.photo-dialog__frame[data-state="ready"] .photo-dialog__image { opacity: 1; filter: none; transform: none; }
+.photo-dialog__frame[data-state="error"] .photo-dialog__image { display: none; }
+
+/* 이미지가 없거나 실패했을 때 남는 표시. 로드에 성공하면 사진이 덮는다. */
+.photo-dialog__fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+}
+
+.photo-dialog__frame[data-state="ready"] .photo-dialog__fallback { display: none; }
+
+/* 크롭 가이드. 남는 영역에 흰 테두리를 두르고 바깥을 넓은 그림자로 덮는다.
+   덮개가 반투명이라 잘리는 부분도 흐릿하게 보인다. 사진 위 대비용이라 :root 팔레트를 쓰지 않는다. */
+.photo-dialog__crop {
+  position: absolute;
+  left: var(--crop-left);
+  top: var(--crop-top);
+  box-sizing: border-box;
+  width: var(--crop-width);
+  height: var(--crop-height);
+  border: 2px solid rgba(255, 255, 255, 0.94);
+  box-shadow: 0 0 0 999px rgba(37, 32, 74, 0.34);
+  pointer-events: none;
+}
+
+.photo-dialog__crop[hidden] { display: none; }
+
+.photo-dialog__loading { margin: 0; padding-bottom: 6px; color: var(--faint-mark); font-family: var(--mono); font-size: 11px; letter-spacing: 0.05em; text-align: center; }
+/* 로딩 줄은 원본을 기다리는 동안에만 남는다. 캐시에 있으면 열리자마자 사라진다. */
+.photo-dialog__card:not(:has(.photo-dialog__frame[data-state="loading"])) .photo-dialog__loading { display: none; }
+
+/* 띠가 붙었다 사라질 때 모달이 튀지 않게 행 높이를 0fr↔1fr로 접는다. */
+.photo-dialog__band { display: grid; grid-template-rows: 0fr; padding-inline: 24px; transition: grid-template-rows 220ms ease; }
+.photo-dialog__band[data-visible="true"] { grid-template-rows: 1fr; }
+.photo-dialog__band-text { overflow: hidden; margin: 0; padding: 0 16px; border-radius: 12px; background: var(--accent-tint); color: var(--accent); font-size: 12.5px; font-weight: 500; line-height: 1.5; }
+.photo-dialog__band[data-visible="true"] .photo-dialog__band-text { padding: 11px 16px; }
+
+.photo-dialog__foot { display: flex; align-items: center; gap: 22px; padding: 16px 24px 18px 28px; border-top: 1px solid var(--line); }
+.crop-chips { display: flex; flex: none; align-items: center; gap: 8px; }
+
+.crop-chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 9px 14px;
+  background: var(--paper);
+  color: var(--muted);
+  white-space: nowrap;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.crop-chip:hover { border-color: var(--accent-soft); background: var(--accent-tint); }
+.crop-chip[data-active="true"] { border-color: var(--accent); background: var(--accent); color: var(--paper); }
+.crop-chip[data-active="true"]:hover { border-color: var(--accent-strong); background: var(--accent-strong); }
+.crop-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.crop-chip__label { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+.crop-chip[data-active="true"] .crop-chip__label { font-weight: 600; }
+.crop-chip__loss { color: var(--faint-mark); font-family: var(--mono); font-size: 11px; letter-spacing: 0.02em; }
+.crop-chip[data-heavy="true"] .crop-chip__loss { color: var(--accent); font-weight: 500; }
+.crop-chip[data-active="true"] .crop-chip__loss { color: var(--badge-veil); font-weight: 400; }
+
+.photo-dialog__source { display: flex; flex: 1; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 0; }
+.photo-dialog__resolution { color: var(--faint-mark); font-family: var(--mono); font-size: 11px; letter-spacing: 0.05em; }
+.photo-dialog__provider { color: var(--faint); font-size: 12px; }
+
+.photo-dialog__cta {
+  flex: none;
+  height: 50px;
+  border: 0;
+  border-radius: 25px;
+  padding: 0 28px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: 15.5px;
+  font-weight: 600;
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.photo-dialog__cta:hover { background: var(--accent-strong); box-shadow: 0 10px 24px -10px var(--accent-shadow); }
+.photo-dialog__cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.photo-dialog__esc { margin: 6px 26px 0 0; color: var(--faint-mark); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em; text-align: right; }
+
+/* 그리드 사진은 눌러서 상세를 여는 자리다. 겉모습은 그대로 두고 커서와 포커스 링만 더한다. */
+.gallery-photo[data-photo-id] { cursor: pointer; }
+.gallery-photo[data-photo-id]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
 /* 채널 <select>와 말투 <input>이 한 줄에 나란히 서면서, 브라우저마다 다른 두 컨트롤의
    기본 높이 차이가 눈에 띄게 됐다. .field-row는 두 칸을 같은 높이로 늘리므로
    컨트롤이 그 여유분만큼 자라게 해 두면 어느 쪽이 더 크든 아랫변이 맞는다.
@@ -1492,6 +1664,8 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .post-card:has([data-post-id]:hover) { transform: none; }
   .render-progress__bar::after { animation: none; width: 100%; opacity: 0.5; }
   .gallery-photo--skeleton { animation: none; opacity: 0.75; }
+  .photo-dialog__band { transition: none; }
+  .photo-dialog__image { transition: none; }
   .feature-card, .feature-card__arrow, .home-hero__cta, .home-hero__link, .app-nav__link { transition: none; }
   .feature-card[data-status="ready"]:hover,
   .feature-card[data-status="ready"]:active,
@@ -1529,6 +1703,11 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .gallery__filters { flex-wrap: wrap; gap: 14px; }
   .gallery-chip { padding: 7px 14px; font-size: 12.5px; }
   .gallery__more { height: 44px; padding: 0 24px; font-size: 13.5px; }
+
+  .photo-dialog__card { min-width: 0; }
+  .photo-dialog__foot { flex-wrap: wrap; gap: 14px; }
+  .photo-dialog__source { flex: none; }
+  .photo-dialog__cta { margin-left: auto; }
 
   .home-hero { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 56px; }
   .home-hero__text { padding-top: 0; }
@@ -1623,6 +1802,27 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .gallery-photo, .gallery-row[data-partial="true"] .gallery-photo { flex: none; width: auto; aspect-ratio: var(--photo-ratio); }
   .gallery__foot { flex-direction: column; align-items: stretch; gap: 14px; }
   .gallery__more { width: 100%; }
+
+  /* 사진을 화면 폭에 꽉 채우고 바닥글은 세로로 쌓는다. 칩 4개가 한 줄에 들어가도록 여백과 글자를 줄인다. */
+  .photo-dialog { --stage-max-w: calc(100vw - 32px); --stage-max-h: max(160px, calc(100dvh - 380px)); max-width: calc(100vw - 24px); }
+  .photo-dialog__card { min-width: 0; border-radius: 18px; }
+  .photo-dialog__head { gap: 12px; padding: 14px 14px 14px 20px; }
+  .photo-dialog__id { flex-direction: column; align-items: flex-start; gap: 3px; }
+  .photo-dialog__title { max-width: 100%; overflow: hidden; font-size: 18px; text-overflow: ellipsis; }
+  .photo-dialog__meta { font-size: 12.5px; }
+  .photo-dialog__close { width: 32px; height: 32px; border-radius: 16px; font-size: 15px; }
+  .photo-dialog__stage { padding: 0; }
+  .photo-dialog__frame { border-radius: 0; }
+  .photo-dialog__band { padding-inline: 16px; }
+  .photo-dialog__band[data-visible="true"] .photo-dialog__band-text { margin-top: 12px; padding: 9px 13px; font-size: 12px; }
+  .photo-dialog__foot { flex-direction: column; align-items: stretch; gap: 14px; padding: 14px 20px 18px; }
+  .crop-chips { justify-content: space-between; gap: 6px; }
+  .crop-chip { gap: 5px; padding: 7px 10px; }
+  .crop-chip__label { font-size: 12px; }
+  .crop-chip__loss { font-size: 10.5px; }
+  .photo-dialog__source { flex-direction: row; align-items: center; justify-content: space-between; }
+  .photo-dialog__cta { width: 100%; }
+  .photo-dialog__esc { margin: 0; font-size: 10px; }
   .gallery-audio-list { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .gallery-audio-card { grid-template-columns: 108px minmax(0, 1fr); }
   .gallery-audio-card__visual { min-height: 230px; }

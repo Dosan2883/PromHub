@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  body { margin:0; background:#ede9f6; color:#25204a; font-family:Pretendard, -apple-system, sans-serif; }
+  a { color:#7a3ff2; text-decoration:none; }
+  a:hover { color:#6430d6; }
+</style>
+</helmet>
+
+<section style="padding:56px 56px 110px; display:flex; flex-direction:column; gap:26px; align-items:flex-start">
+
+  <div style="display:flex; flex-direction:column; gap:10px; max-width:760px">
+    <span style="font-family:'JetBrains Mono', monospace; font-size:12px; color:#7a3ff2; letter-spacing:.1em">PROMHUB · PHOTO DETAIL</span>
+    <h1 style="margin:0; font-size:34px; font-weight:700; letter-spacing:-0.035em">사진 상세 모달 — 구현 기준</h1>
+    <p style="margin:0; font-size:15px; color:#6e6a8f; line-height:1.7">1c 골격 · B안 크롭 마스크로 확정된 사양을 상태별로 정리한 문서. 규격 칩을 고르면 사진 위에 크롭 가이드가 표시되고, 크롭 영역에 원본 우하단이 빠지는 경우에만 사진 아래에 워터마크 안내 띠가 나타난다.</p>
+  </div>
+
+  <sc-for list="{{ states }}" as="c" hint-placeholder-count="6">
+    <div style="display:flex; flex-direction:column; gap:12px; margin-top:36px">
+      <div style="display:flex; align-items:baseline; gap:12px">
+        <span style="font-size:15px; font-weight:600">{{ c.rlabel }}</span>
+        <span style="font-family:'JetBrains Mono', monospace; font-size:11.5px; color:#b9b5cb; letter-spacing:.04em">{{ c.note }}</span>
+      </div>
+
+      <div style="{{ c.screenStyle }}">
+        <div style="position:absolute; inset:0; padding:22px; display:flex; flex-direction:column; gap:12px; overflow:hidden">
+          <sc-for list="{{ bgRows }}" as="row" hint-placeholder-count="2">
+            <div style="{{ row.style }}">
+              <sc-for list="{{ row.items }}" as="b" hint-placeholder-count="3"><div style="{{ b }}"></div></sc-for>
+            </div>
+          </sc-for>
+        </div>
+        <div style="position:absolute; inset:0; background:rgba(37,32,74,.58); backdrop-filter:blur(9px)"></div>
+
+        <div style="{{ c.modalStyle }}">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:24px; padding:18px 18px 18px 28px; border-bottom:1px solid #ede9f6">
+            <div style="display:flex; align-items:baseline; gap:14px; min-width:0">
+              <span style="font-size:21px; font-weight:700; letter-spacing:-0.03em; white-space:nowrap">{{ c.p.title }}</span>
+              <span style="font-size:13px; color:#6e6a8f; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ c.p.region }} · 촬영 {{ c.p.by }}</span>
+            </div>
+            <button style="flex:none; width:36px; height:36px; border-radius:18px; border:1px solid #ede9f6; background:#ffffff; color:#25204a; font-size:16px; line-height:1; cursor:pointer" style-hover="border-color:#c6b0fb; color:#7a3ff2">×</button>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:center; padding:24px">
+            <div style="{{ c.photoStyle }}">
+              <div style="{{ c.keepStyle }}"></div>
+              <div style="{{ c.markStyle }}">한국관광공사</div>
+            </div>
+          </div>
+
+          <div style="{{ c.loadStyle }}">원본 불러오는 중 · {{ c.p.res }}</div>
+
+          <div style="{{ c.bandStyle }}">이 크롭에서는 원본 우하단의 워터마크가 잘려나갑니다.</div>
+
+          <div style="display:flex; align-items:center; gap:22px; padding:16px 24px 18px 28px; border-top:1px solid #ede9f6">
+            <div style="display:flex; align-items:center; gap:8px; flex:none">
+              <sc-for list="{{ c.chips }}" as="ch" hint-placeholder-count="4">
+                <button style="{{ ch.style }}" style-hover="{{ ch.hover }}">
+                  <span style="{{ ch.labelStyle }}">{{ ch.label }}</span>
+                  <span style="{{ ch.lossStyle }}">{{ ch.loss }}</span>
+                </button>
+              </sc-for>
+            </div>
+            <span style="flex:1"></span>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:3px; flex:none">
+              <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#b9b5cb; letter-spacing:.05em">{{ c.p.res }}</span>
+              <span style="font-size:12px; color:#767191">한국관광공사</span>
+            </div>
+            <button style="flex:none; height:50px; padding:0 28px; border:none; border-radius:25px; background:#7a3ff2; color:#ffffff; font-size:15.5px; font-weight:600; cursor:pointer; transition:all .16s" style-hover="background:#6430d6; box-shadow:0 10px 24px rgba(122,63,242,.32)">이 사진으로 홍보물 만들기</button>
+          </div>
+          <span style="position:absolute; right:26px; bottom:-22px; font-family:'JetBrains Mono', monospace; font-size:10.5px; color:#b9b5cb; letter-spacing:.06em">ESC</span>
+        </div>
+      </div>
+    </div>
+  </sc-for>
+
+  <div style="display:flex; gap:48px; align-items:flex-start; flex-wrap:wrap; margin-top:36px">
+    <div style="display:flex; flex-direction:column; gap:12px">
+      <div style="display:flex; align-items:baseline; gap:12px">
+        <span style="font-size:15px; font-weight:600">⑥ 520px 축소본</span>
+        <span style="font-family:'JetBrains Mono', monospace; font-size:11.5px; color:#b9b5cb; letter-spacing:.04em">가로 3:2 · 1:1 선택 · 칩 4개가 한 줄에 들어간다</span>
+      </div>
+      <div style="{{ n.screenStyle }}">
+        <div style="position:absolute; inset:0; background:#25204a"></div>
+        <div style="position:absolute; inset:0; background:rgba(37,32,74,.5); backdrop-filter:blur(9px)"></div>
+        <div style="position:relative; box-sizing:border-box; width:100%; background:#ffffff; border-radius:18px; overflow:hidden; box-shadow:0 24px 60px rgba(20,16,44,.42); z-index:2; display:flex; flex-direction:column">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 14px 14px 20px; border-bottom:1px solid #ede9f6">
+            <div style="display:flex; flex-direction:column; gap:3px; min-width:0">
+              <span style="font-size:18px; font-weight:700; letter-spacing:-0.03em">{{ n.p.title }}</span>
+              <span style="font-size:12.5px; color:#6e6a8f; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ n.p.region }} · 촬영 {{ n.p.by }}</span>
+            </div>
+            <button style="flex:none; width:32px; height:32px; border-radius:16px; border:1px solid #ede9f6; background:#ffffff; color:#25204a; font-size:15px; line-height:1; cursor:pointer" style-hover="border-color:#c6b0fb; color:#7a3ff2">×</button>
+          </div>
+          <div style="{{ n.photoStyle }}">
+            <div style="{{ n.keepStyle }}"></div>
+            <div style="{{ n.markStyle }}">한국관광공사</div>
+          </div>
+          <div style="{{ n.bandStyle }}">이 크롭에서는 원본 우하단의 워터마크가 잘려나갑니다.</div>
+          <div style="display:flex; flex-direction:column; gap:14px; padding:14px 20px 18px; border-top:1px solid #ede9f6">
+            <div style="display:flex; gap:6px">
+              <sc-for list="{{ n.chips }}" as="ch" hint-placeholder-count="4">
+                <button style="{{ ch.style }}" style-hover="{{ ch.hover }}">
+                  <span style="{{ ch.labelStyle }}">{{ ch.label }}</span>
+                  <span style="{{ ch.lossStyle }}">{{ ch.loss }}</span>
+                </button>
+              </sc-for>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between">
+              <span style="font-family:'JetBrains Mono', monospace; font-size:10.5px; color:#b9b5cb; letter-spacing:.05em">{{ n.p.res }}</span>
+              <span style="font-size:12px; color:#767191">한국관광공사</span>
+            </div>
+            <button style="height:50px; border:none; border-radius:25px; background:#7a3ff2; color:#ffffff; font-size:15.5px; font-weight:600; cursor:pointer" style-hover="background:#6430d6">이 사진으로 홍보물 만들기</button>
+            <span style="text-align:right; font-family:'JetBrains Mono', monospace; font-size:10px; color:#b9b5cb; letter-spacing:.06em">ESC</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:34px; padding-top:34px">
+      <div style="display:flex; flex-direction:column; gap:14px">
+        <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#b9b5cb; letter-spacing:.08em">CHIP · 선택 / 미선택 / 호버</span>
+        <div style="display:flex; align-items:center; gap:10px">
+          <sc-for list="{{ chipStates }}" as="ch" hint-placeholder-count="3">
+            <button style="{{ ch.style }}">
+              <span style="{{ ch.labelStyle }}">{{ ch.label }}</span>
+              <span style="{{ ch.lossStyle }}">{{ ch.loss }}</span>
+            </button>
+          </sc-for>
+        </div>
+        <span style="font-size:12.5px; color:#767191; max-width:360px; line-height:1.6">손실률 50% 이상은 숫자를 #7a3ff2로 세운다. 미선택 기본은 #b9b5cb.</span>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:14px">
+        <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#b9b5cb; letter-spacing:.08em">BUTTON · 기본 / 호버</span>
+        <button style="height:50px; padding:0 28px; border:none; border-radius:25px; background:#7a3ff2; color:#ffffff; font-size:15.5px; font-weight:600; cursor:pointer">이 사진으로 홍보물 만들기</button>
+        <button style="height:50px; padding:0 28px; border:none; border-radius:25px; background:#6430d6; color:#ffffff; font-size:15.5px; font-weight:600; cursor:pointer; box-shadow:0 10px 24px rgba(122,63,242,.32)">이 사진으로 홍보물 만들기</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:14px">
+        <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#b9b5cb; letter-spacing:.08em">CLOSE · 기본 / 호버</span>
+        <div style="display:flex; gap:14px">
+          <button style="width:36px; height:36px; border-radius:18px; border:1px solid #ede9f6; background:#ffffff; color:#25204a; font-size:16px; line-height:1; cursor:pointer">×</button>
+          <button style="width:36px; height:36px; border-radius:18px; border:1px solid #c6b0fb; background:#f1e9ff; color:#7a3ff2; font-size:16px; line-height:1; cursor:pointer">×</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1360,&quot;height&quot;:1100},&quot;cropDim&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:0.34,&quot;min&quot;:0.15,&quot;max&quot;:0.6,&quot;step&quot;:0.01,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;크롭 마스크&quot;}}">
+const U = (id, w) => `https://images.unsplash.com/photo-${id}?w=${w}&q=60`;
+
+const P = {
+  land: { title:"동해 일출 바다", region:"강원특별자치도 양양군 현남면", by:"장정수", res:"2048 × 1365", r:1.5, id:"1471922694854-ff1b63b20054" },
+  pano: { title:"벚꽃 도심 전망", region:"서울특별시 종로구 삼청동", by:"김도현", res:"3840 × 1646", r:2.333, id:"1538669715315-155098f0fb1d" },
+  port: { title:"용소폭포", region:"강원특별자치도 인제군 북면", by:"이수민", res:"1152 × 2048", r:0.5625, id:"1433086966358-54859d0ed716" }
+};
+
+const TARGETS = [{ key:"1:1", t:1 }, { key:"9:16", t:0.5625 }, { key:"16:7", t:2.2857 }];
+
+const BG = [
+  { h:300, ids:[["1548115184-bc6544d06a58",1.333],["1492684223066-81342ee5ff30",1],["1471922694854-ff1b63b20054",1.5]] },
+  { h:250, ids:[["1517154421773-0529f29ea451",1.333],["1498654896293-37aacf113fd9",1],["1511497584788-876760111969",0.75],["1472214103451-9374bd1c798e",1.5]] }
+];
+
+const loss = (r, t) => Math.round((1 - Math.min(t / r, r / t)) * 100);
+
+const keepRect = (r, t, anchor) => {
+  if (r > t) {
+    const w = t / r * 100;
+    const l = anchor === "bottom" ? 100 - w : (100 - w) / 2;
+    return { l, tp:0, w, h:100 };
+  }
+  const h = r / t * 100;
+  const tp = anchor === "bottom" ? 100 - h : (100 - h) / 2;
+  return { l:0, tp, w:100, h };
+};
+
+class Component extends DCLogic {
+  keepStyle(r, t, anchor, on) {
+    if (!on) return "display:none";
+    const dim = this.props.cropDim ?? 0.34;
+    const k = keepRect(r, t, anchor);
+    return `position:absolute; left:${k.l.toFixed(1)}%; top:${k.tp.toFixed(1)}%; width:${k.w.toFixed(1)}%; height:${k.h.toFixed(1)}%; box-sizing:border-box; pointer-events:none; border:2px solid rgba(255,255,255,.94); box-shadow:0 0 0 999px rgba(37,32,74,${dim})`;
+  }
+
+  cut(r, t, anchor) {
+    if (t == null) return false;
+    const k = keepRect(r, t, anchor);
+    return !(k.l + k.w >= 92 && k.tp + k.h >= 92);
+  }
+
+  chips(p, sel, anchor, small) {
+    const pad = small ? "7px 10px" : "9px 14px";
+    const items = [{ key:"원본", t:null }].concat(TARGETS);
+    return items.map(({ key, t }) => {
+      const on = key === sel;
+      const l = t == null ? null : loss(p.r, t);
+      const heavy = l != null && l >= 50;
+      const base = `display:flex; align-items:center; gap:${small ? 5 : 7}px; flex:none; white-space:nowrap; padding:${pad}; border-radius:999px; cursor:pointer; transition:all .16s`;
+      return {
+        label: key,
+        loss: (l == null || l === 0) ? "" : `−${l}%`,
+        style: on
+          ? `${base}; background:#7a3ff2; border:1px solid #7a3ff2; color:#ffffff`
+          : `${base}; background:#ffffff; border:1px solid #e2dbf0; color:#6e6a8f`,
+        hover: on ? "background:#6430d6; border-color:#6430d6" : "border-color:#c6b0fb; background:#f1e9ff",
+        labelStyle: `font-size:${small ? 12 : 13}px; font-weight:${on ? 600 : 500}; letter-spacing:-0.01em`,
+        lossStyle: `font-family:'JetBrains Mono', monospace; font-size:${small ? 10.5 : 11}px; letter-spacing:.02em; ${(l == null || l === 0) ? "display:none;" : ""} ${on ? "color:rgba(255,255,255,.82)" : heavy ? "color:#7a3ff2; font-weight:500" : "color:#b9b5cb"}`
+      };
+    });
+  }
+
+  markStyle(small) {
+    return `position:absolute; right:${small ? 9 : 12}px; bottom:${small ? 7 : 10}px; font-family:'JetBrains Mono', monospace; font-size:${small ? 9.5 : 11}px; letter-spacing:.04em; color:rgba(255,255,255,.92); text-shadow:0 1px 3px rgba(0,0,0,.45)`;
+  }
+
+  bandStyle(on, small) {
+    return on
+      ? `margin:${small ? "12px 16px 0" : "0 24px 4px"}; padding:${small ? "9px 13px" : "11px 16px"}; border-radius:12px; background:#f1e9ff; color:#7a3ff2; font-size:${small ? 12 : 12.5}px; font-weight:500; line-height:1.5`
+      : "display:none";
+  }
+
+  photoStyle(p, w, h, loading, radius) {
+    const src = loading ? U(p.id, 40) : U(p.id, Math.min(1600, Math.round(w * 2)));
+    return `position:relative; overflow:hidden; flex:none; width:${Math.round(w)}px; height:${Math.round(h)}px; border-radius:${radius == null ? 10 : radius}px; background-image:url(${src}); background-size:cover; background-position:center; ${loading ? "filter:blur(16px); transform:scale(1.03);" : ""} box-shadow:0 4px 18px rgba(37,32,74,.10)`;
+  }
+
+  bgRows() {
+    return BG.map(row => ({
+      style: `display:flex; gap:12px; height:${row.h}px; flex:none`,
+      items: row.ids.map(([id, r]) => `flex:none; width:${Math.round(row.h * r)}px; height:${row.h}px; border-radius:12px; background-image:url(${U(id, 500)}); background-size:cover; background-position:center`)
+    }));
+  }
+
+  makeState(p, sel, rlabel, note, opt) {
+    const o = opt || {};
+    const target = TARGETS.find(x => x.key === sel);
+    const t = target ? target.t : null;
+    const maxW = 1000, maxH = p.r < 1 ? 520 : 470;
+    let h = Math.min(maxH, maxW / p.r), w = h * p.r;
+    if (w > maxW) { w = maxW; h = w / p.r; }
+    const band = this.cut(p.r, t, o.anchor);
+    return {
+      p, rlabel, note,
+      screenStyle: `position:relative; box-sizing:border-box; width:1200px; height:${Math.round(h + 76 + 48 + (band ? 46 : 0) + (o.loading ? 34 : 0) + 86 + 140)}px; border-radius:16px; overflow:hidden; background:#25204a; box-shadow:0 10px 40px rgba(37,32,74,.10); display:flex; align-items:center; justify-content:center`,
+      modalStyle: `position:relative; box-sizing:border-box; width:${Math.round(Math.max(w + 48, 780))}px; background:#ffffff; border-radius:20px; box-shadow:0 30px 80px rgba(20,16,44,.42); z-index:2`,
+      photoStyle: this.photoStyle(p, w, h, o.loading),
+      keepStyle: this.keepStyle(p.r, t, o.anchor, t != null && !o.loading),
+      markStyle: this.markStyle(),
+      bandStyle: this.bandStyle(band),
+      loadStyle: o.loading
+        ? "display:flex; align-items:center; justify-content:center; gap:8px; padding-bottom:6px; font-family:'JetBrains Mono', monospace; font-size:11px; color:#b9b5cb; letter-spacing:.05em"
+        : "display:none",
+      chips: this.chips(p, sel, o.anchor)
+    };
+  }
+
+  renderVals() {
+    const p = P.land, w = 472, h = w / p.r;
+    const cs = this.chips(P.land, "1:1", null);
+    const hover = this.chips(P.land, "원본", null)[2];
+    return {
+      bgRows: this.bgRows(),
+      states: [
+        this.makeState(P.land, "원본", "① 기본 — 가로 3:2 · 원본", "크롭 표시 없음 · 안내 띠 없음"),
+        this.makeState(P.land, "1:1", "② 가로 3:2 → 1:1 인스타그램 피드", "가운데를 남겨 좌우 33% 잘림 · 우하단이 빠져 안내 띠 표시"),
+        this.makeState(P.pano, "9:16", "③ 파노라마 21:9 → 9:16 숏폼", "남는 폭 241px · 76% 잘림 · 가장 극단적인 경우"),
+        this.makeState(P.port, "16:7", "④ 세로 9:16 → 16:7 배너", "남는 높이 128px · 75% 잘림 · 위아래가 크게 날아간다"),
+        this.makeState(P.land, "원본", "⑤ 로딩 (blur-up)", "그리드 썸네일을 확대해 흐리게 깔고 원본을 기다린다", { loading:true })
+      ],
+      n: {
+        p,
+        screenStyle: "position:relative; box-sizing:border-box; width:520px; border-radius:16px; overflow:hidden; background:#25204a; box-shadow:0 10px 40px rgba(37,32,74,.10); display:flex; align-items:center; justify-content:center; padding:24px",
+        photoStyle: this.photoStyle(p, w, h, false, 0),
+        keepStyle: this.keepStyle(p.r, 1, null, true),
+        markStyle: this.markStyle(true),
+        bandStyle: this.bandStyle(true, true),
+        chips: this.chips(p, "1:1", null, true)
+      },
+      chipStates: [
+        cs[1],
+        cs[3],
+        Object.assign({}, hover, { style: hover.style.replace("border:1px solid #e2dbf0", "border:1px solid #c6b0fb").replace("background:#ffffff", "background:#f1e9ff") })
+      ]
+    };
+  }
+}
+
+</script>
+</body>
+</html>

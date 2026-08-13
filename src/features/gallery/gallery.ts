@@ -42,6 +42,22 @@ const RATIO_LABELS: Array<[number, string]> = [
   [9 / 16, "9:16"],
 ];
 
+/** 상세 모달의 규격 칩. "원본"은 목표 비율이 없어 크롭 가이드를 그리지 않는다. */
+const CROP_TARGETS: Array<{ key: string; ratio?: number }> = [
+  { key: "원본" },
+  { key: "1:1", ratio: 1 },
+  { key: "9:16", ratio: 9 / 16 },
+  { key: "16:7", ratio: 16 / 7 },
+];
+
+const ORIGINAL_CROP = CROP_TARGETS[0].key;
+
+/** 손실률이 이 값을 넘으면 칩의 숫자를 강조한다. */
+const HEAVY_LOSS = 0.5;
+
+/** 워터마크가 앉는 우하단 여백 비율(%). 이 구석이 남는 영역에 들어와야 워터마크가 보존된다. */
+const WATERMARK_MARGIN = 8;
+
 /** 로딩 스켈레톤. 회색 사각형 하나가 아니라 실제 행 배치를 닮게 높이와 비율을 달리한다. */
 const SKELETON_ROWS: Array<{ height: number; ratios: number[] }> = [
   { height: 246, ratios: [2.333, 0.75, 1.333] },
@@ -59,6 +75,9 @@ type GalleryRow = {
 
 type LoadMode = "replace" | "append";
 type DataMode = "photo" | "audio";
+
+/** 센터 크롭으로 남는 영역. 네 값 모두 원본 대비 % 단위다. */
+type CropRect = { left: number; top: number; width: number; height: number };
 
 // escapeHtml / safeMediaUrl은 기능 간 import 금지 규칙에 따라 여기에 다시 선언한다.
 function escapeHtml(value: string): string {
@@ -94,6 +113,35 @@ function ratioLabel(photo: Photo): string {
   if (!photo.width || !photo.height) return `${ratio.toFixed(2)} : 1`;
   const divisor = greatestCommonDivisor(photo.width, photo.height);
   return `${photo.width / divisor}:${photo.height / divisor}`;
+}
+
+/**
+ * 센터 크롭으로 남는 영역.
+ * 원본이 목표보다 가로로 길면 좌우를, 세로로 길면 위아래를 잘라낸다.
+ */
+function cropRect(sourceRatio: number, targetRatio: number): CropRect {
+  if (sourceRatio > targetRatio) {
+    const width = (targetRatio / sourceRatio) * 100;
+    return { left: (100 - width) / 2, top: 0, width, height: 100 };
+  }
+  const height = (sourceRatio / targetRatio) * 100;
+  return { left: 0, top: (100 - height) / 2, width: 100, height };
+}
+
+/** 잘려나가는 비율. 어느 쪽을 자르든 작은 비율 / 큰 비율로 같은 식이 된다. */
+function cropLoss(sourceRatio: number, targetRatio: number): number {
+  return 1 - Math.min(sourceRatio, targetRatio) / Math.max(sourceRatio, targetRatio);
+}
+
+/**
+ * 원본 우하단(워터마크 자리)이 남는 영역 밖으로 밀려나는지.
+ * 센터 크롭에서는 손실이 조금이라도 있으면 늘 잘리지만,
+ * 나중에 크롭 기준이 바뀌어도 맞도록 넓이가 아니라 모서리 좌표로 판정한다.
+ */
+function cutsWatermark(rect: CropRect): boolean {
+  const keepsRight = rect.left + rect.width >= 100 - WATERMARK_MARGIN;
+  const keepsBottom = rect.top + rect.height >= 100 - WATERMARK_MARGIN;
+  return !(keepsRight && keepsBottom);
 }
 
 /**
@@ -185,7 +233,13 @@ function photoFrame(photo: Photo, ratioSum: number): string {
   const ratio = photoRatio(photo);
   const imageUrl = safeMediaUrl(photo.imageUrl);
   return `
-          <figure class="gallery-photo" style="--photo-ratio: ${ratio.toFixed(4)}; --photo-grow: ${(ratio / ratioSum).toFixed(4)};">
+          <figure
+            class="gallery-photo"
+            style="--photo-ratio: ${ratio.toFixed(4)}; --photo-grow: ${(ratio / ratioSum).toFixed(4)};"
+            data-photo-id="${escapeHtml(photo.id)}"
+            role="button"
+            tabindex="0"
+            aria-label="${escapeHtml(photo.title)} 상세 보기">
             ${imageUrl
     ? `<img class="gallery-photo__image" src="${escapeHtml(imageUrl)}" alt="" loading="lazy" />`
     : `<span class="gallery-photo__placeholder" aria-hidden="true">${escapeHtml(ratioLabel(photo))}</span>`}
@@ -282,6 +336,150 @@ function providerState(config: TourismDataConfig | undefined): string {
           <span class="gallery-provider" data-ready="${photoReady}">관광사진 ${photoReady ? "연결됨" : "키 필요"}</span>
           <span class="gallery-provider" data-ready="${audioReady}">오디오 가이드 ${audioReady ? "연결됨" : "키 필요"}</span>
         </div>`;
+}
+
+function cropChip(photo: Photo, target: { key: string; ratio?: number }): string {
+  const selected = target.key === ORIGINAL_CROP;
+  // 손실률은 계산값이다. 0%거나 "원본"이면 숫자를 아예 렌더하지 않는다.
+  const loss = target.ratio === undefined ? 0 : cropLoss(photoRatio(photo), target.ratio);
+  const percent = Math.round(loss * 100);
+  return `
+                <button
+                  class="crop-chip"
+                  type="button"
+                  data-crop="${escapeHtml(target.key)}"
+                  data-active="${selected}"
+                  data-heavy="${loss >= HEAVY_LOSS}"
+                  aria-pressed="${selected}">
+                  <span class="crop-chip__label">${escapeHtml(target.key)}</span>
+                  ${percent > 0 ? `<span class="crop-chip__loss">−${percent}%</span>` : ""}
+                </button>`;
+}
+
+function photoDialogMarkup(photo: Photo): string {
+  const ratio = photoRatio(photo);
+  const imageUrl = safeMediaUrl(photo.imageUrl);
+  // 값이 없는 조각은 줄째로 빼서 "· " 같은 구분자만 남지 않게 한다.
+  const meta = [photo.region, photo.photographer ? `촬영 ${photo.photographer}` : ""].filter(Boolean).join(" · ");
+  const resolution = photo.width && photo.height ? `${photo.width} × ${photo.height}` : "";
+
+  return `
+      <div class="photo-dialog__card">
+        <header class="photo-dialog__head">
+          <div class="photo-dialog__id">
+            <h2 class="photo-dialog__title">${escapeHtml(photo.title)}</h2>
+            ${meta ? `<p class="photo-dialog__meta">${escapeHtml(meta)}</p>` : ""}
+          </div>
+          <button class="photo-dialog__close" type="button" aria-label="닫기">×</button>
+        </header>
+        <div class="photo-dialog__stage">
+          <div class="photo-dialog__frame" style="--photo-ratio: ${ratio.toFixed(4)};" data-state="${imageUrl ? "loading" : "empty"}">
+            ${imageUrl
+    ? `<img class="photo-dialog__image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(photo.title)}" />`
+    : ""}
+            <span class="photo-dialog__fallback" aria-hidden="true">${escapeHtml(ratioLabel(photo))}</span>
+            <span class="photo-dialog__crop" hidden></span>
+          </div>
+        </div>
+        ${imageUrl && resolution ? `<p class="photo-dialog__loading" role="status">원본 불러오는 중 · ${escapeHtml(resolution)}</p>` : ""}
+        <div class="photo-dialog__band" data-visible="false">
+          <p class="photo-dialog__band-text">이 크롭에서는 원본 우하단의 워터마크가 잘려나갑니다.</p>
+        </div>
+        <div class="photo-dialog__foot">
+          <div class="crop-chips" role="group" aria-label="규격 선택">${CROP_TARGETS.map((target) => cropChip(photo, target)).join("")}
+          </div>
+          <div class="photo-dialog__source">
+            ${resolution ? `<span class="photo-dialog__resolution">${escapeHtml(resolution)}</span>` : ""}
+            <span class="photo-dialog__provider">한국관광공사</span>
+          </div>
+          <button class="photo-dialog__cta" type="button" data-action="studio">이 사진으로 홍보물 만들기</button>
+        </div>
+      </div>
+      <p class="photo-dialog__esc" aria-hidden="true">ESC</p>`;
+}
+
+/**
+ * 사진 상세 모달.
+ * <dialog>는 document.body에 붙어 gallery-root 바깥이므로, 안쪽 클릭은 여기서 따로 받는다.
+ * 그리드 쪽 클릭은 mountGallery의 root 리스너가 맡는다.
+ */
+function openPhotoDialog(photo: Photo): void {
+  const dialog = document.createElement("dialog");
+  dialog.className = "photo-dialog";
+  dialog.innerHTML = photoDialogMarkup(photo);
+
+  const frame = dialog.querySelector<HTMLElement>(".photo-dialog__frame");
+  const crop = dialog.querySelector<HTMLElement>(".photo-dialog__crop");
+  const band = dialog.querySelector<HTMLElement>(".photo-dialog__band");
+  const image = dialog.querySelector<HTMLImageElement>(".photo-dialog__image");
+
+  const selectCrop = (key: string): void => {
+    const target = CROP_TARGETS.find((item) => item.key === key);
+    if (!target || !crop || !band) return;
+
+    for (const chip of dialog.querySelectorAll<HTMLElement>(".crop-chip")) {
+      const active = chip.dataset.crop === key;
+      chip.dataset.active = String(active);
+      chip.setAttribute("aria-pressed", String(active));
+    }
+
+    if (target.ratio === undefined) {
+      crop.hidden = true;
+      band.dataset.visible = "false";
+      return;
+    }
+
+    const rect = cropRect(photoRatio(photo), target.ratio);
+    crop.style.setProperty("--crop-left", `${rect.left.toFixed(2)}%`);
+    crop.style.setProperty("--crop-top", `${rect.top.toFixed(2)}%`);
+    crop.style.setProperty("--crop-width", `${rect.width.toFixed(2)}%`);
+    crop.style.setProperty("--crop-height", `${rect.height.toFixed(2)}%`);
+    crop.hidden = false;
+    band.dataset.visible = String(cutsWatermark(rect));
+  };
+
+  dialog.addEventListener("click", (event) => {
+    // 바깥 영역 클릭. ::backdrop을 눌러도 target은 dialog 자신이다.
+    if (event.target === dialog) {
+      dialog.close();
+      return;
+    }
+    const target = event.target instanceof HTMLElement ? event.target : undefined;
+    if (!target) return;
+
+    if (target.closest(".photo-dialog__close")) {
+      dialog.close();
+      return;
+    }
+
+    const key = target.closest<HTMLElement>("button[data-crop]")?.dataset.crop;
+    if (key) {
+      selectCrop(key);
+      return;
+    }
+
+    if (target.closest('button[data-action="studio"]')) {
+      // 안내는 셸의 .app-notice에 뜨므로 모달을 먼저 닫아야 눈에 보인다.
+      dialog.close();
+      window.dispatchEvent(new CustomEvent("promhub:notice", {
+        detail: { message: "이 사진으로 홍보물 만들기는 준비 중입니다. 준비가 끝나는 대로 스튜디오로 바로 넘어갑니다." },
+      }));
+    }
+  });
+
+  dialog.addEventListener("close", () => dialog.remove());
+  document.body.append(dialog);
+
+  if (frame && image) {
+    const settle = (state: "ready" | "error"): void => { frame.dataset.state = state; };
+    image.addEventListener("load", () => settle("ready"));
+    // 실패해도 빈 화면 대신 비율 자리표시가 남는다.
+    image.addEventListener("error", () => settle("error"));
+    // 그리드에서 이미 받아 둔 이미지는 캐시에서 즉시 완료된다.
+    if (image.complete && image.naturalWidth > 0) settle("ready");
+  }
+
+  dialog.showModal();
 }
 
 function shell(): string {
@@ -509,7 +707,27 @@ export function mountGallery(root: HTMLElement): void {
       search.value = "";
       syncChips();
       void load("replace");
+      return;
     }
+
+    // 사진 클릭은 맨 뒤에 둔다. 위의 버튼 분기가 먼저 걸러져 칩·탭이 오탐되지 않는다.
+    // "더 보기"로 쌓인 photos 전체에서 찾으므로 2페이지 이후 사진도 올바로 열린다.
+    const photoId = target.closest<HTMLElement>("[data-photo-id]")?.dataset.photoId;
+    if (photoId) {
+      const photo = photos.find((item) => item.id === photoId);
+      if (photo) openPhotoDialog(photo);
+    }
+  });
+
+  // 사진은 figure라 기본 키보드 조작이 없다. role="button"에 맞춰 Enter/Space를 받는다.
+  root.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const target = event.target instanceof HTMLElement ? event.target : undefined;
+    const photoId = target?.closest<HTMLElement>("[data-photo-id]")?.dataset.photoId;
+    if (!photoId) return;
+    event.preventDefault();
+    const photo = photos.find((item) => item.id === photoId);
+    if (photo) openPhotoDialog(photo);
   });
 
   root.addEventListener("input", (event) => {
