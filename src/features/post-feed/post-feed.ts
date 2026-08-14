@@ -31,6 +31,21 @@ function safeMediaUrl(value: string | undefined): string | undefined {
   }
 }
 
+function provenanceBadges(post: Post): string {
+  const source = post.media?.imageSource;
+  const imageLabel = source?.kind === "tourism-api"
+    ? `API 원본 사진 · ${source.provider}${source.location ? ` · ${source.location}` : ""}`
+    : source?.kind === "ai-generated"
+      ? `AI 생성 이미지 · ${source.provider}`
+      : "";
+  if (!imageLabel && !post.generation) return "";
+  return `
+      <div class="post-provenance" aria-label="홍보물 제작 출처">
+        ${imageLabel ? `<span class="post-provenance__badge" data-kind="${source?.kind ?? ""}">${escapeHtml(imageLabel)}</span>` : ""}
+        ${post.generation ? '<span class="post-provenance__badge" data-kind="ai-copy">AI 문구 · GEMINI</span>' : ""}
+      </div>`;
+}
+
 /**
  * 카드 렌더. state는 나중에 "방금 저장한 홍보물" 강조 같은 표시를 붙이기 위한 자리이며,
  * 지금은 호출부에서 아무것도 넘기지 않는다.
@@ -40,7 +55,7 @@ function postCard(post: Post, state: PostCardState = {}): string {
   return `
     <article class="post-card"${state.highlighted ? ' data-highlight="true"' : ""}>
       ${imageUrl ? `<img class="post-card__image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(post.title)} 카드뉴스" loading="lazy" data-post-id="${escapeHtml(post.id)}" />` : ""}
-      ${post.generation ? '<span class="ai-badge">GEMINI GENERATED</span>' : ""}
+      ${provenanceBadges(post)}
       <h2 class="post-card__title" data-post-id="${escapeHtml(post.id)}">${escapeHtml(post.title)}</h2>
       <p class="post-card__meta">${escapeHtml(post.author)} · ${escapeHtml(formatDate(post.createdAt))}</p>
       <p class="post-card__content">${escapeHtml(post.content)}</p>
@@ -106,7 +121,7 @@ function openPostDialog(post: Post): void {
     <article class="post-dialog__body">
       <header class="post-dialog__head">
         <div class="post-dialog__id">
-          ${post.generation ? '<span class="ai-badge">GEMINI GENERATED</span>' : ""}
+          ${provenanceBadges(post)}
           <h2 class="post-dialog__title">${escapeHtml(post.title)}</h2>
           <p class="post-dialog__meta">${escapeHtml(post.author)} · ${escapeHtml(formatDate(post.createdAt))}</p>
         </div>

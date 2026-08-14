@@ -1,4 +1,12 @@
-import type { ContentBrief, GeneratedCopy, GeneratedImage, ModelAccessState, RenderStatus, StudioConfig } from "./types";
+import type {
+  ContentBrief,
+  GeneratedCopy,
+  GeneratedImage,
+  ModelAccessState,
+  PostImageSource,
+  RenderStatus,
+  StudioConfig,
+} from "./types";
 import { readJsonResponse } from "../api-client/json-response";
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
@@ -68,12 +76,14 @@ export function saveGeneratedPost(input: {
     cardNewsPrompt: string;
     shortFormScript: string;
     hashtags: string[];
+    sourcePhoto?: ContentBrief["sourcePhoto"];
   };
   media: {
     cardNewsImageUrl?: string;
     cardNewsImageUrls?: string[];
     shortFormVideoUrl?: string;
     shotstackRenderId?: string;
+    imageSource?: PostImageSource;
   };
 }): Promise<{ id: string }> {
   return requestJson<{ id: string }>("/api/posts", {

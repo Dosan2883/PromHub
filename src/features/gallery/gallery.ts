@@ -475,6 +475,7 @@ function openPhotoDialog(photo: Photo): void {
         title: photo.title,
         region: photo.region,
         imageUrl,
+        provider: "한국관광공사 관광사진 API",
       };
       window.dispatchEvent(new CustomEvent<StudioPhotoSelection>("promhub:studio-photo-selected", { detail }));
       window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "studio" } }));

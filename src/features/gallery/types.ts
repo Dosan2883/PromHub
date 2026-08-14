@@ -18,6 +18,7 @@ export type StudioPhotoSelection = {
   title: string;
   region: string;
   imageUrl: string;
+  provider: string;
 };
 
 export type PhotoPage = {
