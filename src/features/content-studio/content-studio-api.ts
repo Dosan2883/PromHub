@@ -1,4 +1,4 @@
-import type { ContentBrief, GeneratedCopy, GeneratedImage, RenderStatus, StudioConfig } from "./types";
+import type { ContentBrief, GeneratedCopy, GeneratedImage, ModelAccessState, RenderStatus, StudioConfig } from "./types";
 import { readJsonResponse } from "../api-client/json-response";
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
@@ -17,6 +17,21 @@ export function fetchStudioConfig(): Promise<StudioConfig> {
   return requestJson<StudioConfig>("/api/content-studio/config");
 }
 
+export function fetchModelAccess(): Promise<ModelAccessState> {
+  return requestJson<ModelAccessState>("/api/model-access");
+}
+
+export function updateGeminiModel(model: string): Promise<ModelAccessState> {
+  return requestJson<ModelAccessState>("/api/model-access/gemini-model", {
+    method: "PUT",
+    body: JSON.stringify({ model }),
+  });
+}
+
+export function logoutModelAccess(): Promise<{ ok: boolean }> {
+  return requestJson<{ ok: boolean }>("/api/model-access/logout", { method: "POST" });
+}
+
 export function generateCopy(brief: ContentBrief): Promise<GeneratedCopy> {
   return requestJson<GeneratedCopy>("/api/content-studio/copy", {
     method: "POST",
@@ -24,10 +39,10 @@ export function generateCopy(brief: ContentBrief): Promise<GeneratedCopy> {
   });
 }
 
-export function generateImage(prompt: string): Promise<GeneratedImage> {
-  return requestJson<GeneratedImage>("/api/content-studio/card-news", {
+export function generateImages(prompt: string, count: number): Promise<GeneratedImage[]> {
+  return requestJson<GeneratedImage[]>("/api/content-studio/card-news", {
     method: "POST",
-    body: JSON.stringify({ prompt }),
+    body: JSON.stringify({ prompt, count }),
   });
 }
 
@@ -56,6 +71,7 @@ export function saveGeneratedPost(input: {
   };
   media: {
     cardNewsImageUrl?: string;
+    cardNewsImageUrls?: string[];
     shortFormVideoUrl?: string;
     shotstackRenderId?: string;
   };

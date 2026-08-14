@@ -22,6 +22,14 @@ export type StudioConfig = {
   shortForm: { provider: string; environment: string; ready: boolean };
 };
 
+export type ModelAccessState = {
+  oauthConfigured: boolean;
+  authenticated: boolean;
+  user?: { email: string; name?: string };
+  model: string;
+  allowedModels: string[];
+};
+
 export type GeneratedImage = {
   url: string;
   sourceUrl: string;

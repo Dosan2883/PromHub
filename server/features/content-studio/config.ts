@@ -13,11 +13,13 @@ export type ContentStudioConfig = {
   };
 };
 
-export function loadContentStudioConfig(): ContentStudioConfig {
+import { getSelectedGeminiModel } from "../model-access/gemini-model-store.js";
+
+export async function loadContentStudioConfig(): Promise<ContentStudioConfig> {
   return {
     gemini: {
       apiKey: process.env.GEMINI_API_KEY,
-      model: process.env.GEMINI_MODEL?.trim() || "gemini-3.6-flash",
+      model: await getSelectedGeminiModel(),
     },
     pollinations: {
       apiKey: process.env.POLLINATIONS_API_KEY,
