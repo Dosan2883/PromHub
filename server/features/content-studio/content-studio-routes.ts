@@ -110,13 +110,25 @@ export async function handleContentStudioRoute(
         dependencies.sendJson(response, 400, { message: "글 주제와 작성 조건을 모두 입력해 주세요." });
         return true;
       }
-      const requestedProvider = (input as Record<string, unknown>).provider;
-      const provider = isCopyProvider(requestedProvider) ? requestedProvider : "gemini";
+      const candidate = input as Record<string, unknown>;
+      const provider = isCopyProvider(candidate.provider) ? candidate.provider : "gemini";
+      const userApiKey = isNonEmptyString(candidate.apiKey) ? candidate.apiKey.trim() : undefined;
+      const brief: ContentBrief = {
+        topic: input.topic,
+        audience: input.audience,
+        channel: input.channel,
+        tone: input.tone,
+        goal: input.goal,
+        provider,
+        ...(input.sourcePhoto ? { sourcePhoto: input.sourcePhoto } : {}),
+      };
+      const providerConfig = provider === "openai" ? config.openai : provider === "anthropic" ? config.anthropic : config.gemini;
+      const apiKey = userApiKey || providerConfig.apiKey;
       const generated = provider === "openai"
-        ? await generateCopyWithOpenAi(input, config.openai.apiKey, config.openai.model)
+        ? await generateCopyWithOpenAi(brief, apiKey, providerConfig.model)
         : provider === "anthropic"
-          ? await generateCopyWithAnthropic(input, config.anthropic.apiKey, config.anthropic.model)
-          : await generateCopyWithGemini(input, config.gemini.apiKey, config.gemini.model);
+          ? await generateCopyWithAnthropic(brief, apiKey, providerConfig.model)
+          : await generateCopyWithGemini(brief, apiKey, providerConfig.model);
       dependencies.sendJson(response, 200, generated);
       return true;
     }

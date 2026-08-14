@@ -1,17 +1,18 @@
+export type CopyProvider = "gemini" | "openai" | "anthropic";
+
 export type ContentBrief = {
   topic: string;
   audience: string;
   channel: string;
   tone: string;
   goal: string;
+  provider: CopyProvider;
   sourcePhoto?: {
     title: string;
     location: string;
     provider: string;
   };
 };
-
-export type CopyProvider = "gemini" | "openai" | "anthropic";
 
 export type GeneratedCopy = {
   title: string;

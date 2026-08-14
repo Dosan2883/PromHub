@@ -40,10 +40,10 @@ export function logoutModelAccess(): Promise<{ ok: boolean }> {
   return requestJson<{ ok: boolean }>("/api/model-access/logout", { method: "POST" });
 }
 
-export function generateCopy(brief: ContentBrief): Promise<GeneratedCopy> {
+export function generateCopy(brief: ContentBrief, apiKey?: string): Promise<GeneratedCopy> {
   return requestJson<GeneratedCopy>("/api/content-studio/copy", {
     method: "POST",
-    body: JSON.stringify(brief),
+    body: JSON.stringify(apiKey ? { ...brief, apiKey } : brief),
   });
 }
 

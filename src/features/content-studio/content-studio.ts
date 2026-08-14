@@ -257,6 +257,27 @@ function serviceState(ready: boolean): string {
   return ready ? "연결 준비됨" : "API 키 필요";
 }
 
+function apiKeyStorageKey(provider: string): string {
+  return `promhub:copyApiKey:${provider}`;
+}
+
+function loadStoredApiKey(provider: string): string {
+  try {
+    return window.localStorage.getItem(apiKeyStorageKey(provider)) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function storeApiKey(provider: string, value: string): void {
+  try {
+    if (value) window.localStorage.setItem(apiKeyStorageKey(provider), value);
+    else window.localStorage.removeItem(apiKeyStorageKey(provider));
+  } catch {
+    // 브라우저가 localStorage를 막아둔 경우 조용히 무시한다.
+  }
+}
+
 function renderProviderConfig(root: HTMLElement, config: StudioConfig, modelAccess?: ModelAccessState): void {
   const cards: Array<{ provider: string; detail: string; ready: boolean }> = [
     ...config.copywriting.map((entry) => ({ provider: entry.provider, detail: `문구 · ${entry.model}`, ready: entry.ready })),
@@ -364,11 +385,15 @@ export function mountContentStudio(root: HTMLElement): void {
           </figure>
           <label class="field">
             <span>AI 엔진</span>
-            <select name="provider">
+            <select name="provider" data-provider-select>
               <option value="gemini">Gemini</option>
               <option value="openai">GPT (OpenAI)</option>
               <option value="anthropic">Claude (Anthropic)</option>
             </select>
+          </label>
+          <label class="field">
+            <span>내 API 키 <small>(선택 입력 · 비워두면 서버 키 사용, 이 브라우저에만 저장됨)</small></span>
+            <input name="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="발급받은 API 키 붙여넣기" data-api-key-input />
           </label>
           <label class="field">
             <span>독자</span>
@@ -559,6 +584,8 @@ export function mountContentStudio(root: HTMLElement): void {
   const form = root.querySelector<HTMLFormElement>(".brief-form");
   const formStatus = root.querySelector<HTMLElement>(".studio-status");
   const topicInput = root.querySelector<HTMLTextAreaElement>('[name="topic"]');
+  const providerSelect = root.querySelector<HTMLSelectElement>("[data-provider-select]");
+  const apiKeyInput = root.querySelector<HTMLInputElement>("[data-api-key-input]");
   const briefPhoto = root.querySelector<HTMLElement>(".brief-photo");
   const briefPhotoImage = root.querySelector<HTMLImageElement>(".brief-photo__image");
   const briefPhotoTitle = root.querySelector<HTMLElement>(".brief-photo__title");
@@ -600,6 +627,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const publishActions = root.querySelector<HTMLElement>(".publish-actions");
 
   if (!providerGrid || !providerPanel || !providerCount || !form || !formStatus || !topicInput
+    || !providerSelect || !apiKeyInput
     || !briefPhoto || !briefPhotoImage || !briefPhotoTitle || !briefPhotoMeta || !draftPanel
     || !emptyPanel || !outputLabel || !outputCount || !headTopic || !badge || !titleInput
     || !contentInput || !mediaStatus || !mediaPreview || !videoElement
@@ -1012,6 +1040,14 @@ export function mountContentStudio(root: HTMLElement): void {
     if (phase === "publish") renderPublish();
   };
 
+  apiKeyInput.value = loadStoredApiKey(providerSelect.value);
+  providerSelect.addEventListener("change", () => {
+    apiKeyInput.value = loadStoredApiKey(providerSelect.value);
+  });
+  apiKeyInput.addEventListener("input", () => {
+    storeApiKey(providerSelect.value, apiKeyInput.value.trim());
+  });
+
   providerGrid.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target.closest<HTMLButtonElement>("[data-model-action]") : undefined;
     if (!target) return;
@@ -1050,8 +1086,6 @@ export function mountContentStudio(root: HTMLElement): void {
       config = loadedConfig;
       modelAccess = loadedModelAccess;
       renderProviderConfig(providerGrid, loadedConfig, loadedModelAccess);
-      const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-      if (submitButton) submitButton.disabled = !loadedConfig.copywriting.some((entry) => entry.ready);
 
       const total = loadedConfig.copywriting.length + 2;
       const ready = loadedConfig.copywriting.filter((entry) => entry.ready).length
@@ -1096,7 +1130,7 @@ export function mountContentStudio(root: HTMLElement): void {
     syncState();
     setStatus(formStatus, `${PROVIDER_LABELS[brief.provider]}가 문구와 제작 대본을 작성하고 있습니다.`);
     try {
-      draft = await generateCopy(brief);
+      draft = await generateCopy(brief, apiKeyInput.value.trim() || undefined);
       imageUrl = selectedPhoto?.imageUrl;
       shotstackImageUrl = selectedPhoto?.imageUrl;
       imageSource = selectedPhoto ? {
@@ -1138,7 +1172,7 @@ export function mountContentStudio(root: HTMLElement): void {
     } catch (error) {
       setStatus(formStatus, errorMessage(error), "error");
     } finally {
-      if (submitButton) submitButton.disabled = !(config?.copywriting.some((entry) => entry.ready) ?? true);
+      if (submitButton) submitButton.disabled = false;
       busy = "";
       syncState();
     }
