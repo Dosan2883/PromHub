@@ -1,5 +1,5 @@
 import { fetchAudioGuides, fetchPhotos, fetchTourismDataConfig } from "./gallery-api";
-import type { AudioGuide, Photo, TourismDataConfig } from "./types";
+import type { AudioGuide, Photo, StudioPhotoSelection, TourismDataConfig } from "./types";
 
 const REGIONS = ["전체", "서울", "부산", "강원", "충청", "전라", "경상", "제주"];
 
@@ -462,11 +462,22 @@ function openPhotoDialog(photo: Photo): void {
     }
 
     if (target.closest('button[data-action="studio"]')) {
-      // 안내는 셸의 .app-notice에 뜨므로 모달을 먼저 닫아야 눈에 보인다.
+      const imageUrl = safeMediaUrl(photo.imageUrl);
       dialog.close();
-      window.dispatchEvent(new CustomEvent("promhub:notice", {
-        detail: { message: "이 사진으로 홍보물 만들기는 준비 중입니다. 준비가 끝나는 대로 스튜디오로 바로 넘어갑니다." },
-      }));
+      if (!imageUrl) {
+        window.dispatchEvent(new CustomEvent("promhub:notice", {
+          detail: { message: "이 사진의 원본 주소를 확인할 수 없어 홍보물에 첨부하지 못했습니다." },
+        }));
+        return;
+      }
+
+      const detail: StudioPhotoSelection = {
+        title: photo.title,
+        region: photo.region,
+        imageUrl,
+      };
+      window.dispatchEvent(new CustomEvent<StudioPhotoSelection>("promhub:studio-photo-selected", { detail }));
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "studio" } }));
     }
   });
 

@@ -35,3 +35,9 @@ export type RenderStatus = {
   url?: string;
   error?: string;
 };
+
+export type StudioPhotoSelection = {
+  title: string;
+  region: string;
+  imageUrl: string;
+};

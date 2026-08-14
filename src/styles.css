@@ -173,6 +173,24 @@ img, video { max-width: 100%; }
 .brief-form__divider { margin: 2px 0 0; border-top: 1px dashed var(--line); }
 .brief-form__hint { margin: 0; color: var(--faint); font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-align: center; }
 
+.brief-photo {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin: -4px 0 0;
+  border: 1px solid var(--accent-soft);
+  border-radius: 9px;
+  padding: 9px;
+  background: var(--accent-tint);
+}
+
+.brief-photo__image { display: block; width: 72px; height: 72px; border-radius: 6px; background: var(--surface); object-fit: cover; }
+.brief-photo__body { display: grid; gap: 4px; min-width: 0; }
+.brief-photo__eyebrow { color: var(--accent); font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.08em; }
+.brief-photo__title { overflow: hidden; color: var(--ink); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.brief-photo__meta { color: var(--muted); font-size: 11.5px; line-height: 1.45; word-break: keep-all; }
+
 .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .field > span { color: var(--ink); font-size: 12px; font-weight: 600; }
 .field input, .field textarea, .field select {

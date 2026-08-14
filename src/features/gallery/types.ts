@@ -14,6 +14,12 @@ export type Photo = {
   photographer?: string;
 };
 
+export type StudioPhotoSelection = {
+  title: string;
+  region: string;
+  imageUrl: string;
+};
+
 export type PhotoPage = {
   photos: Photo[];
   page: number;

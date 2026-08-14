@@ -6,7 +6,7 @@ import {
   queueVideo,
   saveGeneratedPost,
 } from "./content-studio-api";
-import type { ContentBrief, GeneratedCopy, RenderStatus, StudioConfig } from "./types";
+import type { ContentBrief, GeneratedCopy, RenderStatus, StudioConfig, StudioPhotoSelection } from "./types";
 
 /** 화면 상단 4단계 표시. 각 단계의 상태는 draft / imageUrl / video 유무에서 파생된다. */
 const STEP_NAMES = ["주제 입력", "생성", "검수", "배포"];
@@ -331,6 +331,14 @@ export function mountContentStudio(root: HTMLElement): void {
             <span>글 주제</span>
             <textarea name="topic" rows="3" required placeholder="예: 여름 밤바다 야시장 축제 홍보"></textarea>
           </label>
+          <figure class="brief-photo" hidden>
+            <img class="brief-photo__image" alt="" />
+            <figcaption class="brief-photo__body">
+              <span class="brief-photo__eyebrow">선택한 관광 사진</span>
+              <strong class="brief-photo__title"></strong>
+              <span class="brief-photo__meta"></span>
+            </figcaption>
+          </figure>
           <label class="field">
             <span>독자</span>
             <input name="audience" required value="브랜드의 잠재 고객" />
@@ -504,6 +512,11 @@ export function mountContentStudio(root: HTMLElement): void {
   const providerCount = root.querySelector<HTMLElement>(".provider-panel__count");
   const form = root.querySelector<HTMLFormElement>(".brief-form");
   const formStatus = root.querySelector<HTMLElement>(".studio-status");
+  const topicInput = root.querySelector<HTMLTextAreaElement>('[name="topic"]');
+  const briefPhoto = root.querySelector<HTMLElement>(".brief-photo");
+  const briefPhotoImage = root.querySelector<HTMLImageElement>(".brief-photo__image");
+  const briefPhotoTitle = root.querySelector<HTMLElement>(".brief-photo__title");
+  const briefPhotoMeta = root.querySelector<HTMLElement>(".brief-photo__meta");
   const draftPanel = root.querySelector<HTMLElement>(".draft-panel");
   const emptyPanel = root.querySelector<HTMLElement>(".studio-empty");
   const outputLabel = root.querySelector<HTMLElement>(".studio-output__label");
@@ -538,7 +551,8 @@ export function mountContentStudio(root: HTMLElement): void {
   const publishNote = root.querySelector<HTMLElement>(".publish-note");
   const publishActions = root.querySelector<HTMLElement>(".publish-actions");
 
-  if (!providerGrid || !providerPanel || !providerCount || !form || !formStatus || !draftPanel
+  if (!providerGrid || !providerPanel || !providerCount || !form || !formStatus || !topicInput
+    || !briefPhoto || !briefPhotoImage || !briefPhotoTitle || !briefPhotoMeta || !draftPanel
     || !emptyPanel || !outputLabel || !outputCount || !headTopic || !badge || !titleInput
     || !contentInput || !mediaStatus || !mediaPreview || !videoElement
     || !imageButton || !videoButton || !saveButton || !feedLink || !tagList || !tagAdd
@@ -567,6 +581,8 @@ export function mountContentStudio(root: HTMLElement): void {
   const anchors = new Map<string, CropAnchor>();
   /** 캔버스에 그릴 원본. 로드가 끝나야 비율을 알 수 있어 캐시해 둔다. */
   let cropSource: HTMLImageElement | undefined;
+  /** 관광 데이터 화면에서 건네받아 홍보 글과 함께 저장할 원본 사진. */
+  let selectedPhoto: StudioPhotoSelection | undefined;
 
   /**
    * 백엔드 API가 준비되면 이 함수들의 본문만 교체하면 된다.
@@ -976,8 +992,8 @@ export function mountContentStudio(root: HTMLElement): void {
     setStatus(formStatus, "Gemini가 문구와 제작 대본을 작성하고 있습니다.");
     try {
       draft = await generateCopy(brief);
-      imageUrl = undefined;
-      shotstackImageUrl = undefined;
+      imageUrl = selectedPhoto?.imageUrl;
+      shotstackImageUrl = selectedPhoto?.imageUrl;
       video = undefined;
       titleInput.value = draft.title;
       contentInput.value = draft.content;
@@ -987,18 +1003,24 @@ export function mountContentStudio(root: HTMLElement): void {
       tagInput.hidden = true;
       promptInput.value = draft.cardNewsPrompt;
       scriptInput.value = draft.shortFormScript;
-      cuts = [];
+      cuts = selectedPhoto ? [selectedPhoto.imageUrl] : [];
       renderCuts();
       phase = "review";
       published = false;
       // 새 초안이므로 앞선 초안의 카드뉴스·숏폼 결과를 화면에서 모두 지운다.
-      mediaPreview.hidden = true;
+      mediaPreview.hidden = !selectedPhoto;
       videoElement.removeAttribute("src");
       videoElement.load();
       videoElement.hidden = true;
-      mediaStatus.hidden = true;
+      if (selectedPhoto) {
+        setStatus(mediaStatus, "선택한 관광 사진을 홍보물 이미지로 사용합니다.", "success");
+        imageButton.textContent = "AI 카드뉴스로 교체";
+      } else {
+        mediaStatus.hidden = true;
+        imageButton.textContent = "카드뉴스 만들기";
+      }
       feedLink.hidden = true;
-      videoButton.disabled = true;
+      videoButton.disabled = selectedPhoto ? !(config?.shortForm.ready ?? true) : true;
       imageButton.disabled = !(config?.cardNews.ready ?? true);
       setStatus(formStatus, "초안이 완성되었습니다. 내용을 다듬거나 바로 저장할 수 있습니다.", "success");
       draftPanel.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1019,6 +1041,9 @@ export function mountContentStudio(root: HTMLElement): void {
     setStatus(mediaStatus, "Pollinations.ai가 카드뉴스 이미지를 만들고 있습니다.");
     try {
       const generated = await generateImage(draft.cardNewsPrompt);
+      selectedPhoto = undefined;
+      briefPhoto.hidden = true;
+      briefPhotoImage.removeAttribute("src");
       imageUrl = generated.url;
       shotstackImageUrl = generated.sourceUrl;
       mediaPreview.hidden = false;
@@ -1027,6 +1052,7 @@ export function mountContentStudio(root: HTMLElement): void {
       const target = cutGrid.querySelector<HTMLImageElement>(".cut__image");
       if (target) await displayGeneratedImage(target, generated.url);
       videoButton.disabled = !(config?.shortForm.ready ?? true);
+      imageButton.textContent = "카드뉴스 다시 만들기";
       setStatus(mediaStatus, "카드뉴스 이미지가 완성되었습니다.", "success");
     } catch (error) {
       setStatus(mediaStatus, errorMessage(error), "error");
@@ -1122,11 +1148,13 @@ export function mountContentStudio(root: HTMLElement): void {
   const resetStudio = (): void => {
     brief = undefined;
     draft = undefined;
+    selectedPhoto = undefined;
     imageUrl = undefined;
     shotstackImageUrl = undefined;
     video = undefined;
     cuts = [];
     tags = [];
+    cropSource = undefined;
     saved = false;
     published = false;
     phase = "empty";
@@ -1143,14 +1171,41 @@ export function mountContentStudio(root: HTMLElement): void {
     mediaPreview.hidden = true;
     mediaStatus.hidden = true;
     formStatus.hidden = true;
+    briefPhoto.hidden = true;
+    briefPhotoImage.removeAttribute("src");
+    briefPhotoImage.alt = "";
+    briefPhotoTitle.textContent = "";
+    briefPhotoMeta.textContent = "";
     feedLink.hidden = true;
     tagInput.hidden = true;
     videoButton.disabled = true;
     imageButton.disabled = !(config?.cardNews.ready ?? true);
+    imageButton.textContent = "카드뉴스 만들기";
     headTopic.textContent = "주제 하나로 문구 · 카드뉴스 · 숏폼까지";
     syncState();
     window.scrollTo({ top: 0, behavior: "auto" });
   };
+
+  window.addEventListener("promhub:studio-photo-selected", (event) => {
+    const detail = (event as CustomEvent<Partial<StudioPhotoSelection>>).detail;
+    const title = typeof detail?.title === "string" ? detail.title.trim() : "";
+    const region = typeof detail?.region === "string" ? detail.region.trim() : "";
+    const imageUrl = typeof detail?.imageUrl === "string" ? safeMediaUrl(detail.imageUrl) : undefined;
+    if (!title || !imageUrl) return;
+
+    resetStudio();
+    selectedPhoto = { title, region, imageUrl };
+    topicInput.value = title;
+    briefPhotoImage.src = imageUrl;
+    briefPhotoImage.alt = `${title} 선택 사진`;
+    briefPhotoTitle.textContent = title;
+    briefPhotoMeta.textContent = region
+      ? `${region} · 문구 생성 후 홍보물 이미지에 자동 포함`
+      : "문구 생성 후 홍보물 이미지에 자동 포함";
+    briefPhoto.hidden = false;
+    headTopic.textContent = `${title} 사진으로 홍보물 만들기`;
+    setStatus(formStatus, "사진을 첨부했습니다. 글 주제를 확인한 뒤 문구를 만들어 주세요.", "success");
+  });
 
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
