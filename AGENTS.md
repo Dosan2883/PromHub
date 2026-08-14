@@ -166,7 +166,8 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
 - promhub:notice — detail { message }. main.ts가 수신해 안내를 띄운다.
 - promhub:post-saved — content-studio가 저장 후 발신, post-feed가 갱신한다.
 - promhub:studio-photo-selected — gallery가 사진 선택 후 detail
-  { title, region, imageUrl }을 발신, content-studio가 주제와 홍보물 이미지에 반영한다.
+  { title, region, imageUrl, provider }를 발신, content-studio가 주제·위치·사진 출처와
+  홍보물 이미지에 반영한다.
 
 남은 것:
 

@@ -37,9 +37,18 @@ function isHttpsUrl(value: unknown): value is string {
 function isContentBrief(value: unknown): value is ContentBrief {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
+  const sourcePhoto = candidate.sourcePhoto as Record<string, unknown> | undefined;
+  const hasValidSourcePhoto = sourcePhoto === undefined || (
+    sourcePhoto !== null
+    && typeof sourcePhoto === "object"
+    && isSizedString(sourcePhoto.title, 300)
+    && isSizedString(sourcePhoto.location, 300)
+    && isSizedString(sourcePhoto.provider, 300)
+  );
   return isSizedString(candidate.topic, 2_000)
     && [candidate.audience, candidate.channel, candidate.tone, candidate.goal]
-      .every((field) => isSizedString(field, 300));
+      .every((field) => isSizedString(field, 300))
+    && hasValidSourcePhoto;
 }
 
 function isCopyProvider(value: unknown): value is CopyProvider {

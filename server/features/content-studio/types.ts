@@ -4,6 +4,11 @@ export type ContentBrief = {
   channel: string;
   tone: string;
   goal: string;
+  sourcePhoto?: {
+    title: string;
+    location: string;
+    provider: string;
+  };
 };
 
 export type CopyProvider = "gemini" | "openai" | "anthropic";
@@ -25,6 +30,14 @@ export type GeneratedPostDetails = {
   cardNewsPrompt: string;
   shortFormScript: string;
   hashtags: string[];
+  sourcePhoto?: ContentBrief["sourcePhoto"];
+};
+
+export type PostImageSource = {
+  kind: "tourism-api" | "ai-generated";
+  provider: string;
+  title?: string;
+  location?: string;
 };
 
 export type PostMedia = {
@@ -32,6 +45,7 @@ export type PostMedia = {
   cardNewsImageUrls?: string[];
   shortFormVideoUrl?: string;
   shotstackRenderId?: string;
+  imageSource?: PostImageSource;
 };
 
 export type ShotstackRenderStatus = {
@@ -44,13 +58,21 @@ export type ShotstackRenderStatus = {
 export function isGeneratedPostDetails(value: unknown): value is GeneratedPostDetails {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
+  const sourcePhoto = candidate.sourcePhoto as Record<string, unknown> | undefined;
+  const hasValidSourcePhoto = sourcePhoto === undefined || (
+    sourcePhoto !== null
+    && typeof sourcePhoto === "object"
+    && [sourcePhoto.title, sourcePhoto.location, sourcePhoto.provider]
+      .every((item) => typeof item === "string")
+  );
   return (candidate.provider === "gemini" || candidate.provider === "openai" || candidate.provider === "anthropic")
     && typeof candidate.model === "string"
     && typeof candidate.topic === "string"
     && typeof candidate.cardNewsPrompt === "string"
     && typeof candidate.shortFormScript === "string"
     && Array.isArray(candidate.hashtags)
-    && candidate.hashtags.every((item) => typeof item === "string");
+    && candidate.hashtags.every((item) => typeof item === "string")
+    && hasValidSourcePhoto;
 }
 
 export function isPostMedia(value: unknown): value is PostMedia {
@@ -59,5 +81,16 @@ export function isPostMedia(value: unknown): value is PostMedia {
   const fields = [candidate.cardNewsImageUrl, candidate.shortFormVideoUrl, candidate.shotstackRenderId];
   const hasValidImages = candidate.cardNewsImageUrls === undefined
     || (Array.isArray(candidate.cardNewsImageUrls) && candidate.cardNewsImageUrls.every((item) => typeof item === "string"));
-  return fields.every((item) => item === undefined || typeof item === "string") && hasValidImages;
+  const imageSource = candidate.imageSource as Record<string, unknown> | undefined;
+  const hasValidImageSource = imageSource === undefined || (
+    imageSource !== null
+    && typeof imageSource === "object"
+    && (imageSource.kind === "tourism-api" || imageSource.kind === "ai-generated")
+    && typeof imageSource.provider === "string"
+    && [imageSource.title, imageSource.location]
+      .every((item) => item === undefined || typeof item === "string")
+  );
+  return fields.every((item) => item === undefined || typeof item === "string")
+    && hasValidImages
+    && hasValidImageSource;
 }

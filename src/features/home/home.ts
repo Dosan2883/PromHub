@@ -1,11 +1,14 @@
+import heroCardNews from "../../assets/hero-cardnews.jpg";
 import type { HomeCard, HomeCardFoot, HomeCardIcon, HomeMockup, HomePhotoId, HomePhotoMockup, WorkflowStep } from "./types";
 
 /**
- * 목업 사진. 현재는 Unsplash 임시 이미지이며 한국관광공사 관광사진 API로 교체할 예정이다.
- * 교체 시 이 상수의 URL만 바꾸면 화면 전체에 반영된다.
+ * 목업 사진.
+ * feed는 사진첩의 관광공사 사진(고창 병바위)을 소재로 PromHub에서 만든 카드뉴스다.
+ * import로 걸어야 빌드 때 해시 파일명으로 번들되어 배포 후에도 살아 있다.
+ * short는 아직 Unsplash 임시 이미지이며, 숏폼 결과물이 나오면 같은 방식으로 교체한다.
  */
 const MOCKUP_IMAGES: Record<HomePhotoId, string> = {
-  feed: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
+  feed: heroCardNews,
   short: "https://images.unsplash.com/photo-1533050487297-09b450131914?auto=format&fit=crop&w=900&q=80",
 };
 
@@ -18,11 +21,11 @@ const MOCKUPS: HomeMockup[] = [
     kind: "photo",
     id: "feed",
     imageUrl: MOCKUP_IMAGES.feed,
-    imageAlt: "여름 해변 풍경",
-    label: "GANGNEUNG · 1/6",
+    imageAlt: "고창 병바위와 그 아래 한옥 정자",
+    label: "GOCHANG · 1/3",
     spec: "1080×1080",
-    headline: ["여름의 강릉,", "파도 옆에서"],
-    sub: "8월 한 달간 이어지는 해변 문화 프로그램",
+    headline: ["고창의 숨겨진", "보물, 병바위"],
+    sub: "바위 아래 정자에서 쉬어 가는 여름 산책길",
     captionName: "인스타그램 피드",
     ratio: "1:1",
     source: "한국관광공사 실사진 기반",

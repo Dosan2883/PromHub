@@ -1,6 +1,6 @@
 import { ProviderError, providerErrorMessage } from "../provider-error.js";
 import type { ContentBrief, GeneratedCopy } from "../types.js";
-import { COPY_PROMPT_LINES, isGeneratedCopyPayload } from "./copy-schema.js";
+import { COPY_PROMPT_LINES, isGeneratedCopyPayload, sourcePhotoPromptLines } from "./copy-schema.js";
 
 type GeminiResponse = {
   candidates?: Array<{
@@ -19,6 +19,7 @@ export async function generateCopyWithGemini(
 
   const prompt = [
     ...COPY_PROMPT_LINES,
+    ...sourcePhotoPromptLines(brief),
     `입력: ${JSON.stringify(brief)}`,
   ].join("\n");
 

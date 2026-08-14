@@ -17,6 +17,12 @@ export type Post = {
     cardNewsImageUrl?: string;
     shortFormVideoUrl?: string;
     shotstackRenderId?: string;
+    imageSource?: {
+      kind: "tourism-api" | "ai-generated";
+      provider: string;
+      title?: string;
+      location?: string;
+    };
   };
 };
 

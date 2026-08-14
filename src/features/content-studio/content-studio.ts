@@ -9,7 +9,15 @@ import {
   saveGeneratedPost,
   updateGeminiModel,
 } from "./content-studio-api";
-import type { ContentBrief, GeneratedCopy, ModelAccessState, RenderStatus, StudioConfig, StudioPhotoSelection } from "./types";
+import type {
+  ContentBrief,
+  GeneratedCopy,
+  ModelAccessState,
+  PostImageSource,
+  RenderStatus,
+  StudioConfig,
+  StudioPhotoSelection,
+} from "./types";
 
 /** 화면 상단 4단계 표시. 각 단계의 상태는 draft / imageUrl / video 유무에서 파생된다. */
 const STEP_NAMES = ["주제 입력", "생성", "검수", "배포"];
@@ -513,6 +521,7 @@ export function mountContentStudio(root: HTMLElement): void {
             <div class="publish-summary">
               <div class="publish-summary__text">
                 <p class="studio-eyebrow">배포할 결과물</p>
+                <p class="publish-summary__source" hidden></p>
                 <p class="publish-summary__copy"></p>
                 <div class="publish-summary__tags"></div>
               </div>
@@ -583,6 +592,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const cutGrid = root.querySelector<HTMLElement>(".cut-grid");
   const publishPanel = root.querySelector<HTMLElement>(".publish-panel");
   const publishCopy = root.querySelector<HTMLElement>(".publish-summary__copy");
+  const publishSource = root.querySelector<HTMLElement>(".publish-summary__source");
   const publishTags = root.querySelector<HTMLElement>(".publish-summary__tags");
   const publishThumbs = root.querySelector<HTMLElement>(".publish-summary__thumbs");
   const publishChannels = root.querySelector<HTMLElement>(".publish-channels");
@@ -595,7 +605,7 @@ export function mountContentStudio(root: HTMLElement): void {
     || !contentInput || !mediaStatus || !mediaPreview || !videoElement
     || !imageButton || !imageCount || !videoButton || !saveButton || !feedLink || !tagList || !tagAdd
     || !tagInput || !renderPanel || !renderElapsed || !renderStages || !stepsList
-    || !promptInput || !scriptInput || !cutGrid || !publishPanel || !publishCopy
+    || !promptInput || !scriptInput || !cutGrid || !publishPanel || !publishCopy || !publishSource
     || !publishTags || !publishThumbs || !publishChannels || !publishNote || !publishActions) {
     throw new Error("콘텐츠 스튜디오 화면을 초기화하지 못했습니다.");
   }
@@ -622,6 +632,8 @@ export function mountContentStudio(root: HTMLElement): void {
   let cropSource: HTMLImageElement | undefined;
   /** 관광 데이터 화면에서 건네받아 홍보 글과 함께 저장할 원본 사진. */
   let selectedPhoto: StudioPhotoSelection | undefined;
+  /** 피드와 배포 화면에서 API 원본과 AI 생성 이미지를 구분할 출처 정보. */
+  let imageSource: PostImageSource | undefined;
 
   /**
    * 백엔드 API가 준비되면 이 함수들의 본문만 교체하면 된다.
@@ -857,6 +869,17 @@ export function mountContentStudio(root: HTMLElement): void {
   };
 
   const renderPublish = (): void => {
+    if (imageSource) {
+      publishSource.textContent = imageSource.kind === "tourism-api"
+        ? `API 원본 사진 · ${imageSource.provider}${imageSource.location ? ` · ${imageSource.location}` : ""}`
+        : `AI 생성 이미지 · ${imageSource.provider}`;
+      publishSource.dataset.kind = imageSource.kind;
+      publishSource.hidden = false;
+    } else {
+      publishSource.textContent = "";
+      delete publishSource.dataset.kind;
+      publishSource.hidden = true;
+    }
     publishCopy.textContent = contentInput.value.trim() || draft?.content || "";
     publishTags.innerHTML = tags.map((tag) => `<span class="draft-tags__chip draft-tags__chip--plain">${escapeHtml(tag)}</span>`).join("");
     publishThumbs.innerHTML = [
@@ -1058,6 +1081,13 @@ export function mountContentStudio(root: HTMLElement): void {
       tone: fieldValue(data, "tone"),
       goal: fieldValue(data, "goal"),
       provider: (fieldValue(data, "provider") || "gemini") as ContentBrief["provider"],
+      ...(selectedPhoto ? {
+        sourcePhoto: {
+          title: selectedPhoto.title,
+          location: selectedPhoto.region,
+          provider: selectedPhoto.provider,
+        },
+      } : {}),
     };
 
     if (submitButton) submitButton.disabled = true;
@@ -1069,6 +1099,12 @@ export function mountContentStudio(root: HTMLElement): void {
       draft = await generateCopy(brief);
       imageUrl = selectedPhoto?.imageUrl;
       shotstackImageUrl = selectedPhoto?.imageUrl;
+      imageSource = selectedPhoto ? {
+        kind: "tourism-api",
+        provider: selectedPhoto.provider,
+        title: selectedPhoto.title,
+        location: selectedPhoto.region,
+      } : undefined;
       video = undefined;
       titleInput.value = draft.title;
       contentInput.value = draft.content;
@@ -1088,7 +1124,7 @@ export function mountContentStudio(root: HTMLElement): void {
       videoElement.load();
       videoElement.hidden = true;
       if (selectedPhoto) {
-        setStatus(mediaStatus, "선택한 관광 사진을 홍보물 이미지로 사용합니다.", "success");
+        setStatus(mediaStatus, `${selectedPhoto.provider} 원본 사진 · ${selectedPhoto.region}`, "success");
         imageButton.textContent = "AI 카드뉴스로 교체";
       } else {
         mediaStatus.hidden = true;
@@ -1118,6 +1154,7 @@ export function mountContentStudio(root: HTMLElement): void {
       const count = Number(imageCount.value);
       const generated = await generateImages(draft.cardNewsPrompt, count);
       selectedPhoto = undefined;
+      imageSource = generated.length > 0 ? { kind: "ai-generated", provider: "Pollinations.ai" } : undefined;
       briefPhoto.hidden = true;
       briefPhotoImage.removeAttribute("src");
       imageUrl = generated[0]?.url;
@@ -1201,12 +1238,14 @@ export function mountContentStudio(root: HTMLElement): void {
           cardNewsPrompt: promptInput.value.trim() || draft.cardNewsPrompt,
           shortFormScript: scriptInput.value.trim() || draft.shortFormScript,
           hashtags: tags,
+          ...(brief.sourcePhoto ? { sourcePhoto: brief.sourcePhoto } : {}),
         },
         media: {
           ...(imageUrl ? { cardNewsImageUrl: imageUrl } : {}),
           ...(cuts.length ? { cardNewsImageUrls: cuts } : {}),
           ...(video?.url ? { shortFormVideoUrl: video.url } : {}),
           ...(video?.id ? { shotstackRenderId: video.id } : {}),
+          ...(imageSource ? { imageSource } : {}),
         },
       });
       setStatus(mediaStatus, "서버에 저장했습니다. 홍보물 피드 화면에서 확인할 수 있습니다.", "success");
@@ -1226,6 +1265,7 @@ export function mountContentStudio(root: HTMLElement): void {
     brief = undefined;
     draft = undefined;
     selectedPhoto = undefined;
+    imageSource = undefined;
     imageUrl = undefined;
     shotstackImageUrl = undefined;
     video = undefined;
@@ -1267,18 +1307,21 @@ export function mountContentStudio(root: HTMLElement): void {
     const detail = (event as CustomEvent<Partial<StudioPhotoSelection>>).detail;
     const title = typeof detail?.title === "string" ? detail.title.trim() : "";
     const region = typeof detail?.region === "string" ? detail.region.trim() : "";
+    const provider = typeof detail?.provider === "string" && detail.provider.trim()
+      ? detail.provider.trim()
+      : "한국관광공사 관광사진 API";
     const imageUrl = typeof detail?.imageUrl === "string" ? safeMediaUrl(detail.imageUrl) : undefined;
     if (!title || !imageUrl) return;
 
     resetStudio();
-    selectedPhoto = { title, region, imageUrl };
+    selectedPhoto = { title, region, imageUrl, provider };
     topicInput.value = title;
     briefPhotoImage.src = imageUrl;
     briefPhotoImage.alt = `${title} 선택 사진`;
     briefPhotoTitle.textContent = title;
     briefPhotoMeta.textContent = region
-      ? `${region} · 문구 생성 후 홍보물 이미지에 자동 포함`
-      : "문구 생성 후 홍보물 이미지에 자동 포함";
+      ? `${provider} 원본 · ${region}`
+      : `${provider} 원본`;
     briefPhoto.hidden = false;
     headTopic.textContent = `${title} 사진으로 홍보물 만들기`;
     setStatus(formStatus, "사진을 첨부했습니다. 글 주제를 확인한 뒤 문구를 만들어 주세요.", "success");
