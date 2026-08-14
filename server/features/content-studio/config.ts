@@ -3,6 +3,14 @@ export type ContentStudioConfig = {
     apiKey?: string;
     model: string;
   };
+  openai: {
+    apiKey?: string;
+    model: string;
+  };
+  anthropic: {
+    apiKey?: string;
+    model: string;
+  };
   pollinations: {
     apiKey?: string;
     model: string;
@@ -21,6 +29,14 @@ export async function loadContentStudioConfig(): Promise<ContentStudioConfig> {
       apiKey: process.env.GEMINI_API_KEY,
       model: await getSelectedGeminiModel(),
     },
+    openai: {
+      apiKey: process.env.OPENAI_API_KEY,
+      model: process.env.OPENAI_MODEL?.trim() || "gpt-5",
+    },
+    anthropic: {
+      apiKey: process.env.ANTHROPIC_API_KEY,
+      model: process.env.ANTHROPIC_MODEL?.trim() || "claude-sonnet-5",
+    },
     pollinations: {
       apiKey: process.env.POLLINATIONS_API_KEY,
       model: process.env.POLLINATIONS_IMAGE_MODEL?.trim() || "flux",
@@ -34,11 +50,11 @@ export async function loadContentStudioConfig(): Promise<ContentStudioConfig> {
 
 export function publicContentStudioConfig(config: ContentStudioConfig): object {
   return {
-    copywriting: {
-      provider: "Gemini",
-      model: config.gemini.model,
-      ready: Boolean(config.gemini.apiKey),
-    },
+    copywriting: [
+      { id: "gemini", provider: "Gemini", model: config.gemini.model, ready: Boolean(config.gemini.apiKey) },
+      { id: "openai", provider: "OpenAI", model: config.openai.model, ready: Boolean(config.openai.apiKey) },
+      { id: "anthropic", provider: "Anthropic", model: config.anthropic.model, ready: Boolean(config.anthropic.apiKey) },
+    ],
     cardNews: {
       provider: "Pollinations.ai",
       model: config.pollinations.model,

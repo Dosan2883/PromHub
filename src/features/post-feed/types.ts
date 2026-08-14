@@ -6,7 +6,7 @@ export type Post = {
   createdAt: string;
   updatedAt?: string;
   generation?: {
-    provider: "gemini";
+    provider: "gemini" | "openai" | "anthropic";
     model: string;
     topic: string;
     cardNewsPrompt: string;

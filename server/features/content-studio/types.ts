@@ -11,18 +11,20 @@ export type ContentBrief = {
   };
 };
 
+export type CopyProvider = "gemini" | "openai" | "anthropic";
+
 export type GeneratedCopy = {
   title: string;
   content: string;
   hashtags: string[];
   cardNewsPrompt: string;
   shortFormScript: string;
-  provider: "gemini";
+  provider: CopyProvider;
   model: string;
 };
 
 export type GeneratedPostDetails = {
-  provider: "gemini";
+  provider: CopyProvider;
   model: string;
   topic: string;
   cardNewsPrompt: string;
@@ -63,7 +65,7 @@ export function isGeneratedPostDetails(value: unknown): value is GeneratedPostDe
     && [sourcePhoto.title, sourcePhoto.location, sourcePhoto.provider]
       .every((item) => typeof item === "string")
   );
-  return candidate.provider === "gemini"
+  return (candidate.provider === "gemini" || candidate.provider === "openai" || candidate.provider === "anthropic")
     && typeof candidate.model === "string"
     && typeof candidate.topic === "string"
     && typeof candidate.cardNewsPrompt === "string"

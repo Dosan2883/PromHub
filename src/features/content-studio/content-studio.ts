@@ -22,6 +22,12 @@ import type {
 /** 화면 상단 4단계 표시. 각 단계의 상태는 draft / imageUrl / video 유무에서 파생된다. */
 const STEP_NAMES = ["주제 입력", "생성", "검수", "배포"];
 
+const PROVIDER_LABELS: Record<ContentBrief["provider"], string> = {
+  gemini: "Gemini",
+  openai: "GPT",
+  anthropic: "Claude",
+};
+
 type StepState = "done" | "current" | "pending";
 
 /** 진행 중인 작업. 스텝과 상태 배지를 함께 움직이기 위한 UI 전용 값이다. */
@@ -263,25 +269,20 @@ function serviceState(ready: boolean): string {
 }
 
 function renderProviderConfig(root: HTMLElement, config: StudioConfig, modelAccess?: ModelAccessState): void {
+  const cards: Array<{ provider: string; detail: string; ready: boolean }> = [
+    ...config.copywriting.map((entry) => ({ provider: entry.provider, detail: `문구 · ${entry.model}`, ready: entry.ready })),
+    { provider: config.cardNews.provider, detail: `카드뉴스 · ${config.cardNews.model}`, ready: config.cardNews.ready },
+    { provider: config.shortForm.provider, detail: `숏폼 · ${config.shortForm.environment}`, ready: config.shortForm.ready },
+  ];
+  const cardsHtml = cards.map((card, index) => `
+    <article class="provider-card">
+      <span class="provider-card__number">${String(index + 1).padStart(2, "0")}</span>
+      <strong>${escapeHtml(card.provider)}</strong>
+      <small>${escapeHtml(card.detail)}</small>
+      <span class="provider-state" data-ready="${card.ready}">${serviceState(card.ready)}</span>
+    </article>`).join("");
   root.innerHTML = `
-    <article class="provider-card">
-      <span class="provider-card__number">01</span>
-      <strong>${escapeHtml(config.copywriting.provider)}</strong>
-      <small>문구 · ${escapeHtml(config.copywriting.model)}</small>
-      <span class="provider-state" data-ready="${config.copywriting.ready}">${serviceState(config.copywriting.ready)}</span>
-    </article>
-    <article class="provider-card">
-      <span class="provider-card__number">02</span>
-      <strong>${escapeHtml(config.cardNews.provider)}</strong>
-      <small>카드뉴스 · ${escapeHtml(config.cardNews.model)}</small>
-      <span class="provider-state" data-ready="${config.cardNews.ready}">${serviceState(config.cardNews.ready)}</span>
-    </article>
-    <article class="provider-card">
-      <span class="provider-card__number">03</span>
-      <strong>${escapeHtml(config.shortForm.provider)}</strong>
-      <small>숏폼 · ${escapeHtml(config.shortForm.environment)}</small>
-      <span class="provider-state" data-ready="${config.shortForm.ready}">${serviceState(config.shortForm.ready)}</span>
-    </article>
+    ${cardsHtml}
     <section class="model-access" aria-label="Gemini 모델 설정">
       ${!modelAccess?.oauthConfigured
         ? '<p>모델 변경을 사용하려면 서버에 Google OAuth 환경 변수를 설정해 주세요.</p>'
@@ -372,6 +373,14 @@ export function mountContentStudio(root: HTMLElement): void {
               <span class="brief-photo__meta"></span>
             </figcaption>
           </figure>
+          <label class="field">
+            <span>AI 엔진</span>
+            <select name="provider">
+              <option value="gemini">Gemini</option>
+              <option value="openai">GPT (OpenAI)</option>
+              <option value="anthropic">Claude (Anthropic)</option>
+            </select>
+          </label>
           <label class="field">
             <span>독자</span>
             <input name="audience" required value="브랜드의 잠재 고객" />
@@ -1042,7 +1051,8 @@ export function mountContentStudio(root: HTMLElement): void {
     void updateGeminiModel(select.value)
       .then((updatedAccess) => {
         modelAccess = updatedAccess;
-        config!.copywriting.model = updatedAccess.model;
+        const geminiEntry = config!.copywriting.find((entry) => entry.id === "gemini");
+        if (geminiEntry) geminiEntry.model = updatedAccess.model;
         renderProviderConfig(providerGrid, config!, modelAccess);
         setStatus(formStatus, `Gemini 모델을 ${updatedAccess.model}(으)로 변경했습니다.`, "success");
       })
@@ -1058,12 +1068,13 @@ export function mountContentStudio(root: HTMLElement): void {
       modelAccess = loadedModelAccess;
       renderProviderConfig(providerGrid, loadedConfig, loadedModelAccess);
       const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-      if (submitButton) submitButton.disabled = !loadedConfig.copywriting.ready;
+      if (submitButton) submitButton.disabled = !loadedConfig.copywriting.some((entry) => entry.ready);
 
-      const ready = [loadedConfig.copywriting.ready, loadedConfig.cardNews.ready, loadedConfig.shortForm.ready]
-        .filter(Boolean).length;
-      providerCount.textContent = ready === 3 ? "3개 연결됨" : `${ready} / 3 연결됨 · 설정이 필요합니다`;
-      if (ready < 3) {
+      const total = loadedConfig.copywriting.length + 2;
+      const ready = loadedConfig.copywriting.filter((entry) => entry.ready).length
+        + [loadedConfig.cardNews.ready, loadedConfig.shortForm.ready].filter(Boolean).length;
+      providerCount.textContent = ready === total ? `${total}개 연결됨` : `${ready} / ${total} 연결됨 · 설정이 필요합니다`;
+      if (ready < total) {
         providerPanel.classList.add("provider-panel--warn");
         providerPanel.open = true;
       }
@@ -1086,6 +1097,7 @@ export function mountContentStudio(root: HTMLElement): void {
       channel: fieldValue(data, "channel"),
       tone: fieldValue(data, "tone"),
       goal: fieldValue(data, "goal"),
+      provider: (fieldValue(data, "provider") || "gemini") as ContentBrief["provider"],
       ...(selectedPhoto ? {
         sourcePhoto: {
           title: selectedPhoto.title,
@@ -1099,7 +1111,7 @@ export function mountContentStudio(root: HTMLElement): void {
     busy = "copy";
     saved = false;
     syncState();
-    setStatus(formStatus, "Gemini가 문구와 제작 대본을 작성하고 있습니다.");
+    setStatus(formStatus, `${PROVIDER_LABELS[brief.provider]}가 문구와 제작 대본을 작성하고 있습니다.`);
     try {
       draft = await generateCopy(brief);
       imageUrl = selectedPhoto?.imageUrl;
@@ -1143,7 +1155,7 @@ export function mountContentStudio(root: HTMLElement): void {
     } catch (error) {
       setStatus(formStatus, errorMessage(error), "error");
     } finally {
-      if (submitButton) submitButton.disabled = !(config?.copywriting.ready ?? true);
+      if (submitButton) submitButton.disabled = !(config?.copywriting.some((entry) => entry.ready) ?? true);
       busy = "";
       syncState();
     }
@@ -1237,7 +1249,7 @@ export function mountContentStudio(root: HTMLElement): void {
         content: contentInput.value.trim() || draft.content,
         author,
         generation: {
-          provider: "gemini",
+          provider: draft.provider,
           model: draft.model,
           topic: brief.topic,
           cardNewsPrompt: promptInput.value.trim() || draft.cardNewsPrompt,
