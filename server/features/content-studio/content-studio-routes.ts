@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { loadContentStudioConfig, publicContentStudioConfig } from "./config.js";
 import { ProviderError } from "./provider-error.js";
 import { generateCopyWithGemini } from "./providers/gemini-copywriter.js";
-import { generateCardNewsImage } from "./providers/pollinations-card-news.js";
+import { generateCardNewsImages } from "./providers/pollinations-card-news.js";
 import { getShortFormVideoStatus, queueShortFormVideo } from "./providers/shotstack-short-form.js";
 import type { ContentBrief } from "./types.js";
 import { readGeneratedImage } from "./generated-media-store.js";
@@ -40,8 +40,13 @@ function isContentBrief(value: unknown): value is ContentBrief {
       .every((field) => isSizedString(field, 300));
 }
 
-function isImageRequest(value: unknown): value is { prompt: string } {
-  return Boolean(value && typeof value === "object" && isSizedString((value as Record<string, unknown>).prompt, 4_000));
+function isImageRequest(value: unknown): value is { prompt: string; count: number } {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  return isSizedString(candidate.prompt, 4_000)
+    && Number.isInteger(candidate.count)
+    && Number(candidate.count) >= 1
+    && Number(candidate.count) <= 10;
 }
 
 function isVideoRequest(value: unknown): value is { title: string; script: string; imageUrl: string } {
@@ -59,7 +64,7 @@ export async function handleContentStudioRoute(
   dependencies: RouteDependencies,
 ): Promise<boolean> {
   if (!requestUrl.pathname.startsWith("/api/content-studio")) return false;
-  const config = loadContentStudioConfig();
+  const config = await loadContentStudioConfig();
 
   try {
     const mediaMatch = requestUrl.pathname.match(/^\/api\/content-studio\/media\/([^/]+)$/);
@@ -101,7 +106,7 @@ export async function handleContentStudioRoute(
         dependencies.sendJson(response, 400, { message: "카드뉴스 이미지 프롬프트가 필요합니다." });
         return true;
       }
-      const generated = await generateCardNewsImage(input.prompt, config.pollinations.apiKey, config.pollinations.model);
+      const generated = await generateCardNewsImages(input.prompt, config.pollinations.apiKey, config.pollinations.model, input.count);
       dependencies.sendJson(response, 200, generated);
       return true;
     }

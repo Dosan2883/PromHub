@@ -6,6 +6,7 @@ import { handleContentStudioRoute } from "./features/content-studio/content-stud
 import { loadServerRuntimeConfig } from "./features/deployment/runtime-config.js";
 import { handleStaticWebRoute } from "./features/static-web/static-web-routes.js";
 import { handleTourismDataRoute } from "./features/tourism-data/tourism-data-routes.js";
+import { handleModelAccessRoute } from "./features/model-access/model-access-routes.js";
 import {
   isGeneratedPostDetails,
   isPostMedia,
@@ -92,6 +93,12 @@ const server = createServer(async (request, response) => {
       sendJson(response, 200, { status: "ok" });
       return;
     }
+
+    const handledByModelAccess = await handleModelAccessRoute(request, response, requestUrl, {
+      readBody: readRequestBody,
+      sendJson,
+    });
+    if (handledByModelAccess) return;
 
     const handledByContentStudio = await handleContentStudioRoute(request, response, requestUrl, {
       readBody: readRequestBody,

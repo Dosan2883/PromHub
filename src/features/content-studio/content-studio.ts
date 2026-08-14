@@ -1,12 +1,15 @@
 import {
   fetchStudioConfig,
+  fetchModelAccess,
   fetchVideoStatus,
   generateCopy,
-  generateImage,
+  generateImages,
   queueVideo,
+  logoutModelAccess,
   saveGeneratedPost,
+  updateGeminiModel,
 } from "./content-studio-api";
-import type { ContentBrief, GeneratedCopy, RenderStatus, StudioConfig, StudioPhotoSelection } from "./types";
+import type { ContentBrief, GeneratedCopy, ModelAccessState, RenderStatus, StudioConfig, StudioPhotoSelection } from "./types";
 
 /** 화면 상단 4단계 표시. 각 단계의 상태는 draft / imageUrl / video 유무에서 파생된다. */
 const STEP_NAMES = ["주제 입력", "생성", "검수", "배포"];
@@ -240,7 +243,7 @@ function serviceState(ready: boolean): string {
   return ready ? "연결 준비됨" : "API 키 필요";
 }
 
-function renderProviderConfig(root: HTMLElement, config: StudioConfig): void {
+function renderProviderConfig(root: HTMLElement, config: StudioConfig, modelAccess?: ModelAccessState): void {
   root.innerHTML = `
     <article class="provider-card">
       <span class="provider-card__number">01</span>
@@ -259,7 +262,18 @@ function renderProviderConfig(root: HTMLElement, config: StudioConfig): void {
       <strong>${escapeHtml(config.shortForm.provider)}</strong>
       <small>숏폼 · ${escapeHtml(config.shortForm.environment)}</small>
       <span class="provider-state" data-ready="${config.shortForm.ready}">${serviceState(config.shortForm.ready)}</span>
-    </article>`;
+    </article>
+    <section class="model-access" aria-label="Gemini 모델 설정">
+      ${!modelAccess?.oauthConfigured
+        ? '<p>모델 변경을 사용하려면 서버에 Google OAuth 환경 변수를 설정해 주세요.</p>'
+        : !modelAccess.authenticated
+          ? '<p>Gemini 모델을 변경하려면 로그인하세요.</p><button class="model-access__button" type="button" data-model-action="login">Google로 로그인</button>'
+          : `<p><strong>${escapeHtml(modelAccess.user?.name || modelAccess.user?.email || "로그인 사용자")}</strong>님으로 로그인됨</p>
+             <label class="model-access__label">Gemini 모델
+               <select class="model-access__select" data-model-select>${modelAccess.allowedModels.map((model) => `<option value="${escapeHtml(model)}"${model === modelAccess.model ? " selected" : ""}>${escapeHtml(model)}</option>`).join("")}</select>
+             </label>
+             <div class="model-access__actions"><button class="model-access__button" type="button" data-model-action="save">모델 적용</button><button class="model-access__link" type="button" data-model-action="logout">로그아웃</button></div>`}
+    </section>`;
 }
 
 async function waitForVideo(
@@ -442,6 +456,20 @@ export function mountContentStudio(root: HTMLElement): void {
               </div>
             </details>
             <div class="media-actions">
+              <label class="image-count">이미지 수
+                <select data-image-count aria-label="생성할 카드뉴스 이미지 수">
+                  <option value="1">1장</option>
+                  <option value="2">2장</option>
+                  <option value="3">3장</option>
+                  <option value="4">4장</option>
+                  <option value="5">5장</option>
+                  <option value="6">6장</option>
+                  <option value="7">7장</option>
+                  <option value="8">8장</option>
+                  <option value="9">9장</option>
+                  <option value="10">10장</option>
+                </select>
+              </label>
               <button type="button" data-action="image">카드뉴스 만들기</button>
               <button type="button" data-action="video" disabled>숏폼 만들기</button>
             </div>
@@ -530,6 +558,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const mediaPreview = root.querySelector<HTMLElement>(".media-preview");
   const videoElement = root.querySelector<HTMLVideoElement>(".generated-video");
   const imageButton = root.querySelector<HTMLButtonElement>('[data-action="image"]');
+  const imageCount = root.querySelector<HTMLSelectElement>("[data-image-count]");
   const videoButton = root.querySelector<HTMLButtonElement>('[data-action="video"]');
   const saveButton = root.querySelector<HTMLButtonElement>('[data-action="save"]');
   const feedLink = root.querySelector<HTMLButtonElement>('[data-action="feed"]');
@@ -555,7 +584,7 @@ export function mountContentStudio(root: HTMLElement): void {
     || !briefPhoto || !briefPhotoImage || !briefPhotoTitle || !briefPhotoMeta || !draftPanel
     || !emptyPanel || !outputLabel || !outputCount || !headTopic || !badge || !titleInput
     || !contentInput || !mediaStatus || !mediaPreview || !videoElement
-    || !imageButton || !videoButton || !saveButton || !feedLink || !tagList || !tagAdd
+    || !imageButton || !imageCount || !videoButton || !saveButton || !feedLink || !tagList || !tagAdd
     || !tagInput || !renderPanel || !renderElapsed || !renderStages || !stepsList
     || !promptInput || !scriptInput || !cutGrid || !publishPanel || !publishCopy
     || !publishTags || !publishThumbs || !publishChannels || !publishNote || !publishActions) {
@@ -568,6 +597,7 @@ export function mountContentStudio(root: HTMLElement): void {
   let shotstackImageUrl: string | undefined;
   let video: RenderStatus | undefined;
   let config: StudioConfig | undefined;
+  let modelAccess: ModelAccessState | undefined;
   let busy: BusyKind = "";
   let saved = false;
   /** 편집 가능한 해시태그. 초안 생성 시 AI 원본으로 초기화하고 저장 시 이 값을 보낸다. */
@@ -950,10 +980,43 @@ export function mountContentStudio(root: HTMLElement): void {
     if (phase === "publish") renderPublish();
   };
 
-  void fetchStudioConfig()
-    .then((loadedConfig) => {
+  providerGrid.addEventListener("click", (event) => {
+    const target = event.target instanceof HTMLElement ? event.target.closest<HTMLButtonElement>("[data-model-action]") : undefined;
+    if (!target) return;
+    const action = target.dataset.modelAction;
+    if (action === "login") {
+      window.location.assign("/api/model-access/google/login");
+      return;
+    }
+    if (action === "logout") {
+      void logoutModelAccess().then(async () => {
+        modelAccess = await fetchModelAccess();
+        if (config) renderProviderConfig(providerGrid, config, modelAccess);
+      }).catch((error) => setStatus(formStatus, errorMessage(error), "error"));
+      return;
+    }
+    if (action !== "save") return;
+    const select = providerGrid.querySelector<HTMLSelectElement>("[data-model-select]");
+    if (!select || !config) return;
+    target.disabled = true;
+    void updateGeminiModel(select.value)
+      .then((updatedAccess) => {
+        modelAccess = updatedAccess;
+        config!.copywriting.model = updatedAccess.model;
+        renderProviderConfig(providerGrid, config!, modelAccess);
+        setStatus(formStatus, `Gemini 모델을 ${updatedAccess.model}(으)로 변경했습니다.`, "success");
+      })
+      .catch((error) => {
+        target.disabled = false;
+        setStatus(formStatus, errorMessage(error), "error");
+      });
+  });
+
+  void Promise.all([fetchStudioConfig(), fetchModelAccess()])
+    .then(([loadedConfig, loadedModelAccess]) => {
       config = loadedConfig;
-      renderProviderConfig(providerGrid, loadedConfig);
+      modelAccess = loadedModelAccess;
+      renderProviderConfig(providerGrid, loadedConfig, loadedModelAccess);
       const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
       if (submitButton) submitButton.disabled = !loadedConfig.copywriting.ready;
 
@@ -1040,17 +1103,18 @@ export function mountContentStudio(root: HTMLElement): void {
     syncState();
     setStatus(mediaStatus, "Pollinations.ai가 카드뉴스 이미지를 만들고 있습니다.");
     try {
-      const generated = await generateImage(draft.cardNewsPrompt);
+      const count = Number(imageCount.value);
+      const generated = await generateImages(draft.cardNewsPrompt, count);
       selectedPhoto = undefined;
       briefPhoto.hidden = true;
       briefPhotoImage.removeAttribute("src");
-      imageUrl = generated.url;
-      shotstackImageUrl = generated.sourceUrl;
+      imageUrl = generated[0]?.url;
+      shotstackImageUrl = generated[0]?.sourceUrl;
       mediaPreview.hidden = false;
-      cuts = [generated.url];
+      cuts = generated.map((image) => image.url);
       renderCuts(false);
-      const target = cutGrid.querySelector<HTMLImageElement>(".cut__image");
-      if (target) await displayGeneratedImage(target, generated.url);
+      const targets = Array.from(cutGrid.querySelectorAll<HTMLImageElement>(".cut__image"));
+      await Promise.all(targets.map((target, index) => displayGeneratedImage(target, generated[index]?.url ?? "")));
       videoButton.disabled = !(config?.shortForm.ready ?? true);
       imageButton.textContent = "카드뉴스 다시 만들기";
       setStatus(mediaStatus, "카드뉴스 이미지가 완성되었습니다.", "success");
@@ -1128,6 +1192,7 @@ export function mountContentStudio(root: HTMLElement): void {
         },
         media: {
           ...(imageUrl ? { cardNewsImageUrl: imageUrl } : {}),
+          ...(cuts.length ? { cardNewsImageUrls: cuts } : {}),
           ...(video?.url ? { shortFormVideoUrl: video.url } : {}),
           ...(video?.id ? { shotstackRenderId: video.id } : {}),
         },

@@ -53,7 +53,7 @@ async function uploadPublicImage(
   return payload.url;
 }
 
-export async function generateCardNewsImage(
+async function generateSingleCardNewsImage(
   prompt: string,
   apiKey: string | undefined,
   model: string,
@@ -93,4 +93,13 @@ export async function generateCardNewsImage(
     uploadPublicImage(image.b64_json, mediaType, apiKey),
   ]);
   return { url, sourceUrl, provider: "pollinations", model };
+}
+
+export async function generateCardNewsImages(
+  prompt: string,
+  apiKey: string | undefined,
+  model: string,
+  count: number,
+): Promise<Array<{ url: string; sourceUrl: string; provider: "pollinations"; model: string }>> {
+  return Promise.all(Array.from({ length: count }, () => generateSingleCardNewsImage(prompt, apiKey, model)));
 }

@@ -27,6 +27,7 @@ export type GeneratedPostDetails = {
 
 export type PostMedia = {
   cardNewsImageUrl?: string;
+  cardNewsImageUrls?: string[];
   shortFormVideoUrl?: string;
   shotstackRenderId?: string;
 };
@@ -53,6 +54,8 @@ export function isGeneratedPostDetails(value: unknown): value is GeneratedPostDe
 export function isPostMedia(value: unknown): value is PostMedia {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
-  return [candidate.cardNewsImageUrl, candidate.shortFormVideoUrl, candidate.shotstackRenderId]
-    .every((item) => item === undefined || typeof item === "string");
+  const fields = [candidate.cardNewsImageUrl, candidate.shortFormVideoUrl, candidate.shotstackRenderId];
+  const hasValidImages = candidate.cardNewsImageUrls === undefined
+    || (Array.isArray(candidate.cardNewsImageUrls) && candidate.cardNewsImageUrls.every((item) => typeof item === "string"));
+  return fields.every((item) => item === undefined || typeof item === "string") && hasValidImages;
 }
