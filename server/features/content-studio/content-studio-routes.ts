@@ -2,9 +2,11 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { loadContentStudioConfig, publicContentStudioConfig } from "./config.js";
 import { ProviderError } from "./provider-error.js";
 import { generateCopyWithGemini } from "./providers/gemini-copywriter.js";
+import { generateCopyWithOpenAi } from "./providers/openai-copywriter.js";
+import { generateCopyWithAnthropic } from "./providers/anthropic-copywriter.js";
 import { generateCardNewsImages } from "./providers/pollinations-card-news.js";
 import { getShortFormVideoStatus, queueShortFormVideo } from "./providers/shotstack-short-form.js";
-import type { ContentBrief } from "./types.js";
+import type { ContentBrief, CopyProvider } from "./types.js";
 import { readGeneratedImage } from "./generated-media-store.js";
 import { loadServerRuntimeConfig } from "../deployment/runtime-config.js";
 
@@ -38,6 +40,10 @@ function isContentBrief(value: unknown): value is ContentBrief {
   return isSizedString(candidate.topic, 2_000)
     && [candidate.audience, candidate.channel, candidate.tone, candidate.goal]
       .every((field) => isSizedString(field, 300));
+}
+
+function isCopyProvider(value: unknown): value is CopyProvider {
+  return value === "gemini" || value === "openai" || value === "anthropic";
 }
 
 function isImageRequest(value: unknown): value is { prompt: string; count: number } {
@@ -95,7 +101,13 @@ export async function handleContentStudioRoute(
         dependencies.sendJson(response, 400, { message: "글 주제와 작성 조건을 모두 입력해 주세요." });
         return true;
       }
-      const generated = await generateCopyWithGemini(input, config.gemini.apiKey, config.gemini.model);
+      const requestedProvider = (input as Record<string, unknown>).provider;
+      const provider = isCopyProvider(requestedProvider) ? requestedProvider : "gemini";
+      const generated = provider === "openai"
+        ? await generateCopyWithOpenAi(input, config.openai.apiKey, config.openai.model)
+        : provider === "anthropic"
+          ? await generateCopyWithAnthropic(input, config.anthropic.apiKey, config.anthropic.model)
+          : await generateCopyWithGemini(input, config.gemini.apiKey, config.gemini.model);
       dependencies.sendJson(response, 200, generated);
       return true;
     }

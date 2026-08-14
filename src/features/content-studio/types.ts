@@ -1,9 +1,12 @@
+export type CopyProvider = "gemini" | "openai" | "anthropic";
+
 export type ContentBrief = {
   topic: string;
   audience: string;
   channel: string;
   tone: string;
   goal: string;
+  provider: CopyProvider;
 };
 
 export type GeneratedCopy = {
@@ -12,12 +15,14 @@ export type GeneratedCopy = {
   hashtags: string[];
   cardNewsPrompt: string;
   shortFormScript: string;
-  provider: "gemini";
+  provider: CopyProvider;
   model: string;
 };
 
+export type ProviderStatus = { id: string; provider: string; model: string; ready: boolean };
+
 export type StudioConfig = {
-  copywriting: { provider: string; model: string; ready: boolean };
+  copywriting: ProviderStatus[];
   cardNews: { provider: string; model: string; ready: boolean };
   shortForm: { provider: string; environment: string; ready: boolean };
 };

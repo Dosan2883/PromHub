@@ -6,18 +6,20 @@ export type ContentBrief = {
   goal: string;
 };
 
+export type CopyProvider = "gemini" | "openai" | "anthropic";
+
 export type GeneratedCopy = {
   title: string;
   content: string;
   hashtags: string[];
   cardNewsPrompt: string;
   shortFormScript: string;
-  provider: "gemini";
+  provider: CopyProvider;
   model: string;
 };
 
 export type GeneratedPostDetails = {
-  provider: "gemini";
+  provider: CopyProvider;
   model: string;
   topic: string;
   cardNewsPrompt: string;
@@ -42,7 +44,7 @@ export type ShotstackRenderStatus = {
 export function isGeneratedPostDetails(value: unknown): value is GeneratedPostDetails {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
-  return candidate.provider === "gemini"
+  return (candidate.provider === "gemini" || candidate.provider === "openai" || candidate.provider === "anthropic")
     && typeof candidate.model === "string"
     && typeof candidate.topic === "string"
     && typeof candidate.cardNewsPrompt === "string"
