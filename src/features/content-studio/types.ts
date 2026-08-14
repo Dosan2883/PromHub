@@ -4,6 +4,11 @@ export type ContentBrief = {
   channel: string;
   tone: string;
   goal: string;
+  sourcePhoto?: {
+    title: string;
+    location: string;
+    provider: string;
+  };
 };
 
 export type GeneratedCopy = {
@@ -48,4 +53,12 @@ export type StudioPhotoSelection = {
   title: string;
   region: string;
   imageUrl: string;
+  provider: string;
+};
+
+export type PostImageSource = {
+  kind: "tourism-api" | "ai-generated";
+  provider: string;
+  title?: string;
+  location?: string;
 };
