@@ -196,8 +196,14 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
 - PWA 셸(mobile-app)을 추가했다. 서비스워커 등록, 설치 안내, 오프라인 표시를 맡는다.
   설치 안내는 네비게이션 우측 슬롯에 있고 520px 이하에서만 하단 고정 바가 된다.
   오프라인은 <html data-offline="true">로 표시해 화면을 옮겨도 유지된다.
+- 문구 생성 제공자가 3종이 되었다. CopyProvider는 "gemini" | "openai" | "anthropic"이고,
+  server/features/content-studio/providers/ 아래 제공자별 파일이 하나씩 있다.
+  세 제공자가 같은 모양의 결과를 돌려주도록 copy-schema.ts가 응답 스키마를 공유한다.
+  사용 가능 여부는 환경변수 키(GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY)
+  유무로 갈리고, 스튜디오의 제공자 패널이 ready 상태를 보여준다.
 - Gemini 모델 선택(server/features/model-access)을 붙였다.
-  Google OAuth 로그인 후 스튜디오의 제공자 패널에서 모델을 바꾼다.
+  Google OAuth 로그인 후 스튜디오의 제공자 패널에서 Gemini 모델을 바꾼다.
+  이 로그인은 모델 선택에만 쓰이며 사용자 계정이나 데이터를 구분하지 않는다.
 
 현재 쓰이는 이벤트 계약:
 
@@ -216,6 +222,9 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
   좌우 키로 다음 사진 넘기기, 확대·다운로드·공유는 없다.
 - 홈 목업 중 숏폼 자리는 아직 Unsplash 외부 이미지다.
   카드뉴스 자리는 src/assets/hero-cardnews.jpg로 교체되어 있다.
+- 출처 표기는 화면에만 있다. 이미지 파일 자체에 출처를 합성하는 서버 기능은 없다.
+- 피드의 문구 출처 배지가 "AI 문구 · GEMINI"로 고정되어 있다.
+  제공자가 3종이 된 뒤에도 post.generation.provider를 읽지 않는다.
 - 이 섹션은 작업 진행에 따라 갱신한다.
 
 ## Design reference
