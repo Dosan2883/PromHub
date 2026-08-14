@@ -1479,6 +1479,19 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 .gallery__more:hover:not(:disabled) { border-color: var(--accent-soft); color: var(--accent-strong); }
 .gallery__more[hidden] { display: none; }
 
+/* 검수 단계의 출처 캡션. 배포 요약은 배지지만 여기는 이미지에 딸린 설명이라
+   사진첩 상세 모달의 출처 표기와 같은 결로 조용하게 둔다. */
+.media-source {
+  margin: -6px 0 0;
+  color: var(--faint-mark);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  word-break: keep-all;
+}
+
+.media-source[hidden] { display: none; }
+
 /* ---------- 사진 상세 모달 ---------- */
 .photo-dialog {
   /* 사진이 모달의 가장 큰 요소가 되도록, 뷰포트에서 머리글·바닥글·안내 띠 몫을 뺀 나머지를 사진에 준다.
