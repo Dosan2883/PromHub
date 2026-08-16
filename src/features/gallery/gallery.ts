@@ -55,9 +55,6 @@ const ORIGINAL_CROP = CROP_TARGETS[0].key;
 /** 손실률이 이 값을 넘으면 칩의 숫자를 강조한다. */
 const HEAVY_LOSS = 0.5;
 
-/** 워터마크가 앉는 우하단 여백 비율(%). 이 구석이 남는 영역에 들어와야 워터마크가 보존된다. */
-const WATERMARK_MARGIN = 8;
-
 /** 로딩 스켈레톤. 회색 사각형 하나가 아니라 실제 행 배치를 닮게 높이와 비율을 달리한다. */
 const SKELETON_ROWS: Array<{ height: number; ratios: number[] }> = [
   { height: 246, ratios: [2.333, 0.75, 1.333] },
@@ -118,6 +115,8 @@ function ratioLabel(photo: Photo): string {
 /**
  * 센터 크롭으로 남는 영역.
  * 원본이 목표보다 가로로 길면 좌우를, 세로로 길면 위아래를 잘라낸다.
+ * (원본에 관광공사 워터마크가 있을 수도 없을 수도 있어, 출처 표기는 실제 출력물에
+ * 별도로 그려 넣는다 — content-studio.ts의 drawSourceAttribution 참고.)
  */
 function cropRect(sourceRatio: number, targetRatio: number): CropRect {
   if (sourceRatio > targetRatio) {
@@ -131,17 +130,6 @@ function cropRect(sourceRatio: number, targetRatio: number): CropRect {
 /** 잘려나가는 비율. 어느 쪽을 자르든 작은 비율 / 큰 비율로 같은 식이 된다. */
 function cropLoss(sourceRatio: number, targetRatio: number): number {
   return 1 - Math.min(sourceRatio, targetRatio) / Math.max(sourceRatio, targetRatio);
-}
-
-/**
- * 원본 우하단(워터마크 자리)이 남는 영역 밖으로 밀려나는지.
- * 센터 크롭에서는 손실이 조금이라도 있으면 늘 잘리지만,
- * 나중에 크롭 기준이 바뀌어도 맞도록 넓이가 아니라 모서리 좌표로 판정한다.
- */
-function cutsWatermark(rect: CropRect): boolean {
-  const keepsRight = rect.left + rect.width >= 100 - WATERMARK_MARGIN;
-  const keepsBottom = rect.top + rect.height >= 100 - WATERMARK_MARGIN;
-  return !(keepsRight && keepsBottom);
 }
 
 /**
@@ -385,9 +373,6 @@ function photoDialogMarkup(photo: Photo): string {
           </div>
         </div>
         ${imageUrl && resolution ? `<p class="photo-dialog__loading" role="status">원본 불러오는 중 · ${escapeHtml(resolution)}</p>` : ""}
-        <div class="photo-dialog__band" data-visible="false">
-          <p class="photo-dialog__band-text">이 크롭에서는 원본 우하단의 워터마크가 잘려나갑니다.</p>
-        </div>
         <div class="photo-dialog__foot">
           <div class="crop-chips" role="group" aria-label="규격 선택">${CROP_TARGETS.map((target) => cropChip(photo, target)).join("")}
           </div>
@@ -413,12 +398,11 @@ function openPhotoDialog(photo: Photo): void {
 
   const frame = dialog.querySelector<HTMLElement>(".photo-dialog__frame");
   const crop = dialog.querySelector<HTMLElement>(".photo-dialog__crop");
-  const band = dialog.querySelector<HTMLElement>(".photo-dialog__band");
   const image = dialog.querySelector<HTMLImageElement>(".photo-dialog__image");
 
   const selectCrop = (key: string): void => {
     const target = CROP_TARGETS.find((item) => item.key === key);
-    if (!target || !crop || !band) return;
+    if (!target || !crop) return;
 
     for (const chip of dialog.querySelectorAll<HTMLElement>(".crop-chip")) {
       const active = chip.dataset.crop === key;
@@ -428,7 +412,6 @@ function openPhotoDialog(photo: Photo): void {
 
     if (target.ratio === undefined) {
       crop.hidden = true;
-      band.dataset.visible = "false";
       return;
     }
 
@@ -438,7 +421,6 @@ function openPhotoDialog(photo: Photo): void {
     crop.style.setProperty("--crop-width", `${rect.width.toFixed(2)}%`);
     crop.style.setProperty("--crop-height", `${rect.height.toFixed(2)}%`);
     crop.hidden = false;
-    band.dataset.visible = String(cutsWatermark(rect));
   };
 
   dialog.addEventListener("click", (event) => {

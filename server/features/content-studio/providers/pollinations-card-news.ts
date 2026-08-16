@@ -1,4 +1,4 @@
-import { ProviderError, providerErrorMessage } from "../provider-error.js";
+import { ProviderError, providerErrorMessage, withRetry } from "../provider-error.js";
 import { saveGeneratedImage } from "../generated-media-store.js";
 
 type PollinationsResponse = {
@@ -101,5 +101,8 @@ export async function generateCardNewsImages(
   model: string,
   count: number,
 ): Promise<Array<{ url: string; sourceUrl: string; provider: "pollinations"; model: string }>> {
-  return Promise.all(Array.from({ length: count }, () => generateSingleCardNewsImage(prompt, apiKey, model)));
+  if (!apiKey) {
+    throw new ProviderError("POLLINATIONS_API_KEY가 설정되지 않았습니다.", 503);
+  }
+  return Promise.all(Array.from({ length: count }, () => withRetry(() => generateSingleCardNewsImage(prompt, apiKey, model))));
 }

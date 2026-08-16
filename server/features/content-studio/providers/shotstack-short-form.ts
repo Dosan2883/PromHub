@@ -14,6 +14,9 @@ function apiBase(environment: "stage" | "v1"): string {
   return `https://api.shotstack.io/edit/${environment}`;
 }
 
+/** 렌더 ID별로 어떤 키(개인 키일 수도 있음)로 요청했는지 메모리에만 기억해, 상태 조회 때 URL에 키를 다시 실을 필요가 없게 한다. */
+const renderApiKeys = new Map<string, string>();
+
 export async function queueShortFormVideo(
   input: { title: string; script: string; imageUrl: string },
   apiKey: string | undefined,
@@ -83,14 +86,16 @@ export async function queueShortFormVideo(
   const payload = await response.json() as ShotstackResponse;
   const id = payload.response?.id;
   if (!id) throw new ProviderError("Shotstack이 렌더 ID를 반환하지 않았습니다.");
+  renderApiKeys.set(id, apiKey);
   return { id, status: "queued" };
 }
 
 export async function getShortFormVideoStatus(
   renderId: string,
-  apiKey: string | undefined,
+  fallbackApiKey: string | undefined,
   environment: "stage" | "v1",
 ): Promise<ShotstackRenderStatus> {
+  const apiKey = renderApiKeys.get(renderId) || fallbackApiKey;
   if (!apiKey) {
     throw new ProviderError("SHOTSTACK_API_KEY가 설정되지 않았습니다.", 503);
   }
@@ -104,9 +109,11 @@ export async function getShortFormVideoStatus(
   }
 
   const payload = await response.json() as ShotstackResponse;
+  const status = payload.response?.status || "unknown";
+  if (status === "done" || status === "failed") renderApiKeys.delete(renderId);
   return {
     id: payload.response?.id || renderId,
-    status: payload.response?.status || "unknown",
+    status,
     url: payload.response?.url,
     error: payload.response?.error || undefined,
   };

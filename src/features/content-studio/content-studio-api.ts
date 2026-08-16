@@ -1,9 +1,11 @@
 import type {
+  CardNewsProvider,
   ContentBrief,
   GeneratedCopy,
   GeneratedImage,
-  ModelAccessState,
+  ModelLookupResult,
   PostImageSource,
+  ProviderStatus,
   RenderStatus,
   StudioConfig,
 } from "./types";
@@ -21,43 +23,65 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   return readJsonResponse<T>(response, "요청을 처리하지 못했습니다.");
 }
 
-export function fetchStudioConfig(): Promise<StudioConfig> {
-  return requestJson<StudioConfig>("/api/content-studio/config");
+type LegacyProviderStatus = { provider: string; model: string; ready: boolean };
+
+/** 배열 대신 단일 객체로 응답하던 구버전 API 서버와 붙어도 깨지지 않도록, 항상 배열 형태로 맞춘다. */
+function normalizeProviderList(
+  value: ProviderStatus[] | LegacyProviderStatus | undefined,
+  fallbackId: string,
+): ProviderStatus[] {
+  if (Array.isArray(value)) return value;
+  if (!value) return [];
+  return [{ id: fallbackId, provider: value.provider, model: value.model, ready: value.ready }];
 }
 
-export function fetchModelAccess(): Promise<ModelAccessState> {
-  return requestJson<ModelAccessState>("/api/model-access");
+export async function fetchStudioConfig(): Promise<StudioConfig> {
+  const raw = await requestJson<{
+    copywriting: ProviderStatus[] | LegacyProviderStatus;
+    cardNews: ProviderStatus[] | LegacyProviderStatus;
+    shortForm: StudioConfig["shortForm"];
+  }>("/api/content-studio/config");
+  return {
+    copywriting: normalizeProviderList(raw.copywriting, "gemini"),
+    cardNews: normalizeProviderList(raw.cardNews, "pollinations"),
+    shortForm: raw.shortForm,
+  };
 }
 
-export function updateGeminiModel(model: string): Promise<ModelAccessState> {
-  return requestJson<ModelAccessState>("/api/model-access/gemini-model", {
-    method: "PUT",
-    body: JSON.stringify({ model }),
+export function lookupModels(scope: "copy" | "cardNews", apiKey: string): Promise<ModelLookupResult> {
+  return requestJson<ModelLookupResult>("/api/content-studio/models", {
+    method: "POST",
+    body: JSON.stringify({ scope, apiKey }),
   });
 }
 
-export function logoutModelAccess(): Promise<{ ok: boolean }> {
-  return requestJson<{ ok: boolean }>("/api/model-access/logout", { method: "POST" });
-}
-
-export function generateCopy(brief: ContentBrief, apiKey?: string): Promise<GeneratedCopy> {
+export function generateCopy(brief: ContentBrief, apiKey?: string, model?: string): Promise<GeneratedCopy> {
   return requestJson<GeneratedCopy>("/api/content-studio/copy", {
     method: "POST",
-    body: JSON.stringify(apiKey ? { ...brief, apiKey } : brief),
+    body: JSON.stringify({ ...brief, ...(apiKey ? { apiKey } : {}), ...(model ? { model } : {}) }),
   });
 }
 
-export function generateImages(prompt: string, count: number): Promise<GeneratedImage[]> {
+export function generateImages(
+  prompt: string,
+  count: number,
+  provider: CardNewsProvider,
+  apiKey?: string,
+  model?: string,
+): Promise<GeneratedImage[]> {
   return requestJson<GeneratedImage[]>("/api/content-studio/card-news", {
     method: "POST",
-    body: JSON.stringify({ prompt, count }),
+    body: JSON.stringify({ prompt, count, provider, ...(apiKey ? { apiKey } : {}), ...(model ? { model } : {}) }),
   });
 }
 
-export function queueVideo(input: { title: string; script: string; imageUrl: string }): Promise<RenderStatus> {
+export function queueVideo(
+  input: { title: string; script: string; imageUrl: string },
+  apiKey?: string,
+): Promise<RenderStatus> {
   return requestJson<RenderStatus>("/api/content-studio/short-form", {
     method: "POST",
-    body: JSON.stringify(input),
+    body: JSON.stringify(apiKey ? { ...input, apiKey } : input),
   });
 }
 

@@ -15,19 +15,21 @@ export type ContentStudioConfig = {
     apiKey?: string;
     model: string;
   };
+  openaiImage: {
+    apiKey?: string;
+    model: string;
+  };
   shotstack: {
     apiKey?: string;
     environment: "stage" | "v1";
   };
 };
 
-import { getSelectedGeminiModel } from "../model-access/gemini-model-store.js";
-
 export async function loadContentStudioConfig(): Promise<ContentStudioConfig> {
   return {
     gemini: {
       apiKey: process.env.GEMINI_API_KEY,
-      model: await getSelectedGeminiModel(),
+      model: process.env.GEMINI_MODEL?.trim() || "gemini-3.6-flash",
     },
     openai: {
       apiKey: process.env.OPENAI_API_KEY,
@@ -40,6 +42,10 @@ export async function loadContentStudioConfig(): Promise<ContentStudioConfig> {
     pollinations: {
       apiKey: process.env.POLLINATIONS_API_KEY,
       model: process.env.POLLINATIONS_IMAGE_MODEL?.trim() || "flux",
+    },
+    openaiImage: {
+      apiKey: process.env.OPENAI_API_KEY,
+      model: process.env.OPENAI_IMAGE_MODEL?.trim() || "gpt-image-1",
     },
     shotstack: {
       apiKey: process.env.SHOTSTACK_API_KEY,
@@ -55,11 +61,10 @@ export function publicContentStudioConfig(config: ContentStudioConfig): object {
       { id: "openai", provider: "OpenAI", model: config.openai.model, ready: Boolean(config.openai.apiKey) },
       { id: "anthropic", provider: "Anthropic", model: config.anthropic.model, ready: Boolean(config.anthropic.apiKey) },
     ],
-    cardNews: {
-      provider: "Pollinations.ai",
-      model: config.pollinations.model,
-      ready: Boolean(config.pollinations.apiKey),
-    },
+    cardNews: [
+      { id: "pollinations", provider: "Pollinations.ai", model: config.pollinations.model, ready: Boolean(config.pollinations.apiKey) },
+      { id: "openai", provider: "OpenAI", model: config.openaiImage.model, ready: Boolean(config.openaiImage.apiKey) },
+    ],
     shortForm: {
       provider: "Shotstack",
       environment: config.shotstack.environment,

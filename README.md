@@ -142,10 +142,10 @@ API 키는 프런트엔드로 전달되지 않으며 Node.js 서버 프로세스
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Gemini 문구 및 카피라이팅 생성 | 필수 |
 | `GEMINI_MODEL` | Gemini 모델 | `gemini-3.6-flash` |
-| `GEMINI_ALLOWED_MODELS` | 로그인 사용자가 선택할 수 있는 Gemini 모델 목록(쉼표 구분) | 기본 모델, `gemini-2.5-flash`, `gemini-2.5-pro` |
-| `GOOGLE_OAUTH_CLIENT_ID` | Google OAuth 2.0 웹 클라이언트 ID | 모델 변경 로그인에 필수 |
-| `GOOGLE_OAUTH_CLIENT_SECRET` | Google OAuth 2.0 웹 클라이언트 시크릿 | 모델 변경 로그인에 필수 |
-| `GOOGLE_OAUTH_REDIRECT_URI` | Google Cloud Console에 등록한 OAuth 콜백 주소 | `<웹 주소>/api/model-access/google/callback` |
+| `OPENAI_API_KEY` | OpenAI(GPT) 문구 생성 | 필수 |
+| `OPENAI_MODEL` | OpenAI 모델 | `gpt-5` |
+| `ANTHROPIC_API_KEY` | Anthropic(Claude) 문구 생성 | 필수 |
+| `ANTHROPIC_MODEL` | Anthropic 모델 | `claude-sonnet-5` |
 | `POLLINATIONS_API_KEY` | Pollinations 이미지 생성 및 미디어 업로드 | 필수 |
 | `POLLINATIONS_IMAGE_MODEL` | Pollinations 이미지 모델 | `flux` |
 | `SHOTSTACK_API_KEY` | Shotstack 동영상 렌더 | 필수 |
@@ -181,23 +181,9 @@ Invoke-RestMethod http://127.0.0.1:3000/api/content-studio/config
 
 각 제공자의 `ready` 값이 `True`인지 확인합니다. 이 응답에는 실제 API 키가 포함되지 않습니다.
 
-### OAuth 2.0으로 Gemini 모델 변경 허용
+### 사용자가 자신의 API 키로 생성하기
 
-Gemini 모델 변경은 Google OAuth 2.0 로그인 사용자의 요청만 처리합니다. Google Cloud Console에서 **웹 애플리케이션** OAuth 클라이언트를 만들고, 승인된 리디렉션 URI에 개발 환경의 다음 주소를 등록합니다.
-
-```text
-http://127.0.0.1:5173/api/model-access/google/callback
-```
-
-서버를 실행하는 PowerShell에서 클라이언트 정보를 설정합니다. 배포 환경에서는 동일한 값을 호스팅 서비스의 비밀 환경 변수에 등록해야 합니다.
-
-```powershell
-$env:GOOGLE_OAUTH_CLIENT_ID = "...apps.googleusercontent.com"
-$env:GOOGLE_OAUTH_CLIENT_SECRET = "..."
-$env:GOOGLE_OAUTH_REDIRECT_URI = "http://127.0.0.1:5173/api/model-access/google/callback"
-```
-
-OAuth 설정 후 콘텐츠 스튜디오의 Gemini 카드 아래에서 **Google로 로그인**을 선택하고, 허용된 모델 중 하나를 골라 적용합니다. 모델 목록은 `GEMINI_ALLOWED_MODELS`에 쉼표로 구분해 제한할 수 있습니다. 선택값은 `data/gemini-model-settings.json`에 저장됩니다.
+콘텐츠 스튜디오의 "AI 엔진" 선택 바로 아래 "내 API 키" 입력란에 개인 API 키(Gemini/OpenAI/Anthropic 중 선택한 엔진에 맞는 키)를 붙여넣으면, 서버에 설정된 공용 키 대신 그 키로 문구가 생성됩니다. 입력한 키는 이 브라우저의 `localStorage`에만 저장되고 서버 파일에는 기록되지 않습니다. 비워두면 서버의 `GEMINI_API_KEY`/`OPENAI_API_KEY`/`ANTHROPIC_API_KEY`를 그대로 사용합니다.
 
 관광 데이터 API의 개별 연결 준비 상태도 확인할 수 있습니다.
 

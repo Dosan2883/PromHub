@@ -1,5 +1,7 @@
 export type CopyProvider = "gemini" | "openai" | "anthropic";
 
+export type CardNewsProvider = "pollinations" | "openai";
+
 export type ContentBrief = {
   topic: string;
   audience: string;
@@ -26,24 +28,20 @@ export type GeneratedCopy = {
 
 export type ProviderStatus = { id: string; provider: string; model: string; ready: boolean };
 
+export type DetectedModel = { id: string; label: string };
+
+export type ModelLookupResult = { provider: CopyProvider | CardNewsProvider; models: DetectedModel[] };
+
 export type StudioConfig = {
   copywriting: ProviderStatus[];
-  cardNews: { provider: string; model: string; ready: boolean };
+  cardNews: ProviderStatus[];
   shortForm: { provider: string; environment: string; ready: boolean };
-};
-
-export type ModelAccessState = {
-  oauthConfigured: boolean;
-  authenticated: boolean;
-  user?: { email: string; name?: string };
-  model: string;
-  allowedModels: string[];
 };
 
 export type GeneratedImage = {
   url: string;
   sourceUrl: string;
-  provider: "pollinations";
+  provider: CardNewsProvider;
   model: string;
 };
 
