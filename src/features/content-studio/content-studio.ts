@@ -250,6 +250,17 @@ function fieldValue(formData: FormData, name: string): string {
   return String(formData.get(name) ?? "").trim();
 }
 
+/**
+ * 이미지 출처 문구. 검수 캡션과 배포 요약이 같은 문장을 쓰도록 한 곳에서만 만든다.
+ * "API 원본 사진"으로 시작하면 provider 값("한국관광공사 관광사진 API") 뒤에서 API가 겹친다.
+ * provider는 gallery가 보내고 서버 저장에도 쓰이는 값이라 건드리지 않고 접두어만 줄였다.
+ */
+function imageSourceLabel(source: PostImageSource): string {
+  return source.kind === "tourism-api"
+    ? `원본 사진 · ${source.provider}${source.location ? ` · ${source.location}` : ""}`
+    : `AI 생성 이미지 · ${source.provider}`;
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "요청 중 알 수 없는 오류가 발생했습니다.";
 }
@@ -619,6 +630,7 @@ export function mountContentStudio(root: HTMLElement): void {
               <div class="cut-grid"></div>
               <video class="generated-video" controls hidden></video>
             </div>
+            <p class="media-source" hidden></p>
             <p class="media-status" hidden role="status"></p>
             <div class="studio-save">
               <p class="studio-save__note">저장하면 피드에 초안으로 등록됩니다.</p>
@@ -696,6 +708,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const titleInput = root.querySelector<HTMLInputElement>(".draft-title");
   const contentInput = root.querySelector<HTMLTextAreaElement>(".draft-content");
   const mediaStatus = root.querySelector<HTMLElement>(".media-status");
+  const mediaSource = root.querySelector<HTMLElement>(".media-source");
   const mediaPreview = root.querySelector<HTMLElement>(".media-preview");
   const videoElement = root.querySelector<HTMLVideoElement>(".generated-video");
   const imageButton = root.querySelector<HTMLButtonElement>('[data-action="image"]');
@@ -734,7 +747,7 @@ export function mountContentStudio(root: HTMLElement): void {
     || !apiKeyInput || !providerLabel || !checkModelsButton || !modelSelect || !modelSelectWrap || !modelStatus
     || !briefPhoto || !briefPhotoImage || !briefPhotoTitle || !briefPhotoMeta || !draftPanel
     || !emptyPanel || !outputLabel || !outputCount || !headTopic || !badge || !titleInput
-    || !contentInput || !mediaStatus || !mediaPreview || !videoElement
+    || !contentInput || !mediaStatus || !mediaSource || !mediaPreview || !videoElement
     || !imageButton || !imageCount || !cardApiKeyInput || !cardProviderLabel
     || !checkCardModelsButton || !cardModelSelect || !cardModelSelectWrap || !cardModelStatus
     || !videoProviderSelect || !videoApiKeyInput
@@ -1012,9 +1025,7 @@ export function mountContentStudio(root: HTMLElement): void {
 
   const renderPublish = (): void => {
     if (imageSource) {
-      publishSource.textContent = imageSource.kind === "tourism-api"
-        ? `API 원본 사진 · ${imageSource.provider}${imageSource.location ? ` · ${imageSource.location}` : ""}`
-        : `AI 생성 이미지 · ${imageSource.provider}`;
+      publishSource.textContent = imageSourceLabel(imageSource);
       publishSource.dataset.kind = imageSource.kind;
       publishSource.hidden = false;
     } else {
@@ -1151,6 +1162,12 @@ export function mountContentStudio(root: HTMLElement): void {
     publishPanel.hidden = phase !== "publish";
     renderPanel.hidden = busy !== "video";
     saveButton.disabled = !draft || busy === "video";
+
+    // 검수 캡션. 사용자가 이미지를 실제로 확인하는 시점이라 배포 단계까지 기다리지 않고 여기서도 보여준다.
+    // imageSource가 없는 옛 데이터는 아무것도 렌더하지 않는다.
+    mediaSource.textContent = imageSource ? imageSourceLabel(imageSource) : "";
+    mediaSource.hidden = !imageSource;
+
     if (phase === "publish") renderPublish();
   };
 

@@ -43,7 +43,7 @@
 ## Product scope
 
 구현 서비스 4종:
-1. 관광 데이터 에셋 라이브러리 — 한국관광공사 OpenAPI 연동 (미착수)
+1. 관광 데이터 에셋 라이브러리 — 한국관광공사 OpenAPI 연동 (gallery로 구현됨)
 2. AI 홍보물 생성 및 배포 — 주 서비스 (content-studio로 부분 구현됨)
 3. 마케팅 성과 추적 대시보드 (미착수)
 4. 관광 홍보물 통합 피드 (post-feed로 부분 구현됨)
@@ -81,6 +81,20 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
 - 새 feature는 main.ts에 컨테이너 div와 mount 호출을 추가해 연결한다.
 - 로딩 / 성공 / 빈 상태 / 에러 네 가지 상태를 모두 렌더한다.
 - 접근성 속성을 빠뜨리지 않는다 (role="status", aria-live, role="alert").
+- 카드 전체를 누르게 만들 때는 <figure>에 role="button"과 tabindex를 씌우지 않고
+  안에 실제 <button>을 넣어 카드를 덮는다. 삽화 묶음은 버튼이 아니고,
+  나중에 카드 안에 버튼이 하나라도 들어가면 중첩이 된다.
+  <figcaption>은 <figure>의 첫째나 막내여야 유효하므로 버튼 뒤(막내)에 두고,
+  클릭이 버튼에 닿도록 캡션의 pointer-events를 끈다.
+
+현재 feature 폴더:
+
+  src/features/     content-studio · post-feed · gallery · home · mobile-app
+  server/features/  content-studio · tourism-data · model-access · deployment · static-web
+
+  src/features/api-client/json-response.ts는 fetch 응답 파싱만 담당하는 공용 모듈로
+  content-studio와 post-feed가 함께 import한다.
+  escapeHtml과 safeMediaUrl은 여전히 feature마다 다시 선언한다.
 
 ## Styling rules
 
@@ -128,6 +142,17 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
   뒤에 넣으면 반응형 규칙이 덮어써진다.
 - 반응형은 기존 방식(데스크톱 우선 max-width)을 유지한다.
   브레이크포인트는 800px, 520px 두 개.
+- 사진 그리드는 정렬된 행(justified rows)으로 배치한다. column-count를 쓰지 않는다.
+  세로로 흐르는 순서가 되어 "최신순 더 보기"와 맞지 않는다.
+  행 높이는 JS가 계산해 --row-height 커스텀 속성으로 넘긴다.
+  인라인 height를 쓰면 520px 이하 1열 배치로 갈아탈 때 덮어쓸 수 없다.
+- 사진 위 텍스트는 호버가 아니라 항상 표시한다.
+  터치 기기와 앱 WebView에는 호버가 없어 정보가 영영 보이지 않는다.
+- 관광공사 사진은 우하단에 워터마크가 박혀 있다. 그 자리에 글자를 얹지 않는다.
+  사진첩 그리드는 관광지명 한 줄만 두고 폭을 max(140px, 62%)로 묶어 둔다.
+  지역·촬영자는 그리드에서 빼고 상세 모달에서 보여준다.
+- 사진 위에 스크림(그라디언트)을 깔 때 글자에 z-index를 준다.
+  ::after는 트리 순서상 캡션보다 뒤라 z-index가 없으면 글자까지 덮는다.
 - <html>에 붙는 .mobile-layout 클래스를 모바일 전용 레이아웃 훅으로 활용한다.
 
 ## Design direction
@@ -148,8 +173,8 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
 
 완료된 것:
 
-- 홈 화면과 화면 전환 구조를 만들었다. 화면은 "home" | "studio" | "feed"
-  세 가지이고, main.ts가 각 화면 컨테이너의 hidden 속성을 토글한다.
+- 홈 화면과 화면 전환 구조를 만들었다. 화면은 "home" | "studio" | "feed" | "gallery"
+  네 가지이고, main.ts가 각 화면 컨테이너의 hidden 속성을 토글한다.
   기존 mountContentStudio / mountPostFeed는 그대로 두고 컨테이너만 제어한다.
 - 전역 네비게이션(.app-nav)을 추가했다. 화면 컨테이너 바깥(#app 직속)에 있어
   모든 화면에서 유지되며, showScreen()이 .app-nav__link--active와
@@ -159,6 +184,26 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
   셸(main.ts)이 네비게이션 아래 .app-notice를 소유하고 표시한다.
   feature는 직접 DOM에 접근하지 않고 { message }를 담아 이벤트만 발신한다.
   화면 전환 시 자동으로 사라진다.
+- 관광 데이터 사진첩(gallery)을 추가했다. 한국관광공사 관광사진 API와
+  오디오 가이드(Odii) API를 server/features/tourism-data가 중계한다.
+  사진은 정렬된 행으로 깔리고, 카드를 누르면 <dialog> 상세 모달이 열려
+  규격별(원본 / 1:1 / 9:16 / 16:7) 크롭 가이드와 손실률을 보여준다.
+  크롭에 원본 우하단이 빠지면 워터마크가 잘린다는 안내 띠가 함께 뜬다.
+- 사진첩에서 고른 사진을 스튜디오로 넘기는 흐름을 붙였다.
+  홍보물에는 그 사진이 카드뉴스 이미지로 쓰이고, 출처는
+  media.imageSource(kind: "tourism-api" | "ai-generated")로 저장된다.
+  검수·배포·피드 카드·피드 상세 네 곳이 같은 문구로 출처를 표시한다.
+- PWA 셸(mobile-app)을 추가했다. 서비스워커 등록, 설치 안내, 오프라인 표시를 맡는다.
+  설치 안내는 네비게이션 우측 슬롯에 있고 520px 이하에서만 하단 고정 바가 된다.
+  오프라인은 <html data-offline="true">로 표시해 화면을 옮겨도 유지된다.
+- 문구 생성 제공자가 3종이 되었다. CopyProvider는 "gemini" | "openai" | "anthropic"이고,
+  server/features/content-studio/providers/ 아래 제공자별 파일이 하나씩 있다.
+  세 제공자가 같은 모양의 결과를 돌려주도록 copy-schema.ts가 응답 스키마를 공유한다.
+  사용 가능 여부는 환경변수 키(GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY)
+  유무로 갈리고, 스튜디오의 제공자 패널이 ready 상태를 보여준다.
+- Gemini 모델 선택(server/features/model-access)을 붙였다.
+  Google OAuth 로그인 후 스튜디오의 제공자 패널에서 Gemini 모델을 바꾼다.
+  이 로그인은 모델 선택에만 쓰이며 사용자 계정이나 데이터를 구분하지 않는다.
 
 현재 쓰이는 이벤트 계약:
 
@@ -171,10 +216,15 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
 
 남은 것:
 
-- 한국관광공사 OpenAPI 연동이 아직 없다. 공모전 필수 요건이므로 추가 예정이다.
-- 성과 대시보드와 관광 데이터는 미구현이다. 홈 카드와 네비게이션에
-  진입점만 두고 "준비 중"으로 표시하고 있다.
+- 성과 대시보드는 미구현이다. 홈 카드에 진입점만 두고 "준비 중"으로 표시하고 있다.
 - URL 라우팅은 없다. 주소가 항상 "/"이므로 뒤로 가기나 링크 공유가 되지 않는다.
+- 사진첩 상세 모달의 "이 사진으로 홍보물 만들기"는 스튜디오로 넘기기만 한다.
+  좌우 키로 다음 사진 넘기기, 확대·다운로드·공유는 없다.
+- 홈 목업 중 숏폼 자리는 아직 Unsplash 외부 이미지다.
+  카드뉴스 자리는 src/assets/hero-cardnews.jpg로 교체되어 있다.
+- 출처 표기는 화면에만 있다. 이미지 파일 자체에 출처를 합성하는 서버 기능은 없다.
+- 피드의 문구 출처 배지가 "AI 문구 · GEMINI"로 고정되어 있다.
+  제공자가 3종이 된 뒤에도 post.generation.provider를 읽지 않는다.
 - 이 섹션은 작업 진행에 따라 갱신한다.
 
 ## Design reference

@@ -34,7 +34,8 @@ function safeMediaUrl(value: string | undefined): string | undefined {
 function provenanceBadges(post: Post): string {
   const source = post.media?.imageSource;
   const imageLabel = source?.kind === "tourism-api"
-    ? `API 원본 사진 · ${source.provider}${source.location ? ` · ${source.location}` : ""}`
+    // provider 값이 "한국관광공사 관광사진 API"로 끝나 접두어에 API를 또 붙이면 겹친다.
+    ? `원본 사진 · ${source.provider}${source.location ? ` · ${source.location}` : ""}`
     : source?.kind === "ai-generated"
       ? `AI 생성 이미지 · ${source.provider}`
       : "";
