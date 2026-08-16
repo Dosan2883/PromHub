@@ -5,10 +5,18 @@ export type DetectedModel = { id: string; label: string };
 export type CopyModelLookupResult = { provider: CopyProvider; models: DetectedModel[] };
 export type CardNewsModelLookupResult = { provider: CardNewsProvider; models: DetectedModel[] };
 
+/**
+ * Google AI Studio는 2026년 중반부터 auth key(AQ.…)를 발급한다.
+ * 기존 standard key(AIza…)도 당분간 유효해 두 형식을 모두 받는다.
+ */
+function isGeminiApiKey(apiKey: string): boolean {
+  return apiKey.startsWith("AIza") || apiKey.startsWith("AQ.");
+}
+
 function detectCopyProvider(apiKey: string): CopyProvider | undefined {
   if (apiKey.startsWith("sk-ant-")) return "anthropic";
   if (apiKey.startsWith("sk-")) return "openai";
-  if (apiKey.startsWith("AIza")) return "gemini";
+  if (isGeminiApiKey(apiKey)) return "gemini";
   return undefined;
 }
 
@@ -69,7 +77,7 @@ async function listPollinationsImageModels(): Promise<DetectedModel[]> {
 export async function lookupCopyModels(apiKey: string): Promise<CopyModelLookupResult> {
   const provider = detectCopyProvider(apiKey);
   if (!provider) {
-    throw new ProviderError("인식할 수 없는 API 키 형식입니다. Gemini(AIza…), OpenAI(sk-…), Anthropic(sk-ant-…) 키인지 확인해 주세요.", 400);
+    throw new ProviderError("인식할 수 없는 API 키 형식입니다. Gemini(AQ.… 또는 AIza…), OpenAI(sk-…), Anthropic(sk-ant-…) 키인지 확인해 주세요.", 400);
   }
   const models = provider === "openai"
     ? await listOpenAiModels(apiKey, (id) => id.startsWith("gpt-") && !/(audio|realtime|transcribe|tts|embedding|moderation|image|instruct)/.test(id))
