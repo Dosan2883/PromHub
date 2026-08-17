@@ -108,14 +108,41 @@ async function listGeminiCatalog(apiKey: string): Promise<DetectedModel[]> {
 
 /**
  * Gemini는 서로 다른 모델에 같은 displayName을 붙이기도 한다("Nano Banana Pro"가 셋).
- * 그대로 두면 목록에서 어느 것을 고르는지 알 수 없어, 겹칠 때만 모델 id를 덧붙인다.
+ * 겹칠 때만 뒤에 구분을 붙이되, id 전체는 좁은 화면에서 잘리므로
+ * 같은 이름끼리 공통된 앞부분을 뺀 나머지만 남긴다.
  */
+const MAX_LABEL_SUFFIX = 18;
+
 function withDistinctLabels(models: DetectedModel[]): DetectedModel[] {
-  const labelCounts = new Map<string, number>();
-  for (const model of models) labelCounts.set(model.label, (labelCounts.get(model.label) ?? 0) + 1);
-  return models.map((model) => (
-    (labelCounts.get(model.label) ?? 0) > 1 ? { ...model, label: `${model.label} (${model.id})` } : model
-  ));
+  const byLabel = new Map<string, DetectedModel[]>();
+  for (const model of models) {
+    const group = byLabel.get(model.label);
+    if (group) group.push(model);
+    else byLabel.set(model.label, [model]);
+  }
+
+  return models.map((model) => {
+    const group = byLabel.get(model.label);
+    if (!group || group.length < 2) return model;
+    const ids = group.map((item) => item.id);
+    const trimmed = model.id.slice(commonPrefixLength(ids)) || model.id;
+    // 공통 앞부분이 없으면 그대로 길어지므로, 좁은 화면에 맞게 뒤쪽만 남긴다.
+    const suffix = trimmed.length > MAX_LABEL_SUFFIX ? `…${trimmed.slice(-MAX_LABEL_SUFFIX)}` : trimmed;
+    return { ...model, label: `${model.label} · ${suffix}` };
+  });
+}
+
+/** 여러 모델 id가 공유하는 앞부분 길이. 경계가 어중간하지 않도록 구분자에서 끊는다. */
+function commonPrefixLength(ids: string[]): number {
+  const [first, ...rest] = ids;
+  let length = first.length;
+  for (const id of rest) {
+    let index = 0;
+    while (index < length && index < id.length && first[index] === id[index]) index += 1;
+    length = index;
+  }
+  const boundary = first.slice(0, length).lastIndexOf("-");
+  return boundary > 0 ? boundary + 1 : 0;
 }
 
 async function listGeminiModels(apiKey: string): Promise<DetectedModel[]> {

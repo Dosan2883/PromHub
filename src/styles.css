@@ -1820,6 +1820,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .field input, .field textarea, .field select,
   .image-count select { font-size: 16px; }
   button { min-height: 48px; }
+  /* 모델 이름이 길어 좁은 폭에서 잘리므로, 확인 버튼을 아래로 내리고 목록에 전체 폭을 준다. */
+  .model-picker__row { flex-direction: column; align-items: stretch; }
+  .model-picker__row .field { flex: 0 0 auto; }
   .content-studio { padding-top: calc(26px + env(safe-area-inset-top)); }
   .studio-steps { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
   .studio-steps__line { display: none; }
