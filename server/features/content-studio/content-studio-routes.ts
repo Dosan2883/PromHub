@@ -6,6 +6,7 @@ import { generateCopyWithOpenAi } from "./providers/openai-copywriter.js";
 import { generateCopyWithAnthropic } from "./providers/anthropic-copywriter.js";
 import { generateCardNewsImages } from "./providers/pollinations-card-news.js";
 import { generateCardNewsImagesWithOpenAi } from "./providers/openai-card-news.js";
+import { generateCardNewsImagesWithGemini } from "./providers/gemini-card-news.js";
 import { getShortFormVideoStatus, queueShortFormVideo } from "./providers/shotstack-short-form.js";
 import { lookupCardNewsModels, lookupCopyModels } from "./providers/model-lookup.js";
 import type { CardNewsProvider, ContentBrief, CopyProvider } from "./types.js";
@@ -71,7 +72,7 @@ function isCopyProvider(value: unknown): value is CopyProvider {
 }
 
 function isCardNewsProvider(value: unknown): value is CardNewsProvider {
-  return value === "pollinations" || value === "openai";
+  return value === "pollinations" || value === "openai" || value === "gemini";
 }
 
 function isImageRequest(value: unknown): value is { prompt: string; count: number } {
@@ -207,7 +208,9 @@ export async function handleContentStudioRoute(
       const requestedModel = isNonEmptyString(candidate.model) ? candidate.model.trim() : undefined;
       const generated = provider === "openai"
         ? await generateCardNewsImagesWithOpenAi(input.prompt, userApiKey || config.openaiImage.apiKey, requestedModel || config.openaiImage.model, input.count)
-        : await generateCardNewsImages(input.prompt, userApiKey || config.pollinations.apiKey, requestedModel || config.pollinations.model, input.count);
+        : provider === "gemini"
+          ? await generateCardNewsImagesWithGemini(input.prompt, userApiKey || config.geminiImage.apiKey, requestedModel || config.geminiImage.model, input.count)
+          : await generateCardNewsImages(input.prompt, userApiKey || config.pollinations.apiKey, requestedModel || config.pollinations.model, input.count);
       dependencies.sendJson(response, 200, generated);
       return true;
     }

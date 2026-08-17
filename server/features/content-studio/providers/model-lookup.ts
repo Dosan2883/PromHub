@@ -21,7 +21,12 @@ function detectCopyProvider(apiKey: string): CopyProvider | undefined {
 }
 
 function detectCardNewsProvider(apiKey: string): CardNewsProvider {
-  return apiKey.startsWith("sk-") ? "openai" : "pollinations";
+  if (isGeminiApiKey(apiKey)) return "gemini";
+  if (apiKey.startsWith("sk-ant-")) {
+    throw new ProviderError("Anthropic 키로는 이미지를 만들 수 없습니다. Gemini·OpenAI·Pollinations 키를 넣어 주세요.", 400);
+  }
+  if (apiKey.startsWith("sk-")) return "openai";
+  return "pollinations";
 }
 
 async function listOpenAiModels(apiKey: string, filter: (id: string) => boolean): Promise<DetectedModel[]> {
@@ -77,7 +82,14 @@ const nonCopyGeminiModel = new RegExp([
   "gemma", "learnlm", "antigravity",
 ].join("|"), "i");
 
-async function listGeminiModels(apiKey: string): Promise<DetectedModel[]> {
+/**
+ * 카드뉴스에 쓸 수 있는 Gemini 이미지 모델.
+ * imagen·lyria처럼 generateContent가 아닌 별도 엔드포인트를 쓰는 것들은 제외한다.
+ */
+const geminiImageModel = /(image|nano-banana)/i;
+const nonGenerateContentImageModel = /(imagen|lyria|veo)/i;
+
+async function listGeminiCatalog(apiKey: string): Promise<DetectedModel[]> {
   const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
     headers: { "x-goog-api-key": apiKey },
     signal: AbortSignal.timeout(30_000),
@@ -91,8 +103,17 @@ async function listGeminiModels(apiKey: string): Promise<DetectedModel[]> {
     .map((model) => {
       const id = model.name.replace(/^models\//, "");
       return { id, label: model.displayName || id };
-    })
-    .filter((model) => !nonCopyGeminiModel.test(model.id));
+    });
+}
+
+async function listGeminiModels(apiKey: string): Promise<DetectedModel[]> {
+  const catalog = await listGeminiCatalog(apiKey);
+  return catalog.filter((model) => !nonCopyGeminiModel.test(model.id));
+}
+
+async function listGeminiImageModels(apiKey: string): Promise<DetectedModel[]> {
+  const catalog = await listGeminiCatalog(apiKey);
+  return catalog.filter((model) => geminiImageModel.test(model.id) && !nonGenerateContentImageModel.test(model.id));
 }
 
 async function listPollinationsImageModels(): Promise<DetectedModel[]> {
@@ -122,7 +143,9 @@ export async function lookupCardNewsModels(apiKey: string): Promise<CardNewsMode
   const provider = detectCardNewsProvider(apiKey);
   const models = provider === "openai"
     ? await listOpenAiModels(apiKey, (id) => id.startsWith("dall-e") || id.startsWith("gpt-image"))
-    : await listPollinationsImageModels();
+    : provider === "gemini"
+      ? await listGeminiImageModels(apiKey)
+      : await listPollinationsImageModels();
   if (models.length === 0) throw new ProviderError("이 키로 사용할 수 있는 이미지 생성 모델을 찾지 못했습니다.");
   return { provider, models };
 }

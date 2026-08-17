@@ -1,6 +1,6 @@
 export type CopyProvider = "gemini" | "openai" | "anthropic";
 
-export type CardNewsProvider = "pollinations" | "openai";
+export type CardNewsProvider = "pollinations" | "openai" | "gemini";
 
 export type ContentBrief = {
   topic: string;

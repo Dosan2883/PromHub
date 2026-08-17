@@ -29,6 +29,7 @@ const PROVIDER_LABELS: Record<ContentBrief["provider"], string> = {
 const CARD_PROVIDER_LABELS: Record<CardNewsProvider, string> = {
   pollinations: "Pollinations.ai",
   openai: "OpenAI",
+  gemini: "Gemini",
 };
 
 type StepState = "done" | "current" | "pending";
