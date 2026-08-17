@@ -106,14 +106,28 @@ async function listGeminiCatalog(apiKey: string): Promise<DetectedModel[]> {
     });
 }
 
+/**
+ * Gemini는 서로 다른 모델에 같은 displayName을 붙이기도 한다("Nano Banana Pro"가 셋).
+ * 그대로 두면 목록에서 어느 것을 고르는지 알 수 없어, 겹칠 때만 모델 id를 덧붙인다.
+ */
+function withDistinctLabels(models: DetectedModel[]): DetectedModel[] {
+  const labelCounts = new Map<string, number>();
+  for (const model of models) labelCounts.set(model.label, (labelCounts.get(model.label) ?? 0) + 1);
+  return models.map((model) => (
+    (labelCounts.get(model.label) ?? 0) > 1 ? { ...model, label: `${model.label} (${model.id})` } : model
+  ));
+}
+
 async function listGeminiModels(apiKey: string): Promise<DetectedModel[]> {
   const catalog = await listGeminiCatalog(apiKey);
-  return catalog.filter((model) => !nonCopyGeminiModel.test(model.id));
+  return withDistinctLabels(catalog.filter((model) => !nonCopyGeminiModel.test(model.id)));
 }
 
 async function listGeminiImageModels(apiKey: string): Promise<DetectedModel[]> {
   const catalog = await listGeminiCatalog(apiKey);
-  return catalog.filter((model) => geminiImageModel.test(model.id) && !nonGenerateContentImageModel.test(model.id));
+  return withDistinctLabels(
+    catalog.filter((model) => geminiImageModel.test(model.id) && !nonGenerateContentImageModel.test(model.id)),
+  );
 }
 
 async function listPollinationsImageModels(): Promise<DetectedModel[]> {

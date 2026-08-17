@@ -1814,7 +1814,11 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 @media (max-width: 520px) {
   body { min-height: var(--mobile-viewport-height, 100dvh); }
   button, input, textarea, select { touch-action: manipulation; }
-  input, textarea, select { font-size: 16px; }
+  /* iOS는 16px 미만인 입력 요소를 탭하면 화면을 확대해 선택을 방해한다.
+     .field input처럼 선택자가 둘인 규칙이 이기지 않도록 같은 구체성으로 맞춘다. */
+  input, textarea, select,
+  .field input, .field textarea, .field select,
+  .image-count select { font-size: 16px; }
   button { min-height: 48px; }
   .content-studio { padding-top: calc(26px + env(safe-area-inset-top)); }
   .studio-steps { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
