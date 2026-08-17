@@ -38,6 +38,20 @@ async function listOpenAiModels(apiKey: string, filter: (id: string) => boolean)
     .map((id) => ({ id, label: id }));
 }
 
+/**
+ * 문구를 쓰지 못하는 OpenAI 모델. 채팅 계열(gpt-…)과 추론 계열(o1·o3…)만 남기고
+ * 음성·이미지·임베딩처럼 용도가 다른 것들은 이름으로 걸러낸다.
+ */
+const nonCopyOpenAiModel = /(audio|realtime|transcribe|tts|embedding|moderation|image|instruct|search|codex|dall-e|whisper|sora)/i;
+
+function isCopyOpenAiModel(id: string): boolean {
+  const isChatOrReasoning = id.startsWith("gpt-") || /^o\d/.test(id);
+  return isChatOrReasoning && !nonCopyOpenAiModel.test(id);
+}
+
+/** 문구를 쓰지 못하거나 스튜디오에서 고를 이유가 없는 Anthropic 모델. */
+const nonCopyAnthropicModel = /(embedding|voice|audio)/i;
+
 async function listAnthropicModels(apiKey: string): Promise<DetectedModel[]> {
   const response = await fetch("https://api.anthropic.com/v1/models", {
     headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
@@ -45,8 +59,23 @@ async function listAnthropicModels(apiKey: string): Promise<DetectedModel[]> {
   });
   if (!response.ok) throw new ProviderError(await providerErrorMessage(response, "Anthropic"));
   const payload = await response.json() as { data?: Array<{ id: string; display_name?: string }> };
-  return (payload.data ?? []).map((model) => ({ id: model.id, label: model.display_name || model.id }));
+  return (payload.data ?? [])
+    .filter((model) => !nonCopyAnthropicModel.test(model.id))
+    .map((model) => ({ id: model.id, label: model.display_name || model.id }));
 }
+
+/**
+ * generateContent를 지원해도 이미지·음성·임베딩 전용이라 문구를 쓰지 못하는 모델이 섞여 온다.
+ * 목록이 길어지면 고르기 어려워, 이름에서 용도가 드러나는 것들은 제외한다.
+ */
+const nonCopyGeminiModel = new RegExp([
+  // 다른 형식을 만드는 모델
+  "image", "imagen", "tts", "audio", "live", "veo", "lyria", "nano-banana",
+  // 문구가 아닌 다른 일을 하는 모델
+  "embedding", "aqa", "robotics", "computer-use", "deep-research", "customtools",
+  // 별도 제품군
+  "gemma", "learnlm", "antigravity",
+].join("|"), "i");
 
 async function listGeminiModels(apiKey: string): Promise<DetectedModel[]> {
   const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
@@ -62,7 +91,8 @@ async function listGeminiModels(apiKey: string): Promise<DetectedModel[]> {
     .map((model) => {
       const id = model.name.replace(/^models\//, "");
       return { id, label: model.displayName || id };
-    });
+    })
+    .filter((model) => !nonCopyGeminiModel.test(model.id));
 }
 
 async function listPollinationsImageModels(): Promise<DetectedModel[]> {
@@ -80,7 +110,7 @@ export async function lookupCopyModels(apiKey: string): Promise<CopyModelLookupR
     throw new ProviderError("인식할 수 없는 API 키 형식입니다. Gemini(AQ.… 또는 AIza…), OpenAI(sk-…), Anthropic(sk-ant-…) 키인지 확인해 주세요.", 400);
   }
   const models = provider === "openai"
-    ? await listOpenAiModels(apiKey, (id) => id.startsWith("gpt-") && !/(audio|realtime|transcribe|tts|embedding|moderation|image|instruct)/.test(id))
+    ? await listOpenAiModels(apiKey, isCopyOpenAiModel)
     : provider === "anthropic"
       ? await listAnthropicModels(apiKey)
       : await listGeminiModels(apiKey);

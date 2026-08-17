@@ -159,6 +159,7 @@ API 키는 프런트엔드로 전달되지 않으며 Node.js 서버 프로세스
 | `PROMHUB_DATA_DIR` | 게시물과 생성 이미지 저장 디렉터리 | 프로젝트의 `data/` |
 | `PROMHUB_WEB_DIR` | Node.js 서버가 제공할 웹 빌드 디렉터리 | 프로젝트의 `dist/` |
 | `PROMHUB_API_TARGET` | Vite 개발 프록시 대상 | `http://localhost:3000` |
+| `PROMHUB_TOURISM_API_TARGET` | 관광 데이터 요청만 보낼 API 주소 | 미설정 시 `PROMHUB_API_TARGET`과 동일 |
 
 PowerShell에서 현재 터미널 세션에 키를 설정하는 예시:
 
@@ -267,6 +268,16 @@ pnpm run dev
 ```
 
 브라우저는 계속 `http://localhost:5173`으로 접속합니다. 브라우저의 `/api` 요청은 로컬 Vite 프록시를 거쳐 Azure API로 전달되므로 프런트엔드의 API 경로를 변경할 필요가 없습니다.
+
+배포된 API가 아직 최신 서버 코드를 반영하지 않았다면 관광 데이터만 그쪽에서 읽고 나머지는 로컬 서버로 보낼 수 있습니다. 관광공사 인증키 없이 로컬에서 사진을 확인할 때 쓰는 개발용 구성입니다.
+
+```powershell
+$env:PROMHUB_TOURISM_API_TARGET = "https://<앱이름>.azurewebsites.net"
+pnpm run server
+pnpm run dev
+```
+
+이 구성에서 개인 API 키가 실리는 `/api/content-studio` 요청은 로컬 서버로만 갑니다.
 
 Azure API는 인터넷에서 접근할 수 있으므로 개발용 App Service에는 Access Restrictions를 설정해 개발자의 공인 IP만 허용하는 것을 권장합니다. CORS는 접근 인증을 대신하지 않습니다.
 
