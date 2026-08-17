@@ -1887,7 +1887,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
      행이 display:contents로 사라지고 각 사진이 원본 비율 그대로 쌓인다. 이름 오버레이는 그대로 남는다. */
   .gallery__head { flex-direction: column; align-items: stretch; gap: 12px; }
   .gallery__title { font-size: 22px; }
-  .gallery-search { height: 42px; }
+  /* 세로 방향 flex 자식이 되면 flex: 1이 높이를 지배해 height가 눌린다.
+     손가락으로 짚을 수 있도록 최소 높이로 바닥을 잡는다. */
+  .gallery-search { min-height: 42px; }
   .gallery-tabs { width: 100%; }
   .gallery-tab { flex: 1; padding-inline: 12px; }
   .gallery-providers { display: grid; width: 100%; }
