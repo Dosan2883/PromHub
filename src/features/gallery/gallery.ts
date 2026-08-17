@@ -21,7 +21,7 @@ const TARGET_ROW_HEIGHT = 260;
  */
 const MAX_ROW_HEIGHT_FACTOR = 1.5;
 
-/** 이 폭 이하는 CSS가 1열로 쌓으므로 행 계산을 하지 않는다. 520px 브레이크포인트와 짝이다. */
+/** 이 뷰포트 폭 이하는 CSS가 1열로 쌓으므로 행 계산을 하지 않는다. styles.css의 520px 미디어 쿼리와 짝이다. */
 const SINGLE_COLUMN_MAX_WIDTH = 520;
 
 /** 검색어를 글자마다 보내지 않고 잠깐 모았다가 보낸다. */
@@ -208,7 +208,9 @@ function buildRows(photos: Photo[], containerWidth: number, gap: number): Galler
 
 function layoutRows(photos: Photo[], containerWidth: number): GalleryRow[] {
   // 1열 구간은 CSS가 원본 비율 그대로 쌓으므로 행 계산 자체를 하지 않는다.
-  if (containerWidth <= SINGLE_COLUMN_MAX_WIDTH) return [{ photos, partial: false }];
+  // 그 CSS는 뷰포트 폭으로 켜지므로 여기서도 같은 값을 봐야 한다. 컨테이너 폭으로 재면
+  // 좌우 여백만큼 먼저 기준을 밑돌아, CSS는 아직 여러 열인데 계산은 1열로 넘겨 한 행에 다 눌린다.
+  if (window.innerWidth <= SINGLE_COLUMN_MAX_WIDTH) return [{ photos, partial: false }];
   return buildRows(photos, containerWidth, ROW_GAP);
 }
 
