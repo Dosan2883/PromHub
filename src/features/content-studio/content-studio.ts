@@ -509,50 +509,20 @@ export function mountContentStudio(root: HTMLElement): void {
               <div class="studio-slot studio-slot--wide">
                 <span class="studio-slot__box">16 : 7</span>
                 <span class="studio-slot__name">배너 · 문구</span>
-                <div class="studio-slot__model">
-                  <strong>AI 모델이름</strong>
-                  <small data-slot-model-detail="copy">서버 AI를 확인하고 있습니다…</small>
-                </div>
               </div>
               <div class="studio-slot studio-slot--vertical">
                 <span class="studio-slot__box">9 : 16</span>
                 <span class="studio-slot__name">숏폼 영상</span>
-                <div class="studio-slot__model">
-                  <strong>AI 모델이름</strong>
-                  <small data-slot-model-detail="shortForm">서버 AI를 확인하고 있습니다…</small>
-                </div>
               </div>
               <div class="studio-slot studio-slot--square">
                 <span class="studio-slot__box">1 : 1</span>
                 <span class="studio-slot__name">카드뉴스 이미지</span>
-                <div class="studio-slot__model">
-                  <strong>AI 모델이름</strong>
-                  <small data-slot-model-detail="cardNews">서버 AI를 확인하고 있습니다…</small>
-                </div>
               </div>
             </div>
             <div class="studio-empty__note">
               <div class="studio-empty__note-text">
                 <p class="studio-empty__title">주제를 입력하면 여기에 결과물이 만들어집니다</p>
                 <p class="studio-empty__hint">문구는 즉시, 이미지는 약 30초, 숏폼은 최대 3분이 걸립니다</p>
-              </div>
-              <div class="model-dropdown">
-                <button class="studio-slot__change" type="button" data-action="toggle-model-picker" aria-expanded="false">AI 모델변경</button>
-                <div class="model-dropdown__panel" hidden>
-                  <p class="model-dropdown__title">모델 변경<span class="model-picker__current" data-provider-label></span></p>
-                  <label class="field">
-                    <span>내 API 키 <small>(붙여넣고 확인하면 제공자·모델을 자동으로 찾습니다 · 비워두면 서버 키 사용, 이 브라우저에만 저장됨)</small></span>
-                    <input type="password" autocomplete="off" spellcheck="false" placeholder="발급받은 API 키 붙여넣기" data-api-key-input />
-                  </label>
-                  <div class="model-picker__row">
-                    <label class="field" data-model-select-wrap hidden>
-                      <span>모델</span>
-                      <select data-model-select></select>
-                    </label>
-                    <button type="button" class="model-picker__check" data-check-models>모델 확인</button>
-                  </div>
-                  <p class="model-picker__status" data-model-status role="status" aria-live="polite" hidden></p>
-                </div>
               </div>
             </div>
           </div>
@@ -591,38 +561,6 @@ export function mountContentStudio(root: HTMLElement): void {
                   <textarea class="draft-script" rows="4"></textarea>
                 </div>
                 <p class="edit-block__hint">편집한 값은 저장에 반영됩니다. 이미 만들어진 이미지·영상은 그대로이며, 다시 만들려면 재생성이 필요합니다.</p>
-              </div>
-            </details>
-            <details class="model-picker">
-              <summary class="model-picker__summary">모델 변경<span class="model-picker__current" data-card-provider-label></span></summary>
-              <div class="model-picker__body">
-                <label class="field">
-                  <span>내 API 키 <small>(붙여넣고 확인하면 제공자·모델을 자동으로 찾습니다 · 비워두면 서버 키 사용)</small></span>
-                  <input type="password" autocomplete="off" spellcheck="false" placeholder="발급받은 API 키 붙여넣기" data-card-api-key-input />
-                </label>
-                <div class="model-picker__row">
-                  <label class="field" data-card-model-select-wrap hidden>
-                    <span>모델</span>
-                    <select data-card-model-select></select>
-                  </label>
-                  <button type="button" class="model-picker__check" data-card-check-models>모델 확인</button>
-                </div>
-                <p class="model-picker__status" data-card-model-status role="status" aria-live="polite" hidden></p>
-              </div>
-            </details>
-            <details class="model-picker">
-              <summary class="model-picker__summary">모델 변경 · <span class="model-picker__current">Shotstack</span></summary>
-              <div class="model-picker__body">
-                <label class="field">
-                  <span>영상 AI</span>
-                  <select data-video-provider-select>
-                    <option value="shotstack">Shotstack</option>
-                  </select>
-                </label>
-                <label class="field">
-                  <span>내 API 키 <small>(선택 입력 · 비워두면 서버 키 사용)</small></span>
-                  <input type="password" autocomplete="off" spellcheck="false" placeholder="발급받은 API 키 붙여넣기" data-video-api-key-input />
-                </label>
               </div>
             </details>
             <div class="media-actions">
@@ -695,6 +633,91 @@ export function mountContentStudio(root: HTMLElement): void {
           </div>
         </section>
       </div>
+
+      <section class="studio-models" aria-labelledby="studio-models-title">
+        <div class="studio-models__head">
+          <div>
+            <p class="studio-eyebrow">AI MODELS</p>
+            <h2 class="studio-models__title" id="studio-models-title">사용할 AI 모델</h2>
+          </div>
+          <p class="studio-models__hint">서버 기본 모델을 바로 사용하거나 내 API 키로 변경할 수 있습니다.</p>
+        </div>
+        <div class="studio-models__grid">
+          <article class="studio-models__item">
+            <div class="studio-models__card">
+              <span>문구</span>
+              <strong>문구 AI 모델</strong>
+              <small data-slot-model-detail="copy">서버 AI를 확인하고 있습니다…</small>
+            </div>
+            <div class="studio-models__control model-dropdown">
+              <button class="studio-slot__change" type="button" data-action="toggle-model-picker" aria-expanded="false">문구 AI 모델 변경</button>
+              <div class="model-dropdown__panel" hidden>
+                <p class="model-dropdown__title">문구 AI 모델<span class="model-picker__current" data-provider-label></span></p>
+                <label class="field">
+                  <span>내 API 키 <small>(붙여넣고 확인하면 제공자·모델을 자동으로 찾습니다 · 비워두면 서버 키 사용, 이 브라우저에만 저장됨)</small></span>
+                  <input type="password" autocomplete="off" spellcheck="false" placeholder="발급받은 API 키 붙여넣기" data-api-key-input />
+                </label>
+                <div class="model-picker__row">
+                  <label class="field" data-model-select-wrap hidden>
+                    <span>모델</span>
+                    <select data-model-select></select>
+                  </label>
+                  <button type="button" class="model-picker__check" data-check-models>모델 확인</button>
+                </div>
+                <p class="model-picker__status" data-model-status role="status" aria-live="polite" hidden></p>
+              </div>
+            </div>
+          </article>
+
+          <article class="studio-models__item">
+            <div class="studio-models__card">
+              <span>카드뉴스</span>
+              <strong>이미지 AI 모델</strong>
+              <small data-slot-model-detail="cardNews">서버 AI를 확인하고 있습니다…</small>
+            </div>
+            <details class="model-picker studio-models__control">
+              <summary class="model-picker__summary">카드뉴스 AI 모델 변경<span class="model-picker__current" data-card-provider-label></span></summary>
+              <div class="model-picker__body">
+                <label class="field">
+                  <span>내 API 키 <small>(붙여넣고 확인하면 제공자·모델을 자동으로 찾습니다 · 비워두면 서버 키 사용)</small></span>
+                  <input type="password" autocomplete="off" spellcheck="false" placeholder="발급받은 API 키 붙여넣기" data-card-api-key-input />
+                </label>
+                <div class="model-picker__row">
+                  <label class="field" data-card-model-select-wrap hidden>
+                    <span>모델</span>
+                    <select data-card-model-select></select>
+                  </label>
+                  <button type="button" class="model-picker__check" data-card-check-models>모델 확인</button>
+                </div>
+                <p class="model-picker__status" data-card-model-status role="status" aria-live="polite" hidden></p>
+              </div>
+            </details>
+          </article>
+
+          <article class="studio-models__item">
+            <div class="studio-models__card">
+              <span>숏폼</span>
+              <strong>영상 AI 모델</strong>
+              <small data-slot-model-detail="shortForm">서버 AI를 확인하고 있습니다…</small>
+            </div>
+            <details class="model-picker studio-models__control">
+              <summary class="model-picker__summary">숏폼 AI 모델 변경 · <span class="model-picker__current">Shotstack</span></summary>
+              <div class="model-picker__body">
+                <label class="field">
+                  <span>영상 AI</span>
+                  <select data-video-provider-select>
+                    <option value="shotstack">Shotstack</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>내 API 키 <small>(선택 입력 · 비워두면 서버 키 사용)</small></span>
+                  <input type="password" autocomplete="off" spellcheck="false" placeholder="발급받은 API 키 붙여넣기" data-video-api-key-input />
+                </label>
+              </div>
+            </details>
+          </article>
+        </div>
+      </section>
     </section>`;
 
   const form = root.querySelector<HTMLFormElement>(".brief-form");
@@ -1684,7 +1707,7 @@ export function mountContentStudio(root: HTMLElement): void {
 
   window.addEventListener("scroll", () => {
     const openPanel = root.querySelector<HTMLElement>(".model-dropdown__panel:not([hidden])");
-    if (!openPanel) return;
+    if (!openPanel || openPanel.closest(".studio-models__control")) return;
     openPanel.hidden = true;
     root.querySelector<HTMLButtonElement>('[data-action="toggle-model-picker"][aria-expanded="true"]')?.setAttribute("aria-expanded", "false");
   }, { passive: true, capture: true });
@@ -1773,7 +1796,7 @@ export function mountContentStudio(root: HTMLElement): void {
         const opening = panel.hidden;
         if (opening) {
           panel.hidden = false;
-          positionModelPicker(toggle, panel);
+          if (!toggle.closest(".studio-models__control")) positionModelPicker(toggle, panel);
           apiKeyInput.focus();
         } else {
           panel.hidden = true;
