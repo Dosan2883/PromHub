@@ -1,5 +1,4 @@
 import {
-  fetchStudioConfig,
   fetchVideoStatus,
   generateCopy,
   generateImages,
@@ -13,7 +12,6 @@ import type {
   GeneratedCopy,
   PostImageSource,
   RenderStatus,
-  StudioConfig,
   StudioPhotoSelection,
 } from "./types";
 
@@ -293,10 +291,6 @@ function setStatus(element: HTMLElement, message: string, kind: "info" | "succes
   element.hidden = false;
 }
 
-function serviceState(ready: boolean): string {
-  return ready ? "연결 준비됨" : "API 키 필요";
-}
-
 function apiKeyStorageKey(scope: string, provider: string): string {
   return `promhub:${scope}ApiKey:${provider}`;
 }
@@ -358,21 +352,6 @@ async function runModelLookup(
   }
 }
 
-function renderProviderConfig(root: HTMLElement, config: StudioConfig): void {
-  const cards: Array<{ provider: string; detail: string; ready: boolean }> = [
-    ...config.copywriting.map((entry) => ({ provider: entry.provider, detail: `문구 · ${entry.model}`, ready: entry.ready })),
-    ...config.cardNews.map((entry) => ({ provider: entry.provider, detail: `카드뉴스 · ${entry.model}`, ready: entry.ready })),
-    { provider: config.shortForm.provider, detail: `숏폼 · ${config.shortForm.environment}`, ready: config.shortForm.ready },
-  ];
-  root.innerHTML = cards.map((card, index) => `
-    <article class="provider-card">
-      <span class="provider-card__number">${String(index + 1).padStart(2, "0")}</span>
-      <strong>${escapeHtml(card.provider)}</strong>
-      <small>${escapeHtml(card.detail)}</small>
-      <span class="provider-state" data-ready="${card.ready}">${serviceState(card.ready)}</span>
-    </article>`).join("");
-}
-
 async function waitForVideo(
   initial: RenderStatus,
   onUpdate: (status: RenderStatus) => void,
@@ -422,6 +401,25 @@ function stepMarkup(states: StepState[], backable: boolean): string {
   }).join("");
 }
 
+/**
+ * 모델 변경 드롭다운을 뷰포트 안에 고정 배치한다. 아래쪽에 공간이 부족하면 버튼 위로 뒤집고,
+ * 좌우로는 화면 밖을 벗어나지 않도록 clamp한다.
+ */
+function positionModelPicker(toggle: HTMLElement, panel: HTMLElement): void {
+  const margin = 8;
+  const toggleRect = toggle.getBoundingClientRect();
+  const panelRect = panel.getBoundingClientRect();
+  const spaceBelow = window.innerHeight - toggleRect.bottom;
+  const openUpward = spaceBelow < panelRect.height + margin && toggleRect.top > panelRect.height + margin;
+  const top = openUpward ? toggleRect.top - margin - panelRect.height : toggleRect.bottom + margin;
+  const left = Math.max(
+    margin,
+    Math.min(toggleRect.left + toggleRect.width / 2 - panelRect.width / 2, window.innerWidth - panelRect.width - margin),
+  );
+  panel.style.top = `${Math.max(margin, top)}px`;
+  panel.style.left = `${left}px`;
+}
+
 export function mountContentStudio(root: HTMLElement): void {
   root.innerHTML = `
     <section class="content-studio" aria-labelledby="studio-title">
@@ -450,23 +448,6 @@ export function mountContentStudio(root: HTMLElement): void {
               <span class="brief-photo__meta"></span>
             </figcaption>
           </figure>
-          <details class="model-picker">
-            <summary class="model-picker__summary">모델 변경<span class="model-picker__current" data-provider-label></span></summary>
-            <div class="model-picker__body">
-              <label class="field">
-                <span>내 API 키 <small>(붙여넣고 확인하면 제공자·모델을 자동으로 찾습니다 · 비워두면 서버 키 사용, 이 브라우저에만 저장됨)</small></span>
-                <input type="password" autocomplete="off" spellcheck="false" placeholder="발급받은 API 키 붙여넣기" data-api-key-input />
-              </label>
-              <div class="model-picker__row">
-                <label class="field" data-model-select-wrap hidden>
-                  <span>모델</span>
-                  <select data-model-select></select>
-                </label>
-                <button type="button" class="model-picker__check" data-check-models>모델 확인</button>
-              </div>
-              <p class="model-picker__status" data-model-status hidden></p>
-            </div>
-          </details>
           <label class="field">
             <span>독자</span>
             <input name="audience" required value="브랜드의 잠재 고객" />
@@ -514,22 +495,54 @@ export function mountContentStudio(root: HTMLElement): void {
 
           <div class="studio-empty">
             <div class="studio-empty__slots">
-              <div class="studio-slot studio-slot--square">
-                <span class="studio-slot__box">1 : 1</span>
-                <span class="studio-slot__name">카드뉴스 이미지</span>
+              <div class="studio-slot studio-slot--wide">
+                <span class="studio-slot__box">16 : 7</span>
+                <span class="studio-slot__name">배너 · 문구</span>
+                <div class="studio-slot__model">
+                  <strong>AI 모델이름</strong>
+                  <small data-slot-model-detail="copy">API 키 입력 시 표시됩니다</small>
+                </div>
               </div>
               <div class="studio-slot studio-slot--vertical">
                 <span class="studio-slot__box">9 : 16</span>
                 <span class="studio-slot__name">숏폼 영상</span>
+                <div class="studio-slot__model">
+                  <strong>AI 모델이름</strong>
+                  <small data-slot-model-detail="shortForm">API 키 입력 시 표시됩니다</small>
+                </div>
               </div>
-              <div class="studio-slot studio-slot--wide">
-                <span class="studio-slot__box">16 : 7</span>
-                <span class="studio-slot__name">배너 · 문구</span>
+              <div class="studio-slot studio-slot--square">
+                <span class="studio-slot__box">1 : 1</span>
+                <span class="studio-slot__name">카드뉴스 이미지</span>
+                <div class="studio-slot__model">
+                  <strong>AI 모델이름</strong>
+                  <small data-slot-model-detail="cardNews">API 키 입력 시 표시됩니다</small>
+                </div>
               </div>
             </div>
             <div class="studio-empty__note">
-              <p class="studio-empty__title">주제를 입력하면 여기에 결과물이 만들어집니다</p>
-              <p class="studio-empty__hint">문구는 즉시, 이미지는 약 30초, 숏폼은 최대 3분이 걸립니다</p>
+              <div class="studio-empty__note-text">
+                <p class="studio-empty__title">주제를 입력하면 여기에 결과물이 만들어집니다</p>
+                <p class="studio-empty__hint">문구는 즉시, 이미지는 약 30초, 숏폼은 최대 3분이 걸립니다</p>
+              </div>
+              <div class="model-dropdown">
+                <button class="studio-slot__change" type="button" data-action="toggle-model-picker" aria-expanded="false">AI 모델변경</button>
+                <div class="model-dropdown__panel" hidden>
+                  <p class="model-dropdown__title">모델 변경<span class="model-picker__current" data-provider-label></span></p>
+                  <label class="field">
+                    <span>내 API 키 <small>(붙여넣고 확인하면 제공자·모델을 자동으로 찾습니다 · 비워두면 서버 키 사용, 이 브라우저에만 저장됨)</small></span>
+                    <input type="password" autocomplete="off" spellcheck="false" placeholder="발급받은 API 키 붙여넣기" data-api-key-input />
+                  </label>
+                  <div class="model-picker__row">
+                    <label class="field" data-model-select-wrap hidden>
+                      <span>모델</span>
+                      <select data-model-select></select>
+                    </label>
+                    <button type="button" class="model-picker__check" data-check-models>모델 확인</button>
+                  </div>
+                  <p class="model-picker__status" data-model-status hidden></p>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -671,21 +684,8 @@ export function mountContentStudio(root: HTMLElement): void {
           </div>
         </section>
       </div>
-
-      <details class="provider-panel">
-        <summary class="provider-panel__summary">
-          <span class="provider-panel__label">PROVIDER STATUS</span>
-          <span class="provider-panel__count">확인 중…</span>
-        </summary>
-        <div class="provider-grid" aria-label="기본 AI 구성">
-          <p class="provider-grid__loading">AI 구성을 확인하는 중입니다.</p>
-        </div>
-      </details>
     </section>`;
 
-  const providerGrid = root.querySelector<HTMLElement>(".provider-grid");
-  const providerPanel = root.querySelector<HTMLDetailsElement>(".provider-panel");
-  const providerCount = root.querySelector<HTMLElement>(".provider-panel__count");
   const form = root.querySelector<HTMLFormElement>(".brief-form");
   const formStatus = root.querySelector<HTMLElement>(".studio-status");
   const topicInput = root.querySelector<HTMLTextAreaElement>('[name="topic"]');
@@ -695,6 +695,9 @@ export function mountContentStudio(root: HTMLElement): void {
   const modelSelect = root.querySelector<HTMLSelectElement>("[data-model-select]");
   const modelSelectWrap = root.querySelector<HTMLElement>("[data-model-select-wrap]");
   const modelStatus = root.querySelector<HTMLElement>("[data-model-status]");
+  const copySlotModelDetail = root.querySelector<HTMLElement>('[data-slot-model-detail="copy"]');
+  const cardSlotModelDetail = root.querySelector<HTMLElement>('[data-slot-model-detail="cardNews"]');
+  const videoSlotModelDetail = root.querySelector<HTMLElement>('[data-slot-model-detail="shortForm"]');
   const briefPhoto = root.querySelector<HTMLElement>(".brief-photo");
   const briefPhotoImage = root.querySelector<HTMLImageElement>(".brief-photo__image");
   const briefPhotoTitle = root.querySelector<HTMLElement>(".brief-photo__title");
@@ -744,7 +747,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const publishNote = root.querySelector<HTMLElement>(".publish-note");
   const publishActions = root.querySelector<HTMLElement>(".publish-actions");
 
-  if (!providerGrid || !providerPanel || !providerCount || !form || !formStatus || !topicInput
+  if (!form || !formStatus || !topicInput
     || !apiKeyInput || !providerLabel || !checkModelsButton || !modelSelect || !modelSelectWrap || !modelStatus
     || !briefPhoto || !briefPhotoImage || !briefPhotoTitle || !briefPhotoMeta || !draftPanel
     || !emptyPanel || !outputLabel || !outputCount || !headTopic || !badge || !titleInput
@@ -755,7 +758,8 @@ export function mountContentStudio(root: HTMLElement): void {
     || !videoButton || !saveButton || !feedLink || !tagList || !tagAdd
     || !tagInput || !renderPanel || !renderElapsed || !renderStages || !stepsList
     || !promptInput || !scriptInput || !cutGrid || !publishPanel || !publishCopy || !publishSource
-    || !publishTags || !publishThumbs || !publishChannels || !publishNote || !publishActions) {
+    || !publishTags || !publishThumbs || !publishChannels || !publishNote || !publishActions
+    || !copySlotModelDetail || !cardSlotModelDetail || !videoSlotModelDetail) {
     throw new Error("콘텐츠 스튜디오 화면을 초기화하지 못했습니다.");
   }
 
@@ -764,7 +768,6 @@ export function mountContentStudio(root: HTMLElement): void {
   let imageUrl: string | undefined;
   let shotstackImageUrl: string | undefined;
   let video: RenderStatus | undefined;
-  let config: StudioConfig | undefined;
   let copyProvider: ContentBrief["provider"] | undefined;
   let copyModel: string | undefined;
   let cardProvider: CardNewsProvider | undefined;
@@ -1181,11 +1184,21 @@ export function mountContentStudio(root: HTMLElement): void {
     );
     copyProvider = resolved?.provider as ContentBrief["provider"] | undefined;
     copyModel = resolved?.model;
+    if (resolved) {
+      const providerName = PROVIDER_LABELS[resolved.provider as ContentBrief["provider"]] ?? resolved.provider;
+      const modelLabel = modelSelect.options[modelSelect.selectedIndex]?.textContent ?? resolved.model;
+      copySlotModelDetail.textContent = `${providerName} · ${modelLabel}`;
+    }
     return Boolean(resolved);
   };
 
   checkModelsButton.addEventListener("click", () => void checkCopyModels());
-  modelSelect.addEventListener("change", () => { copyModel = modelSelect.value; });
+  modelSelect.addEventListener("change", () => {
+    copyModel = modelSelect.value;
+    const providerName = copyProvider ? (PROVIDER_LABELS[copyProvider] ?? copyProvider) : "";
+    const modelLabel = modelSelect.options[modelSelect.selectedIndex]?.textContent ?? modelSelect.value;
+    copySlotModelDetail.textContent = providerName ? `${providerName} · ${modelLabel}` : modelLabel;
+  });
   apiKeyInput.addEventListener("input", () => {
     storeApiKey("copy", "auto", apiKeyInput.value.trim());
   });
@@ -1219,29 +1232,6 @@ export function mountContentStudio(root: HTMLElement): void {
   videoApiKeyInput.addEventListener("input", () => {
     storeApiKey("shortForm", videoProviderSelect.value, videoApiKeyInput.value.trim());
   });
-
-  void fetchStudioConfig()
-    .then((loadedConfig) => {
-      config = loadedConfig;
-      renderProviderConfig(providerGrid, loadedConfig);
-
-      const total = loadedConfig.copywriting.length + loadedConfig.cardNews.length + 1;
-      const ready = loadedConfig.copywriting.filter((entry) => entry.ready).length
-        + loadedConfig.cardNews.filter((entry) => entry.ready).length
-        + (loadedConfig.shortForm.ready ? 1 : 0);
-      providerCount.textContent = ready === total ? `${total}개 연결됨` : `${ready} / ${total} 연결됨 · 설정이 필요합니다`;
-      if (ready < total) {
-        providerPanel.classList.add("provider-panel--warn");
-        providerPanel.open = true;
-      }
-    })
-    .catch((error) => {
-      providerGrid.textContent = errorMessage(error);
-      providerGrid.classList.add("provider-grid--error");
-      providerCount.textContent = "연결 확인 실패";
-      providerPanel.classList.add("provider-panel--warn");
-      providerPanel.open = true;
-    });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -1512,9 +1502,23 @@ export function mountContentStudio(root: HTMLElement): void {
     setStatus(formStatus, "사진을 첨부했습니다. 글 주제를 확인한 뒤 문구를 만들어 주세요.", "success");
   });
 
+  window.addEventListener("scroll", () => {
+    const openPanel = root.querySelector<HTMLElement>(".model-dropdown__panel:not([hidden])");
+    if (!openPanel) return;
+    openPanel.hidden = true;
+    root.querySelector<HTMLButtonElement>('[data-action="toggle-model-picker"][aria-expanded="true"]')?.setAttribute("aria-expanded", "false");
+  }, { passive: true, capture: true });
+
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
     if (!target) return;
+
+    if (!target.closest(".model-dropdown")) {
+      const openPanel = root.querySelector<HTMLElement>(".model-dropdown__panel:not([hidden])");
+      const openToggle = root.querySelector<HTMLButtonElement>('[data-action="toggle-model-picker"][aria-expanded="true"]');
+      if (openPanel) openPanel.hidden = true;
+      openToggle?.setAttribute("aria-expanded", "false");
+    }
 
     const cutButton = target.closest<HTMLElement>("[data-cut-action]");
     if (cutButton) {
@@ -1582,6 +1586,20 @@ export function mountContentStudio(root: HTMLElement): void {
       rerenderFromScript();
     } else if (action === "regen-brief") {
       regenerateFromBrief();
+    } else if (action === "toggle-model-picker") {
+      const toggle = target.closest<HTMLButtonElement>('[data-action="toggle-model-picker"]');
+      const panel = toggle?.closest<HTMLElement>(".model-dropdown")?.querySelector<HTMLElement>(".model-dropdown__panel");
+      if (toggle && panel) {
+        const opening = panel.hidden;
+        if (opening) {
+          panel.hidden = false;
+          positionModelPicker(toggle, panel);
+          apiKeyInput.focus();
+        } else {
+          panel.hidden = true;
+        }
+        toggle.setAttribute("aria-expanded", String(opening));
+      }
     }
   });
 
