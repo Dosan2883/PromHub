@@ -1,4 +1,5 @@
 import {
+  fetchStudioConfig,
   fetchVideoStatus,
   generateCopy,
   generateImages,
@@ -11,7 +12,9 @@ import type {
   ContentBrief,
   GeneratedCopy,
   PostImageSource,
+  ProviderStatus,
   RenderStatus,
+  StudioConfig,
   StudioPhotoSelection,
 } from "./types";
 
@@ -291,6 +294,14 @@ function setStatus(element: HTMLElement, message: string, kind: "info" | "succes
   element.hidden = false;
 }
 
+function isCopyProvider(value: string): value is ContentBrief["provider"] {
+  return value === "gemini" || value === "openai" || value === "anthropic";
+}
+
+function isCardNewsProvider(value: string): value is CardNewsProvider {
+  return value === "pollinations" || value === "openai" || value === "gemini";
+}
+
 function apiKeyStorageKey(scope: string, provider: string): string {
   return `promhub:${scope}ApiKey:${provider}`;
 }
@@ -500,7 +511,7 @@ export function mountContentStudio(root: HTMLElement): void {
                 <span class="studio-slot__name">배너 · 문구</span>
                 <div class="studio-slot__model">
                   <strong>AI 모델이름</strong>
-                  <small data-slot-model-detail="copy">API 키 입력 시 표시됩니다</small>
+                  <small data-slot-model-detail="copy">서버 AI를 확인하고 있습니다…</small>
                 </div>
               </div>
               <div class="studio-slot studio-slot--vertical">
@@ -508,7 +519,7 @@ export function mountContentStudio(root: HTMLElement): void {
                 <span class="studio-slot__name">숏폼 영상</span>
                 <div class="studio-slot__model">
                   <strong>AI 모델이름</strong>
-                  <small data-slot-model-detail="shortForm">API 키 입력 시 표시됩니다</small>
+                  <small data-slot-model-detail="shortForm">서버 AI를 확인하고 있습니다…</small>
                 </div>
               </div>
               <div class="studio-slot studio-slot--square">
@@ -516,7 +527,7 @@ export function mountContentStudio(root: HTMLElement): void {
                 <span class="studio-slot__name">카드뉴스 이미지</span>
                 <div class="studio-slot__model">
                   <strong>AI 모델이름</strong>
-                  <small data-slot-model-detail="cardNews">API 키 입력 시 표시됩니다</small>
+                  <small data-slot-model-detail="cardNews">서버 AI를 확인하고 있습니다…</small>
                 </div>
               </div>
             </div>
@@ -540,7 +551,7 @@ export function mountContentStudio(root: HTMLElement): void {
                     </label>
                     <button type="button" class="model-picker__check" data-check-models>모델 확인</button>
                   </div>
-                  <p class="model-picker__status" data-model-status hidden></p>
+                  <p class="model-picker__status" data-model-status role="status" aria-live="polite" hidden></p>
                 </div>
               </div>
             </div>
@@ -596,7 +607,7 @@ export function mountContentStudio(root: HTMLElement): void {
                   </label>
                   <button type="button" class="model-picker__check" data-card-check-models>모델 확인</button>
                 </div>
-                <p class="model-picker__status" data-card-model-status hidden></p>
+                <p class="model-picker__status" data-card-model-status role="status" aria-live="polite" hidden></p>
               </div>
             </details>
             <details class="model-picker">
@@ -772,6 +783,14 @@ export function mountContentStudio(root: HTMLElement): void {
   let copyModel: string | undefined;
   let cardProvider: CardNewsProvider | undefined;
   let cardModel: string | undefined;
+  let serverCopyProvider: ContentBrief["provider"] | undefined;
+  let serverCopyModel: string | undefined;
+  let serverCardProvider: CardNewsProvider | undefined;
+  let serverCardModel: string | undefined;
+  let serverCopyOptions: ProviderStatus[] = [];
+  let serverCardOptions: ProviderStatus[] = [];
+  let serverVideoReady = false;
+  let studioConfigReady: Promise<void> = Promise.resolve();
   let busy: BusyKind = "";
   let saved = false;
   /** 편집 가능한 해시태그. 초안 생성 시 AI 원본으로 초기화하고 저장 시 이 값을 보낸다. */
@@ -1175,7 +1194,99 @@ export function mountContentStudio(root: HTMLElement): void {
     if (phase === "publish") renderPublish();
   };
 
+  const selectServerCopyOption = (): void => {
+    const option = modelSelect.selectedOptions[0];
+    const provider = option?.dataset.provider;
+    if (!provider || !isCopyProvider(provider)) return;
+    serverCopyProvider = provider;
+    serverCopyModel = option.value;
+    const providerName = PROVIDER_LABELS[provider];
+    providerLabel.textContent = ` · 서버 ${providerName}`;
+    copySlotModelDetail.textContent = `${providerName} · ${option.value}`;
+  };
+
+  const showServerCopyOptions = (): boolean => {
+    if (serverCopyOptions.length === 0) {
+      modelSelectWrap.hidden = true;
+      providerLabel.textContent = "";
+      copySlotModelDetail.textContent = "서버 API 키 설정 필요";
+      setStatus(modelStatus, "사용 가능한 서버 문구 AI가 없습니다. 내 API 키를 입력해 주세요.", "error");
+      return false;
+    }
+    modelSelect.innerHTML = serverCopyOptions.map((item) => {
+      const providerName = PROVIDER_LABELS[item.id as ContentBrief["provider"]] ?? item.provider;
+      return `<option value="${escapeHtml(item.model)}" data-provider="${escapeHtml(item.id)}">${escapeHtml(providerName)} · ${escapeHtml(item.model)}</option>`;
+    }).join("");
+    const selectedIndex = serverCopyOptions.findIndex((item) => item.id === serverCopyProvider && item.model === serverCopyModel);
+    modelSelect.selectedIndex = selectedIndex >= 0 ? selectedIndex : 0;
+    modelSelectWrap.hidden = false;
+    selectServerCopyOption();
+    setStatus(modelStatus, `서버 AI ${serverCopyOptions.length}개를 API 키 없이 사용할 수 있습니다.`, "success");
+    return true;
+  };
+
+  const selectServerCardOption = (): void => {
+    const option = cardModelSelect.selectedOptions[0];
+    const provider = option?.dataset.provider;
+    if (!provider || !isCardNewsProvider(provider)) return;
+    serverCardProvider = provider;
+    serverCardModel = option.value;
+    const providerName = CARD_PROVIDER_LABELS[provider];
+    cardProviderLabel.textContent = ` · 서버 ${providerName}`;
+    cardSlotModelDetail.textContent = `${providerName} · ${option.value}`;
+  };
+
+  const showServerCardOptions = (): boolean => {
+    if (serverCardOptions.length === 0) {
+      cardModelSelectWrap.hidden = true;
+      cardProviderLabel.textContent = "";
+      cardSlotModelDetail.textContent = "서버 API 키 설정 필요";
+      setStatus(cardModelStatus, "사용 가능한 서버 이미지 AI가 없습니다. 내 API 키를 입력해 주세요.", "error");
+      return false;
+    }
+    cardModelSelect.innerHTML = serverCardOptions.map((item) => {
+      const providerName = CARD_PROVIDER_LABELS[item.id as CardNewsProvider] ?? item.provider;
+      return `<option value="${escapeHtml(item.model)}" data-provider="${escapeHtml(item.id)}">${escapeHtml(providerName)} · ${escapeHtml(item.model)}</option>`;
+    }).join("");
+    const selectedIndex = serverCardOptions.findIndex((item) => item.id === serverCardProvider && item.model === serverCardModel);
+    cardModelSelect.selectedIndex = selectedIndex >= 0 ? selectedIndex : 0;
+    cardModelSelectWrap.hidden = false;
+    selectServerCardOption();
+    setStatus(cardModelStatus, `서버 이미지 AI ${serverCardOptions.length}개를 API 키 없이 사용할 수 있습니다.`, "success");
+    return true;
+  };
+
+  const applyStudioConfig = (config: StudioConfig): void => {
+    serverCopyOptions = config.copywriting.filter((item) => item.ready && isCopyProvider(item.id));
+    serverCardOptions = config.cardNews.filter((item) => item.ready && isCardNewsProvider(item.id));
+    serverVideoReady = config.shortForm.ready;
+
+    const defaultCopy = serverCopyOptions[0];
+    if (defaultCopy && isCopyProvider(defaultCopy.id)) {
+      serverCopyProvider = defaultCopy.id;
+      serverCopyModel = defaultCopy.model;
+    }
+    const defaultCard = serverCardOptions[0];
+    if (defaultCard && isCardNewsProvider(defaultCard.id)) {
+      serverCardProvider = defaultCard.id;
+      serverCardModel = defaultCard.model;
+    }
+
+    if (!apiKeyInput.value.trim()) showServerCopyOptions();
+    if (!cardApiKeyInput.value.trim()) showServerCardOptions();
+    videoSlotModelDetail.textContent = serverVideoReady
+      ? `${config.shortForm.provider} · ${config.shortForm.environment}`
+      : "서버 API 키 설정 필요";
+    videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
+  };
+
   const checkCopyModels = async (): Promise<boolean> => {
+    if (!apiKeyInput.value.trim()) {
+      await studioConfigReady;
+      copyProvider = undefined;
+      copyModel = undefined;
+      return showServerCopyOptions();
+    }
     const resolved = await runModelLookup(
       "copy",
       apiKeyInput.value.trim(),
@@ -1194,18 +1305,38 @@ export function mountContentStudio(root: HTMLElement): void {
 
   checkModelsButton.addEventListener("click", () => void checkCopyModels());
   modelSelect.addEventListener("change", () => {
+    if (!apiKeyInput.value.trim()) {
+      selectServerCopyOption();
+      return;
+    }
     copyModel = modelSelect.value;
     const providerName = copyProvider ? (PROVIDER_LABELS[copyProvider] ?? copyProvider) : "";
     const modelLabel = modelSelect.options[modelSelect.selectedIndex]?.textContent ?? modelSelect.value;
     copySlotModelDetail.textContent = providerName ? `${providerName} · ${modelLabel}` : modelLabel;
   });
   apiKeyInput.addEventListener("input", () => {
-    storeApiKey("copy", "auto", apiKeyInput.value.trim());
+    const apiKey = apiKeyInput.value.trim();
+    storeApiKey("copy", "auto", apiKey);
+    copyProvider = undefined;
+    copyModel = undefined;
+    if (!apiKey) showServerCopyOptions();
+    else {
+      modelSelectWrap.hidden = true;
+      providerLabel.textContent = "";
+      copySlotModelDetail.textContent = "개인 API 키 모델 확인 필요";
+      setStatus(modelStatus, "모델 확인을 누르면 개인 API 키의 AI를 불러옵니다.");
+    }
   });
   apiKeyInput.value = loadStoredApiKey("copy", "auto");
   if (apiKeyInput.value) void checkCopyModels();
 
   const checkCardModels = async (): Promise<boolean> => {
+    if (!cardApiKeyInput.value.trim()) {
+      await studioConfigReady;
+      cardProvider = undefined;
+      cardModel = undefined;
+      return showServerCardOptions();
+    }
     const resolved = await runModelLookup(
       "cardNews",
       cardApiKeyInput.value.trim(),
@@ -1214,13 +1345,37 @@ export function mountContentStudio(root: HTMLElement): void {
     );
     cardProvider = resolved?.provider as CardNewsProvider | undefined;
     cardModel = resolved?.model;
+    if (resolved) {
+      const providerName = CARD_PROVIDER_LABELS[resolved.provider as CardNewsProvider] ?? resolved.provider;
+      const modelLabel = cardModelSelect.options[cardModelSelect.selectedIndex]?.textContent ?? resolved.model;
+      cardSlotModelDetail.textContent = `${providerName} · ${modelLabel}`;
+    }
     return Boolean(resolved);
   };
 
   checkCardModelsButton.addEventListener("click", () => void checkCardModels());
-  cardModelSelect.addEventListener("change", () => { cardModel = cardModelSelect.value; });
+  cardModelSelect.addEventListener("change", () => {
+    if (!cardApiKeyInput.value.trim()) {
+      selectServerCardOption();
+      return;
+    }
+    cardModel = cardModelSelect.value;
+    const providerName = cardProvider ? (CARD_PROVIDER_LABELS[cardProvider] ?? cardProvider) : "";
+    const modelLabel = cardModelSelect.options[cardModelSelect.selectedIndex]?.textContent ?? cardModelSelect.value;
+    cardSlotModelDetail.textContent = providerName ? `${providerName} · ${modelLabel}` : modelLabel;
+  });
   cardApiKeyInput.addEventListener("input", () => {
-    storeApiKey("cardNews", "auto", cardApiKeyInput.value.trim());
+    const apiKey = cardApiKeyInput.value.trim();
+    storeApiKey("cardNews", "auto", apiKey);
+    cardProvider = undefined;
+    cardModel = undefined;
+    if (!apiKey) showServerCardOptions();
+    else {
+      cardModelSelectWrap.hidden = true;
+      cardProviderLabel.textContent = "";
+      cardSlotModelDetail.textContent = "개인 API 키 모델 확인 필요";
+      setStatus(cardModelStatus, "모델 확인을 누르면 개인 API 키의 이미지 AI를 불러옵니다.");
+    }
   });
   cardApiKeyInput.value = loadStoredApiKey("cardNews", "auto");
   if (cardApiKeyInput.value) void checkCardModels();
@@ -1231,17 +1386,37 @@ export function mountContentStudio(root: HTMLElement): void {
   });
   videoApiKeyInput.addEventListener("input", () => {
     storeApiKey("shortForm", videoProviderSelect.value, videoApiKeyInput.value.trim());
+    videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
   });
+
+  studioConfigReady = fetchStudioConfig()
+    .then(applyStudioConfig)
+    .catch((error: unknown) => {
+      if (!apiKeyInput.value.trim()) {
+        copySlotModelDetail.textContent = "서버 AI 확인 실패";
+        setStatus(modelStatus, errorMessage(error), "error");
+      }
+      if (!cardApiKeyInput.value.trim()) {
+        cardSlotModelDetail.textContent = "서버 AI 확인 실패";
+        setStatus(cardModelStatus, errorMessage(error), "error");
+      }
+      videoSlotModelDetail.textContent = "서버 AI 확인 실패";
+    });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
     const key = apiKeyInput.value.trim();
+    if (!key) await studioConfigReady;
     if (key && !copyProvider) {
       const resolved = await checkCopyModels();
       if (!resolved) return;
     }
-    const provider: ContentBrief["provider"] = key ? (copyProvider ?? "gemini") : "gemini";
+    if (!key && !serverCopyProvider) {
+      setStatus(formStatus, "사용 가능한 서버 문구 AI가 없습니다. 내 API 키를 입력하거나 서버 API 키를 설정해 주세요.", "error");
+      return;
+    }
+    const provider: ContentBrief["provider"] = key ? (copyProvider ?? "gemini") : (serverCopyProvider ?? "gemini");
     const data = new FormData(form);
     brief = {
       topic: fieldValue(data, "topic"),
@@ -1265,7 +1440,7 @@ export function mountContentStudio(root: HTMLElement): void {
     syncState();
     setStatus(formStatus, `${PROVIDER_LABELS[brief.provider]}가 문구와 제작 대본을 작성하고 있습니다.`);
     try {
-      draft = await generateCopy(brief, key || undefined, key ? copyModel : undefined);
+      draft = await generateCopy(brief, key || undefined, key ? copyModel : serverCopyModel);
       imageUrl = selectedPhoto?.imageUrl;
       shotstackImageUrl = selectedPhoto?.imageUrl;
       imageSource = selectedPhoto ? {
@@ -1300,7 +1475,7 @@ export function mountContentStudio(root: HTMLElement): void {
         imageButton.textContent = "카드뉴스 만들기";
       }
       feedLink.hidden = true;
-      videoButton.disabled = !shotstackImageUrl;
+      videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
       imageButton.disabled = false;
       setStatus(formStatus, "초안이 완성되었습니다. 내용을 다듬거나 바로 저장할 수 있습니다.", "success");
       draftPanel.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1316,18 +1491,23 @@ export function mountContentStudio(root: HTMLElement): void {
   imageButton.addEventListener("click", async () => {
     if (!draft) return;
     const cardKey = cardApiKeyInput.value.trim();
+    if (!cardKey) await studioConfigReady;
     if (cardKey && !cardProvider) {
       const resolved = await checkCardModels();
       if (!resolved) return;
     }
-    const provider: CardNewsProvider = cardKey ? (cardProvider ?? "pollinations") : "pollinations";
+    if (!cardKey && !serverCardProvider) {
+      setStatus(mediaStatus, "사용 가능한 서버 이미지 AI가 없습니다. 내 API 키를 입력하거나 서버 API 키를 설정해 주세요.", "error");
+      return;
+    }
+    const provider: CardNewsProvider = cardKey ? (cardProvider ?? "pollinations") : (serverCardProvider ?? "pollinations");
     imageButton.disabled = true;
     busy = "image";
     syncState();
     setStatus(mediaStatus, `${CARD_PROVIDER_LABELS[provider]}가 카드뉴스 이미지를 만들고 있습니다.`);
     try {
       const count = Number(imageCount.value);
-      const generated = await generateImages(draft.cardNewsPrompt, count, provider, cardKey || undefined, cardKey ? cardModel : undefined);
+      const generated = await generateImages(draft.cardNewsPrompt, count, provider, cardKey || undefined, cardKey ? cardModel : serverCardModel);
       selectedPhoto = undefined;
       imageSource = generated.length > 0 ? { kind: "ai-generated", provider: CARD_PROVIDER_LABELS[generated[0].provider] } : undefined;
       briefPhoto.hidden = true;
@@ -1339,7 +1519,7 @@ export function mountContentStudio(root: HTMLElement): void {
       renderCuts(false);
       const targets = Array.from(cutGrid.querySelectorAll<HTMLImageElement>(".cut__image"));
       await Promise.all(targets.map((target, index) => displayGeneratedImage(target, generated[index]?.url ?? "")));
-      videoButton.disabled = !shotstackImageUrl;
+      videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
       imageButton.textContent = "카드뉴스 다시 만들기";
       setStatus(mediaStatus, "카드뉴스 이미지가 완성되었습니다.", "success");
     } catch (error) {
@@ -1386,7 +1566,7 @@ export function mountContentStudio(root: HTMLElement): void {
     } catch (error) {
       setStatus(mediaStatus, errorMessage(error), "error");
     } finally {
-      videoButton.disabled = !shotstackImageUrl;
+      videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
       busy = "";
       syncState();
     }

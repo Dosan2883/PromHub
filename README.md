@@ -323,18 +323,24 @@ pnpm run server
 pnpm run dev:mobile
 ```
 
-세 번째 PowerShell에서 컴퓨터의 Wi-Fi IPv4 주소를 네이티브 앱에 지정하고 Expo를 실행합니다.
+세 번째 터미널에서 Expo를 실행합니다. 앱은 Expo Go가 연결한 컴퓨터의 LAN 주소를 읽어 `http://<컴퓨터-IP>:5173`을 웹 주소로 자동 사용합니다. 이전에 설정한 `EXPO_PUBLIC_PROMHUB_URL`이 남아 있어도 Expo 개발 중에는 LAN 주소가 우선됩니다.
 
 ```powershell
-$env:EXPO_PUBLIC_PROMHUB_URL = "http://192.168.0.15:5173"
 pnpm run app
 ```
 
-터미널에 표시된 QR 코드를 Android 또는 iPhone의 Expo Go로 스캔합니다. `EXPO_PUBLIC_PROMHUB_URL`에는 휴대폰에서 접속 가능한 컴퓨터 주소를 사용해야 하며 `localhost`나 `127.0.0.1`을 사용하면 안 됩니다.
+터미널에 표시되는 QR 코드를 Android 또는 iPhone의 Expo Go로 스캔합니다. 앱의 로딩 화면에 `http://192.168.0.15:5173`처럼 자동 계산된 웹 주소가 표시됩니다.
+
+`EXPO_PUBLIC_PROMHUB_URL`은 Expo LAN 주소를 얻을 수 없는 배포 빌드나 특수 네트워크 환경에서만 대체 주소로 사용됩니다.
+
+```powershell
+$env:EXPO_PUBLIC_PROMHUB_URL = "https://promhub.example.com"
+pnpm run app
+```
 
 Expo Go에서 `PromHub를 불러오는 중입니다` 화면이 계속 표시되면 다음 항목을 확인합니다.
 
-- `ipconfig`의 Wi-Fi IPv4 주소와 `EXPO_PUBLIC_PROMHUB_URL`의 주소가 같은지 확인합니다.
+- 앱 로딩 화면의 주소가 `ipconfig`의 Wi-Fi 또는 이더넷 IPv4 주소와 같은지 확인합니다.
 - 환경변수를 변경한 뒤 실행 중인 Expo를 종료하고 `pnpm run app -- --clear`로 다시 실행합니다.
 - 휴대폰 브라우저에서 같은 주소(예: `http://192.168.0.15:5173`)가 열리는지 확인합니다.
 - 앱은 15초 안에 웹 서버가 응답하지 않으면 접속을 시도한 주소와 함께 오류를 표시합니다.
@@ -361,7 +367,7 @@ pnpm run app:android
 | `pnpm run posts -- add "제목" "내용" "작성자"` | 터미널에서 게시물 등록 |
 | `pnpm run preview` | 빌드 결과 미리보기 |
 | `pnpm run preview:mobile` | 프로덕션 빌드를 휴대폰 접속이 가능한 주소로 미리보기 |
-| `pnpm run app` | Expo 개발 서버를 실행하고 실제 Android·iPhone에서 앱 열기 |
+| `pnpm run app` | Expo LAN 모드로 실행하고 앱에서 컴퓨터 IP를 자동 적용해 Android·iPhone에서 열기 |
 | `pnpm run app:android` | Android 에뮬레이터 또는 연결 기기에서 앱 열기 |
 | `pnpm run app:ios` | macOS iOS 시뮬레이터에서 앱 열기 |
 | `pnpm run app:typecheck` | 네이티브 앱 TypeScript 검사 |

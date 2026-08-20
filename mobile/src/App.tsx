@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import Constants from "expo-constants";
 import {
   ActivityIndicator,
   BackHandler,
@@ -14,8 +15,24 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView, type WebViewNavigation } from "react-native-webview";
 
 const WEB_VIEW_LOAD_TIMEOUT_MS = 15_000;
+const PROMHUB_WEB_PORT = 5173;
+
+function expoLanPromHubUrl(): string | undefined {
+  const hostUri = Constants.expoConfig?.hostUri?.trim();
+  if (!hostUri) return undefined;
+  try {
+    const expoUrl = new URL(hostUri.includes("://") ? hostUri : `http://${hostUri}`);
+    const host = expoUrl.hostname;
+    if (!host || host === "localhost" || host === "127.0.0.1") return undefined;
+    return `http://${host}:${PROMHUB_WEB_PORT}/`;
+  } catch {
+    return undefined;
+  }
+}
 
 function configuredPromHubUrl(): string | undefined {
+  const expoLanUrl = expoLanPromHubUrl();
+  if (expoLanUrl) return expoLanUrl;
   const value = process.env.EXPO_PUBLIC_PROMHUB_URL?.trim();
   if (!value) return undefined;
   try {
@@ -32,11 +49,11 @@ function SetupRequired(): React.JSX.Element {
       <Text style={styles.kicker}>PROMHUB NATIVE</Text>
       <Text style={styles.messageTitle}>웹 서버 주소가 필요합니다.</Text>
       <Text style={styles.messageBody}>
-        EXPO_PUBLIC_PROMHUB_URL에 같은 Wi-Fi에 연결된 컴퓨터의 PromHub 주소를 설정한 뒤 앱을 다시 실행하세요.
+        Expo의 컴퓨터 LAN 주소를 확인하지 못했습니다. LAN 모드로 다시 실행하거나 PromHub 주소를 직접 설정하세요.
       </Text>
       <View style={styles.codePanel}>
         <Text selectable style={styles.codeText}>
-          $env:EXPO_PUBLIC_PROMHUB_URL=&quot;http://192.168.0.15:5173&quot;
+          pnpm run app -- --clear
         </Text>
       </View>
     </View>
