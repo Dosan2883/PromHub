@@ -145,15 +145,62 @@ function isScreen(value: unknown): value is Screen {
   return value === "home" || value === "studio" || value === "feed" || value === "gallery" || value === "login";
 }
 
+/**
+ * 계정 표시. 제작 계정은 소속 지자체가 신분이라 이름보다 앞세운다.
+ * 시·도를 작게 위에, 시/군/구를 아래에 두 줄로 접어 "전남광주통합특별시 화순군"처럼
+ * 긴 이름에서도 네비게이션이 밀리지 않게 폭을 묶는다.
+ */
 function renderNavActions(): void {
   const user = getCurrentUser();
-  navActions!.innerHTML = user
-    ? `<span class="app-nav__user">${escapeHtml(user.name)}</span>`
-      + `<span class="app-nav__role-badge app-nav__role-badge--${user.role}">${user.role === "creator" ? "제작" : "일반"}</span>`
-      + `<button class="app-nav__logout" type="button">로그아웃</button>`
-      + `<button class="app-nav__withdraw" type="button">탈퇴</button>`
-    : `<button class="app-nav__login app-nav__link" type="button" data-screen="login">로그인</button>`;
+  if (!user) {
+    navActions!.innerHTML = `<button class="app-nav__login app-nav__link" type="button" data-screen="login">로그인</button>`;
+    return;
+  }
+
+  const roleName = user.role === "creator" ? "제작 계정" : "일반 계정";
+  const region = user.province && user.district
+    ? `<span class="account-menu__province">${escapeHtml(user.province)}</span>`
+      + `<span class="account-menu__district">${escapeHtml(user.district)}</span>`
+    : `<span class="account-menu__district">${escapeHtml(user.name)}</span>`;
+
+  navActions!.innerHTML = `
+    <div class="account-menu" data-open="false">
+      <button class="account-menu__trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="계정 메뉴 열기">
+        <span class="account-menu__avatar" aria-hidden="true">${escapeHtml([...user.name][0] ?? "·")}</span>
+        <span class="account-menu__id">${region}</span>
+      </button>
+      <div class="account-menu__panel" role="menu" hidden>
+        <p class="account-menu__head">
+          <span class="account-menu__head-name">${escapeHtml(user.name)}</span>
+          <span class="app-nav__role-badge app-nav__role-badge--${user.role}">${escapeHtml(roleName)}</span>
+        </p>
+        <button class="account-menu__item" type="button" role="menuitem" data-account-action="logout">로그아웃</button>
+        <button class="account-menu__item account-menu__item--danger" type="button" role="menuitem" data-account-action="withdraw">회원 탈퇴</button>
+      </div>
+    </div>`;
 }
+
+const accountMenu = (): HTMLElement | null => navActions!.querySelector(".account-menu");
+
+const closeAccountMenu = (): void => {
+  const menu = accountMenu();
+  if (!menu) return;
+  menu.dataset.open = "false";
+  menu.querySelector(".account-menu__trigger")?.setAttribute("aria-expanded", "false");
+  const panel = menu.querySelector<HTMLElement>(".account-menu__panel");
+  if (panel) panel.hidden = true;
+};
+
+const toggleAccountMenu = (): void => {
+  const menu = accountMenu();
+  if (!menu) return;
+  const opening = menu.dataset.open !== "true";
+  menu.dataset.open = String(opening);
+  menu.querySelector(".account-menu__trigger")?.setAttribute("aria-expanded", String(opening));
+  const panel = menu.querySelector<HTMLElement>(".account-menu__panel");
+  if (panel) panel.hidden = !opening;
+  if (opening) menu.querySelector<HTMLElement>(".account-menu__item")?.focus();
+};
 
 const showNotice = (message: string): void => {
   notice.textContent = message;
@@ -214,16 +261,46 @@ menuToggle.addEventListener("click", () => toggleMenu());
 document.addEventListener("click", (event) => {
   const target = event.target instanceof HTMLElement ? event.target : undefined;
   if (appNav.dataset.menuOpen === "true" && !target?.closest(".app-nav")) closeMenu();
+  if (!target?.closest(".account-menu")) closeAccountMenu();
 });
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && appNav.dataset.menuOpen === "true") closeMenu();
+
+  const menu = accountMenu();
+  if (!menu || menu.dataset.open !== "true") return;
+
+  if (event.key === "Escape") {
+    closeAccountMenu();
+    menu.querySelector<HTMLElement>(".account-menu__trigger")?.focus();
+    return;
+  }
+
+  // 열린 메뉴 안에서는 위/아래로 항목을 옮긴다. Tab은 브라우저 기본 이동에 맡긴다.
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  const items = Array.from(menu.querySelectorAll<HTMLElement>(".account-menu__item"));
+  if (items.length === 0) return;
+  event.preventDefault();
+  const current = items.findIndex((item) => item === document.activeElement);
+  const last = items.length - 1;
+  const next = event.key === "ArrowDown"
+    ? (current >= last ? 0 : current + 1)
+    : (current <= 0 ? last : current - 1);
+  items[next].focus();
 });
 
 application.addEventListener("click", (event) => {
   const target = event.target instanceof HTMLElement ? event.target : undefined;
 
-  if (target?.closest(".app-nav__logout")) {
+  if (target?.closest(".account-menu__trigger")) {
+    toggleAccountMenu();
+    return;
+  }
+
+  const accountAction = target?.closest<HTMLElement>("[data-account-action]")?.dataset.accountAction;
+  if (accountAction) closeAccountMenu();
+
+  if (accountAction === "logout") {
     void logout().finally(() => {
       setCurrentUser(null);
       window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "home" } }));
@@ -231,7 +308,7 @@ application.addEventListener("click", (event) => {
     return;
   }
 
-  if (target?.closest(".app-nav__withdraw")) {
+  if (accountAction === "withdraw") {
     void confirmDialog(
       "정말 회원탈퇴 하시겠어요? 계정은 삭제되고 되돌릴 수 없습니다. 그동안 만든 홍보물은 지워지지 않고, 제작자 표시만 \"탈퇴한 회원\"으로 바뀝니다.",
       "탈퇴하기",
