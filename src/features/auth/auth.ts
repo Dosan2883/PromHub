@@ -1,6 +1,6 @@
 import type { Region, UserRole } from "./types";
 import { fetchRegions, login, signup } from "./auth-api";
-import { setCurrentUser } from "./auth-state";
+import { getCurrentUser, setCurrentUser } from "./auth-state";
 
 function escapeHtml(value: string): string {
   const element = document.createElement("span");
@@ -52,7 +52,39 @@ function searchRegions(regions: Region[], query: string): { matches: RegionMatch
   return { matches: found.slice(0, REGION_RESULT_LIMIT), total: found.length };
 }
 
+/**
+ * 이미 로그인한 사람이 이 화면에 들어온 경우.
+ * 네비게이션에서 잘못 눌렀거나 뒤로 가기로 돌아온 것이라 로그인 폼은 소용이 없다.
+ * 지금 누구로 들어와 있는지 보여 주고, 계정을 바꾸려는 사람은 그 자리에서 로그아웃한다.
+ * 로그아웃 버튼은 셸(main.ts)이 이미 [data-account-action]으로 처리하므로 그 계약을 그대로 쓴다.
+ */
+function signedInPanel(user: NonNullable<ReturnType<typeof getCurrentUser>>): string {
+  const region = user.province && user.district ? `${user.province} ${user.district}` : "";
+  return `
+    <section class="auth" aria-labelledby="auth-title">
+      <div class="auth__panel">
+        <div class="auth-signed">
+          <span class="auth-signed__avatar" aria-hidden="true">${escapeHtml([...user.name][0] ?? "·")}</span>
+          <h1 class="auth__title" id="auth-title">이미 로그인되어 있습니다</h1>
+          <p class="auth-signed__name">${escapeHtml(user.name)}</p>
+          ${region ? `<p class="auth-signed__region">${escapeHtml(region)}</p>` : ""}
+          <p class="auth-signed__role">${user.role === "creator" ? "홍보물 제작 계정" : "일반 계정"}</p>
+          <p class="auth-signed__hint">다른 계정으로 들어가려면 먼저 로그아웃하세요.</p>
+          <div class="auth-signed__actions">
+            <button class="auth__submit" type="button" data-screen="home">홈으로</button>
+            <button class="auth-signed__logout" type="button" data-account-action="logout">로그아웃</button>
+          </div>
+        </div>
+      </div>
+    </section>`;
+}
+
 function render(root: HTMLElement, regions: Region[]): void {
+  const user = getCurrentUser();
+  if (user) {
+    root.innerHTML = signedInPanel(user);
+    return;
+  }
   root.innerHTML = `
     <section class="auth" aria-labelledby="auth-title">
       <div class="auth__panel">
@@ -446,6 +478,9 @@ export function mountAuth(root: HTMLElement): void {
         showError(form, error instanceof Error ? error.message : "회원가입에 실패했습니다.");
       });
   });
+
+  // 로그인·로그아웃은 셸이나 다른 화면에서도 일어난다. 상태가 바뀌면 이 화면도 따라 바뀐다.
+  window.addEventListener("promhub:auth-changed", () => render(root, regions));
 
   fetchRegions()
     .then((fetchedRegions) => {

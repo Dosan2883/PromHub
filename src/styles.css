@@ -1812,6 +1812,73 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   transition: filter 160ms ease;
 }
 
+/* 권한이 없는 메뉴. 숨기지 않고 잠긴 모습으로 둔다 — 기능의 존재는 알려야 한다.
+   눌리는 것도 그대로라 누르면 안내가 뜬다. */
+.app-nav__link[data-locked="true"] { position: relative; padding-right: 15px; color: var(--faint); }
+.app-nav__link[data-locked="true"]:hover { color: var(--dim); }
+
+/* 자물쇠. 아이콘 파일 없이 테두리 두 조각으로 만든다 — 몸통(::after)과 고리(::before). */
+.app-nav__link[data-locked="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 9px;
+  height: 7px;
+  margin-top: -2px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+
+.app-nav__link[data-locked="true"]::before {
+  content: "";
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin-top: -6px;
+  border: 1px solid currentColor;
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+}
+
+/* 로그인 화면에 이미 로그인한 채로 들어왔을 때 보여 주는 패널. */
+.auth-signed { display: grid; justify-items: center; gap: 6px; text-align: center; }
+
+.auth-signed__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent-strong);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.auth-signed__name { margin: 0; color: var(--ink); font-size: 16px; font-weight: 700; }
+.auth-signed__region { margin: 0; color: var(--muted); font-size: 13px; word-break: keep-all; }
+.auth-signed__role { margin: 2px 0 0; color: var(--accent-strong); font-size: 12px; font-weight: 600; }
+.auth-signed__hint { margin: 10px 0 0; color: var(--faint); font-size: 12.5px; line-height: 1.55; word-break: keep-all; }
+.auth-signed__actions { display: grid; gap: 8px; width: 100%; margin-top: 14px; }
+
+.auth-signed__logout {
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 11px 24px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: border-color 160ms ease, color 160ms ease;
+}
+
+.auth-signed__logout:hover { border-color: var(--accent-soft); color: var(--accent-strong); }
+
 /* 계정 드롭다운. 로그아웃·탈퇴를 헤더에 늘어놓지 않고 한 겹 안으로 넣는다.
    나중에 계정 정보 수정 같은 항목이 들어갈 자리이기도 하다. */
 .account-menu { position: relative; }

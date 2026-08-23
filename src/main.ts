@@ -180,6 +180,22 @@ function renderNavActions(): void {
     </div>`;
 }
 
+/**
+ * 권한이 없는 메뉴를 잠긴 모습으로 바꾼다. 숨기지는 않는다 —
+ * 기능이 있다는 것 자체는 알려야 로그인할 이유가 생긴다.
+ * 눌리는 것도 그대로 두고, 막는 판정은 promhub:navigate 한 곳이 계속 맡는다.
+ */
+function syncNavLocks(): void {
+  const locked = getCurrentUser()?.role !== "creator";
+  for (const link of navLinks) {
+    if (link.dataset.screen !== "studio") continue;
+    link.dataset.locked = String(locked);
+    // 잠긴 이유를 보조기기에도 알린다. 시각적으로는 자물쇠 표시가 대신한다.
+    if (locked) link.setAttribute("aria-description", "로그인하면 쓸 수 있습니다");
+    else link.removeAttribute("aria-description");
+  }
+}
+
 const accountMenu = (): HTMLElement | null => navActions!.querySelector(".account-menu");
 
 const closeAccountMenu = (): void => {
@@ -254,7 +270,10 @@ window.addEventListener("promhub:notice", (event) => {
   if (typeof message === "string" && message) showNotice(message);
 });
 
-window.addEventListener("promhub:auth-changed", () => renderNavActions());
+window.addEventListener("promhub:auth-changed", () => {
+  renderNavActions();
+  syncNavLocks();
+});
 
 menuToggle.addEventListener("click", () => toggleMenu());
 
@@ -349,6 +368,7 @@ mountAuth(authRoot);
 mountMobileApp();
 
 renderNavActions();
+syncNavLocks();
 void initAuthState();
 
 showScreen("home", false);
