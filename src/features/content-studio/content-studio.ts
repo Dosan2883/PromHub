@@ -21,10 +21,15 @@ import type {
 /** 화면 상단 4단계 표시. 각 단계의 상태는 draft / imageUrl / video 유무에서 파생된다. */
 const STEP_NAMES = ["주제 입력", "생성", "검수", "배포"];
 
+/**
+ * 문구 생성 제공자의 표시명. 모델명은 이 아래에 따로 나오므로 여기는 회사명을 쓴다.
+ * 피드의 출처 배지(post-feed.ts의 COPY_PROVIDER_LABELS)와 같은 값이어야 한다.
+ * 기능 간 직접 import를 하지 않는 규칙이라 각자 두되 값만 맞춘다.
+ */
 const PROVIDER_LABELS: Record<ContentBrief["provider"], string> = {
   gemini: "Gemini",
-  openai: "GPT",
-  anthropic: "Claude",
+  openai: "OpenAI",
+  anthropic: "Anthropic",
 };
 
 const CARD_PROVIDER_LABELS: Record<CardNewsProvider, string> = {
@@ -1446,7 +1451,8 @@ export function mountContentStudio(root: HTMLElement): void {
     busy = "copy";
     saved = false;
     syncState();
-    setStatus(formStatus, `${PROVIDER_LABELS[brief.provider]}가 문구와 제작 대본을 작성하고 있습니다.`);
+    // 조사 "가"를 붙이면 Anthropic처럼 자음으로 끝나는 이름에서 틀린다. 에서는 형태가 하나뿐이다.
+    setStatus(formStatus, `${PROVIDER_LABELS[brief.provider]}에서 문구와 제작 대본을 작성하고 있습니다.`);
     try {
       draft = await generateCopy(brief, key || undefined, key ? copyModel : serverCopyModel);
       imageUrl = selectedPhoto?.imageUrl;

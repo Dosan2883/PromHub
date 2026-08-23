@@ -43,6 +43,18 @@ function creatorLabel(post: Post): string | undefined {
   return region ? `소속: ${region}` : undefined;
 }
 
+/**
+ * 문구 생성 제공자의 표시명. 옆의 이미지 배지가 "Pollinations.ai"처럼 정돈된 표기를 쓰므로
+ * 여기도 대문자 약칭 대신 공식 표기를 쓴다.
+ * 스튜디오의 제공자 선택(content-studio.ts의 PROVIDER_LABELS)과 같은 값이어야 한다.
+ * 기능 간 직접 import를 하지 않는 규칙이라 각자 두되 값만 맞춘다.
+ */
+const COPY_PROVIDER_LABELS: Record<string, string> = {
+  gemini: "Gemini",
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+};
+
 function provenanceBadges(post: Post): string {
   const source = post.media?.imageSource;
   const imageLabel = source?.kind === "tourism-api"
@@ -51,11 +63,16 @@ function provenanceBadges(post: Post): string {
     : source?.kind === "ai-generated"
       ? `AI 생성 이미지 · ${source.provider}`
       : "";
+  // 모르는 제공자면 이름을 붙이지 않는다. 특정 이름을 기본값으로 두면
+  // 지금 고치는 것과 같은 종류의 거짓 표기가 다시 생긴다. "AI 문구"만으로도 사실이다.
+  const copyProvider = post.generation ? COPY_PROVIDER_LABELS[post.generation.provider] : undefined;
+  const copyLabel = copyProvider ? `AI 문구 · ${copyProvider}` : "AI 문구";
+
   if (!imageLabel && !post.generation) return "";
   return `
       <div class="post-provenance" aria-label="홍보물 제작 출처">
         ${imageLabel ? `<span class="post-provenance__badge" data-kind="${source?.kind ?? ""}">${escapeHtml(imageLabel)}</span>` : ""}
-        ${post.generation ? '<span class="post-provenance__badge" data-kind="ai-copy">AI 문구 · GEMINI</span>' : ""}
+        ${post.generation ? `<span class="post-provenance__badge" data-kind="ai-copy">${escapeHtml(copyLabel)}</span>` : ""}
       </div>`;
 }
 
