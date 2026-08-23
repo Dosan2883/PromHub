@@ -1,0 +1,106 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+/** 추출한 조각은 저장소가 아니라 OS 임시 폴더에 쓴다. */
+const DIR = os.tmpdir();
+const FEED = fs.readFileSync("src/features/post-feed/post-feed.ts", "utf8");
+const STUDIO = fs.readFileSync("src/features/content-studio/content-studio.ts", "utf8");
+const CSS = fs.readFileSync("src/styles.css", "utf8");
+
+/** 매개변수 타입 주석의 {}에 걸리지 않게, 괄호가 닫힌 뒤 첫 { 부터 본문으로 센다. */
+function extract(source, head) {
+  const start = source.indexOf(head);
+  if (start < 0) throw new Error("찾지 못함: " + head);
+  let i = start, paren = 0;
+  for (; i < source.length; i++) {
+    if (source[i] === "(") paren++;
+    else if (source[i] === ")") paren--;
+    else if (source[i] === "{" && paren === 0) break;
+  }
+  let depth = 0;
+  for (; i < source.length; i++) {
+    if (source[i] === "{") depth++;
+    else if (source[i] === "}" && --depth === 0) return source.slice(start, i + 1);
+  }
+  throw new Error("닫히지 않음: " + head);
+}
+
+const file = path.join(DIR, "labels-extract.mts");
+fs.writeFileSync(file, [
+  'type PostImageSource = { kind: "tourism-api" | "ai-generated"; provider: string; title?: string; location?: string };',
+  "type Post = { generation?: unknown; media?: { imageSource?: PostImageSource } };",
+  extract(FEED, "function escapeHtml"),
+  FEED.slice(FEED.indexOf("const COPY_PROVIDER_LABELS"), FEED.indexOf("\n};", FEED.indexOf("const COPY_PROVIDER_LABELS")) + 3),
+  extract(FEED, "function provenanceBadges"),
+  extract(STUDIO, "function imageSourceLabel"),
+  "export { provenanceBadges, imageSourceLabel };",
+].join("\n\n"));
+
+globalThis.document = {
+  createElement: () => ({
+    _t: "",
+    set textContent(v) { this._t = v; },
+    get innerHTML() { return this._t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); },
+  }),
+};
+
+const M = await import(pathToFileURL(file).href + "?v=" + fs.statSync(file).mtimeMs);
+
+let fail = 0;
+const check = (ok, l) => { console.log(`   ${ok ? "OK  " : "실패"}  ${l}`); if (!ok) fail++; };
+
+const KTO = { kind: "tourism-api", provider: "한국관광공사 관광사진 API", location: "고창" };
+const KTO_NOLOC = { kind: "tourism-api", provider: "한국관광공사 관광사진 API" };
+const AI = { kind: "ai-generated", provider: "Pollinations.ai" };
+
+/** 피드 배지에서 이미지 출처 배지의 문구만 뽑는다. */
+const feedLabel = (source) => {
+  const html = M.provenanceBadges({ generation: { provider: "gemini" }, media: { imageSource: source } });
+  const m = html.match(/data-kind="(?:tourism-api|ai-generated)">([^<]*)</);
+  return m ? m[1] : "";
+};
+
+console.log("1. 네 곳의 문구 — 같은 함수에서 나오는가\n");
+for (const [name, src] of [["관광공사 + 지역", KTO], ["관광공사, 지역 없음", KTO_NOLOC], ["AI 생성", AI]]) {
+  const feed = feedLabel(src);
+  const studio = M.imageSourceLabel(src);
+  console.log(`   ${name}`);
+  console.log(`      피드 카드·상세     "${feed}"`);
+  console.log(`      검수·배포          "${studio}"`);
+  check(feed === studio, `${name} — 피드와 스튜디오가 같은 문구`);
+  check(!feed.includes("API 원본 사진"), `${name} — "API 원본 사진" 접두어 사라짐`);
+}
+check(M.imageSourceLabel(KTO) === "원본 사진 · 한국관광공사 관광사진 API · 고창", "요청하신 최종 문구와 일치");
+check(M.imageSourceLabel(AI) === "AI 생성 이미지 · Pollinations.ai", "ai-generated 접두어는 그대로");
+
+console.log("\n2. 스튜디오 안에서 한 함수를 공유하는가\n");
+check(/publishSource\.textContent = imageSourceLabel\(imageSource\);/.test(STUDIO), "배포 요약이 공용 함수 사용");
+check(/mediaSource\.textContent = imageSource \? imageSourceLabel\(imageSource\) : "";/.test(STUDIO), "검수 캡션이 같은 공용 함수 사용");
+check((STUDIO.match(/`원본 사진 · \$\{/g) || []).length === 1, "문구 리터럴이 스튜디오에 한 벌만 존재");
+
+console.log("\n3. imageSource가 없는 옛 게시물\n");
+const old = M.provenanceBadges({ generation: { provider: "gemini" }, media: { cardNewsImageUrl: "/x.png" } });
+check(!/data-kind="tourism-api"|data-kind="ai-generated"/.test(old), "피드: 이미지 배지 없이 AI 문구 배지만");
+// 배지가 제공자를 따라가도록 고친 뒤로는 정돈된 표기(Gemini)를 낸다.
+check(old.includes("AI 문구 · Gemini"), "피드: 문구 배지는 그대로 렌더");
+check(M.provenanceBadges({ generation: { provider: "openai" } }).includes("AI 문구 · OpenAI"), "피드: OpenAI 게시물은 OpenAI로 표시");
+check(M.provenanceBadges({ generation: { provider: "mistral" } }).includes(">AI 문구<"), "피드: 모르는 제공자는 이름 없이 'AI 문구'만");
+check(M.provenanceBadges({}) === "", "피드: generation도 없으면 아무것도 안 나옴");
+check(/mediaSource\.hidden = !imageSource;/.test(STUDIO), "검수: imageSource 없으면 hidden");
+check(/<p class="media-source" hidden><\/p>/.test(STUDIO), "검수: 초기 마크업이 hidden");
+check(CSS.includes(".media-source[hidden] { display: none; }"), "검수: [hidden] 규칙 명시");
+
+console.log("\n4. 무수정 확인\n");
+check((FEED.match(/provenanceBadges\(post\)/g) || []).length === 2, "피드 카드·상세 호출 2곳 그대로");
+check(CSS.includes('.post-provenance__badge[data-kind="tourism-api"] { background: var(--tone-mint-bg)'), "배지 민트 분기 그대로");
+check(CSS.includes('.post-provenance__badge[data-kind="ai-generated"] { background: var(--tone-amber-bg)'), "배지 앰버 분기 그대로");
+const cap = CSS.slice(CSS.indexOf(".media-source {"), CSS.indexOf(".media-source {") + 260);
+check(cap.includes("color: var(--faint-mark)") && cap.includes("font-family: var(--mono)"), "검수 캡션은 모노체 + --faint-mark");
+check(!/#[0-9a-fA-F]{3,8}\b/.test(cap), "캡션에 하드코딩 hex 없음");
+
+console.log("\n" + (fail === 0 ? "전부 통과" : fail + "건 실패"));
+
+// pnpm verify가 실패 지점에서 멈추도록 종료 코드를 남긴다.
+process.exitCode = fail === 0 ? 0 : 1;
