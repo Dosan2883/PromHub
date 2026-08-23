@@ -6,23 +6,7 @@ export type HomeCardTone = "violet" | "pink" | "mint" | "amber";
 export type HomeCardStatus = "ready" | "preparing";
 
 /** 홈에서 이동할 수 있는 화면. feature 간 직접 import를 피하기 위해 여기에 다시 선언한다. */
-export type HomeTarget = "studio" | "feed" | "gallery" | "dashboard";
-
-/** 대시보드 feature의 값을 다시 선언한 요약본. promhub:dashboard-stats 이벤트로만 전달받는다. */
-export type HomeDashboardSummary = {
-  totalViews: number;
-  averageEngagementRate: number;
-  trend: { label: string; views: number }[];
-};
-
-/** 피드 게시물의 홈 미리보기용 최소 필드. post-feed/types.ts의 Post를 다시 선언한다. */
-export type HomePost = {
-  id: string;
-  title: string;
-  author: string;
-  createdAt: string;
-  cardNewsImageUrl?: string;
-};
+export type HomeTarget = "studio" | "feed" | "gallery";
 
 /** 카드 하단에 붙는 시각 요소. 카드마다 형태가 달라 유니온으로 구분한다. */
 export type HomeCardFoot =
@@ -45,8 +29,6 @@ export type HomeCard = {
   /** status가 "ready"인 카드만 이동 대상을 가진다. */
   screen?: HomeTarget;
   foot: HomeCardFoot;
-  /** true면 로그인 여부에 따라 status가 실행 중에 ready ⇄ preparing으로 바뀐다. */
-  authGated?: boolean;
 };
 
 /**

@@ -1,6 +1,5 @@
 import heroCardNews from "../../assets/hero-cardnews.jpg";
-import { fetchRecentPosts } from "./home-api";
-import type { HomeCard, HomeCardFoot, HomeCardIcon, HomeDashboardSummary, HomeMockup, HomePhotoId, HomePhotoMockup, HomePost, WorkflowStep } from "./types";
+import type { HomeCard, HomeCardFoot, HomeCardIcon, HomeMockup, HomePhotoId, HomePhotoMockup, WorkflowStep } from "./types";
 
 /**
  * 목업 사진.
@@ -100,8 +99,6 @@ const HOME_CARDS: HomeCard[] = [
     tone: "mint",
     status: "preparing",
     primary: false,
-    screen: "dashboard",
-    authGated: true,
     foot: { kind: "chart" },
   },
   {
@@ -274,7 +271,7 @@ function featureCard(card: HomeCard, position: number): string {
             ${cardIcon(card.icon)}
             ${isReady
               ? '<span class="feature-card__arrow" aria-hidden="true">→</span>'
-              : `<span class="feature-card__badge">${card.authGated ? "로그인 필요" : "준비 중"}</span>`}
+              : '<span class="feature-card__badge">준비 중</span>'}
           </span>
           <span class="feature-card__id">
             <span class="feature-card__index">${escapeHtml(card.index)}</span>
@@ -320,70 +317,11 @@ function revealOnScroll(root: HTMLElement): void {
   }, 1_800);
 }
 
-const numberFormatter = new Intl.NumberFormat("ko-KR");
-const dateFormatter = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.valueOf()) ? value : dateFormatter.format(date);
-}
-
-/** post-feed와 별개 feature라 안전 검증 로직을 이곳에도 다시 둔다. */
-function safeMediaUrl(value: string | undefined): string | undefined {
-  if (!value) return undefined;
-  try {
-    const url = new URL(value, window.location.origin);
-    const isSameOrigin = url.origin === window.location.origin;
-    return url.protocol === "https:" || isSameOrigin ? url.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function leaderboardBody(summary: HomeDashboardSummary | undefined): string {
-  if (!summary) {
-    return '<p class="home-leaderboard__loading" role="status">성과 데이터를 불러오는 중…</p>';
-  }
-  const max = Math.max(...summary.trend.map((point) => point.views), 1);
-  return `
-      <div class="home-leaderboard__stats">
-        <span class="home-leaderboard__stat"><strong>${numberFormatter.format(summary.totalViews)}</strong><small>누적 노출</small></span>
-        <span class="home-leaderboard__stat"><strong>${summary.averageEngagementRate}%</strong><small>평균 참여율</small></span>
-      </div>
-      <div class="home-leaderboard__trend" role="img" aria-label="최근 ${summary.trend.length}일 노출 추이">${summary.trend.map((point) => `
-        <span class="home-leaderboard__bar" style="height: ${Math.round((point.views / max) * 100)}%"></span>`).join("")}
-      </div>`;
-}
-
-function myPostsBody(posts: HomePost[]): string {
-  if (posts.length === 0) {
-    return '<p class="home-my-posts__empty">아직 만든 홍보물이 없습니다. 홍보물을 만들면 여기에 모입니다.</p>';
-  }
-  return posts.map((post) => {
-    const imageUrl = safeMediaUrl(post.cardNewsImageUrl);
-    return `
-      <article class="home-my-posts__item">
-        ${imageUrl
-          ? `<img class="home-my-posts__thumb" src="${escapeHtml(imageUrl)}" alt="" loading="lazy" />`
-          : '<span class="home-my-posts__thumb home-my-posts__thumb--empty" aria-hidden="true"></span>'}
-        <span class="home-my-posts__body">
-          <span class="home-my-posts__title">${escapeHtml(post.title)}</span>
-          <span class="home-my-posts__meta">${escapeHtml(post.author)} · ${escapeHtml(formatDate(post.createdAt))}</span>
-        </span>
-      </article>`;
-  }).join("");
-}
-
-function myPostsError(): string {
-  return '<p class="home-my-posts__empty">홍보물을 불러오지 못했습니다.</p>';
-}
-
 export function mountHome(root: HTMLElement): void {
   root.innerHTML = `
     <div class="home">
       <section class="home-hero home__band" aria-labelledby="home-title">
         <div class="home-hero__text">
-          <p class="home-hero__greeting" hidden></p>
           <p class="home-hero__eyebrow home-reveal home-reveal--0">TOURISM PROMOTION SUITE</p>
           <h1 class="home-hero__title home-reveal home-reveal--1" id="home-title">홍보물 1건으로<br>여러 채널을 한 번에</h1>
           <p class="home-hero__lead home-reveal home-reveal--2">축제나 관광지 주제만 입력하면 채널별 규격에 맞춘 문구와 카드뉴스, 숏폼 초안이 함께 만들어집니다. 검수하고 바로 배포하세요.</p>
@@ -402,24 +340,6 @@ export function mountHome(root: HTMLElement): void {
           <div class="home-gallery__grid">${MOCKUPS.map((item, index) => mockup(item, index + 5)).join("")}
           </div>
         </div>
-      </section>
-
-      <section class="home-panels home__band" hidden>
-        <article class="home-leaderboard">
-          <div class="home-leaderboard__head">
-            <h2 class="home-leaderboard__title">성과 리더보드</h2>
-            <button class="home-leaderboard__more" type="button" data-screen="dashboard">더보기 →</button>
-          </div>
-          <div class="home-leaderboard__body">${leaderboardBody(undefined)}</div>
-        </article>
-
-        <article class="home-my-posts">
-          <div class="home-my-posts__head">
-            <h2 class="home-my-posts__title">내 홍보글</h2>
-            <button class="home-my-posts__more" type="button" data-screen="feed">전체 보기 →</button>
-          </div>
-          <div class="home-my-posts__list"><p class="home-my-posts__loading" role="status">불러오는 중…</p></div>
-        </article>
       </section>
 
       <section class="home-features home__band" aria-labelledby="home-features-title">
@@ -459,80 +379,8 @@ export function mountHome(root: HTMLElement): void {
 
     const card = HOME_CARDS.find((item) => item.id === trigger.dataset.cardId);
     const label = card?.title ?? trigger.textContent?.trim() ?? "이 기능";
-    const message = card?.authGated
-      ? "로그인 후 이용할 수 있는 기능입니다. 우측 상단의 Login 버튼을 눌러 주세요."
-      : `${label} 기능은 준비 중입니다. 준비가 끝나는 대로 이 화면에서 바로 이용할 수 있습니다.`;
+    const message = `${label} 기능은 준비 중입니다. 준비가 끝나는 대로 이 화면에서 바로 이용할 수 있습니다.`;
     window.dispatchEvent(new CustomEvent("promhub:notice", { detail: { message } }));
-  });
-
-  const greeting = root.querySelector<HTMLElement>(".home-hero__greeting");
-  const featuresGrid = root.querySelector<HTMLElement>(".home-features__grid");
-  const panels = root.querySelector<HTMLElement>(".home-panels");
-  const leaderboardBodyEl = root.querySelector<HTMLElement>(".home-leaderboard__body");
-  const myPostsListEl = root.querySelector<HTMLElement>(".home-my-posts__list");
-
-  /** authGated 카드(대시보드)만 로그인 여부에 따라 status를 다시 계산해 그려 넣는다. */
-  const renderFeatureCards = (loggedIn: boolean): void => {
-    if (!featuresGrid) return;
-    const cards = HOME_CARDS.map((card) => (
-      card.authGated ? { ...card, status: loggedIn ? "ready" as const : "preparing" as const } : card
-    ));
-    featuresGrid.innerHTML = cards.map(featureCard).join("");
-    // 재렌더 시점에는 이미 첫 스크롤 등장 연출이 끝난 뒤라, 새 카드도 곧장 보이는 상태로 둔다.
-    featuresGrid.querySelectorAll<HTMLElement>(".home-reveal").forEach((element) => { element.dataset.revealed = "true"; });
-  };
-
-  let isLoggedIn = false;
-  let latestSummary: HomeDashboardSummary | undefined;
-  /** 로그인/로그아웃을 빠르게 오가도 늦게 도착한 응답이 최신 상태를 덮어쓰지 않도록 요청마다 번호를 매긴다. */
-  let postsRequestId = 0;
-
-  const loadMyPosts = async (): Promise<void> => {
-    if (!myPostsListEl) return;
-    const requestId = ++postsRequestId;
-    myPostsListEl.innerHTML = '<p class="home-my-posts__loading" role="status">불러오는 중…</p>';
-    try {
-      const posts = await fetchRecentPosts();
-      if (requestId !== postsRequestId) return;
-      myPostsListEl.innerHTML = myPostsBody(posts);
-    } catch {
-      if (requestId !== postsRequestId) return;
-      myPostsListEl.innerHTML = myPostsError();
-    }
-  };
-
-  window.addEventListener("promhub:auth-changed", (event) => {
-    const detail = (event as CustomEvent<{ loggedIn?: boolean; name?: string }>).detail;
-    isLoggedIn = Boolean(detail?.loggedIn);
-
-    if (greeting) {
-      if (isLoggedIn && detail?.name) {
-        greeting.textContent = `${detail.name}님, 안녕하세요`;
-        greeting.hidden = false;
-      } else {
-        greeting.textContent = "";
-        greeting.hidden = true;
-      }
-    }
-
-    renderFeatureCards(isLoggedIn);
-
-    if (panels) panels.hidden = !isLoggedIn;
-    if (isLoggedIn) {
-      if (leaderboardBodyEl) leaderboardBodyEl.innerHTML = leaderboardBody(latestSummary);
-      void loadMyPosts();
-    }
-  });
-
-  window.addEventListener("promhub:dashboard-stats", (event) => {
-    const detail = (event as CustomEvent<HomeDashboardSummary>).detail;
-    if (!detail) return;
-    latestSummary = detail;
-    if (isLoggedIn && leaderboardBodyEl) leaderboardBodyEl.innerHTML = leaderboardBody(latestSummary);
-  });
-
-  window.addEventListener("promhub:post-saved", () => {
-    if (isLoggedIn) void loadMyPosts();
   });
 
   revealOnScroll(root);
