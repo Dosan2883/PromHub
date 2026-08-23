@@ -34,6 +34,8 @@ function safeMediaUrl(value: string | undefined): string | undefined {
 /**
  * 문구 생성 제공자의 표시명. 옆의 이미지 배지가 "Pollinations.ai"처럼 정돈된 표기를 쓰므로
  * 여기도 대문자 약칭 대신 공식 표기를 쓴다.
+ * 스튜디오의 제공자 선택(content-studio.ts의 PROVIDER_LABELS)과 같은 값이어야 한다.
+ * 기능 간 직접 import를 하지 않는 규칙이라 각자 두되 값만 맞춘다.
  */
 const COPY_PROVIDER_LABELS: Record<string, string> = {
   gemini: "Gemini",
