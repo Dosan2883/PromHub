@@ -31,6 +31,18 @@ function safeMediaUrl(value: string | undefined): string | undefined {
   }
 }
 
+function municipalityLabel(post: Post): string | undefined {
+  return post.province && post.district ? `${post.province} ${post.district}` : undefined;
+}
+
+/** 누가(로그인 이름) · 어느 지자체 소속인지를 한 배지에 라벨과 함께 보여준다. */
+function creatorLabel(post: Post): string | undefined {
+  const region = municipalityLabel(post);
+  if (post.creatorName && region) return `제작자: ${post.creatorName} · 소속: ${region}`;
+  if (post.creatorName) return `제작자: ${post.creatorName}`;
+  return region ? `소속: ${region}` : undefined;
+}
+
 function provenanceBadges(post: Post): string {
   const source = post.media?.imageSource;
   const imageLabel = source?.kind === "tourism-api"
@@ -57,6 +69,7 @@ function postCard(post: Post, state: PostCardState = {}): string {
     <article class="post-card"${state.highlighted ? ' data-highlight="true"' : ""}>
       ${imageUrl ? `<img class="post-card__image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(post.title)} 카드뉴스" loading="lazy" data-post-id="${escapeHtml(post.id)}" />` : ""}
       ${provenanceBadges(post)}
+      ${creatorLabel(post) ? `<span class="post-card__region">${escapeHtml(creatorLabel(post)!)}</span>` : ""}
       <h2 class="post-card__title" data-post-id="${escapeHtml(post.id)}">${escapeHtml(post.title)}</h2>
       <p class="post-card__meta">${escapeHtml(post.author)} · ${escapeHtml(formatDate(post.createdAt))}</p>
       <p class="post-card__content">${escapeHtml(post.content)}</p>
@@ -123,6 +136,7 @@ function openPostDialog(post: Post): void {
       <header class="post-dialog__head">
         <div class="post-dialog__id">
           ${provenanceBadges(post)}
+          ${creatorLabel(post) ? `<span class="post-dialog__region">${escapeHtml(creatorLabel(post)!)}</span>` : ""}
           <h2 class="post-dialog__title">${escapeHtml(post.title)}</h2>
           <p class="post-dialog__meta">${escapeHtml(post.author)} · ${escapeHtml(formatDate(post.createdAt))}</p>
         </div>

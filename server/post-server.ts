@@ -1,59 +1,34 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
-import { dirname, join } from "node:path";
+import { handleAuthRoute } from "./features/auth/auth-routes.js";
+import { getAuthenticatedUser } from "./features/auth/session.js";
+import { readUsers } from "./features/auth/users-store.js";
 import { handleContentStudioRoute } from "./features/content-studio/content-studio-routes.js";
 import { loadServerRuntimeConfig } from "./features/deployment/runtime-config.js";
+import { readPosts, savePosts, type StoredPost } from "./features/posts/posts-store.js";
 import { handleStaticWebRoute } from "./features/static-web/static-web-routes.js";
 import { handleTourismDataRoute } from "./features/tourism-data/tourism-data-routes.js";
-import {
-  isGeneratedPostDetails,
-  isPostMedia,
-  type GeneratedPostDetails,
-  type PostMedia,
-} from "./features/content-studio/types.js";
-
-type StoredPost = {
-  id: string;
-  title: string;
-  content: string;
-  author: string;
-  createdAt: string;
-  generation?: GeneratedPostDetails;
-  media?: PostMedia;
-};
+import { isGeneratedPostDetails, isPostMedia } from "./features/content-studio/types.js";
 
 type CreatePostInput = Pick<StoredPost, "title" | "content" | "author" | "generation" | "media">;
 
 const runtimeConfig = loadServerRuntimeConfig();
-const dataPath = join(runtimeConfig.dataDirectory, "posts.json");
 
-function sendJson(response: ServerResponse, statusCode: number, body: unknown): void {
+function sendJson(
+  response: ServerResponse,
+  statusCode: number,
+  body: unknown,
+  extraHeaders?: Record<string, string>,
+): void {
   response.writeHead(statusCode, {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": runtimeConfig.allowedOrigin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Credentials": "true",
+    ...extraHeaders,
   });
   response.end(JSON.stringify(body));
-}
-
-async function readPosts(): Promise<StoredPost[]> {
-  try {
-    const storedData = await readFile(dataPath, "utf8");
-    const posts: unknown = JSON.parse(storedData);
-    return Array.isArray(posts) ? posts as StoredPost[] : [];
-  } catch (error: unknown) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
-    throw error;
-  }
-}
-
-async function savePosts(posts: StoredPost[]): Promise<void> {
-  await mkdir(dirname(dataPath), { recursive: true });
-  const temporaryPath = `${dataPath}.tmp`;
-  await writeFile(temporaryPath, JSON.stringify(posts, null, 2), "utf8");
-  await rename(temporaryPath, dataPath);
 }
 
 async function readRequestBody(request: IncomingMessage): Promise<unknown> {
@@ -93,6 +68,12 @@ const server = createServer(async (request, response) => {
       return;
     }
 
+    const handledByAuth = await handleAuthRoute(request, response, requestUrl, {
+      readBody: readRequestBody,
+      sendJson,
+    });
+    if (handledByAuth) return;
+
     const handledByContentStudio = await handleContentStudioRoute(request, response, requestUrl, {
       readBody: readRequestBody,
       sendJson,
@@ -105,7 +86,7 @@ const server = createServer(async (request, response) => {
     if (request.method === "GET" && requestUrl.pathname === "/api/posts") {
       const page = getPageParameter(requestUrl.searchParams.get("page"), 1);
       const limit = Math.min(getPageParameter(requestUrl.searchParams.get("limit"), 10), 100);
-      const posts = (await readPosts()).sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+      const posts = (await readPosts(runtimeConfig.dataDirectory)).sort((left, right) => right.createdAt.localeCompare(left.createdAt));
       const totalItems = posts.length;
       const totalPages = Math.max(1, Math.ceil(totalItems / limit));
       const safePage = Math.min(page, totalPages);
@@ -121,6 +102,16 @@ const server = createServer(async (request, response) => {
     }
 
     if (request.method === "POST" && requestUrl.pathname === "/api/posts") {
+      const user = getAuthenticatedUser(request, await readUsers(runtimeConfig.dataDirectory), runtimeConfig.sessionSecret);
+      if (!user) {
+        sendJson(response, 401, { message: "로그인이 필요합니다." });
+        return;
+      }
+      if (user.role !== "creator" || !user.province || !user.district) {
+        sendJson(response, 403, { message: "홍보물 제작 계정만 홍보물을 등록할 수 있습니다." });
+        return;
+      }
+
       const input = await readRequestBody(request);
       if (!isCreatePostInput(input)) {
         sendJson(response, 400, { message: "title, content, author는 비어 있지 않은 문자열이어야 합니다." });
@@ -132,13 +123,17 @@ const server = createServer(async (request, response) => {
         title: input.title.trim(),
         content: input.content.trim(),
         author: input.author.trim(),
+        creatorId: user.id,
+        creatorName: user.name,
+        province: user.province,
+        district: user.district,
         createdAt: new Date().toISOString(),
         ...(input.generation ? { generation: input.generation } : {}),
         ...(input.media ? { media: input.media } : {}),
       };
-      const posts = await readPosts();
+      const posts = await readPosts(runtimeConfig.dataDirectory);
       posts.push(post);
-      await savePosts(posts);
+      await savePosts(runtimeConfig.dataDirectory, posts);
       sendJson(response, 201, post);
       return;
     }
