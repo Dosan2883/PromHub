@@ -22,6 +22,36 @@ const PASSWORD_PATTERN = "(?=.*[A-Za-z])(?=.*[0-9])(?=.*[!@#$%^&*()_+={}|;:,.<>/
 const USERNAME_REGEX = new RegExp(`^${USERNAME_PATTERN}$`);
 const PASSWORD_REGEX = new RegExp(`^${PASSWORD_PATTERN}$`);
 
+/** 후보를 한 화면에 담아 훑을 수 있는 수. 넘치면 더 입력해 좁히도록 안내한다. */
+const REGION_RESULT_LIMIT = 6;
+
+type RegionMatch = { province: string; district: string };
+
+/**
+ * 지자체 검색. 시/군/구 이름으로도, 시·도 이름으로도 찾을 수 있다.
+ * 이름이 앞에서부터 맞는 항목을 먼저 보여 준다 — "고창"으로 고창군이 위에 오게.
+ * 돌려주는 값은 region-data.ts의 문자열 그대로라 서버의 isValidRegion을 그대로 통과한다.
+ */
+function searchRegions(regions: Region[], query: string): { matches: RegionMatch[]; total: number } {
+  const keyword = query.trim();
+  if (!keyword) return { matches: [], total: 0 };
+
+  const found: Array<RegionMatch & { rank: number }> = [];
+  for (const region of regions) {
+    for (const district of region.districts) {
+      const byDistrict = district.indexOf(keyword);
+      const byProvince = region.province.indexOf(keyword);
+      if (byDistrict < 0 && byProvince < 0) continue;
+      // 시/군/구가 앞에서 맞으면 0, 중간이면 1, 시·도로만 걸리면 2.
+      const rank = byDistrict === 0 ? 0 : byDistrict > 0 ? 1 : 2;
+      found.push({ province: region.province, district, rank });
+    }
+  }
+
+  found.sort((a, b) => a.rank - b.rank || a.district.localeCompare(b.district, "ko"));
+  return { matches: found.slice(0, REGION_RESULT_LIMIT), total: found.length };
+}
+
 function render(root: HTMLElement, regions: Region[]): void {
   root.innerHTML = `
     <section class="auth" aria-labelledby="auth-title">
@@ -81,19 +111,51 @@ function render(root: HTMLElement, regions: Region[]): void {
             <label><input type="radio" name="role" value="creator" /> 홍보물 제작 계정 (지자체 소속)</label>
           </fieldset>
           <div class="auth__region" hidden>
-            <label class="auth__field">
-              <span>시/도</span>
-              <select name="province">
-                <option value="">선택하세요</option>
-                ${regions.map((region) => `<option value="${escapeHtml(region.province)}">${escapeHtml(region.province)}</option>`).join("")}
-              </select>
-            </label>
-            <label class="auth__field">
-              <span>시/군/구</span>
-              <select name="district" disabled>
-                <option value="">시/도를 먼저 선택하세요</option>
-              </select>
-            </label>
+            <!-- 서버는 이 두 값만 본다. 검색으로 고르든 시·도부터 훑든 여기에 담긴다. -->
+            <input type="hidden" name="province" value="" />
+            <input type="hidden" name="district" value="" />
+
+            <div class="region-picker" data-mode="search">
+              <div class="auth__field">
+                <label class="region-picker__label" for="region-search">소속 지자체</label>
+                <small class="auth__hint">시·도를 몰라도 시/군/구 이름만으로 찾을 수 있습니다.</small>
+                <input
+                  class="region-picker__input"
+                  id="region-search"
+                  type="text"
+                  role="combobox"
+                  autocomplete="off"
+                  aria-expanded="false"
+                  aria-controls="region-listbox"
+                  aria-autocomplete="list"
+                  placeholder="지자체 이름을 입력하세요 (예: 고창)" />
+              </div>
+              <ul class="region-picker__list" id="region-listbox" role="listbox" aria-label="지자체 후보" hidden></ul>
+              <p class="region-picker__more" hidden></p>
+              <div class="region-picker__empty" hidden>
+                <p class="region-picker__error" role="alert"></p>
+                <p class="region-picker__tip">시/군/구 이름만 입력해 보세요. 읍·면 단위는 찾을 수 없습니다.</p>
+                <button class="region-picker__fallback" type="button" data-region-action="browse">시·도부터 고르기</button>
+              </div>
+              <p class="region-picker__chosen" role="status" hidden></p>
+            </div>
+
+            <div class="region-browse" hidden>
+              <label class="auth__field">
+                <span>시/도</span>
+                <select data-region-province>
+                  <option value="">선택하세요</option>
+                  ${regions.map((region) => `<option value="${escapeHtml(region.province)}">${escapeHtml(region.province)}</option>`).join("")}
+                </select>
+              </label>
+              <label class="auth__field">
+                <span>시/군/구</span>
+                <select data-region-district disabled>
+                  <option value="">시/도를 먼저 선택하세요</option>
+                </select>
+              </label>
+              <button class="region-picker__fallback" type="button" data-region-action="search">이름으로 검색하기</button>
+            </div>
           </div>
           <p class="auth__error" role="alert" hidden></p>
           <button class="auth__submit" type="submit">회원가입</button>
@@ -128,10 +190,168 @@ export function mountAuth(root: HTMLElement): void {
     if (errorElement) errorElement.hidden = true;
   };
 
+  /** 검색 후보 중 지금 짚고 있는 항목. -1이면 아무것도 짚지 않은 상태다. */
+  let activeIndex = -1;
+  let matches: RegionMatch[] = [];
+
+  const picker = (): HTMLElement | null => root.querySelector(".region-picker");
+  const listbox = (): HTMLElement | null => root.querySelector(".region-picker__list");
+
+  const setRegion = (province: string, district: string): void => {
+    const provinceInput = root.querySelector<HTMLInputElement>('input[name="province"]');
+    const districtInput = root.querySelector<HTMLInputElement>('input[name="district"]');
+    const chosen = root.querySelector<HTMLElement>(".region-picker__chosen");
+    if (provinceInput) provinceInput.value = province;
+    if (districtInput) districtInput.value = district;
+    if (chosen) {
+      chosen.textContent = province ? `${province} ${district}` : "";
+      chosen.hidden = !province;
+    }
+  };
+
+  const closeList = (): void => {
+    const list = listbox();
+    const input = root.querySelector<HTMLElement>(".region-picker__input");
+    if (list) list.hidden = true;
+    input?.setAttribute("aria-expanded", "false");
+    input?.removeAttribute("aria-activedescendant");
+    activeIndex = -1;
+  };
+
+  const paintActive = (): void => {
+    const list = listbox();
+    if (!list) return;
+    const options = Array.from(list.querySelectorAll<HTMLElement>(".region-picker__option"));
+    options.forEach((option, index) => {
+      option.dataset.active = String(index === activeIndex);
+      option.setAttribute("aria-selected", String(index === activeIndex));
+    });
+    const input = root.querySelector<HTMLElement>(".region-picker__input");
+    if (activeIndex >= 0) input?.setAttribute("aria-activedescendant", `region-option-${activeIndex}`);
+    else input?.removeAttribute("aria-activedescendant");
+  };
+
+  const runSearch = (query: string): void => {
+    const list = listbox();
+    const more = root.querySelector<HTMLElement>(".region-picker__more");
+    const empty = root.querySelector<HTMLElement>(".region-picker__empty");
+    const error = root.querySelector<HTMLElement>(".region-picker__error");
+    const input = root.querySelector<HTMLElement>(".region-picker__input");
+    if (!list || !more || !empty || !error) return;
+
+    const keyword = query.trim();
+    const result = searchRegions(regions, keyword);
+    matches = result.matches;
+    activeIndex = -1;
+
+    if (!keyword) {
+      closeList();
+      more.hidden = true;
+      empty.hidden = true;
+      return;
+    }
+
+    if (matches.length === 0) {
+      closeList();
+      more.hidden = true;
+      // 입력값을 지우지 않는다. 무엇을 쳤는지 보여 줘야 어디가 틀렸는지 알 수 있다.
+      error.textContent = `'${keyword}'과 일치하는 지자체가 없습니다.`;
+      empty.hidden = false;
+      return;
+    }
+
+    empty.hidden = true;
+    list.innerHTML = matches.map((match, index) => `
+      <li class="region-picker__option" id="region-option-${index}" role="option" aria-selected="false" data-index="${index}">
+        <span class="region-picker__district">${escapeHtml(match.district)}</span>
+        <span class="region-picker__province">${escapeHtml(match.province)}</span>
+      </li>`).join("");
+    list.hidden = false;
+    input?.setAttribute("aria-expanded", "true");
+
+    const hidden = result.total - matches.length;
+    more.textContent = hidden > 0 ? `${result.total}건 · 이름을 더 입력하면 좁혀집니다` : "";
+    more.hidden = hidden <= 0;
+    paintActive();
+  };
+
+  const choose = (index: number): void => {
+    const match = matches[index];
+    if (!match) return;
+    const input = root.querySelector<HTMLInputElement>(".region-picker__input");
+    if (input) input.value = `${match.province} ${match.district}`;
+    setRegion(match.province, match.district);
+    closeList();
+    const more = root.querySelector<HTMLElement>(".region-picker__more");
+    if (more) more.hidden = true;
+  };
+
+  const setPickerMode = (mode: "search" | "browse"): void => {
+    const block = picker();
+    const browse = root.querySelector<HTMLElement>(".region-browse");
+    if (!block || !browse) return;
+    block.hidden = mode !== "search";
+    browse.hidden = mode !== "browse";
+    if (mode === "search") root.querySelector<HTMLInputElement>(".region-picker__input")?.focus();
+    else root.querySelector<HTMLSelectElement>("[data-region-province]")?.focus();
+  };
+
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
     const tab = target?.closest<HTMLElement>("[data-tab]")?.dataset.tab;
-    if (tab === "login" || tab === "signup") showTab(tab);
+    if (tab === "login" || tab === "signup") {
+      showTab(tab);
+      return;
+    }
+
+    const option = target?.closest<HTMLElement>(".region-picker__option");
+    if (option) {
+      choose(Number(option.dataset.index));
+      return;
+    }
+
+    const regionAction = target?.closest<HTMLElement>("[data-region-action]")?.dataset.regionAction;
+    if (regionAction === "browse" || regionAction === "search") {
+      setRegion("", "");
+      setPickerMode(regionAction);
+    }
+  });
+
+  root.addEventListener("input", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || !target.classList.contains("region-picker__input")) return;
+    // 직접 고른 값이 아니면 전송값을 비워 둔다. 목록에 없는 문자열이 서버로 가면 400이 된다.
+    setRegion("", "");
+    runSearch(target.value);
+  });
+
+  root.addEventListener("keydown", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || !target.classList.contains("region-picker__input")) return;
+    const list = listbox();
+    const open = Boolean(list && !list.hidden);
+
+    if (event.key === "Escape") {
+      closeList();
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (!open) {
+        runSearch(target.value);
+        return;
+      }
+      event.preventDefault();
+      const last = matches.length - 1;
+      if (event.key === "ArrowDown") activeIndex = activeIndex >= last ? 0 : activeIndex + 1;
+      else activeIndex = activeIndex <= 0 ? last : activeIndex - 1;
+      paintActive();
+      return;
+    }
+    if (event.key === "Enter" && open && activeIndex >= 0) {
+      // 폼 제출로 새지 않게 막는다. 후보를 고르는 중이다.
+      event.preventDefault();
+      choose(activeIndex);
+    }
   });
 
   root.addEventListener("change", (event) => {
@@ -146,14 +366,22 @@ export function mountAuth(root: HTMLElement): void {
       return;
     }
 
-    if (target.matches('select[name="province"]')) {
+    if (target.matches("[data-region-province]")) {
       const province = (target as HTMLSelectElement).value;
-      const districtSelect = signupForm.querySelector<HTMLSelectElement>('select[name="district"]');
+      const districtSelect = signupForm.querySelector<HTMLSelectElement>("[data-region-district]");
       if (!districtSelect) return;
       districtSelect.innerHTML = province
         ? `<option value="">선택하세요</option>${districtOptions(regions, province)}`
         : '<option value="">시/도를 먼저 선택하세요</option>';
       districtSelect.disabled = !province;
+      setRegion("", "");
+      return;
+    }
+
+    if (target.matches("[data-region-district]")) {
+      const district = (target as HTMLSelectElement).value;
+      const province = signupForm.querySelector<HTMLSelectElement>("[data-region-province]")?.value ?? "";
+      setRegion(district ? province : "", district);
     }
   });
 
