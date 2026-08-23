@@ -1787,6 +1787,142 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
    네비게이션 아래 얇은 띠 하나로만 알리고, box-shadow라 레이아웃도 밀리지 않는다. */
 html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 
+/* 로그인/회원가입 상태 표시 및 지자체 배지 */
+
+.app-nav__user { display: flex; align-items: center; color: var(--dim); font-size: 13px; white-space: nowrap; }
+.app-nav__role-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.app-nav__role-badge--creator { background: var(--accent-tint); color: var(--accent-strong); }
+.app-nav__role-badge--viewer { background: var(--surface-soft); color: var(--dim); }
+.app-nav__login,
+.app-nav__logout {
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 7px 16px;
+  margin-left: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: filter 160ms ease;
+}
+.app-nav__login:hover,
+.app-nav__logout:hover { filter: brightness(0.97); }
+
+/* 되돌릴 수 없는 동작이라 눈에 덜 띄게: 테두리 없는 작은 글자 링크로만 둔다. */
+.app-nav__withdraw {
+  margin-left: 8px;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.app-nav__withdraw:hover { color: var(--danger); }
+
+.confirm-dialog {
+  width: min(360px, calc(100% - 32px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 18px 80px var(--card-shadow);
+}
+.confirm-dialog::backdrop { background: var(--dialog-scrim); }
+.confirm-dialog__body { display: grid; gap: 18px; padding: 24px; }
+.confirm-dialog__message { margin: 0; font-size: 14px; line-height: 1.6; word-break: keep-all; }
+.confirm-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; }
+.confirm-dialog__cancel, .confirm-dialog__confirm {
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 9px 18px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.confirm-dialog__confirm { border-color: var(--danger); background: var(--danger); color: var(--paper); }
+.confirm-dialog__cancel:hover { background: var(--surface-soft); }
+.confirm-dialog__confirm:hover { filter: brightness(1.06); }
+
+.post-card__region,
+.post-dialog__region {
+  display: inline-flex;
+  align-self: flex-start;
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: var(--accent-tint);
+  color: var(--accent-strong);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.auth { display: grid; justify-items: center; padding: 56px 20px 80px; }
+.auth__panel { width: min(420px, 100%); display: grid; gap: 20px; }
+.auth__tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.auth__tab {
+  flex: 1;
+  border: 0;
+  padding: 10px 0 12px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+  transform: translateY(1px);
+}
+.auth__tab--active { color: var(--ink); border-bottom-color: var(--accent); }
+
+.auth__form { display: grid; gap: 14px; }
+.auth__title { margin: 0 0 4px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.auth__field { display: grid; gap: 6px; font-size: 13px; color: var(--dim); }
+.auth__hint { margin-top: -2px; color: var(--faint); font-size: 11.5px; font-weight: 400; }
+.auth__field input,
+.auth__field select {
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+}
+.auth__field input:focus-visible,
+.auth__field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.auth__role { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 0; }
+.auth__role legend { padding: 0 4px; color: var(--muted); font-size: 12px; }
+.auth__role label { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink); }
+
+.auth__region { display: grid; gap: 14px; }
+
+.auth__error { margin: 0; color: var(--danger); background: var(--danger-tint); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
+
+.auth__submit {
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 12px 24px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: 14px;
+  font-weight: 700;
+  transition: filter 200ms ease, box-shadow 200ms ease;
+}
+.auth__submit:hover { filter: brightness(1.06); box-shadow: 0 12px 22px -14px var(--accent-shadow); }
+
 @media (prefers-reduced-motion: reduce) {
   .home-reveal, .home-reveal[data-revealed="true"] { opacity: 1; animation: none; }
   .post-card { transition: none; }
@@ -1872,6 +2008,14 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .home-features__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .feature-card--primary .feature-card__description { max-width: none; }
   .home-foot { margin-top: 64px; }
+  /* 좁은 화면에서는 이름+배지+로그아웃 버튼이 헤더 폭을 넘어 잘릴 수 있다.
+     배지 자체가 이미 "제작"/"일반"로 짧아서 그대로 두고, 이름만 줄여서
+     로그아웃 버튼 자리를 남겨 둔다. */
+  .app-nav__user { min-width: 0; max-width: 60px; overflow: hidden; text-overflow: ellipsis; }
+  .app-nav__role-badge { padding: 3px 6px; margin-left: 4px; }
+  .app-nav__login, .app-nav__logout { padding: 6px 10px; margin-left: 4px; font-size: 12px; }
+  .app-nav__withdraw { margin-left: 2px; padding: 4px 0; font-size: 10px; }
+
 }
 
 @media (max-width: 520px) {
@@ -2049,149 +2193,3 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   body { overscroll-behavior-y: none; }
   .content-studio { padding-top: calc(40px + env(safe-area-inset-top)); }
 }
-
-/* 로그인/회원가입 상태 표시 및 지자체 배지 */
-
-.app-nav__user { display: flex; align-items: center; color: var(--dim); font-size: 13px; white-space: nowrap; }
-.app-nav__role-badge {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 8px;
-  border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.app-nav__role-badge--creator { background: var(--accent-tint); color: var(--accent-strong); }
-.app-nav__role-badge--viewer { background: var(--surface-soft); color: var(--dim); }
-.app-nav__login,
-.app-nav__logout {
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  padding: 7px 16px;
-  margin-left: 12px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: filter 160ms ease;
-}
-.app-nav__login:hover,
-.app-nav__logout:hover { filter: brightness(0.97); }
-
-/* 되돌릴 수 없는 동작이라 눈에 덜 띄게: 테두리 없는 작은 글자 링크로만 둔다. */
-.app-nav__withdraw {
-  margin-left: 8px;
-  padding: 4px 2px;
-  border: 0;
-  background: transparent;
-  color: var(--faint);
-  font-size: 11px;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  white-space: nowrap;
-}
-.app-nav__withdraw:hover { color: var(--danger); }
-
-.confirm-dialog {
-  width: min(360px, calc(100% - 32px));
-  border: 0;
-  border-radius: 16px;
-  padding: 0;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 18px 80px var(--card-shadow);
-}
-.confirm-dialog::backdrop { background: var(--dialog-scrim); }
-.confirm-dialog__body { display: grid; gap: 18px; padding: 24px; }
-.confirm-dialog__message { margin: 0; font-size: 14px; line-height: 1.6; word-break: keep-all; }
-.confirm-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; }
-.confirm-dialog__cancel, .confirm-dialog__confirm {
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  padding: 9px 18px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-}
-.confirm-dialog__confirm { border-color: var(--danger); background: var(--danger); color: var(--paper); }
-.confirm-dialog__cancel:hover { background: var(--surface-soft); }
-.confirm-dialog__confirm:hover { filter: brightness(1.06); }
-
-/* 좁은 화면에서는 이름+배지+로그아웃 버튼이 헤더 폭을 넘어 잘릴 수 있다.
-   배지 자체가 이미 "제작"/"일반"로 짧아서 그대로 두고, 이름만 줄여서
-   로그아웃 버튼 자리를 남겨 둔다. */
-@media (max-width: 800px) {
-  .app-nav__user { min-width: 0; max-width: 60px; overflow: hidden; text-overflow: ellipsis; }
-  .app-nav__role-badge { padding: 3px 6px; margin-left: 4px; }
-  .app-nav__login, .app-nav__logout { padding: 6px 10px; margin-left: 4px; font-size: 12px; }
-  .app-nav__withdraw { margin-left: 2px; padding: 4px 0; font-size: 10px; }
-}
-
-.post-card__region,
-.post-dialog__region {
-  display: inline-flex;
-  align-self: flex-start;
-  border-radius: 999px;
-  padding: 4px 10px;
-  background: var(--accent-tint);
-  color: var(--accent-strong);
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.auth { display: grid; justify-items: center; padding: 56px 20px 80px; }
-.auth__panel { width: min(420px, 100%); display: grid; gap: 20px; }
-.auth__tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
-.auth__tab {
-  flex: 1;
-  border: 0;
-  padding: 10px 0 12px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-  border-bottom: 2px solid transparent;
-  transform: translateY(1px);
-}
-.auth__tab--active { color: var(--ink); border-bottom-color: var(--accent); }
-
-.auth__form { display: grid; gap: 14px; }
-.auth__title { margin: 0 0 4px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-.auth__field { display: grid; gap: 6px; font-size: 13px; color: var(--dim); }
-.auth__hint { margin-top: -2px; color: var(--faint); font-size: 11.5px; font-weight: 400; }
-.auth__field input,
-.auth__field select {
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  padding: 10px 12px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 14px;
-}
-.auth__field input:focus-visible,
-.auth__field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.auth__role { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 0; }
-.auth__role legend { padding: 0 4px; color: var(--muted); font-size: 12px; }
-.auth__role label { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink); }
-
-.auth__region { display: grid; gap: 14px; }
-
-.auth__error { margin: 0; color: var(--danger); background: var(--danger-tint); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
-
-.auth__submit {
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  padding: 12px 24px;
-  background: var(--accent);
-  color: var(--paper);
-  font-size: 14px;
-  font-weight: 700;
-  transition: filter 200ms ease, box-shadow 200ms ease;
-}
-.auth__submit:hover { filter: brightness(1.06); box-shadow: 0 12px 22px -14px var(--accent-shadow); }
