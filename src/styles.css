@@ -2004,8 +2004,35 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   font-weight: 700;
 }
 
-.auth { display: grid; justify-items: center; padding: 56px 20px 80px; }
-.auth__panel { width: min(420px, 100%); display: grid; gap: 20px; }
+/* 좌우 분할. 왼쪽이 서비스를 설명하고 오른쪽에서 입력한다. */
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  align-items: center;
+  gap: 56px;
+  width: min(var(--shell-max), 100%);
+  margin: 0 auto;
+  padding: 72px var(--gutter) 88px;
+}
+
+/* 로그인한 채로 들어온 화면은 설명이 필요 없어 가운데 한 칸으로 둔다. */
+.auth--single { grid-template-columns: minmax(0, 420px); justify-content: center; }
+
+.auth__intro {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+  min-width: 0;
+  border-radius: 20px;
+  padding: 40px;
+  background: var(--wash);
+}
+
+.auth__intro-eyebrow { margin: 0; color: var(--accent); font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; }
+.auth__intro-title { margin: 0; color: var(--ink); font-size: clamp(22px, 2.2vw, 30px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.35; word-break: keep-all; }
+.auth__intro-body { max-width: 420px; margin: 0; color: var(--dim); font-size: 14px; line-height: 1.7; word-break: keep-all; }
+
+.auth__panel { width: 100%; display: grid; gap: 20px; }
 .auth__tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
 .auth__tab {
   flex: 1;
@@ -2230,7 +2257,15 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
      로그아웃 버튼 자리를 남겨 둔다. */
   .app-nav__role-badge { padding: 3px 6px; margin-left: 4px; }
   .app-nav__login { padding: 6px 10px; margin-left: 4px; font-size: 12px; }
+  .account-menu__trigger { max-width: 190px; padding-right: 10px; }
 
+  /* 좌우 분할을 위아래로 쌓는다. 설명 패널이 그대로 위에 오면 폼이 스크롤 아래로
+     밀리므로 짧은 머리글로 접는다 — 제목 한 줄만 남기고 본문은 감춘다. */
+  .auth { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 40px var(--gutter) 64px; }
+  .auth__panel { justify-self: center; max-width: 420px; }
+  .auth__intro { gap: 8px; padding: 20px 24px; }
+  .auth__intro-title { font-size: 18px; }
+  .auth__intro-body { display: none; }
 }
 
 @media (max-width: 520px) {
@@ -2402,6 +2437,21 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .feature-card { min-height: 0; gap: 12px; padding: 22px; }
   .home-foot { margin-top: 48px; }
   .home-foot__inner { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+
+  /* 폼이 화면을 거의 다 쓴다. 머리글은 한 줄로 더 눕히고 여백을 줄인다. */
+  .auth { gap: 18px; padding: 24px var(--gutter) 48px; }
+  .auth__intro { border-radius: 14px; padding: 14px 16px; }
+  .auth__intro-eyebrow { font-size: 10px; }
+  .auth__intro-title { font-size: 15.5px; line-height: 1.45; }
+  .auth__panel { gap: 16px; }
+  .auth__title { font-size: 18px; }
+
+  /* 후보 목록이 화면을 가리지 않게 겹치지 않고 입력칸 아래로 이어진다. */
+  .region-picker__list { max-height: 220px; overflow-y: auto; }
+  .region-picker__option { padding: 11px 10px; }
+  .account-menu__trigger { max-width: 150px; }
+  .account-menu__panel { width: max(180px, 100%); }
+  .auth-signed__actions { gap: 10px; }
 }
 
 @media (display-mode: standalone) {

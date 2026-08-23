@@ -61,7 +61,7 @@ function searchRegions(regions: Region[], query: string): { matches: RegionMatch
 function signedInPanel(user: NonNullable<ReturnType<typeof getCurrentUser>>): string {
   const region = user.province && user.district ? `${user.province} ${user.district}` : "";
   return `
-    <section class="auth" aria-labelledby="auth-title">
+    <section class="auth auth--single" aria-labelledby="auth-title">
       <div class="auth__panel">
         <div class="auth-signed">
           <span class="auth-signed__avatar" aria-hidden="true">${escapeHtml([...user.name][0] ?? "·")}</span>
@@ -87,6 +87,11 @@ function render(root: HTMLElement, regions: Region[]): void {
   }
   root.innerHTML = `
     <section class="auth" aria-labelledby="auth-title">
+      <aside class="auth__intro">
+        <p class="auth__intro-eyebrow">PROMHUB</p>
+        <p class="auth__intro-title">한 번 입력하면 매체별 규격으로 자동 산출됩니다.</p>
+        <p class="auth__intro-body">지자체 담당자를 위한 관광 홍보물 제작 도구입니다. 만들어진 홍보물은 누구나 피드에서 볼 수 있습니다.</p>
+      </aside>
       <div class="auth__panel">
         <div class="auth__tabs" role="tablist">
           <button class="auth__tab auth__tab--active" type="button" data-tab="login" role="tab" aria-selected="true">로그인</button>
