@@ -186,11 +186,34 @@ function render(root: HTMLElement, regions: Region[]): void {
               maxlength="64"
               title="영어, 숫자, 특수문자를 각각 1개 이상 포함한 10~64자" />
           </label>
+          <!--
+            진짜 <input type="radio">를 그대로 쓴다. 화살표 이동과 그룹 묶음이
+            공짜로 따라온다. 눈에 보이는 동그라미는 옆의 span이 대신 그린다.
+            기본 선택을 두지 않는다 — 어느 쪽을 고르느냐로 남은 폼의 모양이
+            달라지는데 viewer가 미리 찍혀 있으면 그냥 지나치게 된다.
+          -->
           <fieldset class="auth__role">
-            <legend>계정 유형</legend>
-            <label><input type="radio" name="role" value="viewer" checked /> 일반 계정 (조회)</label>
-            <label><input type="radio" name="role" value="creator" /> 홍보물 제작 계정 (지자체 소속)</label>
+            <legend>계정 종류</legend>
+            <div class="auth__role-cards">
+              <label class="role-card">
+                <input type="radio" name="role" value="creator" required />
+                <span class="role-card__dot" aria-hidden="true"></span>
+                <span class="role-card__body">
+                  <span class="role-card__title">홍보물 제작 계정</span>
+                  <span class="role-card__desc">지자체 담당자 · 홍보물을 만들고 성과를 봅니다</span>
+                </span>
+              </label>
+              <label class="role-card">
+                <input type="radio" name="role" value="viewer" required />
+                <span class="role-card__dot" aria-hidden="true"></span>
+                <span class="role-card__body">
+                  <span class="role-card__title">일반 계정</span>
+                  <span class="role-card__desc">관광객 · 만들어진 홍보물을 구경합니다</span>
+                </span>
+              </label>
+            </div>
           </fieldset>
+          <p class="auth__role-hint">계정 종류를 선택하면 다음 단계가 나타납니다.</p>
           <div class="auth__region" hidden>
             <!-- 서버는 이 두 값만 본다. 검색으로 고르든 시·도부터 훑든 여기에 담긴다. -->
             <input type="hidden" name="province" value="" />
@@ -239,7 +262,8 @@ function render(root: HTMLElement, regions: Region[]): void {
             </div>
           </div>
           <p class="auth__error" role="alert" hidden></p>
-          <button class="auth__submit" type="submit">회원가입</button>
+          <!-- 계정 종류를 고르기 전에는 잠가 둔다. 이유는 위 auth__role-hint가 말한다. -->
+          <button class="auth__submit" type="submit" disabled>회원가입</button>
         </form>
       </div>
     </section>`;
@@ -290,6 +314,26 @@ export function mountAuth(root: HTMLElement): void {
     for (const marked of form.querySelectorAll<HTMLElement>('.auth__field[data-error="true"]')) {
       markField(marked.querySelector<HTMLElement>("input, select"), false);
     }
+  };
+
+  /**
+   * 제출 버튼을 여닫는 한 곳. 지금 거는 조건은 '계정 종류를 골랐는가' 하나뿐이다.
+   *
+   * 나머지 필수 항목까지 여기서 막지 않는다. 이름·아이디·비밀번호는 required와
+   * minlength가 붙어 있어 눌렀을 때 브라우저가 어느 칸이 왜 비었는지 짚어 준다.
+   * 버튼을 미리 잠그면 그 설명이 나올 자리가 사라진다.
+   *
+   * 제작 계정인데 지자체를 아직 안 고른 경우도 막지 않는다. 그건 칸이 이미 보이는
+   * 상태라 제출해서 지적받으면 되고(작업 3의 오류 표시), 방금 계정 종류를 골라
+   * 버튼이 열린 참에 곧바로 다시 잠기면 되돌아간 것처럼 읽힌다.
+   * 계정 종류만 다른 이유는 그걸 고르기 전에는 남은 폼의 모양 자체가 정해지지 않아서다.
+   */
+  const syncSignupSubmit = (form: HTMLFormElement): void => {
+    const submit = form.querySelector<HTMLButtonElement>(".auth__submit");
+    const hint = form.querySelector<HTMLElement>(".auth__role-hint");
+    const chosen = Boolean(form.querySelector<HTMLInputElement>('input[name="role"]:checked'));
+    if (submit) submit.disabled = !chosen;
+    if (hint) hint.hidden = chosen;
   };
 
   /** 검색 후보 중 지금 짚고 있는 항목. -1이면 아무것도 짚지 않은 상태다. */
@@ -489,6 +533,7 @@ export function mountAuth(root: HTMLElement): void {
       const role = (target as HTMLInputElement).value as UserRole;
       const regionBlock = signupForm.querySelector<HTMLElement>(".auth__region");
       if (regionBlock) regionBlock.hidden = role !== "creator";
+      syncSignupSubmit(signupForm);
       return;
     }
 

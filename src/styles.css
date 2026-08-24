@@ -2320,9 +2320,69 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .auth__field input:focus-visible,
 .auth__field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.auth__role { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 0; }
-.auth__role legend { padding: 0 4px; color: var(--muted); font-size: 12px; }
-.auth__role label { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink); }
+/* fieldset의 테두리는 없앤다. 카드가 각자 테두리를 갖는데 바깥에 하나 더 두면
+   상자 안의 상자가 된다. 카드는 안쪽 div에 담는다 — legend는 flex 항목으로
+   취급되는 방식이 브라우저마다 달라서, fieldset 자체를 flex로 만들지 않는다. */
+.auth__role { display: block; border: 0; border-radius: 0; padding: 0; margin: 0; }
+.auth__role legend { padding: 0; margin-bottom: 10px; color: var(--muted); font-size: 13px; }
+.auth__role-cards { display: flex; gap: 12px; }
+
+/* 한 줄짜리 라디오였을 때는 어느 쪽을 고르는지가 남은 폼을 바꾼다는 게 안 보였다.
+   카드로 키우고 설명을 붙여 고르는 순간을 만든다. */
+.role-card {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--paper);
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+/* 진짜 라디오는 자리만 비우고 숨긴다. display:none으로 지우면 탭 순서에서도
+   화살표 이동에서도 함께 빠져 버려서, 키보드로는 고를 수 없는 카드가 된다. */
+.role-card input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.role-card__dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  transition: border 160ms ease;
+}
+
+.role-card__body { display: grid; gap: 5px; }
+.role-card__title { color: var(--ink); font-size: 15px; font-weight: 600; }
+.role-card__desc { color: var(--muted); font-size: 13px; line-height: 1.55; word-break: keep-all; }
+
+.role-card:hover { border-color: var(--accent-soft); }
+
+.role-card:has(input:checked) {
+  border: 1.5px solid var(--accent);
+  background: var(--accent-tint);
+}
+
+/* 가운데를 비운 동그라미. 두꺼운 테두리로 만들면 크기가 그대로라 안 흔들린다. */
+.role-card:has(input:checked) .role-card__dot { border: 5px solid var(--accent); background: var(--paper); }
+
+/* 초점은 숨긴 라디오가 아니라 카드에 그린다. 라디오는 1px짜리라 테두리가 안 보인다. */
+.role-card:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.auth__role-hint { margin: -6px 0 0; color: var(--faint); font-size: 13px; }
+.auth__role-hint[hidden] { display: none; }
 
 .auth__region { display: grid; gap: 14px; }
 
@@ -2478,6 +2538,19 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   transition: filter 200ms ease, box-shadow 200ms ease;
 }
 .auth__submit:hover { filter: brightness(1.06); box-shadow: 0 12px 22px -14px var(--accent-shadow); }
+
+/* 잠긴 제출 버튼. 전역의 opacity 0.48을 되돌린다 — 반투명 보라는 여전히
+   '주 버튼'으로 읽혀서, 아직 누를 수 없다는 게 전해지지 않는다.
+   글자색은 시안(--faint-mark)보다 진한 --muted를 쓴다. 시안 값은 --line 위에서
+   1.67:1이라 무슨 버튼인지도 안 보인다. --muted는 4.27:1로 읽힌다. */
+.auth__submit:disabled {
+  border-color: var(--line);
+  background: var(--line);
+  color: var(--muted);
+  opacity: 1;
+  filter: none;
+  box-shadow: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .home-reveal, .home-reveal[data-revealed="true"] { opacity: 1; animation: none; }
@@ -2779,6 +2852,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
      220px처럼 어중간하면 4번째 항목이 4px만 잘려서 오히려 깨진 것처럼 보인다. */
   .region-picker__list { max-height: 184px; overflow-y: auto; }
   .region-picker__option { min-height: 52px; padding: 12px 14px; }
+
+  /* 카드 둘을 나란히 두면 한 장이 150px 남짓이라 설명이 네 줄로 접힌다. */
+  .auth__role-cards { flex-direction: column; }
   .account-menu__trigger { max-width: 150px; }
   .account-menu__panel { width: max(180px, 100%); }
   .auth-signed__actions { gap: 10px; }
