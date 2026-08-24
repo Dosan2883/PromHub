@@ -2010,10 +2010,10 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   margin-left: auto;
 }
 
-/* 보여줄 게 없으면 슬롯이 사라져야 .app-nav__inner의 gap이 빈자리로 남지 않는다.
-   네이티브 셸처럼 툴바를 아예 붙이지 않는 경우까지 :empty로 함께 처리한다. */
+/* 인증 UI가 없고 숨겨진 상태 툴바만 있을 때 슬롯을 감춘다.
+   툴바가 hidden이어도 로그인 버튼까지 함께 숨기면 안 된다. */
 .app-nav__actions:empty,
-.app-nav__actions:has(> .mobile-toolbar[hidden]) { display: none; }
+.app-nav__actions:not(:has(.app-nav__auth > *)):has(> .mobile-toolbar[hidden]) { display: none; }
 
 .mobile-toolbar { display: flex; align-items: center; gap: 10px; }
 .mobile-toolbar[hidden] { display: none; }
