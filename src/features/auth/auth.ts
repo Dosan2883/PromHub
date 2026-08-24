@@ -79,6 +79,49 @@ function signedInPanel(user: NonNullable<ReturnType<typeof getCurrentUser>>): st
     </section>`;
 }
 
+/**
+ * 심사·시연용 체험 계정. 홍보물 만들기는 제작 계정만 들어갈 수 있어,
+ * 가입을 거쳐야 핵심 기능을 볼 수 있으면 첫 관문에서 막힌다.
+ * 계정 종류에 따라 화면이 달라지는 것이 이 서비스의 설계라 두 계정을 모두 안내하되,
+ * 제작 계정이 먼저 볼 것이므로 앞에 두고 일반 계정은 곁들이는 정도로 둔다.
+ */
+const DEMO_ACCOUNTS: Array<{ username: string; password: string; label: string; note: string; primary: boolean }> = [
+  {
+    username: "hongbo1234",
+    password: "hongbo0012@",
+    label: "홍보물 제작 계정",
+    note: "홍보물을 만들 수 있는 계정입니다. 전북특별자치도 전주시 소속입니다.",
+    primary: true,
+  },
+  {
+    username: "ilban3456",
+    password: "ilban5678!",
+    label: "일반 계정",
+    note: "만들어진 홍보물만 볼 수 있는 계정입니다.",
+    primary: false,
+  },
+];
+
+function demoAccounts(): string {
+  return `
+          <div class="demo-accounts">
+            <p class="demo-accounts__title">체험 계정</p>
+            ${DEMO_ACCOUNTS.map((account) => `
+            <button
+              class="demo-account"
+              type="button"
+              data-demo-username="${escapeHtml(account.username)}"
+              data-demo-password="${escapeHtml(account.password)}"
+              data-primary="${account.primary}"
+              aria-label="${escapeHtml(account.label)} 자격을 입력칸에 채우기">
+              <span class="demo-account__label">${escapeHtml(account.label)}</span>
+              <span class="demo-account__credential">${escapeHtml(account.username)} / ${escapeHtml(account.password)}</span>
+              <span class="demo-account__note">${escapeHtml(account.note)}</span>
+            </button>`).join("")}
+            <p class="demo-accounts__hint">누르면 입력칸에 채워집니다.</p>
+          </div>`;
+}
+
 function render(root: HTMLElement, regions: Region[]): void {
   const user = getCurrentUser();
   if (user) {
@@ -110,6 +153,7 @@ function render(root: HTMLElement, regions: Region[]): void {
           </label>
           <p class="auth__error" role="alert" hidden></p>
           <button class="auth__submit" type="submit">로그인</button>
+          ${demoAccounts()}
         </form>
 
         <form class="auth__form" data-form="signup" hidden>
@@ -338,6 +382,19 @@ export function mountAuth(root: HTMLElement): void {
     const tab = target?.closest<HTMLElement>("[data-tab]")?.dataset.tab;
     if (tab === "login" || tab === "signup") {
       showTab(tab);
+      return;
+    }
+
+    const demo = target?.closest<HTMLElement>("[data-demo-username]");
+    if (demo) {
+      const form = demo.closest<HTMLFormElement>('[data-form="login"]');
+      const username = form?.querySelector<HTMLInputElement>('input[name="username"]');
+      const password = form?.querySelector<HTMLInputElement>('input[name="password"]');
+      if (username) username.value = demo.dataset.demoUsername ?? "";
+      if (password) password.value = demo.dataset.demoPassword ?? "";
+      if (form) clearError(form);
+      // 채우기만 하고 바로 로그인하지는 않는다. 무엇으로 들어가는지 보고 누르게 둔다.
+      form?.querySelector<HTMLElement>(".auth__submit")?.focus();
       return;
     }
 
