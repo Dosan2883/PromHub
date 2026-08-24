@@ -266,25 +266,21 @@ function renderNavActions(): void {
 }
 
 /**
- * 권한이 없는 메뉴를 잠긴 모습으로 바꾼다. 숨기지는 않는다 —
- * 기능이 있다는 것 자체는 알려야 로그인할 이유가 생긴다.
- * 눌리는 것도 그대로 두고, 막는 판정은 promhub:navigate 한 곳이 계속 맡는다.
+ * 권한이 없는 메뉴를 감춘다.
+ *
+ * 잠긴 모습으로 두고 눌리게 하는 방식을 먼저 썼는데(자물쇠 → 점선 밑줄),
+ * 실제 화면에서 '잠김'으로 읽히지 않았다. 눌러 보고서야 안 되는 걸 아는 메뉴는
+ * 있는 것보다 없는 게 낫다. 대신 로그인하면 메뉴가 늘어나는 것이 권한이 생겼음을
+ * 알리고, 기능의 존재는 홈의 기능 카드가 계속 알린다(눌러도 로그인으로 안내된다).
+ *
+ * 막는 판정 자체는 promhub:navigate 한 곳이 계속 맡는다. 주소로 직접 들어오거나
+ * 다른 화면의 버튼으로 오는 길이 남아 있어서, 메뉴를 감추는 것만으로는 부족하다.
  */
-function syncNavLocks(): void {
-  const locked = getCurrentUser()?.role !== "creator";
+function syncNavVisibility(): void {
+  const allowed = getCurrentUser()?.role === "creator";
   for (const link of lockableLinks) {
     if (link.dataset.screen !== "studio") continue;
-    link.dataset.locked = String(locked);
-    // 점선 밑줄만으로는 '잠김'이 아니라 '설명이 붙은 말'로 읽힌다.
-    // title은 마우스를 올리면 이유가 뜨고, aria-description을 아직 못 읽는
-    // 브라우저에서는 그 자리를 대신한다. 눌러 보기 전에 알 수 있어야 한다.
-    if (locked) {
-      link.setAttribute("aria-description", "로그인하면 쓸 수 있습니다");
-      link.setAttribute("title", "홍보물 제작 계정으로 로그인하면 쓸 수 있습니다");
-    } else {
-      link.removeAttribute("aria-description");
-      link.removeAttribute("title");
-    }
+    link.hidden = !allowed;
   }
 }
 
@@ -394,7 +390,20 @@ window.addEventListener("promhub:notice", (event) => {
 
 window.addEventListener("promhub:auth-changed", () => {
   renderNavActions();
-  syncNavLocks();
+  syncNavVisibility();
+
+  // 홍보 계정으로 홍보물을 만들다가 로그아웃(또는 탈퇴)하면 지금 보고 있는 화면으로
+  // 가는 메뉴가 사라진다. 그대로 두면 아무도 못 오는 화면에 혼자 남아, 저장은 401로
+  // 실패하는데 화면은 멀쩡해 보이는 상태가 된다. 그래서 홈으로 물러난다.
+  //
+  // 로그인 화면이 아니라 홈으로 보내는 이유: 방금 스스로 나간 사람에게 곧바로
+  // 다시 들어오라고 하는 꼴이 된다. 홈은 로그인하지 않은 사람이 있을 자리이고,
+  // 다시 만들고 싶어지면 홈의 기능 카드가 그 길을 안내한다.
+  const onStudio = document.documentElement.dataset.screen === "studio";
+  if (onStudio && getCurrentUser()?.role !== "creator") {
+    showScreen("home");
+    showNotice("로그아웃했습니다. 홍보물을 만들려면 홍보물 제작 계정으로 다시 로그인해 주세요.");
+  }
 });
 
 menuToggle.addEventListener("click", () => toggleMenu());
@@ -501,7 +510,7 @@ mountAuth(authRoot);
 mountMobileApp();
 
 renderNavActions();
-syncNavLocks();
+syncNavVisibility();
 void initAuthState();
 
 // mountMobileApp()이 네이티브 앱일 때 <html>에 동기적으로 native-shell을 붙여둔다.
