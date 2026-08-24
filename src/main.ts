@@ -265,9 +265,16 @@ function syncNavLocks(): void {
   for (const link of navLinks) {
     if (link.dataset.screen !== "studio") continue;
     link.dataset.locked = String(locked);
-    // 잠긴 이유를 보조기기에도 알린다. 시각적으로는 자물쇠 표시가 대신한다.
-    if (locked) link.setAttribute("aria-description", "로그인하면 쓸 수 있습니다");
-    else link.removeAttribute("aria-description");
+    // 점선 밑줄만으로는 '잠김'이 아니라 '설명이 붙은 말'로 읽힌다.
+    // title은 마우스를 올리면 이유가 뜨고, aria-description을 아직 못 읽는
+    // 브라우저에서는 그 자리를 대신한다. 눌러 보기 전에 알 수 있어야 한다.
+    if (locked) {
+      link.setAttribute("aria-description", "로그인하면 쓸 수 있습니다");
+      link.setAttribute("title", "홍보물 제작 계정으로 로그인하면 쓸 수 있습니다");
+    } else {
+      link.removeAttribute("aria-description");
+      link.removeAttribute("title");
+    }
   }
 }
 
