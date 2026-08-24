@@ -198,6 +198,16 @@ const screens: Record<Screen, HTMLElement> = {
 const navLinks = Array.from(document.querySelectorAll<HTMLElement>(".app-nav__link"));
 const tabBarItems = Array.from(document.querySelectorAll<HTMLElement>(".app-tabbar__item"));
 
+/**
+ * 잠금 표시를 붙일 곳. 웹 상단 메뉴와 앱 드로어 둘 다다. 같은 기능이
+ * 어느 쪽에서는 잠겨 보이고 어느 쪽에서는 안 잠겨 보이면 안 된다.
+ * navLinks와 따로 두는 이유는 현재 화면 표시(app-nav__link--active)가
+ * 상단 메뉴 전용 클래스라 드로어까지 끌고 가면 안 되기 때문이다.
+ */
+const lockableLinks = Array.from(
+  document.querySelectorAll<HTMLElement>(".app-nav__link, .app-menu__link"),
+);
+
 function isScreen(value: unknown): value is Screen {
   return (
     value === "home" || value === "studio" || value === "feed" || value === "gallery" ||
@@ -262,7 +272,7 @@ function renderNavActions(): void {
  */
 function syncNavLocks(): void {
   const locked = getCurrentUser()?.role !== "creator";
-  for (const link of navLinks) {
+  for (const link of lockableLinks) {
     if (link.dataset.screen !== "studio") continue;
     link.dataset.locked = String(locked);
     // 점선 밑줄만으로는 '잠김'이 아니라 '설명이 붙은 말'로 읽힌다.
