@@ -259,16 +259,37 @@ export function mountAuth(root: HTMLElement): void {
     }
   };
 
-  const showError = (form: HTMLFormElement, message: string): void => {
+  /** 오류난 입력칸에 표시를 붙이거나 뗀다. 화면 표시(data-error)와 보조기술 표시(aria-invalid)를 함께 움직인다. */
+  const markField = (input: HTMLElement | null, on: boolean): void => {
+    const field = input?.closest<HTMLElement>(".auth__field");
+    if (!input || !field) return;
+    if (on) {
+      field.dataset.error = "true";
+      input.setAttribute("aria-invalid", "true");
+    } else {
+      delete field.dataset.error;
+      input.removeAttribute("aria-invalid");
+    }
+  };
+
+  /**
+   * selector를 주면 그 입력칸만 오류 상태가 된다. 서버가 어느 칸이 틀렸는지
+   * 알려주지 않는 경우(회원가입 실패 등)에는 문장만 띄우고 칸은 건드리지 않는다.
+   */
+  const showError = (form: HTMLFormElement, message: string, selector?: string): void => {
     const errorElement = form.querySelector<HTMLElement>(".auth__error");
     if (!errorElement) return;
     errorElement.textContent = message;
     errorElement.hidden = false;
+    if (selector) markField(form.querySelector<HTMLElement>(selector), true);
   };
 
   const clearError = (form: HTMLFormElement): void => {
     const errorElement = form.querySelector<HTMLElement>(".auth__error");
     if (errorElement) errorElement.hidden = true;
+    for (const marked of form.querySelectorAll<HTMLElement>('.auth__field[data-error="true"]')) {
+      markField(marked.querySelector<HTMLElement>("input, select"), false);
+    }
   };
 
   /** 검색 후보 중 지금 짚고 있는 항목. -1이면 아무것도 짚지 않은 상태다. */
@@ -329,6 +350,7 @@ export function mountAuth(root: HTMLElement): void {
       closeList();
       more.hidden = true;
       empty.hidden = true;
+      markField(input, false);
       return;
     }
 
@@ -338,10 +360,12 @@ export function mountAuth(root: HTMLElement): void {
       // 입력값을 지우지 않는다. 무엇을 쳤는지 보여 줘야 어디가 틀렸는지 알 수 있다.
       error.textContent = `'${keyword}'과 일치하는 지자체가 없습니다.`;
       empty.hidden = false;
+      markField(input, true);
       return;
     }
 
     empty.hidden = true;
+    markField(input, false);
     list.innerHTML = matches.map((match, index) => `
       <li class="region-picker__option" id="region-option-${index}" role="option" aria-selected="false" data-index="${index}">
         <span class="region-picker__district">${escapeHtml(match.district)}</span>
@@ -413,7 +437,15 @@ export function mountAuth(root: HTMLElement): void {
 
   root.addEventListener("input", (event) => {
     const target = event.target;
-    if (!(target instanceof HTMLInputElement) || !target.classList.contains("region-picker__input")) return;
+    if (!(target instanceof HTMLInputElement)) return;
+
+    // 고치기 시작하면 오류 문장을 내린다. 이미 손대고 있는 값을 두고 계속 빨간 줄을
+    // 띄워 두면 잔소리가 된다. 틀렸으면 제출할 때 다시 뜬다.
+    // runSearch보다 먼저 지워야 한다 — 검색 결과가 없으면 아래에서 다시 붙인다.
+    const form = target.closest<HTMLFormElement>(".auth__form");
+    if (form) clearError(form);
+
+    if (!target.classList.contains("region-picker__input")) return;
     // 직접 고른 값이 아니면 전송값을 비워 둔다. 목록에 없는 문자열이 서버로 가면 400이 된다.
     setRegion("", "");
     runSearch(target.value);
@@ -497,7 +529,9 @@ export function mountAuth(root: HTMLElement): void {
           window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "home" } }));
         })
         .catch((error: unknown) => {
-          showError(form, error instanceof Error ? error.message : "로그인에 실패했습니다.");
+          // 서버는 아이디가 없는 건지 비밀번호가 틀린 건지 구분해 주지 않는다(그게 맞다).
+          // 다시 칠 곳은 비밀번호 하나뿐이라 그 칸만 짚는다. 아이디 값은 지우지 않는다.
+          showError(form, error instanceof Error ? error.message : "로그인에 실패했습니다.", 'input[name="password"]');
         });
       return;
     }
@@ -508,19 +542,21 @@ export function mountAuth(root: HTMLElement): void {
     const district = String(formData.get("district") ?? "").trim();
 
     if (!name) {
-      showError(form, "이름을 입력해주세요.");
+      showError(form, "이름을 입력해주세요.", 'input[name="name"]');
       return;
     }
     if (!USERNAME_REGEX.test(username)) {
-      showError(form, "아이디는 영어, 숫자, 특수문자로 8~15자여야 합니다.");
+      showError(form, "아이디는 영어, 숫자, 특수문자로 8~15자여야 합니다.", 'input[name="username"]');
       return;
     }
     if (!PASSWORD_REGEX.test(password)) {
-      showError(form, "비밀번호는 영어, 숫자, 특수문자를 각각 1개 이상 포함해 10~64자여야 합니다.");
+      showError(form, "비밀번호는 영어, 숫자, 특수문자를 각각 1개 이상 포함해 10~64자여야 합니다.", 'input[name="password"]');
       return;
     }
     if (role === "creator" && (!province || !district)) {
-      showError(form, "제작 계정은 지자체(시/도, 시/군/구)를 선택해야 합니다.");
+      // 서버로 갈 값은 숨은 input에 담기지만 사람이 고치는 곳은 검색칸이라 그쪽을 짚는다.
+      // 시·도부터 고르는 방식으로 넘어간 상태면 검색칸이 없어서 문장만 뜬다.
+      showError(form, "제작 계정은 지자체(시/도, 시/군/구)를 선택해야 합니다.", ".region-picker__input");
       return;
     }
 

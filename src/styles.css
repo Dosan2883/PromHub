@@ -2468,7 +2468,19 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 
 .region-picker__chosen[hidden] { display: none; }
 
-.auth__error { margin: 0; color: var(--danger); background: var(--danger-tint); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
+.auth__error { margin: 0; color: var(--danger); background: var(--danger-tint); border-radius: 10px; padding: 14px 16px; font-size: 14px; line-height: 1.5; word-break: keep-all; }
+
+/* 어느 칸을 다시 쳐야 하는지 칸 자체가 말해 준다.
+   테두리를 1.5px로 올려도 box-sizing이 border-box라 높이는 48px 그대로다.
+   색만으로 알리지 않는다 — 폼 위 문장과 aria-invalid가 같은 내용을 함께 전한다. */
+.auth__field[data-error="true"] > span,
+.auth__field[data-error="true"] > .region-picker__label { color: var(--danger); }
+
+.auth__field[data-error="true"] input,
+.auth__field[data-error="true"] select {
+  border: 1.5px solid var(--danger);
+  background: var(--danger-tint);
+}
 
 .auth__submit {
   height: 52px;
