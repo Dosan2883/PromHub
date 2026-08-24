@@ -51,6 +51,17 @@
 다국어 변환은 최후순위이며 여력이 있을 때만 진행한다.
 미구현 기능도 진입 버튼은 만들어두고 "준비 중"으로 표시한다.
 
+상용 런칭 시 제거할 것:
+
+- 로그인 화면의 체험 계정 카드. 홍보물 만들기가 제작 계정 전용이라
+  심사위원이 가입을 거쳐야 핵심 기능을 볼 수 있어, 바로 눌러 볼 계정을
+  폼 아래에 안내한다. 아이디와 비밀번호가 화면에 그대로 노출되므로
+  서비스가 실제로 열리면 남겨 두면 안 된다.
+  auth.ts의 DEMO_ACCOUNTS 상수와 로그인 폼 안의 demoAccounts() 호출,
+  styles.css의 .demo-account* 규칙을 지우면 된다.
+  (이 문서는 사실만 적지만, 이것은 지우지 않으면 사고가 나는 항목이라
+   조건부 지시로 남긴다.)
+
 ## Platform strategy
 
 - 웹이 본체다. 데스크톱 브라우저 사용을 우선으로 설계한다.
@@ -89,8 +100,11 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
 
 현재 feature 폴더:
 
-  src/features/     content-studio · post-feed · gallery · home · mobile-app
-  server/features/  content-studio · tourism-data · deployment · static-web
+  src/features/     content-studio · post-feed · gallery · home · auth · settings · mobile-app
+  server/features/  auth · content-studio · tourism-data · posts · deployment · static-web
+
+  auth는 3파일 규칙에 auth-state.ts가 하나 더 붙는다. 로그인 상태를 모듈 변수로 들고
+  promhub:auth-changed로 알리는 자리이며, 셸과 auth 화면이 같은 값을 본다.
 
   src/features/api-client/json-response.ts는 fetch 응답 파싱만 담당하는 공용 모듈로
   content-studio와 post-feed가 함께 import한다.
@@ -178,8 +192,10 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
 완료된 것:
 
 - 홈 화면과 화면 전환 구조를 만들었다. 화면은 "home" | "studio" | "feed" | "gallery"
-  네 가지이고, main.ts가 각 화면 컨테이너의 hidden 속성을 토글한다.
+  | "shortform" | "photos" | "settings" | "login" 여덟 가지이고,
+  main.ts가 각 화면 컨테이너의 hidden 속성을 토글한다.
   기존 mountContentStudio / mountPostFeed는 그대로 두고 컨테이너만 제어한다.
+  shortform·photos·settings는 앱 하단 탭바에서만 들어가는 화면이다.
 - 전역 네비게이션(.app-nav)을 추가했다. 화면 컨테이너 바깥(#app 직속)에 있어
   모든 화면에서 유지되며, showScreen()이 .app-nav__link--active와
   aria-current="page"를 현재 화면에 맞춰 갱신한다.
@@ -196,8 +212,8 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
   홍보물에는 그 사진이 카드뉴스 이미지로 쓰이고, 출처는
   media.imageSource(kind: "tourism-api" | "ai-generated")로 저장된다.
   검수·배포·피드 카드·피드 상세 네 곳이 같은 문구로 출처를 표시한다.
-  관광공사 사진일 때는 배포 화면의 미리보기와 내려받는 파일에
-  drawSourceAttribution이 캔버스로 출처를 그려 넣는다.
+  문구는 content-studio.ts의 imageSourceLabel 한 곳에서 만들고
+  검수는 .cardnews-source, 배포는 .publish-summary__source가 받는다.
 - PWA 셸(mobile-app)을 추가했다. 서비스워커 등록과 오프라인 표시를 맡는다.
   오프라인은 <html data-offline="true">로 표시해 화면을 옮겨도 유지된다.
 - 문구 생성 제공자가 3종이 되었다. CopyProvider는 "gemini" | "openai" | "anthropic"이고,
@@ -215,6 +231,29 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
   (server/features/content-studio/providers/model-lookup.ts).
   이전의 Google OAuth 기반 model-access는 이 방식으로 대체되어 삭제되었다.
 
+- 로그인/계정 시스템을 붙였다. 아이디·비밀번호로 가입하고 JWT(HS256)를
+  HttpOnly 쿠키에 담는다. 계정은 server/features/auth가 data/users.json에 저장한다.
+  홍보물 제작 계정(지자체 소속)과 일반 계정을 구분하고, 제작 계정만 홍보물을 만든다.
+  막는 판정은 main.ts의 promhub:navigate 한 곳에 있어 어느 경로로 들어와도 걸린다.
+  지자체는 server/features/auth/region-data.ts의 시·도 16개 · 시/군/구 229개가 전부이며
+  읍·면 단위는 없다. 회원가입 화면은 이름을 쳐서 찾고, 못 찾으면 시·도부터 고른다.
+- 로그인 상태 표시는 두 슬롯에 그린다. 웹 상단 .app-nav__auth는 계정 드롭다운,
+  앱 "더 보기" 드로어 .app-menu__auth는 항목을 늘어놓은 형태다.
+  .app-nav__actions 전체를 innerHTML로 덮지 않는데, mobile-app.ts가 같은 곳에
+  오프라인 툴바를 append하기 때문이다. 로그아웃·탈퇴는 양쪽 모두
+  [data-account-action]으로 셸이 한 벌만 처리한다.
+- 앱 전용 하단 탭바(.app-tabbar)와 "더 보기" 드로어(.app-menu)를 붙였다.
+  둘 다 html.native-shell에서만 보인다. 드로어를 여는 버튼은 RN 네이티브 헤더에 있고
+  promhub:toggle-app-menu 이벤트로 열린다.
+- 홍보물 만들기를 위저드로 개편했다. 입력 → 문구 → 카드뉴스 → 숏폼을
+  data-action="wizard-*" 버튼으로 오간다.
+- 피드가 세 모드를 받는다. FeedMode는 "all" | "video" | "image"이고,
+  앱 탭바의 글·숏폼·사진첩이 같은 피드를 걸러서 보여준다.
+  all이 아닌 모드는 썸네일과 제목만 남긴 compact 카드로 그린다.
+- 화면 검증 스크립트를 scripts/verify/에 두었다. pnpm verify로 네 개를 돌린다.
+  브라우저 없이 소스에서 함수와 CSS 규칙을 꺼내 확인하며,
+  실패하면 종료 코드 1을 남긴다. 자세한 내용은 scripts/verify/README.md 참조.
+
 현재 쓰이는 이벤트 계약:
 
 - promhub:navigate — detail { screen }. main.ts가 수신해 화면을 전환한다.
@@ -223,6 +262,10 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
 - promhub:studio-photo-selected — gallery가 사진 선택 후 detail
   { title, region, imageUrl, provider }를 발신, content-studio가 주제·위치·사진 출처와
   홍보물 이미지에 반영한다.
+- promhub:auth-changed — detail { user }. auth-state가 로그인 상태가 바뀔 때 발신하고,
+  셸이 계정 표시와 잠긴 메뉴를, auth 화면이 폼과 로그인 안내를 다시 그린다.
+- promhub:toggle-app-menu — 앱의 RN 헤더 버튼이 injectJavaScript로 쏜다.
+  detail로 버튼 좌표를 받아 "더 보기" 드로어를 그 자리에 연다.
 
 남은 것:
 
@@ -232,8 +275,12 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
   좌우 키로 다음 사진 넘기기, 확대·다운로드·공유는 없다.
 - 홈 목업 중 숏폼 자리는 아직 Unsplash 외부 이미지다.
   카드뉴스 자리는 src/assets/hero-cardnews.jpg로 교체되어 있다.
-- 출처 합성은 브라우저 캔버스에서만 한다. 배포 화면의 미리보기와 내려받는 파일에는
-  들어가지만, 서버에 저장된 원본 이미지에는 들어가지 않는다.
+- 출처는 화면에만 표시된다. 내려받는 이미지 파일이나 서버에 저장된 원본에는
+  출처가 들어가지 않는다. 캔버스로 그려 넣던 drawSourceAttribution은 삭제되었고,
+  지금은 문구 생성 프롬프트가 AI 생성 이미지로 표현하지 말라고 지시할 뿐이다
+  (server/features/content-studio/providers/copy-schema.ts).
+- 피드의 문구 출처 배지는 post.generation.provider를 읽지만, 앱 드로어의 계정 표시는
+  소속 지자체를 보여주지 않는다. 웹 상단 드롭다운에만 시·도와 시/군/구가 나온다.
 - 이 섹션은 작업 진행에 따라 갱신한다.
 
 ## Design reference
