@@ -1046,6 +1046,7 @@ html.native-shell .app-menu {
   top: calc(env(safe-area-inset-top) + 8px);
   left: 16px;
   min-width: 176px;
+  max-width: min(280px, 80vw);
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -1074,6 +1075,24 @@ html.native-shell .feed-head .refresh-button { display: none; }
   text-align: left;
 }
 .app-menu__link:hover { background: var(--accent-tint); color: var(--accent); }
+
+/* app-nav는 앱에서 통째로 숨겨져 있어 로그인 상태·로그아웃·탈퇴가 갈 곳이 없었다.
+   같은 마크업·클래스를 여기 더 보기 메뉴에도 그려서 앱에서도 접근 가능하게 한다. */
+.app-menu__auth {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.app-menu__auth:empty { display: none; }
+.app-menu__auth .app-nav__user { max-width: none; }
+.app-menu__auth .app-nav__role-badge,
+.app-menu__auth .app-nav__login,
+.app-menu__auth .app-nav__logout,
+.app-menu__auth .app-nav__withdraw { margin-left: 0; }
 
 .app-tabbar {
   display: none;

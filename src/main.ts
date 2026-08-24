@@ -120,6 +120,7 @@ application.innerHTML = `
   </header>
   <p class="app-notice" role="status" hidden></p>
   <nav class="app-menu" data-open="false" aria-label="더 보기">
+    <div class="app-menu__auth"></div>
     <button class="app-menu__link" type="button" data-screen="home">홈</button>
     <button class="app-menu__link" type="button" data-screen="studio">홍보물 만들기</button>
     <button class="app-menu__link" type="button" data-screen="gallery">관광 데이터</button>
@@ -171,13 +172,14 @@ const notice = document.querySelector<HTMLElement>(".app-notice");
 const appNav = document.querySelector<HTMLElement>(".app-nav");
 const navActions = document.querySelector<HTMLElement>(".app-nav__actions");
 const navAuth = document.querySelector<HTMLElement>(".app-nav__auth");
+const appMenuAuth = document.querySelector<HTMLElement>(".app-menu__auth");
 const menuToggle = document.querySelector<HTMLButtonElement>(".app-nav__menu-toggle");
 const appMenu = document.querySelector<HTMLElement>(".app-menu");
 
 if (
   !homeScreen || !studioScreen || !feedScreen || !galleryScreen || !shortformScreen || !photosScreen || !settingsScreen || !loginScreen ||
   !homeRoot || !contentStudioRoot || !postFeedRoot || !galleryRoot || !shortformRoot || !photosRoot || !settingsRoot || !authRoot ||
-  !notice || !appNav || !navActions || !navAuth || !menuToggle || !appMenu
+  !notice || !appNav || !navActions || !navAuth || !appMenuAuth || !menuToggle || !appMenu
 ) {
   throw new Error("Feature roots were not found.");
 }
@@ -203,17 +205,22 @@ function isScreen(value: unknown): value is Screen {
   );
 }
 
-/** 로그인 상태 표시는 app-nav__actions 전체가 아니라 그 안의 전용 슬롯에만 그린다.
- *  mobile-app.ts가 같은 app-nav__actions에 오프라인 표시 툴바를 붙이는데,
- *  innerHTML로 통째로 갈아치우면 그 툴바까지 함께 지워지기 때문이다. */
+/**
+ * 로그인 상태 표시는 두 곳에 같은 내용을 그린다 — 웹 상단 app-nav__auth, 앱 "더 보기"
+ * 메뉴의 app-menu__auth(app-nav는 앱에서 통째로 숨겨져 있어 로그아웃/탈퇴 갈 곳이 없었다).
+ * app-nav__actions 전체가 아니라 전용 슬롯에만 그리는 이유는, mobile-app.ts가 같은
+ * app-nav__actions에 붙이는 오프라인 표시 툴바를 innerHTML로 함께 지우지 않기 위해서다.
+ */
 function renderNavActions(): void {
   const user = getCurrentUser();
-  navAuth!.innerHTML = user
+  const authHtml = user
     ? `<span class="app-nav__user">${escapeHtml(user.name)}</span>`
       + `<span class="app-nav__role-badge app-nav__role-badge--${user.role}">${user.role === "creator" ? "제작" : "일반"}</span>`
       + `<button class="app-nav__logout" type="button">로그아웃</button>`
       + `<button class="app-nav__withdraw" type="button">탈퇴</button>`
     : `<button class="app-nav__login app-nav__link" type="button" data-screen="login">로그인</button>`;
+  navAuth!.innerHTML = authHtml;
+  appMenuAuth!.innerHTML = authHtml;
 }
 
 const showNotice = (message: string): void => {
