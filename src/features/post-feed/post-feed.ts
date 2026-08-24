@@ -2,7 +2,39 @@ import { fetchPosts } from "./post-api";
 import type { Post, PostPage } from "./types";
 
 /** 카드 표시 상태. 강조 표시는 아직 쓰이지 않고 자리만 잡아 둔다. */
-type PostCardState = { highlighted?: boolean };
+type PostCardState = { highlighted?: boolean; compact?: boolean };
+
+/** 앱 하단 탭바의 글/숏폼/사진첩이 같은 피드를 서로 다른 기준으로 걸러서 보여준다. */
+type FeedMode = "all" | "video" | "image";
+
+type FeedOptions = { mode?: FeedMode };
+
+const FEED_COPY: Record<FeedMode, { title: string; empty: string; hint: string; note: (count: number) => string }> = {
+  all: {
+    title: "홍보물 피드",
+    empty: "아직 저장된 홍보물이 없습니다",
+    hint: "주제를 입력하면 문구·카드뉴스·숏폼이 만들어집니다. 저장한 홍보물이 여기에 쌓입니다.",
+    note: (count) => (count === 0 ? "저장된 홍보물 없음" : `저장된 홍보물 ${count.toLocaleString("ko-KR")}개`),
+  },
+  video: {
+    title: "숏폼 모아보기",
+    empty: "아직 저장된 숏폼 영상이 없습니다",
+    hint: "홍보물 만들기에서 숏폼 영상을 만들어 저장하면 여기 모아서 볼 수 있습니다.",
+    note: (count) => (count === 0 ? "저장된 숏폼 영상 없음" : `저장된 숏폼 영상 ${count.toLocaleString("ko-KR")}개`),
+  },
+  image: {
+    title: "사진첩",
+    empty: "아직 저장된 카드뉴스 이미지가 없습니다",
+    hint: "홍보물 만들기에서 카드뉴스 이미지를 만들어 저장하면 여기 모아서 볼 수 있습니다.",
+    note: (count) => (count === 0 ? "저장된 사진 없음" : `저장된 사진 ${count.toLocaleString("ko-KR")}개`),
+  },
+};
+
+function matchesMode(post: Post, mode: FeedMode): boolean {
+  if (mode === "video") return Boolean(post.media?.shortFormVideoUrl);
+  if (mode === "image") return Boolean(post.media?.cardNewsImageUrl);
+  return true;
+}
 
 const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
   dateStyle: "medium",
@@ -53,6 +85,13 @@ function provenanceBadges(post: Post): string {
  */
 function postCard(post: Post, state: PostCardState = {}): string {
   const imageUrl = safeMediaUrl(post.media?.cardNewsImageUrl);
+  if (state.compact) {
+    return `
+    <article class="post-card post-card--compact">
+      ${imageUrl ? `<img class="post-card__image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(post.title)} 카드뉴스" loading="lazy" data-post-id="${escapeHtml(post.id)}" />` : ""}
+      <h2 class="post-card__title" data-post-id="${escapeHtml(post.id)}">${escapeHtml(post.title)}</h2>
+    </article>`;
+  }
   return `
     <article class="post-card"${state.highlighted ? ' data-highlight="true"' : ""}>
       ${imageUrl ? `<img class="post-card__image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(post.title)} 카드뉴스" loading="lazy" data-post-id="${escapeHtml(post.id)}" />` : ""}
@@ -64,7 +103,8 @@ function postCard(post: Post, state: PostCardState = {}): string {
     </article>`;
 }
 
-function emptyState(): string {
+function emptyState(mode: FeedMode): string {
+  const copy = FEED_COPY[mode];
   return `
       <div class="feed-empty">
         <div class="feed-empty__slots" aria-hidden="true">
@@ -72,25 +112,27 @@ function emptyState(): string {
           <span class="feed-empty__slot feed-empty__slot--vertical">9 : 16</span>
           <span class="feed-empty__slot feed-empty__slot--text">TXT</span>
         </div>
-        <p class="feed-empty__title">아직 저장된 홍보물이 없습니다</p>
-        <p class="feed-empty__hint">주제를 입력하면 문구·카드뉴스·숏폼이 만들어집니다. 저장한 홍보물이 여기에 쌓입니다.</p>
+        <p class="feed-empty__title">${escapeHtml(copy.empty)}</p>
+        <p class="feed-empty__hint">${escapeHtml(copy.hint)}</p>
         <button class="feed-empty__cta" type="button" data-screen="studio">홍보물 만들기</button>
       </div>`;
 }
 
-function renderPosts(root: HTMLElement, postPage: PostPage): void {
-  const isEmpty = postPage.posts.length === 0;
+function renderPosts(root: HTMLElement, postPage: PostPage, mode: FeedMode): void {
+  const copy = FEED_COPY[mode];
+  const filteredPosts = postPage.posts.filter((post) => matchesMode(post, mode));
+  const isEmpty = filteredPosts.length === 0;
   root.innerHTML = `
     <section class="post-feed" aria-labelledby="page-title">
       <header class="feed-head">
         <div class="feed-head__id">
-          <h1 class="feed-head__title" id="page-title">홍보물 피드</h1>
-          <p class="feed-head__note">${isEmpty ? "저장된 홍보물 없음" : `저장된 홍보물 ${postPage.totalItems.toLocaleString("ko-KR")}개`}</p>
+          <h1 class="feed-head__title" id="page-title">${escapeHtml(copy.title)}</h1>
+          <p class="feed-head__note">${escapeHtml(copy.note(filteredPosts.length))}</p>
         </div>
         <button class="refresh-button" type="button">새로고침</button>
       </header>
-      <div class="post-list" aria-live="polite">
-        ${isEmpty ? emptyState() : postPage.posts.map((post) => postCard(post)).join("")}
+      <div class="post-list"${mode !== "all" ? ' data-mode="' + mode + '"' : ""} aria-live="polite">
+        ${isEmpty ? emptyState(mode) : filteredPosts.map((post) => postCard(post, { compact: mode !== "all" })).join("")}
       </div>
       ${isEmpty ? "" : `
       <nav class="pagination" aria-label="게시물 페이지">
@@ -146,7 +188,8 @@ function openPostDialog(post: Post): void {
   dialog.showModal();
 }
 
-export function mountPostFeed(root: HTMLElement): void {
+export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): void {
+  const mode = options.mode ?? "all";
   let currentPage = 1;
   let lastPage: PostPage | undefined;
 
@@ -164,7 +207,7 @@ export function mountPostFeed(root: HTMLElement): void {
       const postPage = await fetchPosts(target);
       currentPage = postPage.page;
       lastPage = postPage;
-      renderPosts(root, postPage);
+      renderPosts(root, postPage, mode);
     } catch (error) {
       renderError(root, error);
     }

@@ -160,8 +160,7 @@ img, video { max-width: 100%; }
 .studio-steps__item[data-state="done"] .studio-steps__line { border-top-style: solid; border-top-color: var(--accent-soft); }
 
 .studio-body {
-  display: grid;
-  grid-template-columns: 376px minmax(0, 1fr);
+  display: flex;
   align-items: stretch;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -169,7 +168,11 @@ img, video { max-width: 100%; }
   background: var(--paper);
 }
 
-.brief-form { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 26px 28px 28px; border-right: 1px solid var(--line); }
+/* studio-output·shortform-panel·publish-panel·complete-panel을 한데 묶어 오른쪽 칸 하나로 세로로 쌓는다.
+   앱 전용 스와이프 모드에서는 display:contents로 사라져서 네 화면이 studio-body의 직속 자식이 된다. */
+.studio-body__stack { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+.brief-form { flex: 0 0 376px; display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 26px 28px 28px; border-right: 1px solid var(--line); }
 .brief-form__divider { margin: 2px 0 0; border-top: 1px dashed var(--line); }
 .brief-form__hint { margin: 0; color: var(--faint); font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-align: center; }
 
@@ -225,6 +228,83 @@ img, video { max-width: 100%; }
 .studio-output { display: flex; flex-direction: column; gap: 20px; min-width: 0; padding: 26px 28px 28px; }
 .studio-output__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .studio-output__count { margin: 0; color: var(--faint); font-family: var(--mono); font-size: 10px; white-space: nowrap; }
+
+/* 앱 전용 홍보물 만들기 단계 전환. 주제 입력(.brief-form)과 결과(.studio-output)를
+   가로로 나란히 두고 스와이프/화살표 버튼으로 넘긴다. 웹은 기존 세로 2단 레이아웃 그대로다. */
+.studio-wizard-next, .studio-wizard-back {
+  display: none;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: 18px;
+  line-height: 1;
+}
+.studio-wizard-back { background: var(--paper); color: var(--ink); border-color: var(--line-strong); }
+
+html.native-shell .studio-wizard-next,
+html.native-shell .studio-wizard-back { display: flex; }
+
+/* 앱 1단계에 접어 넣는 AI 설정 토글. 웹에서는 AI 모델 섹션이 원래 자리(화면 맨 아래)에 그대로 있어 필요 없다. */
+.brief-ai-toggle { display: none; }
+html.native-shell .brief-ai-toggle { display: block; }
+html.native-shell .brief-ai-settings-slot:not(:empty) { margin-top: -6px; }
+
+/* 2·3단계에 남기는 읽기 전용 "지금 쓰는 모델" 한 줄. 웹은 AI 모델 섹션이 그대로 보이니 필요 없다. */
+.step-model-note { display: none; margin: 0; color: var(--faint); font-family: var(--mono); font-size: 10.5px; }
+html.native-shell .step-model-note:not(:empty) { display: block; }
+
+/* display:contents로 studio-body__stack을 지우고 4개 화면을 studio-body 직속으로 합치는 방법은
+   Chromium의 display:contents + flex 스크롤 계산이 어긋나 스크롤이 전혀 안 움직였다.
+   대신 바깥(입력 ↔ 결과 묶음)과 안쪽(생성 → 숏폼 → 배포 → 완료) 두 단계 스와이프로 나눈다.
+   scrollIntoView는 중첩된 스크롤 컨테이너를 전부 알아서 처리하므로 JS는 그대로 쓸 수 있다. */
+html.native-shell .studio-body {
+  display: flex;
+  flex-direction: row;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+html.native-shell .brief-form,
+html.native-shell .studio-body__stack {
+  flex: 0 0 100%;
+  max-width: 100%;
+  scroll-snap-align: start;
+  border-right: 0;
+}
+html.native-shell .studio-body__stack {
+  display: flex;
+  flex-direction: row;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+html.native-shell .studio-output,
+html.native-shell .cardnews-panel,
+html.native-shell .shortform-panel,
+html.native-shell .publish-panel,
+html.native-shell .complete-panel {
+  flex: 0 0 100%;
+  max-width: 100%;
+  scroll-snap-align: start;
+}
+
+/* 카드뉴스 이미지를 여러 장 만들면(이미지 수 2장 이상) 그리드 대신 한 장씩 옆으로 넘겨 본다. */
+html.native-shell .cut-grid {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  gap: 14px;
+  -webkit-overflow-scrolling: touch;
+}
+html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-align: start; }
 
 .studio-empty { display: flex; flex-direction: column; gap: 22px; }
 .studio-empty[hidden] { display: none; }
@@ -356,6 +436,16 @@ img, video { max-width: 100%; }
 .edit-block__label { color: var(--muted); font-size: 12px; font-weight: 600; }
 .edit-block__hint { margin: 0; color: var(--faint); font-size: 11.5px; line-height: 1.55; word-break: keep-all; }
 
+/* 앱에서는 프롬프트/대본 편집 블록이 <details> 밖으로 나와 카드뉴스·숏폼 화면에 바로 붙으므로,
+   원래 <details>가 주던 카드 테두리를 여기서 대신 준다. 웹은 이 셀렉터를 안 타 그대로다. */
+html.native-shell .cardnews-panel .edit-block,
+html.native-shell .shortform-panel .edit-block {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  padding: 14px;
+}
+
 .edit-block__action, .cut__action, .ghost-action, .publish-panel__back {
   border: 1px solid var(--line-strong);
   border-radius: 999px;
@@ -398,7 +488,22 @@ img, video { max-width: 100%; }
 .cut__actions { display: flex; gap: 5px; }
 
 /* 배포 패널 */
-.publish-panel { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+/* 앱 스와이프 위저드의 03단계(숏폼 결과)·05단계(완료) 화면. 웹에서는 studio-output 아래에
+   순서대로 이어지는 별도 섹션으로 보인다(예전에는 draft-panel 안에 전부 같이 있었다). */
+.cardnews-panel { display: flex; flex-direction: column; gap: 20px; min-width: 0; padding: 26px 28px 28px; }
+.cardnews-panel[hidden] { display: none; }
+
+.shortform-panel { display: flex; flex-direction: column; gap: 20px; min-width: 0; padding: 26px 28px 28px; }
+.shortform-panel[hidden] { display: none; }
+
+.complete-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 26px 28px 28px; text-align: center; align-items: center; }
+.complete-panel[hidden] { display: none; }
+.complete-panel__title { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.complete-panel__note { margin: 0; color: var(--muted); font-size: 13px; }
+.complete-panel__thumbs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.complete-panel__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+.publish-panel { display: flex; flex-direction: column; gap: 18px; min-width: 0; padding: 26px 28px 28px; }
 .publish-panel[hidden] { display: none; }
 .publish-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
@@ -632,7 +737,7 @@ img, video { max-width: 100%; }
 .generated-image { aspect-ratio: 1 / 1; }
 .generated-video { width: 232px; aspect-ratio: 9 / 16; }
 
-.studio-status, .media-status, .model-picker__status {
+.studio-status, .media-status, .model-picker__status, .cardnews-status, .publish-status {
   margin: 0;
   border: 1px solid var(--line);
   border-left: 3px solid var(--faint);
@@ -644,8 +749,8 @@ img, video { max-width: 100%; }
   line-height: 1.55;
 }
 
-.studio-status[data-kind="success"], .media-status[data-kind="success"], .model-picker__status[data-kind="success"] { border-left-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
-.studio-status[data-kind="error"], .media-status[data-kind="error"], .model-picker__status[data-kind="error"] { border-left-color: var(--danger); background: var(--danger-tint); color: var(--danger); }
+.studio-status[data-kind="success"], .media-status[data-kind="success"], .model-picker__status[data-kind="success"], .cardnews-status[data-kind="success"], .publish-status[data-kind="success"] { border-left-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
+.studio-status[data-kind="error"], .media-status[data-kind="error"], .model-picker__status[data-kind="error"], .cardnews-status[data-kind="error"], .publish-status[data-kind="error"] { border-left-color: var(--danger); background: var(--danger-tint); color: var(--danger); }
 
 .studio-save { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding-top: 16px; border-top: 1px dashed var(--line); }
 .studio-save__note { margin: 0; color: var(--faint); font-size: 12px; word-break: keep-all; }
@@ -669,7 +774,7 @@ img, video { max-width: 100%; }
 .image-count select { border: 1px solid var(--line-strong); border-radius: 7px; padding: 8px; background: var(--paper); color: var(--ink); font: inherit; }
 
 /* ---------- 홍보물 피드 ---------- */
-.post-feed, .notice, #post-feed-root > .loading {
+.post-feed, .notice, #post-feed-root > .loading, #shortform-root > .loading, #photos-root > .loading {
   width: min(var(--shell-max), 100%);
   margin: 0 auto;
   padding: 34px var(--gutter) 72px;
@@ -694,7 +799,12 @@ img, video { max-width: 100%; }
 .refresh-button:hover, .pagination button:hover:not(:disabled), .post-card__open:hover { border-color: var(--accent); color: var(--accent); }
 
 .post-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding-top: 24px; }
-#post-feed-root > .loading { color: var(--muted); font-size: 13px; }
+#post-feed-root > .loading, #shortform-root > .loading, #photos-root > .loading { color: var(--muted); font-size: 13px; }
+
+/* 숏폼/사진첩 탭(글 탭과 같은 데이터를 모드만 바꿔 보여줌)은 텍스트 없이 촘촘한 그리드로 본다. */
+.post-list[data-mode] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.post-card--compact { gap: 6px; padding: 8px; }
+.post-card--compact .post-card__title { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; word-break: keep-all; }
 
 .post-card {
   display: flex;
@@ -775,6 +885,32 @@ img, video { max-width: 100%; }
 }
 
 .feed-empty__cta:hover { filter: brightness(1.06); box-shadow: 0 12px 22px -14px var(--accent-shadow); }
+
+/* ---------- 설정 (앱 전용) ---------- */
+.settings-page { width: min(var(--shell-max), 100%); margin: 0 auto; padding: 34px var(--gutter) 72px; display: grid; gap: 20px; }
+.settings-head { padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.settings-head__title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+
+.settings-card { display: grid; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 20px; background: var(--paper); box-shadow: 0 1px 3px var(--card-shadow-soft); }
+.settings-card__title { margin: 0; font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; }
+.settings-card__desc { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.65; word-break: keep-all; }
+
+.settings-card__cta {
+  justify-self: start;
+  margin-top: 4px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 10px 20px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: 13px;
+  font-weight: 600;
+  transition: filter 200ms ease, box-shadow 200ms ease;
+}
+.settings-card__cta:hover { filter: brightness(1.06); box-shadow: 0 12px 22px -14px var(--accent-shadow); }
+
+.settings-card__cta--soon { border-color: var(--line-strong); background: var(--paper); color: var(--faint); cursor: not-allowed; }
+.settings-card__cta--soon:hover { filter: none; box-shadow: none; }
 
 .notice { display: grid; justify-items: start; gap: 10px; }
 .notice__label { margin: 0; color: var(--danger); font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; }
@@ -881,6 +1017,98 @@ img, video { max-width: 100%; }
 .app-nav__link--preparing { color: var(--faint); cursor: not-allowed; }
 .app-nav__link--preparing:hover { color: var(--dim); }
 .app-nav__brand:focus-visible, .app-nav__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+/* 네이티브 앱 전용 하단 탭바. 앱은 자체 헤더(App.tsx)가 이미 있어 웹 상단 네비 대신 이걸 쓴다.
+   기본은 감춰두고 native-shell(mobile-app.ts가 붙이는 클래스)일 때만 켠다. */
+:root { --app-tabbar-height: 60px; }
+
+html.native-shell .app-nav { display: none; }
+
+/* 바깥 틀(탭바)은 고정하고, 안쪽 #app 하나만 스크롤 컨테이너로 만든다.
+   화면(.screen)마다 따로 만들지 않고 #app 하나로 묶는 건, 한 번에 하나의 .screen만
+   보이기 때문에(나머지는 [hidden]) 굳이 화면마다 overflow를 따로 줄 필요가 없어서다. */
+html.native-shell, html.native-shell body { height: 100%; overflow: hidden; }
+html.native-shell #app {
+  height: var(--mobile-viewport-height, 100dvh);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(var(--app-tabbar-height) + env(safe-area-inset-bottom));
+}
+
+/* "더 보기" 드롭다운. 여는 버튼은 RN 쪽 헤더(App.tsx, PROMHUB 로고 좌측)에 있고,
+   여기서는 injectJavaScript로 쏘는 promhub:toggle-app-menu 이벤트만 받아 열고 닫는다. */
+.app-menu { display: none; }
+html.native-shell .app-menu {
+  display: grid;
+  gap: 2px;
+  position: fixed;
+  z-index: 1000;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: 16px;
+  min-width: 176px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 18px 34px -18px var(--card-shadow);
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+html.native-shell .app-menu[data-open="true"] { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+/* 앱에서는 RN 헤더의 새로고침 버튼이 화면 전체를 다시 불러오므로, 피드 화면 안의
+   중복된 새로고침 버튼(글/숏폼/사진첩 전부 이 마크업을 공유)은 숨긴다. 웹은 그대로 둔다.
+   .refresh-button은 오류 화면 "다시 시도" 버튼과 클래스를 공유해서 .feed-head 안으로 한정한다. */
+html.native-shell .feed-head .refresh-button { display: none; }
+
+.app-menu__link {
+  border: 0;
+  border-radius: 8px;
+  padding: 11px 12px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+}
+.app-menu__link:hover { background: var(--accent-tint); color: var(--accent); }
+
+.app-tabbar {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--app-tabbar-height) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  align-items: stretch;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -10px 24px -20px var(--card-shadow);
+}
+html.native-shell .app-tabbar { display: flex; }
+
+.app-tabbar__item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+}
+.app-tabbar__dot { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.app-tabbar__label { font-size: 11px; font-weight: 600; }
+.app-tabbar__item:last-child { border-right: 0; }
+.app-tabbar__item--active { color: var(--accent); }
+.app-tabbar__item--active .app-tabbar__dot { background: var(--accent); }
+.app-tabbar__item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* 좁은 화면에서만 로고 옆에 나타나는 메뉴 버튼. 기본은 감춰두고 800px 이하에서만 켠다. */
 .app-nav__menu-toggle {
@@ -1555,7 +1783,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 
 /* 검수 단계의 출처 캡션. 배포 요약은 배지지만 여기는 이미지에 딸린 설명이라
    사진첩 상세 모달의 출처 표기와 같은 결로 조용하게 둔다. */
-.media-source {
+.cardnews-source {
   margin: -6px 0 0;
   color: var(--faint-mark);
   font-family: var(--mono);
@@ -1564,7 +1792,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   word-break: keep-all;
 }
 
-.media-source[hidden] { display: none; }
+.cardnews-source[hidden] { display: none; }
 
 /* ---------- 사진 상세 모달 ---------- */
 .photo-dialog {
@@ -1805,8 +2033,8 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .studio-models__grid { grid-template-columns: minmax(0, 1fr); }
   .studio-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
   .studio-steps__item:nth-child(2) .studio-steps__line { display: none; }
-  .studio-body { grid-template-columns: minmax(0, 1fr); }
-  .brief-form { border-right: 0; border-bottom: 1px solid var(--line); }
+  .studio-body { flex-direction: column; }
+  .brief-form { flex: 0 0 auto; border-right: 0; border-bottom: 1px solid var(--line); }
   .publish-group__grid { grid-template-columns: minmax(0, 1fr); }
   .post-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :root { --gutter: 28px; --rail: 40px; }
@@ -1892,7 +2120,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .content-studio { padding-top: calc(26px + env(safe-area-inset-top)); }
   .studio-steps { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
   .studio-steps__line { display: none; }
-  .brief-form, .studio-output { padding: 20px; }
+  .brief-form, .studio-output, .publish-panel { padding: 20px; }
   .field-row { grid-template-columns: minmax(0, 1fr); }
   .studio-empty__slots { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .studio-slot--wide { grid-column: span 2; }
@@ -1905,7 +2133,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .publish-summary { grid-template-columns: minmax(0, 1fr); }
   .publish-actions { flex-direction: column; }
   .cut-grid { grid-template-columns: minmax(0, 1fr); }
-  .post-feed, .notice, #post-feed-root > .loading { padding-top: calc(26px + env(safe-area-inset-top)); padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .post-feed, .notice, #post-feed-root > .loading, #shortform-root > .loading, #photos-root > .loading { padding-top: calc(26px + env(safe-area-inset-top)); padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
   .post-list { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .feed-empty__slots { gap: 8px; }
   .post-dialog { width: 100%; height: var(--mobile-viewport-height, 100dvh); max-height: none; margin: 0; border-radius: 0; }
