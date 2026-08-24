@@ -1463,6 +1463,9 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   white-space: nowrap;
 }
 
+/* 홍보 계정으로 로그인하면 "로그인 필요" 배지가 빠진다. */
+.feature-card__badge[hidden] { display: none; }
+
 /* 원형 아이콘. 도형은 흰색 자식 span으로 조합한다. */
 .feature-card__icon {
   display: flex;
@@ -1491,7 +1494,8 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 /* 카드별 파스텔 톤 */
 .feature-card--violet { background: var(--tone-violet-bg); }
 .feature-card--violet .feature-card__icon { background: var(--tone-violet-icon); }
-.feature-card--violet .feature-card__index { color: var(--tone-violet-mark); }
+/* mint·amber 카드와 같은 규칙. 지금까지 violet 카드에는 배지가 없어서 빠져 있었다. */
+.feature-card--violet .feature-card__index, .feature-card--violet .feature-card__badge { color: var(--tone-violet-mark); }
 
 .feature-card--pink { background: var(--tone-pink-bg); }
 .feature-card--pink .feature-card__icon { background: var(--tone-pink-icon); }

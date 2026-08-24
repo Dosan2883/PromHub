@@ -1,7 +1,20 @@
 import { fetchAudioGuides, fetchPhotos, fetchTourismDataConfig } from "./gallery-api";
-import type { AudioGuide, Photo, StudioPhotoSelection, TourismDataConfig } from "./types";
+import type { AudioGuide, GalleryAuthDetail, Photo, StudioPhotoSelection, TourismDataConfig } from "./types";
 
 const REGIONS = ["전체", "서울", "부산", "강원", "충청", "전라", "경상", "제주"];
+
+/**
+ * 상세 모달의 홍보물 버튼 문구. 홈 히어로와 같은 이유로 상태를 이름에 담는다 —
+ * 누르면 모달이 닫히고 화면이 바뀌므로, 로그인이 필요한 줄 모르고 누르면
+ * 보던 사진을 놓치고 로그인 화면에 떨어진다. 고른 사진 자체는 그대로 넘어간다.
+ */
+const STUDIO_CTA_LABEL = {
+  creator: "이 사진으로 홍보물 만들기",
+  guest: "로그인하고 이 사진으로 만들기",
+} as const;
+
+/** 모달은 열릴 때마다 새로 그려지므로 값 하나만 들고 있으면 된다. mountGallery가 갱신한다. */
+let isCreator = false;
 
 /** 지역 필터를 걸지 않는 값. 이 칩이 눌린 동안에는 region 파라미터를 아예 보내지 않는다. */
 const ALL_REGIONS = REGIONS[0];
@@ -349,7 +362,7 @@ function cropChip(photo: Photo, target: { key: string; ratio?: number }): string
                 </button>`;
 }
 
-function photoDialogMarkup(photo: Photo): string {
+function photoDialogMarkup(photo: Photo, creator: boolean): string {
   const ratio = photoRatio(photo);
   const imageUrl = safeMediaUrl(photo.imageUrl);
   // 값이 없는 조각은 줄째로 빼서 "· " 같은 구분자만 남지 않게 한다.
@@ -382,7 +395,7 @@ function photoDialogMarkup(photo: Photo): string {
             ${resolution ? `<span class="photo-dialog__resolution">${escapeHtml(resolution)}</span>` : ""}
             <span class="photo-dialog__provider">한국관광공사</span>
           </div>
-          <button class="photo-dialog__cta" type="button" data-action="studio">이 사진으로 홍보물 만들기</button>
+          <button class="photo-dialog__cta" type="button" data-action="studio">${escapeHtml(creator ? STUDIO_CTA_LABEL.creator : STUDIO_CTA_LABEL.guest)}</button>
         </div>
       </div>
       <p class="photo-dialog__esc" aria-hidden="true">ESC</p>`;
@@ -396,7 +409,7 @@ function photoDialogMarkup(photo: Photo): string {
 function openPhotoDialog(photo: Photo): void {
   const dialog = document.createElement("dialog");
   dialog.className = "photo-dialog";
-  dialog.innerHTML = photoDialogMarkup(photo);
+  dialog.innerHTML = photoDialogMarkup(photo, isCreator);
 
   const frame = dialog.querySelector<HTMLElement>(".photo-dialog__frame");
   const crop = dialog.querySelector<HTMLElement>(".photo-dialog__crop");
@@ -524,6 +537,13 @@ function shell(): string {
 
 export function mountGallery(root: HTMLElement): void {
   root.innerHTML = shell();
+
+  // auth feature를 직접 import하지 않는다 — 판정에 필요한 값은 이 이벤트가 이미 싣고 온다.
+  // 모달은 열 때마다 새로 그려지므로 이미 열린 것을 고칠 필요가 없다.
+  window.addEventListener("promhub:auth-changed", (event) => {
+    const { user } = (event as CustomEvent<GalleryAuthDetail>).detail ?? {};
+    isCreator = user?.role === "creator";
+  });
 
   const body = root.querySelector<HTMLElement>(".gallery__body");
   const foot = root.querySelector<HTMLElement>(".gallery__foot");

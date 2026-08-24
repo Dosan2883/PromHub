@@ -14,6 +14,12 @@ export type Photo = {
   photographer?: string;
 };
 
+/**
+ * promhub:auth-changed가 실어 보내는 값. auth feature의 User를 직접 import하지 않고
+ * 사진첩이 실제로 보는 것(역할 하나)만 다시 선언한다. null이면 로그인하지 않은 상태다.
+ */
+export type GalleryAuthDetail = { user?: { role?: string } | null };
+
 export type StudioPhotoSelection = {
   title: string;
   region: string;

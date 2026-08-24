@@ -8,6 +8,13 @@ export type HomeCardStatus = "ready" | "preparing";
 /** 홈에서 이동할 수 있는 화면. feature 간 직접 import를 피하기 위해 여기에 다시 선언한다. */
 export type HomeTarget = "studio" | "feed" | "gallery";
 
+/**
+ * promhub:auth-changed가 실어 보내는 값. auth feature의 User를 직접 import하지 않고
+ * 홈이 실제로 보는 것(역할 하나)만 다시 선언한다.
+ * null이면 로그인하지 않은 상태다.
+ */
+export type HomeAuthDetail = { user?: { role?: string } | null };
+
 /** 카드 하단에 붙는 시각 요소. 카드마다 형태가 달라 유니온으로 구분한다. */
 export type HomeCardFoot =
   | { kind: "tags"; tags: string[] }

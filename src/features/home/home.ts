@@ -1,5 +1,5 @@
 import heroCardNews from "../../assets/hero-cardnews.jpg";
-import type { HomeCard, HomeCardFoot, HomeCardIcon, HomeMockup, HomePhotoId, HomePhotoMockup, WorkflowStep } from "./types";
+import type { HomeAuthDetail, HomeCard, HomeCardFoot, HomeCardIcon, HomeMockup, HomePhotoId, HomePhotoMockup, WorkflowStep } from "./types";
 
 /**
  * 목업 사진.
@@ -251,6 +251,28 @@ function cardFoot(foot: HomeCardFoot): string {
   return `<span class="feature-card__label">${escapeHtml(foot.text)}</span>`;
 }
 
+/**
+ * 히어로 주 버튼 문구. 누르면 로그인 화면으로 간다는 사실을 이름이 미리 말한다.
+ * "만들기"라고 해 놓고 로그인이 나오면 어긋나 보이고, 네비게이션에 없는
+ * 메뉴가 홈에만 있는 것도 모순처럼 읽힌다.
+ */
+const CTA_LABEL = {
+  creator: "홍보물 만들기",
+  guest: "로그인하고 시작하기",
+} as const;
+
+/**
+ * 계정 상태를 화면에 반영한다. 홈 전체를 다시 그리지 않고 두 곳만 고쳐 쓴다 —
+ * 다시 그리면 등장 애니메이션이 처음부터 재생되고 스크롤 위치도 흔들린다.
+ */
+function syncAuthUi(root: HTMLElement, isCreator: boolean): void {
+  const cta = root.querySelector<HTMLElement>(".home-hero__cta");
+  if (cta) cta.textContent = isCreator ? CTA_LABEL.creator : CTA_LABEL.guest;
+
+  const badge = root.querySelector<HTMLElement>("[data-auth-badge]");
+  if (badge) badge.hidden = isCreator;
+}
+
 function featureCard(card: HomeCard, position: number): string {
   const isReady = card.status === "ready";
   const modifiers = [
@@ -269,6 +291,9 @@ function featureCard(card: HomeCard, position: number): string {
           ${isReady ? "" : 'aria-disabled="true"'}>
           <span class="feature-card__head">
             ${cardIcon(card.icon)}
+            ${card.screen === "studio"
+              ? '<span class="feature-card__badge" data-auth-badge hidden>로그인 필요</span>'
+              : ""}
             ${isReady
               ? '<span class="feature-card__arrow" aria-hidden="true">→</span>'
               : '<span class="feature-card__badge">준비 중</span>'}
@@ -326,7 +351,7 @@ export function mountHome(root: HTMLElement): void {
           <h1 class="home-hero__title home-reveal home-reveal--1" id="home-title">홍보물 1건으로<br>여러 채널을 한 번에</h1>
           <p class="home-hero__lead home-reveal home-reveal--2">축제나 관광지 주제만 입력하면 채널별 규격에 맞춘 문구와 카드뉴스, 숏폼 초안이 함께 만들어집니다. 검수하고 바로 배포하세요.</p>
           <div class="home-hero__actions home-reveal home-reveal--3">
-            <button class="home-hero__cta" type="button" data-screen="studio">홍보물 만들기</button>
+            <button class="home-hero__cta" type="button" data-screen="studio">${escapeHtml(CTA_LABEL.guest)}</button>
             <button class="home-hero__link" type="button" data-screen="feed">저장된 홍보물 보기</button>
           </div>
           ${workflow()}
@@ -381,6 +406,14 @@ export function mountHome(root: HTMLElement): void {
     const label = card?.title ?? trigger.textContent?.trim() ?? "이 기능";
     const message = `${label} 기능은 준비 중입니다. 준비가 끝나는 대로 이 화면에서 바로 이용할 수 있습니다.`;
     window.dispatchEvent(new CustomEvent("promhub:notice", { detail: { message } }));
+  });
+
+  // 홈은 한 번만 그려지고 계속 떠 있으므로, 로그인·로그아웃이 일어나면 여기서 고쳐 준다.
+  // auth feature를 직접 import하지 않는다 — 판정에 필요한 값은 이 이벤트가 이미 싣고 온다.
+  // 세션 복원(initAuthState)도 같은 이벤트를 쏘므로 첫 진입도 이 경로로 맞춰진다.
+  window.addEventListener("promhub:auth-changed", (event) => {
+    const { user } = (event as CustomEvent<HomeAuthDetail>).detail ?? {};
+    syncAuthUi(root, user?.role === "creator");
   });
 
   revealOnScroll(root);

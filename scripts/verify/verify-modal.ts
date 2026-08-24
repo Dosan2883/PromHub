@@ -29,6 +29,11 @@ function extractArray(source, head) {
   const start = source.indexOf(head);
   return source.slice(start, source.indexOf("\n];", start) + 3);
 }
+/** `const X = { ... } as const;` 꼴을 통째로 잘라 온다. */
+function extractObject(source, head) {
+  const start = source.indexOf(head);
+  return source.slice(start, source.indexOf("\n} as const;", start) + 12);
+}
 
 const file = path.join(DIR, "extracted-modal.mts");
 fs.writeFileSync(file, [
@@ -47,8 +52,9 @@ fs.writeFileSync(file, [
   extract(SRC, "function cropRect"),
   extract(SRC, "function cropLoss"),
   extract(SRC, "function cropChip"),
+  extractObject(SRC, "const STUDIO_CTA_LABEL"),
   extract(SRC, "function photoDialogMarkup"),
-  "export { cropRect, cropLoss, photoDialogMarkup, CROP_TARGETS };",
+  "export { cropRect, cropLoss, photoDialogMarkup, CROP_TARGETS, STUDIO_CTA_LABEL };",
 ].join("\n\n"));
 
 globalThis.document = {
@@ -98,8 +104,8 @@ for (const [label, r1, r2] of CASES.map((c) => [c[0], c[1], c[2]])) {
 console.log("\n3. 모달 마크업\n");
 const LAND = { id: "p1", title: "동해 일출 바다", region: "강원특별자치도 양양군 현남면", photographer: "장정수", imageUrl: "https://cdn.example.com/a.jpg", width: 2048, height: 1365 };
 const BARE = { id: "p2", title: "<script>x</script>", region: "", imageUrl: "javascript:alert(1)", width: 0, height: 0 };
-const html = M.photoDialogMarkup(LAND);
-const bare = M.photoDialogMarkup(BARE);
+const html = M.photoDialogMarkup(LAND, true);
+const bare = M.photoDialogMarkup(BARE, true);
 
 check(countOf(html, /class="crop-chip"/g) === 4, `규격 칩 4개 (실제 ${countOf(html, /class="crop-chip"/g)}개)`);
 // 마크업이 여러 줄이라 속성 사이 공백을 허용해 찾는다.
@@ -116,7 +122,7 @@ check(html.includes('data-heavy="true"'), "50% 이상 칩에 강조 플래그");
 check(countOf(html, /data-heavy="true"/g) === 1, `50% 넘는 칩만 강조 — 9:16 하나 (실제 ${countOf(html, /data-heavy="true"/g)}개)`);
 // 파노라마(21:9)에서는 1:1이 57%, 9:16이 76%로 둘 다 넘고 16:7은 2%뿐이다.
 const PANO = { ...LAND, width: 3840, height: 1646 };
-const panoHtml = M.photoDialogMarkup(PANO);
+const panoHtml = M.photoDialogMarkup(PANO, true);
 console.log("      파노라마 손실: " + JSON.stringify([...panoHtml.matchAll(/crop-chip__loss">([^<]+)</g)].map((m) => m[1])));
 check(countOf(panoHtml, /data-heavy="true"/g) === 2, "파노라마에서는 1:1·9:16 두 칩이 강조 — 사진마다 달라진다");
 check(html.includes("2048 × 2048".replace("2048 ×", "2048 ×").replace("× 2048", "× 1365")), "해상도 표기 2048 × 1365");
@@ -125,6 +131,12 @@ check(html.includes("한국관광공사"), "출처");
 check(html.includes('class="photo-dialog__esc"'), "ESC 힌트");
 check(html.includes('aria-label="닫기"'), "닫기 버튼 aria-label");
 check(html.includes('data-action="studio"'), "홍보물 만들기 버튼");
+// 로그인하지 않았거나 일반 계정이면 누르는 순간 모달이 닫히고 로그인 화면으로 간다.
+// 그 사실을 버튼 이름이 미리 말해야 한다.
+const guest = M.photoDialogMarkup(LAND, false);
+check(html.includes(M.STUDIO_CTA_LABEL.creator), `홍보 계정 문구 "${M.STUDIO_CTA_LABEL.creator}"`);
+check(guest.includes(M.STUDIO_CTA_LABEL.guest), `비로그인·일반 계정 문구 "${M.STUDIO_CTA_LABEL.guest}"`);
+check(guest.includes('data-action="studio"'), "문구가 바뀌어도 동작은 그대로");
 check(!html.includes('class="photo-dialog__crop">') || html.includes("photo-dialog__crop\" hidden"), "크롭 가이드는 처음에 hidden");
 
 console.log("\n   값이 없을 때\n");
