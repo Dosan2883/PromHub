@@ -486,10 +486,14 @@ export function mountContentStudio(root: HTMLElement): void {
           <button class="ghost-action" type="button" data-action="regen-brief">수정 후 재생성</button>
           <p class="brief-form__hint">문구 → 카드뉴스 → 숏폼 순서로 진행됩니다</p>
           <p class="studio-status" hidden role="status"></p>
+          <button class="ghost-action brief-ai-toggle" type="button" data-action="toggle-ai-settings" aria-expanded="false">AI 설정</button>
+          <div class="brief-ai-settings-slot"></div>
         </form>
 
+        <div class="studio-body__stack">
         <section class="studio-output" aria-labelledby="draft-title">
           <div class="studio-output__head">
+            <button class="studio-wizard-back" type="button" data-action="wizard-back" aria-label="입력 화면으로">←</button>
             <p class="studio-eyebrow studio-output__label">OUTPUT · 대기 중</p>
             <p class="studio-output__count">0 / 3 ASSETS</p>
           </div>
@@ -553,75 +557,111 @@ export function mountContentStudio(root: HTMLElement): void {
                 <p class="edit-block__hint">편집한 값은 저장에 반영됩니다. 이미 만들어진 이미지·영상은 그대로이며, 다시 만들려면 재생성이 필요합니다.</p>
               </div>
             </details>
-            <div class="media-actions">
-              <label class="image-count">이미지 수
-                <select data-image-count aria-label="생성할 카드뉴스 이미지 수">
-                  <option value="1">1장</option>
-                  <option value="2">2장</option>
-                  <option value="3">3장</option>
-                  <option value="4">4장</option>
-                  <option value="5">5장</option>
-                  <option value="6">6장</option>
-                  <option value="7">7장</option>
-                  <option value="8">8장</option>
-                  <option value="9">9장</option>
-                  <option value="10">10장</option>
-                </select>
-              </label>
-              <button type="button" data-action="image">카드뉴스 만들기</button>
-              <button type="button" data-action="video" disabled>숏폼 만들기</button>
-            </div>
-            <div class="render-progress" hidden>
-              <div class="render-progress__head">
-                <p class="render-progress__title">Shotstack에서 영상을 렌더링하고 있습니다</p>
-                <p class="render-progress__elapsed"></p>
-              </div>
-              <div class="render-progress__bar" aria-hidden="true"></div>
-              <ul class="render-progress__stages"></ul>
-            </div>
-            <div class="media-preview" hidden>
-              <div class="cut-grid"></div>
-              <video class="generated-video" controls hidden></video>
-            </div>
-            <p class="media-source" hidden></p>
-            <p class="media-status" hidden role="status"></p>
-            <div class="studio-save">
-              <p class="studio-save__note">저장하면 피드에 초안으로 등록됩니다.</p>
-              <div class="studio-save__actions">
-                <button class="feed-link" type="button" data-action="feed" hidden>홍보물 피드에서 확인하기 →</button>
-                <button class="save-action" type="button" data-action="save" disabled>서버에 저장하기</button>
-              </div>
-            </div>
           </div>
+          <button class="studio-wizard-next" type="button" data-action="wizard-to-cardnews" aria-label="다음 단계로 (카드뉴스 결과)">→</button>
+        </section>
 
-          <div class="publish-panel" hidden>
-            <div class="publish-panel__head">
-              <p class="studio-eyebrow">04 · 배포</p>
-              <button class="publish-panel__back" type="button" data-action="back-to-review">← 검수로 돌아가기</button>
-            </div>
+        <section class="cardnews-panel" hidden>
+          <div class="studio-output__head">
+            <button class="studio-wizard-back" type="button" data-action="wizard-back-to-copy" aria-label="문구 화면으로">←</button>
+            <p class="studio-eyebrow">03 · 카드뉴스 결과물</p>
+          </div>
+          <p class="step-model-note" data-step-model-note="cardNews"></p>
+          <div class="media-actions">
+            <label class="image-count">이미지 수
+              <select data-image-count aria-label="생성할 카드뉴스 이미지 수">
+                <option value="1">1장</option>
+                <option value="2">2장</option>
+                <option value="3">3장</option>
+                <option value="4">4장</option>
+                <option value="5">5장</option>
+                <option value="6">6장</option>
+                <option value="7">7장</option>
+                <option value="8">8장</option>
+                <option value="9">9장</option>
+                <option value="10">10장</option>
+              </select>
+            </label>
+            <button type="button" data-action="image">카드뉴스 만들기</button>
+          </div>
+          <div class="media-preview" hidden>
+            <div class="cut-grid"></div>
+          </div>
+          <p class="cardnews-source" hidden></p>
+          <p class="cardnews-status" hidden role="status"></p>
+          <button class="studio-wizard-next" type="button" data-action="wizard-to-shortform" aria-label="다음 단계로 (숏폼 결과)">→</button>
+        </section>
 
-            <div class="publish-summary">
-              <div class="publish-summary__text">
-                <p class="studio-eyebrow">배포할 결과물</p>
-                <p class="publish-summary__source" hidden></p>
-                <p class="publish-summary__copy"></p>
-                <div class="publish-summary__tags"></div>
-              </div>
-              <div class="publish-summary__thumbs"></div>
+        <section class="shortform-panel" hidden>
+          <div class="studio-output__head">
+            <button class="studio-wizard-back" type="button" data-action="wizard-back-to-cardnews" aria-label="카드뉴스 화면으로">←</button>
+            <p class="studio-eyebrow">04 · 숏폼 결과물</p>
+          </div>
+          <p class="step-model-note" data-step-model-note="shortForm"></p>
+          <div class="media-actions">
+            <button type="button" data-action="video" disabled>숏폼 만들기</button>
+          </div>
+          <div class="render-progress" hidden>
+            <div class="render-progress__head">
+              <p class="render-progress__title">Shotstack에서 영상을 렌더링하고 있습니다</p>
+              <p class="render-progress__elapsed"></p>
             </div>
-
-            <div class="publish-channels__head">
-              <p class="studio-eyebrow">채널 선택</p>
-              <div class="publish-legend">
-                <span class="publish-legend__item publish-legend__item--auto">즉시 게시</span>
-                <span class="publish-legend__item">파일 준비됨 · 수동 업로드</span>
-              </div>
+            <div class="render-progress__bar" aria-hidden="true"></div>
+            <ul class="render-progress__stages"></ul>
+          </div>
+          <div class="video-preview">
+            <video class="generated-video" controls hidden></video>
+          </div>
+          <p class="media-status" hidden role="status"></p>
+          <div class="studio-save">
+            <p class="studio-save__note">저장하면 피드에 초안으로 등록되고, 다음 화면에서 배포할 채널을 고를 수 있습니다.</p>
+            <div class="studio-save__actions">
+              <button class="feed-link" type="button" data-action="feed" hidden>홍보물 피드에서 확인하기 →</button>
+              <button class="save-action" type="button" data-action="save" disabled>서버에 저장하기</button>
             </div>
-            <div class="publish-channels"></div>
-            <p class="publish-note"></p>
-            <div class="publish-actions"></div>
           </div>
         </section>
+
+        <section class="publish-panel" hidden>
+          <div class="publish-panel__head">
+            <p class="studio-eyebrow">05 · 배포</p>
+            <button class="publish-panel__back" type="button" data-action="back-to-review">← 숏폼 결과로 돌아가기</button>
+          </div>
+
+          <div class="publish-summary">
+            <div class="publish-summary__text">
+              <p class="studio-eyebrow">배포할 결과물</p>
+              <p class="publish-summary__source" hidden></p>
+              <p class="publish-summary__copy"></p>
+              <div class="publish-summary__tags"></div>
+            </div>
+            <div class="publish-summary__thumbs"></div>
+          </div>
+
+          <div class="publish-channels__head">
+            <p class="studio-eyebrow">채널 선택</p>
+            <div class="publish-legend">
+              <span class="publish-legend__item publish-legend__item--auto">즉시 게시</span>
+              <span class="publish-legend__item">파일 준비됨 · 수동 업로드</span>
+            </div>
+          </div>
+          <div class="publish-channels"></div>
+          <p class="publish-note"></p>
+          <p class="publish-status" hidden role="status"></p>
+          <div class="publish-actions"></div>
+        </section>
+
+        <section class="complete-panel" hidden>
+          <p class="studio-eyebrow">06 · 완료</p>
+          <h2 class="complete-panel__title">배포가 완료되었습니다</h2>
+          <p class="complete-panel__note"></p>
+          <div class="complete-panel__thumbs"></div>
+          <div class="complete-panel__actions">
+            <button class="feed-link" type="button" data-action="feed">홍보물 피드에서 확인하기 →</button>
+            <button class="save-action" type="button" data-action="restart">새 홍보물 만들기</button>
+          </div>
+        </section>
+        </div>
       </div>
 
       <section class="studio-models" aria-labelledby="studio-models-title">
@@ -736,7 +776,6 @@ export function mountContentStudio(root: HTMLElement): void {
   const titleInput = root.querySelector<HTMLInputElement>(".draft-title");
   const contentInput = root.querySelector<HTMLTextAreaElement>(".draft-content");
   const mediaStatus = root.querySelector<HTMLElement>(".media-status");
-  const mediaSource = root.querySelector<HTMLElement>(".media-source");
   const mediaPreview = root.querySelector<HTMLElement>(".media-preview");
   const videoElement = root.querySelector<HTMLVideoElement>(".generated-video");
   const imageButton = root.querySelector<HTMLButtonElement>('[data-action="image"]');
@@ -770,12 +809,34 @@ export function mountContentStudio(root: HTMLElement): void {
   const publishChannels = root.querySelector<HTMLElement>(".publish-channels");
   const publishNote = root.querySelector<HTMLElement>(".publish-note");
   const publishActions = root.querySelector<HTMLElement>(".publish-actions");
+  const wizardBack = root.querySelector<HTMLButtonElement>('[data-action="wizard-back"]');
+  const wizardToCardnews = root.querySelector<HTMLButtonElement>('[data-action="wizard-to-cardnews"]');
+  const wizardBackToCopy = root.querySelector<HTMLButtonElement>('[data-action="wizard-back-to-copy"]');
+  const wizardToShortform = root.querySelector<HTMLButtonElement>('[data-action="wizard-to-shortform"]');
+  const wizardBackToCardnews = root.querySelector<HTMLButtonElement>('[data-action="wizard-back-to-cardnews"]');
+  const cardnewsPanel = root.querySelector<HTMLElement>(".cardnews-panel");
+  const shortformPanel = root.querySelector<HTMLElement>(".shortform-panel");
+  const completePanel = root.querySelector<HTMLElement>(".complete-panel");
+  const completeNote = root.querySelector<HTMLElement>(".complete-panel__note");
+  const completeThumbs = root.querySelector<HTMLElement>(".complete-panel__thumbs");
+  const aiSettingsToggle = root.querySelector<HTMLButtonElement>('[data-action="toggle-ai-settings"]');
+  const aiSettingsSlot = root.querySelector<HTMLElement>(".brief-ai-settings-slot");
+  const studioModels = root.querySelector<HTMLElement>(".studio-models");
+  const cardStepNote = root.querySelector<HTMLElement>('[data-step-model-note="cardNews"]');
+  const shortFormStepNote = root.querySelector<HTMLElement>('[data-step-model-note="shortForm"]');
+  const cardnewsStatus = root.querySelector<HTMLElement>(".cardnews-status");
+  const cardnewsSource = root.querySelector<HTMLElement>(".cardnews-source");
+  const publishStatus = root.querySelector<HTMLElement>(".publish-status");
 
-  if (!form || !formStatus || !topicInput
+  if (!form || !formStatus || !topicInput || !wizardBack || !wizardToCardnews || !wizardBackToCopy
+    || !wizardToShortform || !wizardBackToCardnews || !cardnewsPanel
+    || !shortformPanel || !completePanel || !completeNote || !completeThumbs
+    || !aiSettingsToggle || !aiSettingsSlot || !studioModels || !cardStepNote || !shortFormStepNote
+    || !cardnewsStatus || !cardnewsSource || !publishStatus
     || !apiKeyInput || !providerLabel || !checkModelsButton || !modelSelect || !modelSelectWrap || !modelStatus
     || !briefPhoto || !briefPhotoImage || !briefPhotoTitle || !briefPhotoMeta || !draftPanel
     || !emptyPanel || !outputLabel || !outputCount || !headTopic || !badge || !titleInput
-    || !contentInput || !mediaStatus || !mediaSource || !mediaPreview || !videoElement
+    || !contentInput || !mediaStatus || !mediaPreview || !videoElement
     || !imageButton || !imageCount || !cardApiKeyInput || !cardProviderLabel
     || !checkCardModelsButton || !cardModelSelect || !cardModelSelectWrap || !cardModelStatus
     || !videoProviderSelect || !videoApiKeyInput
@@ -838,9 +899,9 @@ export function mountContentStudio(root: HTMLElement): void {
   const copyToClipboard = async (text: string, label: string): Promise<void> => {
     try {
       await navigator.clipboard.writeText(text);
-      setStatus(mediaStatus, `${label}를 클립보드에 복사했습니다.`, "success");
+      setStatus(publishStatus, `${label}를 클립보드에 복사했습니다.`, "success");
     } catch {
-      setStatus(mediaStatus, "클립보드 복사를 사용할 수 없는 환경입니다.", "error");
+      setStatus(publishStatus, "클립보드 복사를 사용할 수 없는 환경입니다.", "error");
     }
   };
 
@@ -1051,11 +1112,11 @@ export function mountContentStudio(root: HTMLElement): void {
       const objectUrl = URL.createObjectURL(blob);
       triggerDownload(objectUrl, `${channel.id}-${channel.size.width}x${channel.size.height}.jpg`);
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
-      setStatus(mediaStatus, `${channel.name} 규격(${channel.size.width}×${channel.size.height})으로 내려받았습니다.`, "success");
+      setStatus(publishStatus, `${channel.name} 규격(${channel.size.width}×${channel.size.height})으로 내려받았습니다.`, "success");
     } catch {
       // 캔버스가 막히면 크롭을 포기하고 원본을 그대로 내려받는다.
       triggerDownload(original, "card-news-original");
-      setStatus(mediaStatus, `${channel.name} 규격으로 자르지 못해 원본 이미지를 그대로 내려받았습니다.`, "error");
+      setStatus(publishStatus, `${channel.name} 규격으로 자르지 못해 원본 이미지를 그대로 내려받았습니다.`, "error");
     }
   };
 
@@ -1195,14 +1256,17 @@ export function mountContentStudio(root: HTMLElement): void {
     stepsList.innerHTML = stepMarkup(stepStates(), phase === "publish");
     emptyPanel.hidden = phase !== "empty";
     draftPanel.hidden = phase !== "review";
+    cardnewsPanel.hidden = phase !== "review";
+    shortformPanel.hidden = phase !== "review";
     publishPanel.hidden = phase !== "publish";
+    completePanel.hidden = !published;
     renderPanel.hidden = busy !== "video";
     saveButton.disabled = !draft || busy === "video";
 
     // 검수 캡션. 사용자가 이미지를 실제로 확인하는 시점이라 배포 단계까지 기다리지 않고 여기서도 보여준다.
     // imageSource가 없는 옛 데이터는 아무것도 렌더하지 않는다.
-    mediaSource.textContent = imageSource ? imageSourceLabel(imageSource) : "";
-    mediaSource.hidden = !imageSource;
+    cardnewsSource.textContent = imageSource ? imageSourceLabel(imageSource) : "";
+    cardnewsSource.hidden = !imageSource;
 
     if (phase === "publish") renderPublish();
   };
@@ -1416,6 +1480,68 @@ export function mountContentStudio(root: HTMLElement): void {
       videoSlotModelDetail.textContent = "서버 AI 확인 실패";
     });
 
+  /** 앱 전용 스와이프 위저드 화면 전환. 웹에서는 버튼 자체가 숨겨져 있다. */
+  wizardBack.addEventListener("click", () => {
+    form.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
+  });
+  wizardToCardnews.addEventListener("click", () => {
+    cardnewsPanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
+  });
+  wizardBackToCopy.addEventListener("click", () => {
+    draftPanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
+  });
+  wizardToShortform.addEventListener("click", () => {
+    shortformPanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
+  });
+  wizardBackToCardnews.addEventListener("click", () => {
+    cardnewsPanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
+  });
+
+  /**
+   * 앱에서는 AI 모델 설정을 1단계(주제 입력)에 접이식으로 몰아넣어 2·3단계를 깔끔하게 비운다.
+   * mountMobileApp()이 main.ts에서 나중에 실행돼 이 시점엔 아직 <html>에 native-shell이 안 붙어
+   * 있을 수 있으므로, 그 클래스 대신 mobile-app.ts와 같은 근거(userAgent)로 직접 판단한다.
+   */
+  const isNativeShellApp = navigator.userAgent.includes("PromHubNative");
+  if (isNativeShellApp) {
+    aiSettingsSlot.append(studioModels);
+    studioModels.hidden = true;
+    aiSettingsToggle.addEventListener("click", () => {
+      const opening = studioModels.hidden;
+      studioModels.hidden = !opening;
+      aiSettingsToggle.setAttribute("aria-expanded", String(opening));
+    });
+
+    // 2·3단계에는 편집 UI 없이 "지금 쓰는 모델" 한 줄만 읽기 전용으로 보여준다.
+    const mirrorNote = (source: HTMLElement, target: HTMLElement): void => {
+      target.textContent = source.textContent;
+      new MutationObserver(() => { target.textContent = source.textContent; })
+        .observe(source, { characterData: true, childList: true, subtree: true });
+    };
+    mirrorNote(cardSlotModelDetail, cardStepNote);
+    mirrorNote(videoSlotModelDetail, shortFormStepNote);
+
+    /**
+     * 카드뉴스 프롬프트 편집은 카드뉴스 화면으로, 숏폼 대본 편집은 숏폼 화면으로 옮긴다.
+     * 웹은 이 블록을 안 타서 원래대로 문구 화면의 "제작 프롬프트와 대본" 안에 그대로 남는다.
+     */
+    const promptDetails = promptInput.closest("details");
+    const promptBlock = promptInput.closest<HTMLElement>(".edit-block");
+    const scriptBlock = scriptInput.closest<HTMLElement>(".edit-block");
+    const editHint = promptDetails?.querySelector<HTMLElement>(".edit-block__hint");
+    const cardnewsMediaActions = cardnewsPanel.querySelector<HTMLElement>(".media-actions");
+    const shortformMediaActions = shortformPanel.querySelector<HTMLElement>(".media-actions");
+    if (promptBlock && cardnewsMediaActions) {
+      cardnewsPanel.insertBefore(promptBlock, cardnewsMediaActions);
+      if (editHint) cardnewsPanel.insertBefore(editHint.cloneNode(true), cardnewsMediaActions);
+    }
+    if (scriptBlock && shortformMediaActions) {
+      shortformPanel.insertBefore(scriptBlock, shortformMediaActions);
+      if (editHint) shortformPanel.insertBefore(editHint, shortformMediaActions);
+    }
+    promptDetails?.remove();
+  }
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
@@ -1482,17 +1608,20 @@ export function mountContentStudio(root: HTMLElement): void {
       videoElement.load();
       videoElement.hidden = true;
       if (selectedPhoto) {
-        setStatus(mediaStatus, `${selectedPhoto.provider} 원본 사진 · ${selectedPhoto.region}`, "success");
+        setStatus(cardnewsStatus, `${selectedPhoto.provider} 원본 사진 · ${selectedPhoto.region}`, "success");
         imageButton.textContent = "AI 카드뉴스로 교체";
       } else {
-        mediaStatus.hidden = true;
+        cardnewsStatus.hidden = true;
         imageButton.textContent = "카드뉴스 만들기";
       }
       feedLink.hidden = true;
       videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
       imageButton.disabled = false;
       setStatus(formStatus, "초안이 완성되었습니다. 내용을 다듬거나 바로 저장할 수 있습니다.", "success");
-      draftPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      // 최초 생성 시 draft-panel이 아직 hidden 상태라 scrollIntoView가 조용히 무시된다.
+      // syncState()가 이걸 뒤에서 다시 걷어내기 전에 먼저 보이게 만들어야 스크롤이 실제로 움직인다.
+      draftPanel.hidden = false;
+      draftPanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
     } catch (error) {
       setStatus(formStatus, errorMessage(error), "error");
     } finally {
@@ -1511,14 +1640,14 @@ export function mountContentStudio(root: HTMLElement): void {
       if (!resolved) return;
     }
     if (!cardKey && !serverCardProvider) {
-      setStatus(mediaStatus, "사용 가능한 서버 이미지 AI가 없습니다. 내 API 키를 입력하거나 서버 API 키를 설정해 주세요.", "error");
+      setStatus(cardnewsStatus, "사용 가능한 서버 이미지 AI가 없습니다. 내 API 키를 입력하거나 서버 API 키를 설정해 주세요.", "error");
       return;
     }
     const provider: CardNewsProvider = cardKey ? (cardProvider ?? "pollinations") : (serverCardProvider ?? "pollinations");
     imageButton.disabled = true;
     busy = "image";
     syncState();
-    setStatus(mediaStatus, `${CARD_PROVIDER_LABELS[provider]}가 카드뉴스 이미지를 만들고 있습니다.`);
+    setStatus(cardnewsStatus, `${CARD_PROVIDER_LABELS[provider]}가 카드뉴스 이미지를 만들고 있습니다.`);
     try {
       const count = Number(imageCount.value);
       const generated = await generateImages(draft.cardNewsPrompt, count, provider, cardKey || undefined, cardKey ? cardModel : serverCardModel);
@@ -1535,9 +1664,9 @@ export function mountContentStudio(root: HTMLElement): void {
       await Promise.all(targets.map((target, index) => displayGeneratedImage(target, generated[index]?.url ?? "")));
       videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
       imageButton.textContent = "카드뉴스 다시 만들기";
-      setStatus(mediaStatus, "카드뉴스 이미지가 완성되었습니다.", "success");
+      setStatus(cardnewsStatus, "카드뉴스 이미지가 완성되었습니다.", "success");
     } catch (error) {
-      setStatus(mediaStatus, errorMessage(error), "error");
+      setStatus(cardnewsStatus, errorMessage(error), "error");
     } finally {
       imageButton.disabled = false;
       busy = "";
@@ -1569,7 +1698,6 @@ export function mountContentStudio(root: HTMLElement): void {
       if (video.status === "done" && video.url) {
         videoElement.src = video.url;
         videoElement.hidden = false;
-        mediaPreview.hidden = false;
         setStatus(mediaStatus, "숏폼 동영상이 완성되었습니다.", "success");
       } else if (video.status === "failed") {
         const detail = video.error ? ` ${video.error}` : "";
@@ -1627,6 +1755,7 @@ export function mountContentStudio(root: HTMLElement): void {
     } finally {
       saveButton.disabled = false;
       syncState();
+      if (phase === "publish") publishPanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
     }
   });
 
@@ -1656,6 +1785,9 @@ export function mountContentStudio(root: HTMLElement): void {
     videoElement.hidden = true;
     mediaPreview.hidden = true;
     mediaStatus.hidden = true;
+    cardnewsStatus.hidden = true;
+    cardnewsSource.hidden = true;
+    publishStatus.hidden = true;
     formStatus.hidden = true;
     briefPhoto.hidden = true;
     briefPhotoImage.removeAttribute("src");
@@ -1670,6 +1802,7 @@ export function mountContentStudio(root: HTMLElement): void {
     headTopic.textContent = "주제 하나로 문구 · 카드뉴스 · 숏폼까지";
     syncState();
     window.scrollTo({ top: 0, behavior: "auto" });
+    form.scrollIntoView({ behavior: "auto", inline: "start" });
   };
 
   // 이미 저장까지 끝낸 홍보물이 있는 상태에서 네비게이션으로 다시 "홍보물 만들기"에
@@ -1772,12 +1905,15 @@ export function mountContentStudio(root: HTMLElement): void {
       phase = "review";
       published = false;
       syncState();
-      draftPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      shortformPanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
     } else if (action === "publish") {
       published = true;
       renderPublish();
       syncState();
-      setStatus(mediaStatus, "자체 피드에 게시했습니다. 나머지 채널은 파일로 준비되었습니다.", "success");
+      setStatus(publishStatus, "자체 피드에 게시했습니다. 나머지 채널은 파일로 준비되었습니다.", "success");
+      completeNote.textContent = `자체 피드 1건 게시 · 선택한 ${selected.size}개 채널로 배포되었습니다.`;
+      completeThumbs.innerHTML = publishThumbs.innerHTML;
+      completePanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
     } else if (action === "feed") {
       window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "feed" } }));
     } else if (action === "restart") {

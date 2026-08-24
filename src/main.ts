@@ -7,8 +7,9 @@ import { mountGallery } from "./features/gallery/gallery";
 import { mountHome } from "./features/home/home";
 import { mountMobileApp } from "./features/mobile-app/mobile-app";
 import { mountPostFeed } from "./features/post-feed/post-feed";
+import { mountSettings } from "./features/settings/settings";
 
-type Screen = "home" | "studio" | "feed" | "gallery" | "login";
+type Screen = "home" | "studio" | "feed" | "gallery" | "shortform" | "photos" | "settings" | "login";
 
 type NavItem = {
   label: string;
@@ -23,11 +24,22 @@ const NAV_ITEMS: NavItem[] = [
   { label: "관광 데이터", screen: "gallery" },
 ];
 
+/** 네이티브 앱 전용 하단 탭바. 글/숏폼/사진첩은 같은 피드를 모드만 바꿔서 보여준다. */
+const APP_TAB_ITEMS: NavItem[] = [
+  { label: "글", screen: "feed" },
+  { label: "숏폼", screen: "shortform" },
+  { label: "사진첩", screen: "photos" },
+  { label: "설정", screen: "settings" },
+];
+
 const SCREEN_TITLES: Record<Screen, string> = {
   home: "PromHub | 관광 홍보물 통합 스튜디오",
   studio: "홍보물 만들기 | PromHub",
   feed: "홍보물 피드 | PromHub",
   gallery: "관광 데이터 사진첩 | PromHub",
+  shortform: "숏폼 모아보기 | PromHub",
+  photos: "사진첩 | PromHub",
+  settings: "설정 | PromHub",
   login: "로그인 | PromHub",
 };
 
@@ -70,6 +82,15 @@ function navItem(item: NavItem): string {
           ${item.screen ? `data-screen="${escapeHtml(item.screen)}"` : `data-notice="${escapeHtml(item.label)}" aria-disabled="true"`}>${escapeHtml(item.label)}</button>`;
 }
 
+/** 네이티브 앱 전용 하단 탭바 항목. 준비 중 개념 없이 4개 화면만 오간다. */
+function tabBarItem(item: NavItem): string {
+  return `
+        <button class="app-tabbar__item" type="button" data-screen="${escapeHtml(item.screen ?? "")}">
+          <span class="app-tabbar__dot" aria-hidden="true"></span>
+          <span class="app-tabbar__label">${escapeHtml(item.label)}</span>
+        </button>`;
+}
+
 const application = document.querySelector<HTMLElement>("#app");
 
 if (!application) {
@@ -92,10 +113,18 @@ application.innerHTML = `
         <div class="app-nav__links-inner">${NAV_ITEMS.map(navItem).join("")}
         </div>
       </nav>
-      <div class="app-nav__actions"></div>
+      <div class="app-nav__actions">
+        <span class="app-nav__auth"></span>
+      </div>
     </div>
   </header>
   <p class="app-notice" role="status" hidden></p>
+  <nav class="app-menu" data-open="false" aria-label="더 보기">
+    <div class="app-menu__auth"></div>
+    <button class="app-menu__link" type="button" data-screen="home">홈</button>
+    <button class="app-menu__link" type="button" data-screen="studio">홍보물 만들기</button>
+    <button class="app-menu__link" type="button" data-screen="gallery">관광 데이터</button>
+  </nav>
   <div class="screen" id="home-screen" tabindex="-1">
     <div id="home-root"></div>
   </div>
@@ -108,26 +137,50 @@ application.innerHTML = `
   <div class="screen" id="gallery-screen" tabindex="-1" hidden>
     <div id="gallery-root"></div>
   </div>
+  <div class="screen" id="shortform-screen" tabindex="-1" hidden>
+    <div id="shortform-root"></div>
+  </div>
+  <div class="screen" id="photos-screen" tabindex="-1" hidden>
+    <div id="photos-root"></div>
+  </div>
+  <div class="screen" id="settings-screen" tabindex="-1" hidden>
+    <div id="settings-root"></div>
+  </div>
   <div class="screen" id="login-screen" tabindex="-1" hidden>
     <div id="auth-root"></div>
-  </div>`;
+  </div>
+  <nav class="app-tabbar" aria-label="주요 기능">${APP_TAB_ITEMS.map(tabBarItem).join("")}
+  </nav>`;
 
 const homeScreen = document.querySelector<HTMLElement>("#home-screen");
 const studioScreen = document.querySelector<HTMLElement>("#studio-screen");
 const feedScreen = document.querySelector<HTMLElement>("#feed-screen");
 const galleryScreen = document.querySelector<HTMLElement>("#gallery-screen");
+const shortformScreen = document.querySelector<HTMLElement>("#shortform-screen");
+const photosScreen = document.querySelector<HTMLElement>("#photos-screen");
+const settingsScreen = document.querySelector<HTMLElement>("#settings-screen");
 const loginScreen = document.querySelector<HTMLElement>("#login-screen");
 const homeRoot = document.querySelector<HTMLElement>("#home-root");
 const contentStudioRoot = document.querySelector<HTMLElement>("#content-studio-root");
 const postFeedRoot = document.querySelector<HTMLElement>("#post-feed-root");
 const galleryRoot = document.querySelector<HTMLElement>("#gallery-root");
+const shortformRoot = document.querySelector<HTMLElement>("#shortform-root");
+const photosRoot = document.querySelector<HTMLElement>("#photos-root");
+const settingsRoot = document.querySelector<HTMLElement>("#settings-root");
 const authRoot = document.querySelector<HTMLElement>("#auth-root");
 const notice = document.querySelector<HTMLElement>(".app-notice");
 const appNav = document.querySelector<HTMLElement>(".app-nav");
 const navActions = document.querySelector<HTMLElement>(".app-nav__actions");
+const navAuth = document.querySelector<HTMLElement>(".app-nav__auth");
+const appMenuAuth = document.querySelector<HTMLElement>(".app-menu__auth");
 const menuToggle = document.querySelector<HTMLButtonElement>(".app-nav__menu-toggle");
+const appMenu = document.querySelector<HTMLElement>(".app-menu");
 
-if (!homeScreen || !studioScreen || !feedScreen || !galleryScreen || !loginScreen || !homeRoot || !contentStudioRoot || !postFeedRoot || !galleryRoot || !authRoot || !notice || !appNav || !navActions || !menuToggle) {
+if (
+  !homeScreen || !studioScreen || !feedScreen || !galleryScreen || !shortformScreen || !photosScreen || !settingsScreen || !loginScreen ||
+  !homeRoot || !contentStudioRoot || !postFeedRoot || !galleryRoot || !shortformRoot || !photosRoot || !settingsRoot || !authRoot ||
+  !notice || !appNav || !navActions || !navAuth || !appMenuAuth || !menuToggle || !appMenu
+) {
   throw new Error("Feature roots were not found.");
 }
 
@@ -136,24 +189,41 @@ const screens: Record<Screen, HTMLElement> = {
   studio: studioScreen,
   feed: feedScreen,
   gallery: galleryScreen,
+  shortform: shortformScreen,
+  photos: photosScreen,
+  settings: settingsScreen,
   login: loginScreen,
 };
 
 const navLinks = Array.from(document.querySelectorAll<HTMLElement>(".app-nav__link"));
+const tabBarItems = Array.from(document.querySelectorAll<HTMLElement>(".app-tabbar__item"));
 
 function isScreen(value: unknown): value is Screen {
-  return value === "home" || value === "studio" || value === "feed" || value === "gallery" || value === "login";
+  return (
+    value === "home" || value === "studio" || value === "feed" || value === "gallery" ||
+    value === "shortform" || value === "photos" || value === "settings" || value === "login"
+  );
 }
 
 /**
- * 계정 표시. 제작 계정은 소속 지자체가 신분이라 이름보다 앞세운다.
- * 시·도를 작게 위에, 시/군/구를 아래에 두 줄로 접어 "전남광주통합특별시 화순군"처럼
- * 긴 이름에서도 네비게이션이 밀리지 않게 폭을 묶는다.
+ * 로그인 상태 표시는 두 곳에 그린다 — 웹 상단 app-nav__auth, 앱 "더 보기" 메뉴의
+ * app-menu__auth(app-nav는 앱에서 통째로 숨겨져 있어 로그아웃/탈퇴 갈 곳이 없었다).
+ * app-nav__actions 전체가 아니라 전용 슬롯에만 그리는 이유는, mobile-app.ts가 같은
+ * app-nav__actions에 붙이는 오프라인 표시 툴바를 innerHTML로 함께 지우지 않기 위해서다.
+ *
+ * 같은 내용이지만 모양은 자리에 맞춘다.
+ * 웹 상단은 폭이 좁고 되돌릴 수 없는 탈퇴가 늘 보이면 곤란해 드롭다운 한 겹 안에 넣는다.
+ * 제작 계정은 소속 지자체가 신분이라 이름보다 앞세우고, 시·도를 작게 위에 시/군/구를
+ * 아래에 두 줄로 접어 "전남광주통합특별시 화순군"에서도 헤더가 밀리지 않게 폭을 묶는다.
+ * 앱 드로어는 그 자체가 이미 메뉴라 안에 또 메뉴를 넣지 않고 항목을 그대로 늘어놓는다.
  */
 function renderNavActions(): void {
   const user = getCurrentUser();
+  const signInButton = `<button class="app-nav__login app-nav__link" type="button" data-screen="login">로그인</button>`;
+
   if (!user) {
-    navActions!.innerHTML = `<button class="app-nav__login app-nav__link" type="button" data-screen="login">로그인</button>`;
+    navAuth!.innerHTML = signInButton;
+    appMenuAuth!.innerHTML = signInButton;
     return;
   }
 
@@ -163,7 +233,7 @@ function renderNavActions(): void {
       + `<span class="account-menu__district">${escapeHtml(user.district)}</span>`
     : `<span class="account-menu__district">${escapeHtml(user.name)}</span>`;
 
-  navActions!.innerHTML = `
+  navAuth!.innerHTML = `
     <div class="account-menu" data-open="false">
       <button class="account-menu__trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="계정 메뉴 열기">
         <span class="account-menu__avatar" aria-hidden="true">${escapeHtml([...user.name][0] ?? "·")}</span>
@@ -178,6 +248,11 @@ function renderNavActions(): void {
         <button class="account-menu__item account-menu__item--danger" type="button" role="menuitem" data-account-action="withdraw">회원 탈퇴</button>
       </div>
     </div>`;
+
+  appMenuAuth!.innerHTML = `<span class="app-nav__user">${escapeHtml(user.name)}</span>`
+    + `<span class="app-nav__role-badge app-nav__role-badge--${user.role}">${user.role === "creator" ? "제작" : "일반"}</span>`
+    + `<button class="app-nav__logout" type="button" data-account-action="logout">로그아웃</button>`
+    + `<button class="app-nav__withdraw" type="button" data-account-action="withdraw">탈퇴</button>`;
 }
 
 /**
@@ -196,7 +271,8 @@ function syncNavLocks(): void {
   }
 }
 
-const accountMenu = (): HTMLElement | null => navActions!.querySelector(".account-menu");
+/** 드롭다운은 웹 상단 슬롯에만 있다. 앱 드로어는 항목을 그대로 늘어놓아 여닫을 것이 없다. */
+const accountMenu = (): HTMLElement | null => navAuth!.querySelector(".account-menu");
 
 const closeAccountMenu = (): void => {
   const menu = accountMenu();
@@ -235,6 +311,28 @@ const toggleMenu = (): void => {
   menuToggle.setAttribute("aria-expanded", String(opening));
 };
 
+/**
+ * 앱 전용 "더 보기" 메뉴. 탭바에 없는 화면(홈·홍보물 만들기·관광 데이터)으로 가는 통로다.
+ * 여는 버튼은 RN 네이티브 헤더(PROMHUB 로고 좌측, mobile/src/App.tsx)에 있어서, 여기서는
+ * injectJavaScript로 쏘는 promhub:toggle-app-menu 이벤트만 받아 연다.
+ */
+const closeAppMenu = (): void => {
+  appMenu.dataset.open = "false";
+};
+
+/**
+ * position은 RN 헤더의 실제 버튼 좌표(웹뷰 기준 상대값)다. RN이 못 보내주면(웹에선 아예 안 옴)
+ * CSS 기본 위치(top-left)를 그대로 쓴다.
+ */
+const toggleAppMenu = (position?: { left?: unknown; top?: unknown }): void => {
+  const opening = appMenu.dataset.open !== "true";
+  appMenu.dataset.open = String(opening);
+  if (opening && position && typeof position.left === "number" && typeof position.top === "number") {
+    appMenu.style.left = `${position.left}px`;
+    appMenu.style.top = `${position.top}px`;
+  }
+};
+
 const showScreen = (screen: Screen, moveFocus = true): void => {
   for (const name of Object.keys(screens) as Screen[]) {
     screens[name].hidden = name !== screen;
@@ -245,8 +343,15 @@ const showScreen = (screen: Screen, moveFocus = true): void => {
     if (isCurrent) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
+  for (const item of tabBarItems) {
+    const isCurrent = item.dataset.screen === screen;
+    item.classList.toggle("app-tabbar__item--active", isCurrent);
+    if (isCurrent) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
+  }
   notice.hidden = true;
   closeMenu();
+  closeAppMenu();
   document.documentElement.dataset.screen = screen;
   document.title = SCREEN_TITLES[screen];
   window.scrollTo({ top: 0, behavior: "auto" });
@@ -276,16 +381,24 @@ window.addEventListener("promhub:auth-changed", () => {
 });
 
 menuToggle.addEventListener("click", () => toggleMenu());
+window.addEventListener("promhub:toggle-app-menu", (event) => {
+  toggleAppMenu((event as CustomEvent<{ left?: unknown; top?: unknown }>).detail);
+});
 
 document.addEventListener("click", (event) => {
   const target = event.target instanceof HTMLElement ? event.target : undefined;
   if (appNav.dataset.menuOpen === "true" && !target?.closest(".app-nav")) closeMenu();
+  if (appMenu.dataset.open === "true" && !target?.closest(".app-menu")) closeAppMenu();
   if (!target?.closest(".account-menu")) closeAccountMenu();
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && appNav.dataset.menuOpen === "true") closeMenu();
+  if (event.key === "Escape") {
+    if (appNav.dataset.menuOpen === "true") closeMenu();
+    if (appMenu.dataset.open === "true") closeAppMenu();
+  }
 
+  // 계정 드롭다운은 Esc 말고 화살표도 받으므로, Esc가 아니라고 여기서 빠져나가면 안 된다.
   const menu = accountMenu();
   if (!menu || menu.dataset.open !== "true") return;
 
@@ -344,7 +457,7 @@ application.addEventListener("click", (event) => {
     return;
   }
 
-  const trigger = target?.closest<HTMLElement>(".app-nav__brand, .app-nav__link");
+  const trigger = target?.closest<HTMLElement>(".app-nav__brand, .app-nav__link, .app-tabbar__item, .app-menu__link");
   if (!trigger) return;
 
   const screen = trigger.dataset.screen;
@@ -364,6 +477,9 @@ mountHome(homeRoot);
 mountContentStudio(contentStudioRoot);
 mountPostFeed(postFeedRoot);
 mountGallery(galleryRoot);
+mountPostFeed(shortformRoot, { mode: "video" });
+mountPostFeed(photosRoot, { mode: "image" });
+mountSettings(settingsRoot);
 mountAuth(authRoot);
 mountMobileApp();
 
@@ -371,4 +487,7 @@ renderNavActions();
 syncNavLocks();
 void initAuthState();
 
-showScreen("home", false);
+// mountMobileApp()이 네이티브 앱일 때 <html>에 동기적으로 native-shell을 붙여둔다.
+// 앱에서는 "만든 걸 확인"하는 용도가 우선이라 피드로 시작하고, 웹은 지금처럼 홈으로 시작한다.
+const isNativeShell = document.documentElement.classList.contains("native-shell");
+showScreen(isNativeShell ? "feed" : "home", false);

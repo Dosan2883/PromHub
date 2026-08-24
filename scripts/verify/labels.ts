@@ -77,7 +77,7 @@ check(M.imageSourceLabel(AI) === "AI 생성 이미지 · Pollinations.ai", "ai-g
 
 console.log("\n2. 스튜디오 안에서 한 함수를 공유하는가\n");
 check(/publishSource\.textContent = imageSourceLabel\(imageSource\);/.test(STUDIO), "배포 요약이 공용 함수 사용");
-check(/mediaSource\.textContent = imageSource \? imageSourceLabel\(imageSource\) : "";/.test(STUDIO), "검수 캡션이 같은 공용 함수 사용");
+check(/cardnewsSource\.textContent = imageSource \? imageSourceLabel\(imageSource\) : "";/.test(STUDIO), "검수 캡션이 같은 공용 함수 사용");
 check((STUDIO.match(/`원본 사진 · \$\{/g) || []).length === 1, "문구 리터럴이 스튜디오에 한 벌만 존재");
 
 console.log("\n3. imageSource가 없는 옛 게시물\n");
@@ -88,15 +88,15 @@ check(old.includes("AI 문구 · Gemini"), "피드: 문구 배지는 그대로 �
 check(M.provenanceBadges({ generation: { provider: "openai" } }).includes("AI 문구 · OpenAI"), "피드: OpenAI 게시물은 OpenAI로 표시");
 check(M.provenanceBadges({ generation: { provider: "mistral" } }).includes(">AI 문구<"), "피드: 모르는 제공자는 이름 없이 'AI 문구'만");
 check(M.provenanceBadges({}) === "", "피드: generation도 없으면 아무것도 안 나옴");
-check(/mediaSource\.hidden = !imageSource;/.test(STUDIO), "검수: imageSource 없으면 hidden");
-check(/<p class="media-source" hidden><\/p>/.test(STUDIO), "검수: 초기 마크업이 hidden");
-check(CSS.includes(".media-source[hidden] { display: none; }"), "검수: [hidden] 규칙 명시");
+check(/cardnewsSource\.hidden = !imageSource;/.test(STUDIO), "검수: imageSource 없으면 hidden");
+check(/<p class="cardnews-source" hidden><\/p>/.test(STUDIO), "검수: 초기 마크업이 hidden");
+check(CSS.includes(".cardnews-source[hidden] { display: none; }"), "검수: [hidden] 규칙 명시");
 
 console.log("\n4. 무수정 확인\n");
 check((FEED.match(/provenanceBadges\(post\)/g) || []).length === 2, "피드 카드·상세 호출 2곳 그대로");
 check(CSS.includes('.post-provenance__badge[data-kind="tourism-api"] { background: var(--tone-mint-bg)'), "배지 민트 분기 그대로");
 check(CSS.includes('.post-provenance__badge[data-kind="ai-generated"] { background: var(--tone-amber-bg)'), "배지 앰버 분기 그대로");
-const cap = CSS.slice(CSS.indexOf(".media-source {"), CSS.indexOf(".media-source {") + 260);
+const cap = CSS.slice(CSS.indexOf(".cardnews-source {"), CSS.indexOf(".cardnews-source {") + 260);
 check(cap.includes("color: var(--faint-mark)") && cap.includes("font-family: var(--mono)"), "검수 캡션은 모노체 + --faint-mark");
 check(!/#[0-9a-fA-F]{3,8}\b/.test(cap), "캡션에 하드코딩 hex 없음");
 
