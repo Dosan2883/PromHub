@@ -2255,34 +2255,76 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 }
 
 /* 좌우 분할. 왼쪽이 서비스를 설명하고 오른쪽에서 입력한다. */
+/* 두 면이 화면을 나눠 가지는 형태. 왼쪽은 480px 고정이라 화면이 넓어져도
+   설명이 커지지 않고 폼 쪽 여백만 늘어난다. 이전에는 왼쪽이 가변(1fr)이라
+   1600px에서 화면의 2/3를 설명이 차지했다.
+   테두리와 radius는 .auth가 갖고 overflow로 잘라낸다. 그래야 왼쪽 패널이
+   자기 radius 없이도 모서리가 둥글게 맞아떨어져 '카드'가 아니라 '면'이 된다. */
 .auth {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
-  align-items: center;
-  gap: 56px;
-  width: min(var(--shell-max), 100%);
-  margin: 0 auto;
-  padding: 72px var(--gutter) 88px;
-}
-
-/* 로그인한 채로 들어온 화면은 설명이 필요 없어 가운데 한 칸으로 둔다. */
-.auth--single { grid-template-columns: minmax(0, 420px); justify-content: center; }
-
-.auth__intro {
-  display: grid;
-  gap: 14px;
-  align-content: center;
-  min-width: 0;
+  grid-template-columns: 480px minmax(0, 1fr);
+  overflow: hidden;
+  width: min(1200px, calc(100% - var(--gutter) * 2));
+  min-height: 620px;
+  margin: 56px auto 72px;
+  border: 1px solid var(--line);
   border-radius: 20px;
-  padding: 40px;
-  background: var(--wash);
+  background: var(--paper);
+  box-shadow: 0 24px 48px -36px var(--card-shadow);
 }
 
-.auth__intro-eyebrow { margin: 0; color: var(--accent); font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; }
-.auth__intro-title { margin: 0; color: var(--ink); font-size: clamp(22px, 2.2vw, 30px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.35; word-break: keep-all; }
-.auth__intro-body { max-width: 420px; margin: 0; color: var(--dim); font-size: 14px; line-height: 1.7; word-break: keep-all; }
+/* 로그인한 채로 들어온 화면은 설명이 필요 없어 한 칸으로 좁힌다. */
+.auth--single {
+  grid-template-columns: minmax(0, 1fr);
+  width: min(560px, calc(100% - var(--gutter) * 2));
+  min-height: 0;
+}
 
-.auth__panel { width: 100%; display: grid; gap: 20px; }
+/* 배경이지 카드가 아니다. radius도 바깥 여백도 없이 자기 칸을 꽉 채운다.
+   그라디언트는 위에서 아래로 옅어져 폼 쪽으로 자연스럽게 넘어간다. */
+.auth__intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 32px;
+  min-width: 0;
+  padding: 48px;
+  background: linear-gradient(180deg, var(--accent-tint) 0%, var(--paper) 88%);
+}
+
+/* 24px. 오른쪽 폼 제목(auth__title 20px)보다 크지만 그건 폼 제목이고,
+   폼에서 가장 큰 글자는 제출 버튼(16px)이 아니라 제목이다.
+   패널이 폼을 눌러선 안 되므로 이 값을 더 올리지 않는다. */
+.auth__intro-title { margin: 0; color: var(--ink); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.4; word-break: keep-all; }
+
+.auth__guide { display: flex; flex-direction: column; gap: 22px; margin: 0; padding: 0; list-style: none; }
+
+/* 왼쪽 3px 막대. 세 갈래가 같은 형식이라는 것을 그어서 보여 준다. */
+.auth__guide-item { border-left: 3px solid var(--line); border-radius: 2px; padding-left: 14px; }
+.auth__guide-item:first-child { border-left-color: var(--accent-soft); }
+.auth__guide-item:nth-child(2) { border-left-color: var(--line-strong); }
+
+.auth__guide-case { margin: 0; color: var(--faint); font-size: 14px; word-break: keep-all; }
+.auth__guide-answer { margin: 5px 0 0; color: var(--ink); font-size: 16px; font-weight: 600; word-break: keep-all; }
+
+/* 가입하지 않는 것도 세 갈래 중 하나다. 색으로만 그 사실을 짚는다 —
+   크기도 자리도 나머지 둘과 같아서 부차적 안내로 밀리지 않는다. */
+.auth__guide-answer--open { color: var(--accent-strong); }
+
+.auth__guide-detail { margin: 5px 0 0; color: var(--muted); font-size: 14px; line-height: 1.65; word-break: keep-all; }
+
+/* 폼은 오른쪽 칸의 가운데. max-width로 묶지 않으면 넓은 화면에서 입력칸이
+   손가락 하나 길이로 늘어난다. 380px는 시안 값이고, 좌우 48px은 padding이라
+   칸이 좁아져도 폼이 벽에 붙지 않는다. */
+.auth__panel {
+  width: 100%;
+  max-width: 476px;
+  justify-self: center;
+  align-self: center;
+  display: grid;
+  gap: 20px;
+  padding: 48px;
+}
 .auth__tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
 .auth__tab {
   flex: 1;
@@ -2298,7 +2340,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .auth__tab--active { color: var(--ink); border-bottom-color: var(--accent); }
 
 .auth__form { display: grid; gap: 14px; }
-.auth__title { margin: 0 0 4px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+/* 화면에서 가장 큰 글자는 폼 제목이어야 한다. 패널 머리글이 24px이라
+   20px이던 이 값을 28px로 올렸다. 시안도 폼 제목(30px)이 패널 머리글(24px)보다 크다. */
+.auth__title { margin: 0 0 4px; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
 .auth__field { display: grid; gap: 6px; font-size: 13px; color: var(--dim); }
 .auth__hint { margin-top: -2px; color: var(--faint); font-size: 11.5px; font-weight: 400; }
 /* 시안 확정값. 높이를 padding으로 만들면 폰트에 따라 흔들려서 height로 못박는다.
@@ -2640,13 +2684,14 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .app-nav__login { padding: 6px 10px; margin-left: 4px; font-size: 12px; }
   .account-menu__trigger { max-width: 190px; padding-right: 10px; }
 
-  /* 좌우 분할을 위아래로 쌓는다. 설명 패널이 그대로 위에 오면 폼이 스크롤 아래로
-     밀리므로 짧은 머리글로 접는다 — 제목 한 줄만 남기고 본문은 감춘다. */
-  .auth { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 40px var(--gutter) 64px; }
-  .auth__panel { justify-self: center; max-width: 420px; }
-  .auth__intro { gap: 8px; padding: 20px 24px; }
-  .auth__intro-title { font-size: 18px; }
-  .auth__intro-body { display: none; }
+  /* 좌우 분할을 위아래로 쌓는다. 480px 고정 칸이 그대로 남으면 화면을 넘친다. */
+  .auth { grid-template-columns: minmax(0, 1fr); min-height: 0; margin: 32px auto 48px; }
+  .auth__panel { max-width: 476px; padding: 32px 28px 40px; }
+  .auth__intro { gap: 20px; padding: 32px 28px; }
+  .auth__intro-title { font-size: 20px; }
+  .auth__title { font-size: 24px; }
+  .auth__guide { gap: 16px; }
+  .auth__guide-detail { font-size: 13.5px; }
 }
 
 @media (max-width: 520px) {
@@ -2819,13 +2864,19 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .home-foot { margin-top: 48px; }
   .home-foot__inner { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
 
-  /* 폼이 화면을 거의 다 쓴다. 머리글은 한 줄로 더 눕히고 여백을 줄인다. */
-  .auth { gap: 18px; padding: 24px var(--gutter) 48px; }
-  .auth__intro { border-radius: 14px; padding: 14px 16px; }
-  .auth__intro-eyebrow { font-size: 10px; }
-  .auth__intro-title { font-size: 15.5px; line-height: 1.45; }
-  .auth__panel { gap: 16px; }
-  .auth__title { font-size: 18px; }
+  /* 안내를 다 읽어야 폼이 나오면 안 된다. 시안의 판단대로 설명 문단만 접고
+     조건절과 답은 남긴다 — 세 갈래 구조가 그대로라 훑어읽기가 된다.
+     조건절까지 세 글자 라벨로 줄이는 것은 하지 않았다. 정해진 문구를 다시 쓰게 된다. */
+  .auth { margin: 20px auto 40px; border-radius: 16px; }
+  .auth__intro { gap: 14px; padding: 22px 20px; }
+  .auth__intro-title { font-size: 18px; line-height: 1.45; }
+  .auth__guide { gap: 12px; }
+  .auth__guide-item { border-left-width: 2px; padding-left: 11px; }
+  .auth__guide-case { font-size: 12.5px; }
+  .auth__guide-answer { margin-top: 3px; font-size: 14px; }
+  .auth__guide-detail { display: none; }
+  .auth__panel { gap: 16px; padding: 24px 20px 32px; }
+  .auth__title { font-size: 21px; }
 
   /* 좁은 화면에서는 입력칸을 46px로 한 단계 낮춘다.
      글자 크기는 건드리지 않는다 — 위쪽 전역 규칙이 이미 16px로 올려

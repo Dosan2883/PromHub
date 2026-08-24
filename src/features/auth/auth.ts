@@ -130,10 +130,30 @@ function render(root: HTMLElement, regions: Region[]): void {
   }
   root.innerHTML = `
     <section class="auth" aria-labelledby="auth-title">
+      <!--
+        서비스 자랑이 아니라 "나는 어느 계정으로 무엇을 할 수 있나"에 답한다.
+        로그인 탭과 회원가입 탭이 같은 내용을 쓴다 — 탭을 옮길 때 왼쪽 절반이
+        다시 그려지면 시선이 폼에서 떨어진다.
+        브랜드 줄은 두지 않는다. 바로 위 네비게이션이 이미 PromHub를 달고 있다.
+      -->
       <aside class="auth__intro">
-        <p class="auth__intro-eyebrow">PROMHUB</p>
-        <p class="auth__intro-title">한 번 입력하면 매체별 규격으로 자동 산출됩니다.</p>
-        <p class="auth__intro-body">지자체 담당자를 위한 관광 홍보물 제작 도구입니다. 만들어진 홍보물은 누구나 피드에서 볼 수 있습니다.</p>
+        <h2 class="auth__intro-title">나는 어느 쪽인가요?</h2>
+        <ul class="auth__guide">
+          <li class="auth__guide-item">
+            <p class="auth__guide-case">지자체에서 홍보를 맡고 있습니다</p>
+            <p class="auth__guide-answer">홍보물 제작 계정으로 가입하세요.</p>
+            <p class="auth__guide-detail">주제만 입력하면 카드뉴스·숏폼·문구가 한 번에 만들어지고, 채널별로 내보낼 수 있습니다. 가입할 때 소속 지자체를 고릅니다.</p>
+          </li>
+          <li class="auth__guide-item">
+            <p class="auth__guide-case">관광지 정보를 찾고 있습니다</p>
+            <p class="auth__guide-answer">일반 계정으로 가입하세요.</p>
+            <p class="auth__guide-detail">전국 지자체가 만든 홍보물을 피드에서 볼 수 있습니다.</p>
+          </li>
+          <li class="auth__guide-item">
+            <p class="auth__guide-case">그냥 둘러보려고 합니다</p>
+            <p class="auth__guide-answer auth__guide-answer--open">로그인 없이 바로 보실 수 있습니다.</p>
+          </li>
+        </ul>
       </aside>
       <div class="auth__panel">
         <div class="auth__tabs" role="tablist">
