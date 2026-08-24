@@ -14,6 +14,7 @@ import { readJsonResponse } from "../api-client/json-response";
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
+    credentials: "include",
     headers: {
       "Accept": "application/json",
       ...(init?.body ? { "Content-Type": "application/json" } : {}),

@@ -1,0 +1,209 @@
+import { randomUUID } from "node:crypto";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { loadServerRuntimeConfig } from "../deployment/runtime-config.js";
+import { isValidRegion, REGIONS } from "./region-data.js";
+import { hashPassword, verifyPassword } from "./password.js";
+import { buildClearCookieHeader, buildSessionCookieHeader, createSessionToken, getAuthenticatedUser } from "./session.js";
+import { readUsers, saveUsers } from "./users-store.js";
+import { toPublicUser, type StoredUser, type UserRole } from "./types.js";
+import { readPosts, savePosts } from "../posts/posts-store.js";
+
+const runtimeConfig = loadServerRuntimeConfig();
+/** 탈퇴한 계정이 만든 홍보물은 삭제하지 않고, 제작자 표시만 이 이름으로 바꿔 남긴다. */
+const WITHDRAWN_CREATOR_NAME = "탈퇴한 회원";
+
+type RouteDependencies = {
+  readBody(request: IncomingMessage): Promise<unknown>;
+  sendJson(response: ServerResponse, statusCode: number, body: unknown, extraHeaders?: Record<string, string>): void;
+};
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isUserRole(value: unknown): value is UserRole {
+  return value === "creator" || value === "viewer";
+}
+
+/** 영어·숫자·특수문자만 허용, 8~15자. 어떤 조합이든 상관없다. */
+const USERNAME_PATTERN = /^[A-Za-z0-9!@#$%^&*()_+={}|;:,.<>/?~-]{8,15}$/;
+/** 10~64자이면서 영어·숫자·특수문자를 각각 최소 1개 이상 포함. */
+const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[!@#$%^&*()_+={}|;:,.<>/?~-]).{10,64}$/;
+const MAX_NAME_LENGTH = 50;
+
+function isValidUsername(value: string): boolean {
+  return USERNAME_PATTERN.test(value);
+}
+
+function isValidPassword(value: string): boolean {
+  return PASSWORD_PATTERN.test(value);
+}
+
+function isValidName(value: string): boolean {
+  return value.trim().length > 0 && value.trim().length <= MAX_NAME_LENGTH;
+}
+
+type SignupInput = {
+  username: string;
+  name: string;
+  password: string;
+  role: UserRole;
+  province?: string;
+  district?: string;
+};
+
+function parseSignupInput(value: unknown): SignupInput | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const candidate = value as Record<string, unknown>;
+
+  if (
+    !isNonEmptyString(candidate.username)
+    || !isValidUsername(candidate.username.trim())
+    || !isNonEmptyString(candidate.name)
+    || !isValidName(candidate.name)
+    || !isNonEmptyString(candidate.password)
+    || !isValidPassword(candidate.password)
+    || !isUserRole(candidate.role)
+  ) {
+    return undefined;
+  }
+
+  if (candidate.role === "viewer") {
+    return {
+      username: candidate.username.trim(),
+      name: candidate.name.trim(),
+      password: candidate.password,
+      role: "viewer",
+    };
+  }
+
+  if (
+    !isNonEmptyString(candidate.province)
+    || !isNonEmptyString(candidate.district)
+    || !isValidRegion(candidate.province.trim(), candidate.district.trim())
+  ) {
+    return undefined;
+  }
+
+  return {
+    username: candidate.username.trim(),
+    name: candidate.name.trim(),
+    password: candidate.password,
+    role: "creator",
+    province: candidate.province.trim(),
+    district: candidate.district.trim(),
+  };
+}
+
+function parseLoginInput(value: unknown): { username: string; password: string } | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const candidate = value as Record<string, unknown>;
+  if (!isNonEmptyString(candidate.username) || !isNonEmptyString(candidate.password)) return undefined;
+  return { username: candidate.username.trim(), password: candidate.password };
+}
+
+function sessionHeaders(user: StoredUser): Record<string, string> {
+  const token = createSessionToken(user.id, runtimeConfig.sessionSecret);
+  return { "Set-Cookie": buildSessionCookieHeader(token, runtimeConfig.allowedOrigin) };
+}
+
+export async function handleAuthRoute(
+  request: IncomingMessage,
+  response: ServerResponse,
+  requestUrl: URL,
+  deps: RouteDependencies,
+): Promise<boolean> {
+  if (!requestUrl.pathname.startsWith("/api/auth")) return false;
+
+  if (request.method === "GET" && requestUrl.pathname === "/api/auth/regions") {
+    deps.sendJson(response, 200, { regions: REGIONS });
+    return true;
+  }
+
+  if (request.method === "GET" && requestUrl.pathname === "/api/auth/me") {
+    const users = await readUsers(runtimeConfig.dataDirectory);
+    const user = getAuthenticatedUser(request, users, runtimeConfig.sessionSecret);
+    deps.sendJson(response, 200, { user: user ? toPublicUser(user) : null });
+    return true;
+  }
+
+  if (request.method === "POST" && requestUrl.pathname === "/api/auth/signup") {
+    const input = parseSignupInput(await deps.readBody(request));
+    if (!input) {
+      deps.sendJson(response, 400, {
+        message: "아이디(8~15자, 영어·숫자·특수문자), 비밀번호(10~64자, 영어·숫자·특수문자 각 1개 이상), 이름, 계정 유형(및 제작 계정의 경우 지자체)을 올바르게 입력해주세요.",
+      });
+      return true;
+    }
+
+    const users = await readUsers(runtimeConfig.dataDirectory);
+    if (users.some((existing) => existing.username === input.username)) {
+      deps.sendJson(response, 409, { message: "이미 사용 중인 아이디입니다." });
+      return true;
+    }
+
+    const user: StoredUser = {
+      id: randomUUID(),
+      username: input.username,
+      name: input.name,
+      passwordHash: await hashPassword(input.password),
+      role: input.role,
+      createdAt: new Date().toISOString(),
+      ...(input.role === "creator" ? { province: input.province, district: input.district } : {}),
+    };
+    users.push(user);
+    await saveUsers(runtimeConfig.dataDirectory, users);
+
+    deps.sendJson(response, 201, { user: toPublicUser(user) }, sessionHeaders(user));
+    return true;
+  }
+
+  if (request.method === "POST" && requestUrl.pathname === "/api/auth/login") {
+    const input = parseLoginInput(await deps.readBody(request));
+    if (!input) {
+      deps.sendJson(response, 400, { message: "아이디와 비밀번호를 입력해주세요." });
+      return true;
+    }
+
+    const users = await readUsers(runtimeConfig.dataDirectory);
+    const user = users.find((existing) => existing.username === input.username);
+    if (!user || !(await verifyPassword(input.password, user.passwordHash))) {
+      deps.sendJson(response, 401, { message: "아이디 또는 비밀번호가 올바르지 않습니다." });
+      return true;
+    }
+
+    deps.sendJson(response, 200, { user: toPublicUser(user) }, sessionHeaders(user));
+    return true;
+  }
+
+  if (request.method === "POST" && requestUrl.pathname === "/api/auth/logout") {
+    deps.sendJson(response, 200, { ok: true }, { "Set-Cookie": buildClearCookieHeader(runtimeConfig.allowedOrigin) });
+    return true;
+  }
+
+  if (request.method === "POST" && requestUrl.pathname === "/api/auth/withdraw") {
+    const users = await readUsers(runtimeConfig.dataDirectory);
+    const user = getAuthenticatedUser(request, users, runtimeConfig.sessionSecret);
+    if (!user) {
+      deps.sendJson(response, 401, { message: "로그인이 필요합니다." });
+      return true;
+    }
+
+    await saveUsers(runtimeConfig.dataDirectory, users.filter((existing) => existing.id !== user.id));
+
+    const posts = await readPosts(runtimeConfig.dataDirectory);
+    let postsChanged = false;
+    for (const post of posts) {
+      if (post.creatorId === user.id) {
+        post.creatorName = WITHDRAWN_CREATOR_NAME;
+        postsChanged = true;
+      }
+    }
+    if (postsChanged) await savePosts(runtimeConfig.dataDirectory, posts);
+
+    deps.sendJson(response, 200, { ok: true }, { "Set-Cookie": buildClearCookieHeader(runtimeConfig.allowedOrigin) });
+    return true;
+  }
+
+  return false;
+}

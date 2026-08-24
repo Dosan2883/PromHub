@@ -90,11 +90,15 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
 현재 feature 폴더:
 
   src/features/     content-studio · post-feed · gallery · home · mobile-app
-  server/features/  content-studio · tourism-data · model-access · deployment · static-web
+  server/features/  content-studio · tourism-data · deployment · static-web
 
   src/features/api-client/json-response.ts는 fetch 응답 파싱만 담당하는 공용 모듈로
   content-studio와 post-feed가 함께 import한다.
   escapeHtml과 safeMediaUrl은 여전히 feature마다 다시 선언한다.
+
+  개발 서버는 /api 요청을 PROMHUB_API_TARGET(기본 http://localhost:3000)으로 넘긴다.
+  PROMHUB_TOURISM_API_TARGET을 주면 /api/tourism-data만 다른 서버로 보낸다.
+  개인 API 키가 실리는 /api/content-studio는 언제나 PROMHUB_API_TARGET으로만 간다.
 
 ## Styling rules
 
@@ -188,22 +192,28 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
   오디오 가이드(Odii) API를 server/features/tourism-data가 중계한다.
   사진은 정렬된 행으로 깔리고, 카드를 누르면 <dialog> 상세 모달이 열려
   규격별(원본 / 1:1 / 9:16 / 16:7) 크롭 가이드와 손실률을 보여준다.
-  크롭에 원본 우하단이 빠지면 워터마크가 잘린다는 안내 띠가 함께 뜬다.
 - 사진첩에서 고른 사진을 스튜디오로 넘기는 흐름을 붙였다.
   홍보물에는 그 사진이 카드뉴스 이미지로 쓰이고, 출처는
   media.imageSource(kind: "tourism-api" | "ai-generated")로 저장된다.
   검수·배포·피드 카드·피드 상세 네 곳이 같은 문구로 출처를 표시한다.
-- PWA 셸(mobile-app)을 추가했다. 서비스워커 등록, 설치 안내, 오프라인 표시를 맡는다.
-  설치 안내는 네비게이션 우측 슬롯에 있고 520px 이하에서만 하단 고정 바가 된다.
+  관광공사 사진일 때는 배포 화면의 미리보기와 내려받는 파일에
+  drawSourceAttribution이 캔버스로 출처를 그려 넣는다.
+- PWA 셸(mobile-app)을 추가했다. 서비스워커 등록과 오프라인 표시를 맡는다.
   오프라인은 <html data-offline="true">로 표시해 화면을 옮겨도 유지된다.
 - 문구 생성 제공자가 3종이 되었다. CopyProvider는 "gemini" | "openai" | "anthropic"이고,
   server/features/content-studio/providers/ 아래 제공자별 파일이 하나씩 있다.
   세 제공자가 같은 모양의 결과를 돌려주도록 copy-schema.ts가 응답 스키마를 공유한다.
-  사용 가능 여부는 환경변수 키(GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY)
-  유무로 갈리고, 스튜디오의 제공자 패널이 ready 상태를 보여준다.
-- Gemini 모델 선택(server/features/model-access)을 붙였다.
-  Google OAuth 로그인 후 스튜디오의 제공자 패널에서 Gemini 모델을 바꾼다.
-  이 로그인은 모델 선택에만 쓰이며 사용자 계정이나 데이터를 구분하지 않는다.
+  서버 환경변수 키(GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY)가 있으면
+  그 제공자를 바로 쓸 수 있다.
+- 카드뉴스 이미지 생성도 여러 제공자를 받는다.
+  CardNewsProvider는 "pollinations" | "openai" | "gemini"이고
+  gemini-card-news.ts / openai-card-news.ts / pollinations-card-news.ts가 각각 맡는다.
+  한 번에 만드는 이미지 수는 스튜디오에서 1~10장 중 고른다.
+- 사용자가 자기 API 키를 브라우저에서 넣어 쓸 수 있다.
+  키는 요청 body에 실려 매 요청마다 서버로 전달되며 서버에 보관하지 않는다.
+  lookupModels가 그 키로 쓸 수 있는 모델 목록을 조회해 슬롯별로 고르게 한다
+  (server/features/content-studio/providers/model-lookup.ts).
+  이전의 Google OAuth 기반 model-access는 이 방식으로 대체되어 삭제되었다.
 
 현재 쓰이는 이벤트 계약:
 
@@ -222,9 +232,8 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
   좌우 키로 다음 사진 넘기기, 확대·다운로드·공유는 없다.
 - 홈 목업 중 숏폼 자리는 아직 Unsplash 외부 이미지다.
   카드뉴스 자리는 src/assets/hero-cardnews.jpg로 교체되어 있다.
-- 출처 표기는 화면에만 있다. 이미지 파일 자체에 출처를 합성하는 서버 기능은 없다.
-- 피드의 문구 출처 배지가 "AI 문구 · GEMINI"로 고정되어 있다.
-  제공자가 3종이 된 뒤에도 post.generation.provider를 읽지 않는다.
+- 출처 합성은 브라우저 캔버스에서만 한다. 배포 화면의 미리보기와 내려받는 파일에는
+  들어가지만, 서버에 저장된 원본 이미지에는 들어가지 않는다.
 - 이 섹션은 작업 진행에 따라 갱신한다.
 
 ## Design reference

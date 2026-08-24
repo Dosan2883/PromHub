@@ -3,6 +3,9 @@ export type Post = {
   title: string;
   content: string;
   author: string;
+  creatorName?: string;
+  province?: string;
+  district?: string;
   createdAt: string;
   updatedAt?: string;
   generation?: {

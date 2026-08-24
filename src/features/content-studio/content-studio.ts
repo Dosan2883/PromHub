@@ -21,10 +21,15 @@ import type {
 /** 화면 상단 4단계 표시. 각 단계의 상태는 draft / imageUrl / video 유무에서 파생된다. */
 const STEP_NAMES = ["주제 입력", "생성", "검수", "배포"];
 
+/**
+ * 문구 생성 제공자의 표시명. 모델명은 이 아래에 따로 나오므로 여기는 회사명을 쓴다.
+ * 피드의 출처 배지(post-feed.ts의 COPY_PROVIDER_LABELS)와 같은 값이어야 한다.
+ * 기능 간 직접 import를 하지 않는 규칙이라 각자 두되 값만 맞춘다.
+ */
 const PROVIDER_LABELS: Record<ContentBrief["provider"], string> = {
   gemini: "Gemini",
-  openai: "GPT",
-  anthropic: "Claude",
+  openai: "OpenAI",
+  anthropic: "Anthropic",
 };
 
 const CARD_PROVIDER_LABELS: Record<CardNewsProvider, string> = {
@@ -179,35 +184,11 @@ function cropRect(
   return { x: (source.width - width) * factor, y: (source.height - height) * factor, width, height };
 }
 
-/**
- * 원본 파일에 워터마크가 있는지는 사진마다 다르고 크롭 위치에 따라 잘려나갈 수도 있어,
- * 관광공사 실사진을 쓸 때는 크롭된 결과 위에 출처 표기를 직접 그려서 항상 남게 한다.
- */
-function drawSourceAttribution(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement): void {
-  const label = "한국관광공사";
-  const fontSize = Math.max(10, Math.round(canvas.width * 0.035));
-  const paddingX = Math.round(fontSize * 0.6);
-  const paddingY = Math.round(fontSize * 0.45);
-  const margin = Math.round(fontSize * 0.6);
-  context.font = `600 ${fontSize}px sans-serif`;
-  const textWidth = context.measureText(label).width;
-  const boxWidth = textWidth + paddingX * 2;
-  const boxHeight = fontSize + paddingY * 2;
-  const x = canvas.width - boxWidth - margin;
-  const y = canvas.height - boxHeight - margin;
-  context.fillStyle = "rgba(0, 0, 0, 0.55)";
-  context.fillRect(x, y, boxWidth, boxHeight);
-  context.fillStyle = "#ffffff";
-  context.textBaseline = "middle";
-  context.fillText(label, x + paddingX, y + boxHeight / 2);
-}
-
 function drawCrop(
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
   target: { width: number; height: number },
   anchor: CropAnchor,
-  withAttribution: boolean,
 ): void {
   canvas.width = target.width;
   canvas.height = target.height;
@@ -215,7 +196,6 @@ function drawCrop(
   if (!context) return;
   const rect = cropRect({ width: image.naturalWidth, height: image.naturalHeight }, target, anchor);
   context.drawImage(image, rect.x, rect.y, rect.width, rect.height, 0, 0, target.width, target.height);
-  if (withAttribution) drawSourceAttribution(context, canvas);
 }
 
 /** 미리보기 캔버스는 화면 크기에 맞춰 줄여 그린다. */
@@ -261,6 +241,16 @@ function imageSourceLabel(source: PostImageSource): string {
   return source.kind === "tourism-api"
     ? `원본 사진 · ${source.provider}${source.location ? ` · ${source.location}` : ""}`
     : `AI 생성 이미지 · ${source.provider}`;
+}
+
+/**
+ * SNS 채널은 사진과 글을 각자 수동으로 올리기 때문에, 사진에 넣던 출처 워터마크를
+ * 없앤 대신 복사되는 글 끝에 출처를 붙여 캡션에도 그대로 남게 한다.
+ */
+function withSourceAttribution(text: string, source: PostImageSource | undefined): string {
+  if (source?.kind !== "tourism-api") return text;
+  const location = source.location ? ` · ${source.location}` : "";
+  return `${text}\n\n(사진 출처: ${source.provider}${location})`;
 }
 
 function errorMessage(error: unknown): string {
@@ -1100,7 +1090,7 @@ export function mountContentStudio(root: HTMLElement): void {
     for (const canvas of canvases) {
       const channel = CHANNELS.find((item) => item.id === canvas.dataset.canvasChannel);
       if (!channel?.size) continue;
-      drawCrop(canvas, image, previewSize(channel.size), anchorFor(channel.id), imageSource?.kind === "tourism-api");
+      drawCrop(canvas, image, previewSize(channel.size), anchorFor(channel.id));
     }
   };
 
@@ -1116,7 +1106,7 @@ export function mountContentStudio(root: HTMLElement): void {
       const image = await loadCropSource();
       if (!image) throw new Error("원본 이미지를 불러오지 못했습니다.");
       const canvas = document.createElement("canvas");
-      drawCrop(canvas, image, channel.size, anchorFor(channel.id), imageSource?.kind === "tourism-api");
+      drawCrop(canvas, image, channel.size, anchorFor(channel.id));
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
       if (!blob) throw new Error("이미지를 만들지 못했습니다.");
       const objectUrl = URL.createObjectURL(blob);
@@ -1587,7 +1577,8 @@ export function mountContentStudio(root: HTMLElement): void {
     busy = "copy";
     saved = false;
     syncState();
-    setStatus(formStatus, `${PROVIDER_LABELS[brief.provider]}가 문구와 제작 대본을 작성하고 있습니다.`);
+    // 조사 "가"를 붙이면 Anthropic처럼 자음으로 끝나는 이름에서 틀린다. 에서는 형태가 하나뿐이다.
+    setStatus(formStatus, `${PROVIDER_LABELS[brief.provider]}에서 문구와 제작 대본을 작성하고 있습니다.`);
     try {
       draft = await generateCopy(brief, key || undefined, key ? copyModel : serverCopyModel);
       imageUrl = selectedPhoto?.imageUrl;
@@ -1600,7 +1591,7 @@ export function mountContentStudio(root: HTMLElement): void {
       } : undefined;
       video = undefined;
       titleInput.value = draft.title;
-      contentInput.value = draft.content;
+      contentInput.value = withSourceAttribution(draft.content, imageSource);
       headTopic.textContent = brief.topic;
       tags = [...draft.hashtags];
       renderTags();
@@ -1813,6 +1804,14 @@ export function mountContentStudio(root: HTMLElement): void {
     window.scrollTo({ top: 0, behavior: "auto" });
     form.scrollIntoView({ behavior: "auto", inline: "start" });
   };
+
+  // 이미 저장까지 끝낸 홍보물이 있는 상태에서 네비게이션으로 다시 "홍보물 만들기"에
+  // 들어오면, 직전 주제가 그대로 남아있어 헷갈리므로 새 작성으로 초기화한다.
+  // 저장 전(작성 중)에는 실수로 화면을 벗어나도 작업 내용을 잃지 않도록 건드리지 않는다.
+  window.addEventListener("promhub:navigate", (event) => {
+    const { screen } = (event as CustomEvent<{ screen?: unknown }>).detail ?? {};
+    if (screen === "studio" && saved) resetStudio();
+  });
 
   window.addEventListener("promhub:studio-photo-selected", (event) => {
     const detail = (event as CustomEvent<Partial<StudioPhotoSelection>>).detail;
