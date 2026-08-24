@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; background: #ffffff; }
+  body { font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; color: #25204a; -webkit-font-smoothing: antialiased; }
+  * { box-sizing: border-box; }
+  a { color: #6430d6; text-decoration: none; }
+  a:hover { color: #7a3ff2; text-decoration: underline; }
+</style>
+</helmet>
+
+<div style="background:#ffffff; padding:72px 0 140px;">
+
+  <div style="max-width:1312px; margin:0 auto; padding:0 56px;">
+    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.08em; color:#b9b5cb;">PROMHUB / AUTH — FINAL SPEC</div>
+    <h1 style="margin:14px 0 0; font-size:44px; line-height:1.15; font-weight:700; letter-spacing:-0.02em;">로그인 · 회원가입 확정 시안</h1>
+    <p style="margin:16px 0 0; max-width:660px; font-size:16px; line-height:1.7; color:#6e6a8f; text-wrap:pretty;">A/B/C 비교에서 고른 사양을 하나로 합쳤습니다. 이 문서는 비교가 아니라 구현 기준입니다. 아래 11개 상태가 만들어야 할 화면 전부입니다.</p>
+
+    <sc-if value="{{ showSpecNotes }}" hint-placeholder-val="{{ true }}">
+    <div style="margin-top:44px; border:1px solid #ede9f6; border-radius:16px; overflow:hidden;">
+      <div style="display:grid; grid-template-columns:180px 1fr 88px; gap:1px; background:#ede9f6;">
+        <div style="background:#ffffff; padding:14px 20px; font-family:'JetBrains Mono',monospace; font-size:11px; color:#b9b5cb; letter-spacing:0.06em;">항목</div>
+        <div style="background:#ffffff; padding:14px 20px; font-family:'JetBrains Mono',monospace; font-size:11px; color:#b9b5cb; letter-spacing:0.06em;">확정 내용</div>
+        <div style="background:#ffffff; padding:14px 20px; font-family:'JetBrains Mono',monospace; font-size:11px; color:#b9b5cb; letter-spacing:0.06em;">출처</div>
+        <div style="background:#ffffff; padding:18px 20px; font-size:15px; font-weight:600;">폼 배치</div>
+        <div style="background:#ffffff; padding:18px 20px; font-size:15px; color:#6e6a8f;">좌우 분할. 왼쪽 워시 패널이 서비스를 설명하고 오른쪽에서 입력한다.</div>
+        <div style="background:#ffffff; padding:18px 20px; font-family:'JetBrains Mono',monospace; font-size:13px; color:#6430d6;">B</div>
+        <div style="background:#ffffff; padding:18px 20px; font-size:15px; font-weight:600;">지자체 선택</div>
+        <div style="background:#ffffff; padding:18px 20px; font-size:15px; color:#6e6a8f;">타이핑 검색. 후보에 시/군/구와 상위 시·도를 함께 표시하고 최대 6개까지 노출한다.</div>
+        <div style="background:#ffffff; padding:18px 20px; font-family:'JetBrains Mono',monospace; font-size:13px; color:#6430d6;">B</div>
+        <div style="background:#ffffff; padding:18px 20px; font-size:15px; font-weight:600;">잠긴 메뉴</div>
+        <div style="background:#ffffff; padding:18px 20px; font-size:15px; color:#6e6a8f;">메뉴에 남기고 누르면 로그인을 권한다. 자물쇠 아이콘은 쓰지 않는다.</div>
+        <div style="background:#ffffff; padding:18px 20px; font-family:'JetBrains Mono',monospace; font-size:13px; color:#6430d6;">C</div>
+        <div style="background:#ffffff; padding:18px 20px; font-size:15px; font-weight:600;">계정 표시</div>
+        <div style="background:#ffffff; padding:18px 20px; font-size:15px; color:#6e6a8f;">지자체 pill + 이니셜 아바타. 긴 이름은 시·도를 작게 위, 시/군/구를 아래에 두 줄로 접어 폭을 260px로 묶는다.</div>
+        <div style="background:#ffffff; padding:18px 20px; font-family:'JetBrains Mono',monospace; font-size:13px; color:#6430d6;">B+</div>
+        <div style="background:#ffffff; padding:18px 20px; font-size:15px; font-weight:600;">인증 화면 네비</div>
+        <div style="background:#ffffff; padding:18px 20px; font-size:15px; color:#6e6a8f;">로고만 남긴다. 대신 로고 오른쪽에 '홈으로 돌아가기'를 텍스트로 두어 돌아갈 길을 하나 더 만든다.</div>
+        <div style="background:#ffffff; padding:18px 20px; font-family:'JetBrains Mono',monospace; font-size:13px; color:#767191;">신규</div>
+      </div>
+    </div>
+
+    <div style="margin-top:28px; display:grid; grid-template-columns:1fr 1fr; gap:24px;">
+      <div style="padding:24px 26px; background:#f1e9ff; border-radius:16px;">
+        <div style="font-size:15px; font-weight:600;">왜 로고만 남겼나</div>
+        <p style="margin:10px 0 0; font-size:14px; line-height:1.75; color:#6e6a8f;">로그인은 다른 화면으로 이동하는 자리가 아니라 한 가지 일을 끝내는 자리입니다. 전체 메뉴를 두면 잠긴 '만들기'가 인증 화면에도 다시 나타나 잠금 안내가 두 번 반복됩니다. 다만 로고 하나만으로는 출구가 좁아, 오른쪽에 '홈으로 돌아가기'를 조용히 두었습니다. 왼쪽 패널이 서비스 설명을 대신하므로 맥락도 끊기지 않습니다.</p>
+      </div>
+      <div style="padding:24px 26px; border:1px solid #ede9f6; border-radius:16px;">
+        <div style="font-size:15px; font-weight:600;">후보를 6개로 제한한 이유</div>
+        <p style="margin:10px 0 0; font-size:14px; line-height:1.75; color:#6e6a8f;">항목 높이 56px 기준 6개는 336px로, 입력칸 아래 화면을 덮지 않는 최대치입니다. "시"처럼 흔한 글자는 수십 건이 걸리므로 6개까지만 보이고 그 아래 "이외 34곳 · 더 입력해 좁혀 주세요"를 남깁니다. 스크롤되는 긴 목록보다, 두 글자를 더 치게 하는 편이 빠릅니다.</p>
+      </div>
+    </div>
+    </sc-if>
+  </div>
+
+  <!-- ① 로그인 기본 -->
+  <div style="max-width:1312px; margin:88px auto 0; padding:0 56px;">
+    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.06em; color:#b9b5cb;">① 로그인 — 기본</div>
+    <div style="margin-top:8px; font-size:15px; color:#6e6a8f;">진입 상태. 왼쪽 패널이 서비스를 설명하고, 체험 계정은 폼 아래 조용한 카드로 둔다.</div>
+    <div style="margin-top:18px; width:1200px; border:1px solid #ede9f6; border-radius:20px; overflow:hidden; background:#ffffff; box-shadow:0 24px 48px -36px rgba(37,32,74,0.22); display:grid; grid-template-columns:480px 1fr;">
+      <div style="background:linear-gradient(180deg,#f1e9ff 0%, #ffffff 92%); border-right:1px solid #ede9f6; padding:56px 48px 48px; display:flex; flex-direction:column; justify-content:space-between; min-height:640px;">
+        <div style="display:flex; align-items:baseline; gap:18px;">
+          <div style="font-size:19px; font-weight:700;">PromHub</div>
+          <a href="#top" style="font-size:14px; color:#767191;">홈으로 돌아가기</a>
+        </div>
+        <div>
+          <h3 style="margin:0; font-size:38px; line-height:1.25; font-weight:700; letter-spacing:-0.02em;">홍보물 1건 입력,<br>여러 매체 규격으로<br>자동 산출</h3>
+          <p style="margin:20px 0 0; font-size:15px; line-height:1.7; color:#6e6a8f;">지자체 담당자를 위한 관광 홍보물 제작 도구입니다. 만들어진 홍보물은 누구나 피드에서 볼 수 있습니다.</p>
+        </div>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#b9b5cb; letter-spacing:0.06em;">TOURISM PROMOTION TOOLKIT</div>
+      </div>
+      <div style="padding:80px 72px; display:flex; flex-direction:column; justify-content:center;">
+        <h3 style="margin:0; font-size:30px; font-weight:700; letter-spacing:-0.02em;">로그인</h3>
+        <p style="margin:10px 0 0; font-size:15px; color:#767191;">홍보물 만들기는 홍보 계정으로 로그인해야 열립니다.</p>
+        <div style="margin-top:32px; display:flex; flex-direction:column; gap:16px;">
+          <div>
+            <div style="font-size:13px; color:#6e6a8f; margin-bottom:8px;">이메일</div>
+            <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px; color:#b9b5cb;">name@example.kr</div>
+          </div>
+          <div>
+            <div style="font-size:13px; color:#6e6a8f; margin-bottom:8px;">비밀번호</div>
+            <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px; color:#b9b5cb;">••••••••</div>
+          </div>
+          <div style="height:52px; margin-top:8px; border-radius:999px; background:#7a3ff2; color:#ffffff; font-size:16px; font-weight:600; display:flex; align-items:center; justify-content:center;">로그인</div>
+          <div style="font-size:14px; color:#767191;">처음이신가요? <a href="#signup">회원가입</a></div>
+        </div>
+        <div style="margin-top:40px; padding:16px 18px; border:1px dashed #e2dbf0; border-radius:12px;">
+          <div style="font-size:13px; color:#6e6a8f;">가입 없이 둘러보기</div>
+          <div style="margin-top:8px; font-family:'JetBrains Mono',monospace; font-size:13px;">demo@promhub.kr / 1234</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② 로그인 오류 -->
+  <div style="max-width:1312px; margin:64px auto 0; padding:0 56px;">
+    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.06em; color:#b9b5cb;">② 로그인 — 오류</div>
+    <div style="margin-top:8px; font-size:15px; color:#6e6a8f;">비밀번호가 틀린 경우. 폼 위에 한 줄로 알리고, 비밀번호 칸만 오류 상태가 된다. 이메일 값은 지우지 않는다.</div>
+    <div style="margin-top:18px; width:1200px; border:1px solid #ede9f6; border-radius:20px; overflow:hidden; background:#ffffff; display:grid; grid-template-columns:480px 1fr;">
+      <div style="background:linear-gradient(180deg,#f1e9ff 0%, #ffffff 92%); border-right:1px solid #ede9f6; padding:56px 48px; min-height:520px; display:flex; flex-direction:column; justify-content:space-between;">
+        <div style="display:flex; align-items:baseline; gap:18px;">
+          <div style="font-size:19px; font-weight:700;">PromHub</div>
+          <a href="#top" style="font-size:14px; color:#767191;">홈으로 돌아가기</a>
+        </div>
+        <h3 style="margin:0; font-size:38px; line-height:1.25; font-weight:700; letter-spacing:-0.02em;">홍보물 1건 입력,<br>여러 매체 규격으로<br>자동 산출</h3>
+      </div>
+      <div style="padding:72px; display:flex; flex-direction:column; justify-content:center;">
+        <h3 style="margin:0 0 24px; font-size:30px; font-weight:700; letter-spacing:-0.02em;">로그인</h3>
+        <div style="padding:14px 16px; background:#fdecea; border-radius:10px; color:#b3261e; font-size:14px;">비밀번호가 일치하지 않습니다. 다시 입력해 주세요.</div>
+        <div style="margin-top:22px; display:flex; flex-direction:column; gap:16px;">
+          <div>
+            <div style="font-size:13px; color:#6e6a8f; margin-bottom:8px;">이메일</div>
+            <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px;">demo@promhub.kr</div>
+          </div>
+          <div>
+            <div style="font-size:13px; color:#b3261e; margin-bottom:8px;">비밀번호</div>
+            <div style="height:48px; border:1.5px solid #b3261e; background:#fdecea; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px;">••••••</div>
+          </div>
+          <div style="height:52px; margin-top:8px; border-radius:999px; background:#7a3ff2; color:#ffffff; font-size:16px; font-weight:600; display:flex; align-items:center; justify-content:center;">로그인</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ 회원가입 계정 종류 미선택 -->
+  <div id="signup" style="max-width:1312px; margin:88px auto 0; padding:0 56px;">
+    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.06em; color:#b9b5cb;">③ 회원가입 — 계정 종류 미선택</div>
+    <div style="margin-top:8px; font-size:15px; color:#6e6a8f;">기본 진입 상태. 어느 쪽도 선택되지 않았고 지자체 칸은 아직 없다. 가입 버튼은 비활성이다.</div>
+    <div style="margin-top:18px; width:1200px; border:1px solid #ede9f6; border-radius:20px; overflow:hidden; background:#ffffff; display:grid; grid-template-columns:480px 1fr;">
+      <div style="background:linear-gradient(180deg,#f1e9ff 0%, #ffffff 92%); border-right:1px solid #ede9f6; padding:56px 48px; min-height:600px; display:flex; flex-direction:column; justify-content:space-between;">
+        <div style="display:flex; align-items:baseline; gap:18px;">
+          <div style="font-size:19px; font-weight:700;">PromHub</div>
+          <a href="#top" style="font-size:14px; color:#767191;">홈으로 돌아가기</a>
+        </div>
+        <div>
+          <h3 style="margin:0; font-size:34px; line-height:1.3; font-weight:700; letter-spacing:-0.02em;">계정을 만들면<br>홍보물이 열립니다</h3>
+          <p style="margin:20px 0 0; font-size:15px; line-height:1.7; color:#6e6a8f;">홍보 계정은 소속 지자체 확인이 필요합니다. 일반 계정은 바로 시작할 수 있습니다.</p>
+        </div>
+        <div style="font-size:14px; color:#767191;">이미 계정이 있으신가요? <a href="#top">로그인</a></div>
+      </div>
+      <div style="padding:64px 72px;">
+        <h3 style="margin:0; font-size:30px; font-weight:700; letter-spacing:-0.02em;">회원가입</h3>
+        <div style="margin-top:30px; display:flex; flex-direction:column; gap:16px;">
+          <div>
+            <div style="font-size:13px; color:#6e6a8f; margin-bottom:8px;">이메일</div>
+            <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px; color:#b9b5cb;">name@example.kr</div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+            <div>
+              <div style="font-size:13px; color:#6e6a8f; margin-bottom:8px;">비밀번호</div>
+              <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px; color:#b9b5cb;">••••••••</div>
+            </div>
+            <div>
+              <div style="font-size:13px; color:#6e6a8f; margin-bottom:8px;">비밀번호 확인</div>
+              <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px; color:#b9b5cb;">••••••••</div>
+            </div>
+          </div>
+          <div style="margin-top:6px;">
+            <div style="font-size:13px; color:#6e6a8f; margin-bottom:10px;">계정 종류</div>
+            <div style="display:flex; gap:12px;">
+              <div style="flex:1; display:flex; gap:12px; align-items:flex-start; border:1px solid #e2dbf0; border-radius:12px; padding:16px;">
+                <div style="width:16px; height:16px; margin-top:2px; border-radius:999px; border:1.5px solid #e2dbf0; flex:none;"></div>
+                <div><div style="font-size:15px; font-weight:600;">홍보 계정</div><div style="margin-top:5px; font-size:13px; line-height:1.55; color:#6e6a8f;">지자체 담당자 · 홍보물을 만들고 성과를 봅니다</div></div>
+              </div>
+              <div style="flex:1; display:flex; gap:12px; align-items:flex-start; border:1px solid #e2dbf0; border-radius:12px; padding:16px;">
+                <div style="width:16px; height:16px; margin-top:2px; border-radius:999px; border:1.5px solid #e2dbf0; flex:none;"></div>
+                <div><div style="font-size:15px; font-weight:600;">일반 계정</div><div style="margin-top:5px; font-size:13px; line-height:1.55; color:#6e6a8f;">관광객 · 만들어진 홍보물을 구경합니다</div></div>
+              </div>
+            </div>
+          </div>
+          <div style="height:52px; margin-top:10px; border-radius:999px; background:#ede9f6; color:#b9b5cb; font-size:16px; font-weight:600; display:flex; align-items:center; justify-content:center;">가입하기</div>
+          <div style="font-size:13px; color:#767191;">계정 종류를 선택하면 다음 단계가 나타납니다.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ④ 홍보 계정 선택, 검색 전 -->
+  <div style="max-width:1312px; margin:64px auto 0; padding:0 56px;">
+    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.06em; color:#b9b5cb;">④ 회원가입 — 홍보 계정 선택, 지자체 검색 전</div>
+    <div style="margin-top:8px; font-size:15px; color:#6e6a8f;">홍보 계정을 고르면 지자체 검색칸이 폼 아래에 새로 생긴다. 나타날 때 위에서 아래로 열린다.</div>
+    <div style="margin-top:18px; width:1200px; border:1px solid #ede9f6; border-radius:20px; overflow:hidden; background:#ffffff; display:grid; grid-template-columns:480px 1fr;">
+      <div style="background:linear-gradient(180deg,#f1e9ff 0%, #ffffff 92%); border-right:1px solid #ede9f6; padding:56px 48px; min-height:620px;">
+        <div style="display:flex; align-items:baseline; gap:18px;">
+          <div style="font-size:19px; font-weight:700;">PromHub</div>
+          <a href="#top" style="font-size:14px; color:#767191;">홈으로 돌아가기</a>
+        </div>
+        <h3 style="margin:88px 0 0; font-size:34px; line-height:1.3; font-weight:700; letter-spacing:-0.02em;">계정을 만들면<br>홍보물이 열립니다</h3>
+      </div>
+      <div style="padding:56px 72px;">
+        <h3 style="margin:0; font-size:30px; font-weight:700; letter-spacing:-0.02em;">회원가입</h3>
+        <div style="margin-top:26px; display:flex; flex-direction:column; gap:16px;">
+          <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px;">gochang.pr@korea.kr</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+            <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px; color:#25204a;">••••••••</div>
+            <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px; color:#25204a;">••••••••</div>
+          </div>
+          <div style="display:flex; gap:12px; margin-top:4px;">
+            <div style="flex:1; display:flex; gap:12px; align-items:flex-start; border:1.5px solid #7a3ff2; background:#f1e9ff; border-radius:12px; padding:16px;">
+              <div style="width:16px; height:16px; margin-top:2px; border-radius:999px; border:5px solid #7a3ff2; background:#ffffff; flex:none;"></div>
+              <div><div style="font-size:15px; font-weight:600;">홍보 계정</div><div style="margin-top:5px; font-size:13px; line-height:1.55; color:#6e6a8f;">지자체 담당자 · 홍보물을 만들고 성과를 봅니다</div></div>
+            </div>
+            <div style="flex:1; display:flex; gap:12px; align-items:flex-start; border:1px solid #e2dbf0; border-radius:12px; padding:16px;">
+              <div style="width:16px; height:16px; margin-top:2px; border-radius:999px; border:1.5px solid #e2dbf0; flex:none;"></div>
+              <div><div style="font-size:15px; font-weight:600;">일반 계정</div><div style="margin-top:5px; font-size:13px; line-height:1.55; color:#6e6a8f;">관광객 · 만들어진 홍보물을 구경합니다</div></div>
+            </div>
+          </div>
+          <div style="margin-top:10px; padding-top:22px; border-top:1px solid #ede9f6;">
+            <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:8px;">
+              <div style="font-size:13px; color:#6e6a8f;">소속 지자체</div>
+              <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#b9b5cb; white-space:nowrap;">2026 개편 행정구역 반영</div>
+            </div>
+            <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; gap:10px; padding:0 14px; font-size:15px; color:#b9b5cb;">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4.6" stroke="#b9b5cb" stroke-width="1.4"></circle><path d="M9.6 9.6L13 13" stroke="#b9b5cb" stroke-width="1.4" stroke-linecap="round"></path></svg>
+              지자체 이름을 입력하세요 (예: 고창)
+            </div>
+            <div style="margin-top:8px; font-size:13px; color:#767191;">시·도를 몰라도 시/군/구 이름만으로 찾을 수 있습니다.</div>
+          </div>
+          <div style="height:52px; margin-top:12px; border-radius:999px; background:#ede9f6; color:#b9b5cb; font-size:16px; font-weight:600; display:flex; align-items:center; justify-content:center;">가입하기</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⑤ 검색 중 -->
+  <div style="max-width:1312px; margin:64px auto 0; padding:0 56px;">
+    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.06em; color:#b9b5cb;">⑤ 회원가입 — 지자체 검색 중</div>
+    <div style="margin-top:8px; font-size:15px; color:#6e6a8f;">"화순"을 친 상태. 후보는 시/군/구를 크게, 상위 시·도를 오른쪽에 함께 둔다. 첫 항목은 호버 상태로 그렸다.</div>
+    <div style="margin-top:18px; width:1200px; border:1px solid #ede9f6; border-radius:20px; overflow:hidden; background:#ffffff; display:grid; grid-template-columns:480px 1fr;">
+      <div style="background:linear-gradient(180deg,#f1e9ff 0%, #ffffff 92%); border-right:1px solid #ede9f6; padding:56px 48px; min-height:700px;">
+        <div style="display:flex; align-items:baseline; gap:18px;">
+          <div style="font-size:19px; font-weight:700;">PromHub</div>
+          <a href="#top" style="font-size:14px; color:#767191;">홈으로 돌아가기</a>
+        </div>
+        <h3 style="margin:88px 0 0; font-size:34px; line-height:1.3; font-weight:700; letter-spacing:-0.02em;">계정을 만들면<br>홍보물이 열립니다</h3>
+      </div>
+      <div style="padding:56px 72px;">
+        <h3 style="margin:0; font-size:30px; font-weight:700; letter-spacing:-0.02em;">회원가입</h3>
+        <div style="margin-top:26px; display:flex; flex-direction:column; gap:16px;">
+          <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px;">hwasun.pr@korea.kr</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+            <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px;">••••••••</div>
+            <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px;">••••••••</div>
+          </div>
+          <div style="display:flex; gap:12px; margin-top:4px;">
+            <div style="flex:1; display:flex; gap:12px; align-items:center; border:1.5px solid #7a3ff2; background:#f1e9ff; border-radius:12px; padding:14px 16px;">
+              <div style="width:16px; height:16px; border-radius:999px; border:5px solid #7a3ff2; background:#ffffff; flex:none;"></div>
+              <div style="font-size:15px; font-weight:600;">홍보 계정</div>
+            </div>
+            <div style="flex:1; display:flex; gap:12px; align-items:center; border:1px solid #e2dbf0; border-radius:12px; padding:14px 16px;">
+              <div style="width:16px; height:16px; border-radius:999px; border:1.5px solid #e2dbf0; flex:none;"></div>
+              <div style="font-size:15px; font-weight:600;">일반 계정</div>
+            </div>
+          </div>
+          <div style="margin-top:10px; padding-top:22px; border-top:1px solid #ede9f6;">
+            <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:8px;">
+              <div style="font-size:13px; color:#6e6a8f;">소속 지자체</div>
+              <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#b9b5cb; white-space:nowrap;">최대 6개 표시</div>
+            </div>
+            <div style="height:48px; border:1.5px solid #7a3ff2; box-shadow:0 0 0 3px #f1e9ff; border-radius:10px; display:flex; align-items:center; gap:10px; padding:0 14px; font-size:15px;">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4.6" stroke="#7a3ff2" stroke-width="1.4"></circle><path d="M9.6 9.6L13 13" stroke="#7a3ff2" stroke-width="1.4" stroke-linecap="round"></path></svg>
+              화순<span style="width:1px; height:18px; background:#25204a; margin-left:1px;"></span>
+            </div>
+            <div style="margin-top:8px; border:1px solid #e2dbf0; border-radius:12px; overflow:hidden; box-shadow:0 18px 36px -28px rgba(37,32,74,0.35);">
+              <div style="padding:14px 16px; background:#f1e9ff; display:flex; align-items:baseline; justify-content:space-between;"><span style="font-size:15px; font-weight:600; color:#25204a;">화순군</span><span style="font-size:13px; color:#6e6a8f;">전남광주통합특별시</span></div>
+              <div style="padding:14px 16px; border-top:1px solid #ede9f6; display:flex; align-items:baseline; justify-content:space-between;"><span style="font-size:15px;">화순읍</span><span style="font-size:13px; color:#b9b5cb;">전남광주통합특별시 화순군</span></div>
+              <div style="padding:11px 16px; border-top:1px solid #ede9f6; font-size:12px; color:#767191;">2건 · 이름을 더 입력하면 좁혀집니다</div>
+            </div>
+          </div>
+          <div style="height:52px; margin-top:12px; border-radius:999px; background:#ede9f6; color:#b9b5cb; font-size:16px; font-weight:600; display:flex; align-items:center; justify-content:center;">가입하기</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⑥ 검색 결과 없음 -->
+  <div style="max-width:1312px; margin:64px auto 0; padding:0 56px;">
+    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.06em; color:#b9b5cb;">⑥ 회원가입 — 검색 결과 없음</div>
+    <div style="margin-top:8px; font-size:15px; color:#6e6a8f;">오타이거나 없는 이름인 경우. 입력값은 지우지 않고, 오류 문구 아래에 시·도부터 고르는 대안을 준다.</div>
+    <div style="margin-top:18px; width:1200px; border:1px solid #ede9f6; border-radius:20px; overflow:hidden; background:#ffffff; display:grid; grid-template-columns:480px 1fr;">
+      <div style="background:linear-gradient(180deg,#f1e9ff 0%, #ffffff 92%); border-right:1px solid #ede9f6; padding:56px 48px; min-height:520px;">
+        <div style="display:flex; align-items:baseline; gap:18px;">
+          <div style="font-size:19px; font-weight:700;">PromHub</div>
+          <a href="#top" style="font-size:14px; color:#767191;">홈으로 돌아가기</a>
+        </div>
+        <h3 style="margin:80px 0 0; font-size:34px; line-height:1.3; font-weight:700; letter-spacing:-0.02em;">계정을 만들면<br>홍보물이 열립니다</h3>
+      </div>
+      <div style="padding:64px 72px; display:flex; flex-direction:column; justify-content:center;">
+        <div style="font-size:13px; color:#b3261e; margin-bottom:8px;">소속 지자체</div>
+        <div style="height:48px; border:1.5px solid #b3261e; background:#fdecea; border-radius:10px; display:flex; align-items:center; gap:10px; padding:0 14px; font-size:15px;">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4.6" stroke="#b3261e" stroke-width="1.4"></circle><path d="M9.6 9.6L13 13" stroke="#b3261e" stroke-width="1.4" stroke-linecap="round"></path></svg>
+          고창곤
+        </div>
+        <div style="margin-top:10px; font-size:13px; color:#b3261e;">‘고창곤’과 일치하는 지자체가 없습니다.</div>
+        <div style="margin-top:20px; padding:20px; border:1px solid #e2dbf0; border-radius:12px;">
+          <div style="font-size:14px; color:#6e6a8f;">이렇게 찾아보세요</div>
+          <div style="margin-top:12px; display:flex; flex-direction:column; gap:8px; font-size:14px; color:#25204a;">
+            <div>· 시/군/구 이름만 입력 (예: 고창, 화순)</div>
+            <div>· 통합 전 옛 이름으로도 검색됩니다</div>
+          </div>
+          <div style="margin-top:16px; display:flex; align-items:center; gap:10px;">
+            <div style="height:40px; padding:0 18px; border-radius:999px; border:1px solid #c6b0fb; color:#6430d6; font-size:14px; font-weight:600; display:flex; align-items:center;">시·도부터 고르기</div>
+            <div style="font-size:13px; color:#767191;">16개 시·도 목록에서 직접 선택합니다</div>
+          </div>
+        </div>
+        <div style="height:52px; margin-top:24px; border-radius:999px; background:#ede9f6; color:#b9b5cb; font-size:16px; font-weight:600; display:flex; align-items:center; justify-content:center;">가입하기</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⑦ 일반 계정 -->
+  <div style="max-width:1312px; margin:64px auto 0; padding:0 56px;">
+    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.06em; color:#b9b5cb;">⑦ 회원가입 — 일반 계정 선택</div>
+    <div style="margin-top:8px; font-size:15px; color:#6e6a8f;">지자체 칸이 사라지고 폼이 세 칸으로 끝난다. 가입 버튼이 활성된다.</div>
+    <div style="margin-top:18px; width:1200px; border:1px solid #ede9f6; border-radius:20px; overflow:hidden; background:#ffffff; display:grid; grid-template-columns:480px 1fr;">
+      <div style="background:linear-gradient(180deg,#f1e9ff 0%, #ffffff 92%); border-right:1px solid #ede9f6; padding:56px 48px; min-height:520px;">
+        <div style="display:flex; align-items:baseline; gap:18px;">
+          <div style="font-size:19px; font-weight:700;">PromHub</div>
+          <a href="#top" style="font-size:14px; color:#767191;">홈으로 돌아가기</a>
+        </div>
+        <h3 style="margin:80px 0 0; font-size:34px; line-height:1.3; font-weight:700; letter-spacing:-0.02em;">둘러보기만 해도<br>충분합니다</h3>
+      </div>
+      <div style="padding:64px 72px; display:flex; flex-direction:column; justify-content:center;">
+        <h3 style="margin:0; font-size:30px; font-weight:700; letter-spacing:-0.02em;">회원가입</h3>
+        <div style="margin-top:26px; display:flex; flex-direction:column; gap:16px;">
+          <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px;">traveler@example.kr</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+            <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px;">••••••••</div>
+            <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px;">••••••••</div>
+          </div>
+          <div style="display:flex; gap:12px; margin-top:4px;">
+            <div style="flex:1; display:flex; gap:12px; align-items:flex-start; border:1px solid #e2dbf0; border-radius:12px; padding:16px;">
+              <div style="width:16px; height:16px; margin-top:2px; border-radius:999px; border:1.5px solid #e2dbf0; flex:none;"></div>
+              <div><div style="font-size:15px; font-weight:600;">홍보 계정</div><div style="margin-top:5px; font-size:13px; line-height:1.55; color:#6e6a8f;">지자체 담당자 · 홍보물을 만들고 성과를 봅니다</div></div>
+            </div>
+            <div style="flex:1; display:flex; gap:12px; align-items:flex-start; border:1.5px solid #7a3ff2; background:#f1e9ff; border-radius:12px; padding:16px;">
+              <div style="width:16px; height:16px; margin-top:2px; border-radius:999px; border:5px solid #7a3ff2; background:#ffffff; flex:none;"></div>
+              <div><div style="font-size:15px; font-weight:600;">일반 계정</div><div style="margin-top:5px; font-size:13px; line-height:1.55; color:#6e6a8f;">관광객 · 만들어진 홍보물을 구경합니다</div></div>
+            </div>
+          </div>
+          <div style="height:52px; margin-top:10px; border-radius:999px; background:#7a3ff2; color:#ffffff; font-size:16px; font-weight:600; display:flex; align-items:center; justify-content:center;">가입하기</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⑧ 네비 3종 -->
+  <div style="max-width:1312px; margin:88px auto 0; padding:0 56px;">
+    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.06em; color:#b9b5cb;">⑧ 네비게이션 3종</div>
+    <div style="margin-top:8px; font-size:15px; color:#6e6a8f;">메뉴 구성은 계정에 따라 바뀌지 않는다. 로그인 전에도 '홍보물 만들기'는 자리에 남고, 홍보 계정에만 '성과'가 붙는다.</div>
+    <div style="margin-top:18px; display:flex; flex-direction:column; gap:16px; width:1200px;">
+      <div style="border:1px solid #ede9f6; border-radius:16px; overflow:hidden;">
+        <div style="height:68px; padding:0 32px; display:flex; align-items:center; justify-content:space-between; gap:24px;">
+          <div style="display:flex; align-items:center; gap:40px; min-width:0;">
+            <div style="font-size:18px; font-weight:700;">PromHub</div>
+            <div style="display:flex; gap:26px; align-items:center; font-size:15px; color:#6e6a8f;">
+              <span style="color:#25204a; font-weight:600;">홈</span>
+              <span style="color:#6e6a8f; border-bottom:1px dashed #c6b0fb; padding-bottom:2px;">홍보물 만들기</span>
+              <span>홍보물 피드</span><span>관광 데이터</span>
+            </div>
+          </div>
+          <div style="height:36px; padding:0 18px; border-radius:999px; background:#7a3ff2; color:#ffffff; font-size:14px; font-weight:600; display:flex; align-items:center; flex:none;">로그인</div>
+        </div>
+        <div style="padding:10px 32px; border-top:1px solid #ede9f6; font-size:13px; color:#767191;">로그인 전 — '홍보물 만들기'는 점선 밑줄로만 다르게 표시된다. 누를 수 있고, 누르면 ⑨가 나타난다.</div>
+      </div>
+      <div style="border:1px solid #ede9f6; border-radius:16px; overflow:hidden;">
+        <div style="height:68px; padding:0 32px; display:flex; align-items:center; justify-content:space-between; gap:24px;">
+          <div style="display:flex; align-items:center; gap:40px; min-width:0;">
+            <div style="font-size:18px; font-weight:700;">PromHub</div>
+            <div style="display:flex; gap:26px; font-size:15px; color:#6e6a8f;"><span>홈</span><span style="color:#25204a; font-weight:600;">홍보물 만들기</span><span>홍보물 피드</span><span>관광 데이터</span><span>성과</span></div>
+          </div>
+          <div style="display:flex; align-items:center; gap:12px; flex:none; max-width:260px;">
+            <div style="min-width:0;">
+              <div style="font-size:11px; color:#b9b5cb; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">전북특별자치도</div>
+              <div style="font-size:13px; font-weight:600; color:#6430d6; line-height:1.3;">고창군</div>
+            </div>
+            <div style="width:34px; height:34px; border-radius:999px; background:#25204a; color:#ffffff; font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:center; flex:none;">김</div>
+          </div>
+        </div>
+        <div style="padding:10px 32px; border-top:1px solid #ede9f6; font-size:13px; color:#767191;">홍보 계정 — 지자체는 시·도(작게) + 시/군/구(강조) 두 줄, 계정은 이니셜 아바타.</div>
+      </div>
+      <div style="border:1px solid #ede9f6; border-radius:16px; overflow:hidden;">
+        <div style="height:68px; padding:0 32px; display:flex; align-items:center; justify-content:space-between; gap:24px;">
+          <div style="display:flex; align-items:center; gap:40px; min-width:0;">
+            <div style="font-size:18px; font-weight:700;">PromHub</div>
+            <div style="display:flex; gap:26px; align-items:center; font-size:15px; color:#6e6a8f;">
+              <span>홈</span>
+              <span style="color:#6e6a8f; border-bottom:1px dashed #c6b0fb; padding-bottom:2px;">홍보물 만들기</span>
+              <span style="color:#25204a; font-weight:600;">홍보물 피드</span><span>관광 데이터</span>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; flex:none;">
+            <span style="font-size:13px; color:#6e6a8f;">이여행</span>
+            <div style="width:34px; height:34px; border-radius:999px; background:#ede9f6; color:#6e6a8f; font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:center;">이</div>
+          </div>
+        </div>
+        <div style="padding:10px 32px; border-top:1px solid #ede9f6; font-size:13px; color:#767191;">일반 계정 — 만들기는 여전히 잠겨 있고, 누르면 "홍보 계정만 이용할 수 있습니다"를 안내한다.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⑨ 잠긴 메뉴 -->
+  <div style="max-width:1312px; margin:64px auto 0; padding:0 56px;">
+    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.06em; color:#b9b5cb;">⑨ 잠긴 메뉴를 눌렀을 때</div>
+    <div style="margin-top:8px; font-size:15px; color:#6e6a8f;">메뉴 아래 말풍선이 열린다. 페이지 이동도, 모달도 아니다. 다른 곳을 누르면 닫힌다.</div>
+    <div style="margin-top:18px; width:1200px; border:1px solid #ede9f6; border-radius:20px; overflow:hidden; background:#ffffff;">
+      <div style="height:72px; padding:0 32px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #ede9f6;">
+        <div style="display:flex; align-items:center; gap:40px;">
+          <div style="font-size:19px; font-weight:700;">PromHub</div>
+          <div style="display:flex; gap:28px; align-items:center; font-size:15px; color:#6e6a8f;">
+            <span>홈</span>
+            <span style="color:#6430d6; font-weight:600; border-bottom:1px dashed #c6b0fb; padding-bottom:2px;">홍보물 만들기</span>
+            <span>홍보물 피드</span><span>관광 데이터</span>
+          </div>
+        </div>
+        <div style="height:36px; padding:0 18px; border-radius:999px; background:#7a3ff2; color:#ffffff; font-size:14px; font-weight:600; display:flex; align-items:center;">로그인</div>
+      </div>
+      <div style="padding:0 32px; position:relative; height:200px;">
+        <div style="position:absolute; left:196px; top:16px; width:340px; background:#ffffff; border:1px solid #e2dbf0; border-radius:14px; padding:20px; box-shadow:0 22px 44px -26px rgba(37,32,74,0.4);">
+          <div style="font-size:15px; font-weight:600;">로그인하면 쓸 수 있습니다</div>
+          <p style="margin:8px 0 0; font-size:13px; line-height:1.65; color:#6e6a8f;">홍보물 만들기는 지자체 담당자용 기능입니다. 홍보 계정으로 로그인해 주세요.</p>
+          <div style="margin-top:16px; display:flex; gap:10px;">
+            <div style="height:38px; padding:0 18px; border-radius:999px; background:#7a3ff2; color:#ffffff; font-size:14px; font-weight:600; display:flex; align-items:center;">로그인</div>
+            <div style="height:38px; padding:0 18px; border-radius:999px; border:1px solid #e2dbf0; color:#6e6a8f; font-size:14px; display:flex; align-items:center;">홍보 계정 만들기</div>
+          </div>
+          <div style="margin-top:14px; font-family:'JetBrains Mono',monospace; font-size:12px; color:#b9b5cb;">체험 demo@promhub.kr / 1234</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⑩ 로그인 후 홈 -->
+  <div style="max-width:1312px; margin:64px auto 0; padding:0 56px;">
+    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.06em; color:#b9b5cb;">⑩ 로그인 후 홈 상단 — 긴 지자체 이름</div>
+    <div style="margin-top:8px; font-size:15px; color:#6e6a8f;">"전남광주통합특별시 화순군"처럼 긴 이름에서도 계정 영역은 260px를 넘지 않고 메뉴를 밀지 않는다.</div>
+    <div style="margin-top:18px; width:1200px; border:1px solid #ede9f6; border-radius:20px; overflow:hidden;">
+      <div style="height:72px; padding:0 32px; display:flex; align-items:center; justify-content:space-between; gap:24px; border-bottom:1px solid #ede9f6;">
+        <div style="display:flex; align-items:center; gap:40px; min-width:0;">
+          <div style="font-size:19px; font-weight:700;">PromHub</div>
+          <div style="display:flex; gap:28px; font-size:15px; color:#6e6a8f;"><span style="color:#25204a; font-weight:600;">홈</span><span>홍보물 만들기</span><span>홍보물 피드</span><span>관광 데이터</span><span>성과</span></div>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px; flex:none; max-width:260px;">
+          <div style="min-width:0; text-align:right;">
+            <div style="font-size:11px; color:#b9b5cb; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">전남광주통합특별시</div>
+            <div style="font-size:13px; font-weight:600; color:#6430d6; line-height:1.3;">화순군</div>
+          </div>
+          <div style="width:34px; height:34px; border-radius:999px; background:#25204a; color:#ffffff; font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:center; flex:none;">박</div>
+        </div>
+      </div>
+      <div style="background:linear-gradient(180deg,#f1e9ff 0%, rgba(241,233,255,0) 100%); padding:80px 56px 72px; display:flex; align-items:flex-end; justify-content:space-between; gap:40px;">
+        <div>
+          <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#767191; letter-spacing:0.06em;">전남광주통합특별시 화순군</div>
+          <h3 style="margin:16px 0 0; font-size:44px; font-weight:700; letter-spacing:-0.02em;">박담당님, 오늘 무엇을 알릴까요</h3>
+          <p style="margin:14px 0 0; font-size:16px; color:#6e6a8f;">한 번 입력하면 매체별 규격으로 자동 산출됩니다.</p>
+        </div>
+        <div style="height:48px; padding:0 24px; border-radius:999px; background:#7a3ff2; color:#ffffff; font-size:15px; font-weight:600; display:flex; align-items:center; flex:none;">홍보물 만들기</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⑪ 520px -->
+  <sc-if value="{{ showNarrow }}" hint-placeholder-val="{{ true }}">
+  <div style="max-width:1312px; margin:88px auto 0; padding:0 56px;">
+    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.06em; color:#b9b5cb;">⑪ 520px 축소본</div>
+    <div style="margin-top:8px; font-size:15px; color:#6e6a8f;">좌우 분할은 위아래로 쌓인다. 왼쪽 패널은 워시가 깔린 짧은 머리글로 접히고, 검색 후보는 입력칸 아래로 이어진다.</div>
+    <div style="margin-top:18px; display:flex; gap:32px; align-items:flex-start;">
+      <div style="width:520px; border:1px solid #ede9f6; border-radius:18px; overflow:hidden;">
+        <div style="background:linear-gradient(180deg,#f1e9ff 0%, rgba(241,233,255,0) 100%); padding:26px 28px 30px;">
+          <div style="display:flex; align-items:baseline; gap:14px;">
+            <div style="font-size:17px; font-weight:700;">PromHub</div>
+            <a href="#top" style="font-size:13px; color:#767191;">홈으로</a>
+          </div>
+          <h4 style="margin:20px 0 0; font-size:24px; line-height:1.3; font-weight:700; letter-spacing:-0.02em;">홍보물 1건 입력,<br>여러 매체 규격으로</h4>
+        </div>
+        <div style="padding:24px 28px 30px; display:flex; flex-direction:column; gap:14px;">
+          <div style="font-size:20px; font-weight:700;">로그인</div>
+          <div style="height:46px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:14px; color:#b9b5cb;">이메일</div>
+          <div style="height:46px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:14px; color:#b9b5cb;">비밀번호</div>
+          <div style="height:48px; border-radius:999px; background:#7a3ff2; color:#ffffff; font-size:15px; font-weight:600; display:flex; align-items:center; justify-content:center;">로그인</div>
+          <div style="font-size:13px; color:#767191;">처음이신가요? <a href="#signup">회원가입</a></div>
+          <div style="margin-top:6px; padding:14px 16px; border:1px dashed #e2dbf0; border-radius:12px;">
+            <div style="font-size:12px; color:#6e6a8f;">가입 없이 둘러보기</div>
+            <div style="margin-top:6px; font-family:'JetBrains Mono',monospace; font-size:12px;">demo@promhub.kr / 1234</div>
+          </div>
+        </div>
+      </div>
+      <div style="width:520px; border:1px solid #ede9f6; border-radius:18px; overflow:hidden;">
+        <div style="background:linear-gradient(180deg,#f1e9ff 0%, rgba(241,233,255,0) 100%); padding:26px 28px 30px;">
+          <div style="display:flex; align-items:baseline; gap:14px;">
+            <div style="font-size:17px; font-weight:700;">PromHub</div>
+            <a href="#top" style="font-size:13px; color:#767191;">홈으로</a>
+          </div>
+          <h4 style="margin:20px 0 0; font-size:24px; line-height:1.3; font-weight:700; letter-spacing:-0.02em;">계정을 만들면<br>홍보물이 열립니다</h4>
+        </div>
+        <div style="padding:24px 28px 30px; display:flex; flex-direction:column; gap:14px;">
+          <div style="font-size:20px; font-weight:700;">회원가입</div>
+          <div style="height:46px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:14px;">hwasun.pr@korea.kr</div>
+          <div style="height:46px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:14px;">••••••••</div>
+          <div style="height:46px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:14px;">••••••••</div>
+          <div style="display:flex; gap:10px;">
+            <div style="flex:1; display:flex; align-items:center; gap:10px; border:1.5px solid #7a3ff2; background:#f1e9ff; border-radius:10px; padding:12px 14px;"><div style="width:14px; height:14px; border-radius:999px; border:4px solid #7a3ff2; background:#ffffff; flex:none;"></div><div style="font-size:14px; font-weight:600;">홍보 계정</div></div>
+            <div style="flex:1; display:flex; align-items:center; gap:10px; border:1px solid #e2dbf0; border-radius:10px; padding:12px 14px;"><div style="width:14px; height:14px; border-radius:999px; border:1.5px solid #e2dbf0; flex:none;"></div><div style="font-size:14px; font-weight:600;">일반 계정</div></div>
+          </div>
+          <div style="height:46px; border:1.5px solid #7a3ff2; box-shadow:0 0 0 3px #f1e9ff; border-radius:10px; display:flex; align-items:center; gap:8px; padding:0 14px; font-size:14px;">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4.6" stroke="#7a3ff2" stroke-width="1.4"></circle><path d="M9.6 9.6L13 13" stroke="#7a3ff2" stroke-width="1.4" stroke-linecap="round"></path></svg>화순
+          </div>
+          <div style="border:1px solid #e2dbf0; border-radius:10px; overflow:hidden;">
+            <div style="padding:12px 14px; background:#f1e9ff; display:flex; align-items:baseline; justify-content:space-between;"><span style="font-size:14px; font-weight:600;">화순군</span><span style="font-size:12px; color:#6e6a8f;">전남광주통합특별시</span></div>
+            <div style="padding:12px 14px; border-top:1px solid #ede9f6; display:flex; align-items:baseline; justify-content:space-between;"><span style="font-size:14px;">화순읍</span><span style="font-size:12px; color:#b9b5cb;">화순군</span></div>
+          </div>
+          <div style="height:48px; border-radius:999px; background:#ede9f6; color:#b9b5cb; font-size:15px; font-weight:600; display:flex; align-items:center; justify-content:center;">가입하기</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- 상태 스펙 -->
+  <sc-if value="{{ showStates }}" hint-placeholder-val="{{ true }}">
+  <div style="max-width:1312px; margin:96px auto 0; padding:0 56px;">
+    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.06em; color:#b9b5cb;">컴포넌트 상태</div>
+    <div style="margin-top:8px; font-size:15px; color:#6e6a8f;">입력칸 · 버튼 · 검색 후보 항목의 상태 정의.</div>
+    <div style="margin-top:20px; display:grid; grid-template-columns:repeat(3, 1fr); gap:24px;">
+      <div style="border:1px solid #ede9f6; border-radius:16px; padding:26px;">
+        <div style="font-size:15px; font-weight:600;">입력칸</div>
+        <div style="margin-top:20px; display:flex; flex-direction:column; gap:16px;">
+          <div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#b9b5cb; margin-bottom:8px;">DEFAULT · border #e2dbf0</div>
+            <div style="height:48px; border:1px solid #e2dbf0; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px; color:#b9b5cb;">기본</div>
+          </div>
+          <div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#b9b5cb; margin-bottom:8px;">FOCUS · #7a3ff2 + ring #f1e9ff</div>
+            <div style="height:48px; border:1.5px solid #7a3ff2; box-shadow:0 0 0 3px #f1e9ff; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px;">포커스</div>
+          </div>
+          <div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#b9b5cb; margin-bottom:8px;">ERROR · #b3261e / #fdecea</div>
+            <div style="height:48px; border:1.5px solid #b3261e; background:#fdecea; border-radius:10px; display:flex; align-items:center; padding:0 14px; font-size:15px;">오류</div>
+            <div style="margin-top:8px; font-size:13px; color:#b3261e;">비밀번호가 일치하지 않습니다.</div>
+          </div>
+        </div>
+      </div>
+      <div style="border:1px solid #ede9f6; border-radius:16px; padding:26px;">
+        <div style="font-size:15px; font-weight:600;">버튼</div>
+        <div style="margin-top:20px; display:flex; flex-direction:column; gap:16px;">
+          <div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#b9b5cb; margin-bottom:8px;">PRIMARY · #7a3ff2</div>
+            <div style="height:52px; border-radius:999px; background:#7a3ff2; color:#ffffff; font-size:16px; font-weight:600; display:flex; align-items:center; justify-content:center;">기본</div>
+          </div>
+          <div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#b9b5cb; margin-bottom:8px;">HOVER · #6430d6</div>
+            <div style="height:52px; border-radius:999px; background:#6430d6; color:#ffffff; font-size:16px; font-weight:600; display:flex; align-items:center; justify-content:center;">호버</div>
+          </div>
+          <div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#b9b5cb; margin-bottom:8px;">SECONDARY / DISABLED</div>
+            <div style="height:52px; border-radius:999px; border:1px solid #c6b0fb; color:#6430d6; font-size:16px; font-weight:600; display:flex; align-items:center; justify-content:center;">보조</div>
+            <div style="margin-top:12px; height:52px; border-radius:999px; background:#ede9f6; color:#b9b5cb; font-size:16px; font-weight:600; display:flex; align-items:center; justify-content:center;">비활성</div>
+          </div>
+        </div>
+      </div>
+      <div style="border:1px solid #ede9f6; border-radius:16px; padding:26px;">
+        <div style="font-size:15px; font-weight:600;">검색 후보 항목</div>
+        <div style="margin-top:20px; display:flex; flex-direction:column; gap:16px;">
+          <div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#b9b5cb; margin-bottom:8px;">DEFAULT</div>
+            <div style="padding:14px 16px; border:1px solid #ede9f6; border-radius:10px; display:flex; align-items:baseline; justify-content:space-between;"><span style="font-size:15px;">화순군</span><span style="font-size:13px; color:#b9b5cb;">전남광주통합특별시</span></div>
+          </div>
+          <div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#b9b5cb; margin-bottom:8px;">HOVER · bg #f1e9ff</div>
+            <div style="padding:14px 16px; background:#f1e9ff; border:1px solid #f1e9ff; border-radius:10px; display:flex; align-items:baseline; justify-content:space-between;"><span style="font-size:15px; font-weight:600;">화순군</span><span style="font-size:13px; color:#6e6a8f;">전남광주통합특별시</span></div>
+          </div>
+          <div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#b9b5cb; margin-bottom:8px;">SELECTED · border #c6b0fb</div>
+            <div style="padding:14px 16px; background:#f1e9ff; border:1.5px solid #c6b0fb; border-radius:10px; display:flex; align-items:center; justify-content:space-between;"><span style="font-size:15px; font-weight:600; color:#6430d6;">화순군</span><span style="font-size:13px; color:#6430d6;">선택됨</span></div>
+          </div>
+          <div style="font-size:13px; line-height:1.65; color:#767191;">항목 높이 56px · 최대 6개 · 초과분은 "이외 N곳" 한 줄로 접는다.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;showSpecNotes&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;문서 구성&quot;},&quot;showNarrow&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;문서 구성&quot;},&quot;showStates&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;문서 구성&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      showSpecNotes: this.props.showSpecNotes ?? true,
+      showNarrow: this.props.showNarrow ?? true,
+      showStates: this.props.showStates ?? true
+    };
+  }
+}
+</script>
+</body>
+</html>
