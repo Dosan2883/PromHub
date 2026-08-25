@@ -292,7 +292,12 @@ function render(root: HTMLElement, regions: Region[]): void {
 export function mountAuth(root: HTMLElement): void {
   let regions: Region[] = [];
 
-  window.addEventListener("pagehide", () => {
+  window.addEventListener("pagehide", (event) => {
+    // pagehide는 탭을 닫을 때만 뜨는 게 아니다. 페이지가 bfcache로 들어갈 때도 뜨고,
+    // 그때는 persisted가 true다. iOS Safari는 앱을 백그라운드로 보내거나 탭만 옮겨도
+    // 이 경로를 타므로, 걸러 내지 않으면 잠깐 다른 앱을 봤다는 이유로 로그아웃된다.
+    // 되살아날 페이지에서는 건너뛰고, 실제로 떠나는 경우에만 세션을 지운다.
+    if (event.persisted) return;
     if (!getCurrentUser()) return;
     setCurrentUser(null);
     logoutOnPageExit();
