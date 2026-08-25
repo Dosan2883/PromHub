@@ -7,3 +7,6 @@ data/
 .env*.local
 mobile/android/
 mobile/ios/
+
+# 개인 MCP 설정 (Playwright). 팀 공유용이 아님
+.mcp.json
