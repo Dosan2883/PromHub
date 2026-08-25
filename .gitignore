@@ -10,3 +10,16 @@ mobile/ios/
 
 # 개인 MCP 설정 (Playwright). 팀 공유용이 아님
 .mcp.json
+
+# Playwright MCP 점검 산출물. 스냅샷과 콘솔 로그가 여기 자동으로 쌓인다
+.playwright-mcp/
+
+# 스크린샷은 파일명을 직접 주면 출력 폴더가 아니라 저장소 루트에 떨어진다.
+# 이름이 매번 달라 dash-*.png 같은 개별 패턴으로는 다음번에 또 샌다.
+# 그래서 루트 한 겹만 확장자로 묶는다. 프로젝트 이미지는 src/assets/ 와
+# mobile/assets/ 에 있어 루트에는 원래 없다.
+# 루트에 이미지를 정말 커밋해야 하면 git add -f 로 넣는다.
+/*.png
+/*.jpg
+/*.jpeg
+/*.webp
