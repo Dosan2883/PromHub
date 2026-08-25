@@ -4,7 +4,7 @@ import type { DeployedPostMetric, LeaderboardPost, SocialPlatform, SocialTrend, 
 type SendJson = (response: ServerResponse, statusCode: number, body: unknown) => void;
 
 type LeaderboardRouteDependencies = {
-  getAuthenticatedUser: () => Promise<{ id: string } | undefined>;
+  getAuthenticatedUser: () => Promise<{ id: string; role: "creator" | "viewer" } | undefined>;
   readPosts: () => Promise<LeaderboardPost[]>;
   sendJson: SendJson;
 };
@@ -120,6 +120,10 @@ export async function handleLeaderboardRoute(
   const user = await dependencies.getAuthenticatedUser();
   if (!user) {
     dependencies.sendJson(response, 401, { message: "리더보드를 보려면 로그인해야 합니다." });
+    return true;
+  }
+  if (user.role !== "creator") {
+    dependencies.sendJson(response, 403, { message: "성과 리더보드는 홍보물 제작 계정만 이용할 수 있습니다." });
     return true;
   }
 

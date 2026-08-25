@@ -482,6 +482,10 @@ export function mountLeaderboard(root: HTMLElement): void {
   window.addEventListener("promhub:post-published", () => void load());
   window.addEventListener("promhub:navigate", (event) => {
     const { screen } = (event as CustomEvent<{ screen?: unknown }>).detail ?? {};
-    if (screen === "dashboard") void load();
+    if (screen === "dashboard") {
+      queueMicrotask(() => {
+        if (document.documentElement.dataset.screen === "dashboard") void load();
+      });
+    }
   });
 }

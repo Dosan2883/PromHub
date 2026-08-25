@@ -266,12 +266,19 @@ const CTA_LABEL = {
  * 계정 상태를 화면에 반영한다. 홈 전체를 다시 그리지 않고 두 곳만 고쳐 쓴다 —
  * 다시 그리면 등장 애니메이션이 처음부터 재생되고 스크롤 위치도 흔들린다.
  */
-function syncAuthUi(root: HTMLElement, isCreator: boolean): void {
+function syncAuthUi(root: HTMLElement, role?: string): void {
+  const isCreator = role === "creator";
   const cta = root.querySelector<HTMLElement>(".home-hero__cta");
   if (cta) cta.textContent = isCreator ? CTA_LABEL.creator : CTA_LABEL.guest;
 
   const badge = root.querySelector<HTMLElement>("[data-auth-badge]");
   if (badge) badge.hidden = isCreator;
+
+  const dashboardCard = root.querySelector<HTMLElement>('[data-card-id="dashboard"]');
+  if (dashboardCard) dashboardCard.hidden = role !== "creator";
+
+  const featureCount = root.querySelector<HTMLElement>(".home-features__count");
+  if (featureCount) featureCount.textContent = role === "creator" ? "04 ITEMS · ALL READY" : "03 ITEMS · ALL READY";
 }
 
 function featureCard(card: HomeCard, position: number): string {
@@ -414,7 +421,7 @@ export function mountHome(root: HTMLElement): void {
   // 세션 복원(initAuthState)도 같은 이벤트를 쏘므로 첫 진입도 이 경로로 맞춰진다.
   window.addEventListener("promhub:auth-changed", (event) => {
     const { user } = (event as CustomEvent<HomeAuthDetail>).detail ?? {};
-    syncAuthUi(root, user?.role === "creator");
+    syncAuthUi(root, user?.role);
   });
 
   revealOnScroll(root);

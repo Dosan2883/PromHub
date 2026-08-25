@@ -280,17 +280,17 @@ function renderNavActions(): void {
  *
  * 잠긴 모습으로 두고 눌리게 하는 방식을 먼저 썼는데(자물쇠 → 점선 밑줄),
  * 실제 화면에서 '잠김'으로 읽히지 않았다. 눌러 보고서야 안 되는 걸 아는 메뉴는
- * 있는 것보다 없는 게 낫다. 대신 로그인하면 메뉴가 늘어나는 것이 권한이 생겼음을
- * 알리고, 기능의 존재는 홈의 기능 카드가 계속 알린다(눌러도 로그인으로 안내된다).
+ * 있는 것보다 없는 게 낫다. 제작 계정으로 로그인하면 메뉴가 늘어나는 것으로
+ * 권한이 생겼음을 알린다. 홈 카드도 같은 기준으로 감춘다.
  *
  * 막는 판정 자체는 promhub:navigate 한 곳이 계속 맡는다. 주소로 직접 들어오거나
  * 다른 화면의 버튼으로 오는 길이 남아 있어서, 메뉴를 감추는 것만으로는 부족하다.
  */
 function syncNavVisibility(): void {
-  const allowed = getCurrentUser()?.role === "creator";
+  const role = getCurrentUser()?.role;
   for (const link of lockableLinks) {
-    if (link.dataset.screen !== "studio") continue;
-    link.hidden = !allowed;
+    if (link.dataset.screen === "studio") link.hidden = role !== "creator";
+    if (link.dataset.screen === "dashboard") link.hidden = role !== "creator";
   }
 }
 
@@ -401,6 +401,12 @@ window.addEventListener("promhub:navigate", (event) => {
     showNotice("성과 리더보드는 로그인한 뒤 이용할 수 있습니다.");
     return;
   }
+  if (screen === "dashboard" && getCurrentUser()?.role !== "creator") {
+    pendingAuthenticatedScreen = undefined;
+    showScreen("home");
+    showNotice("성과 리더보드는 홍보물 제작 계정만 이용할 수 있습니다.");
+    return;
+  }
 
   if (screen === "studio" && getCurrentUser()?.role !== "creator") {
     showScreen("login");
@@ -430,6 +436,12 @@ window.addEventListener("promhub:auth-changed", () => {
   if (onStudio && getCurrentUser()?.role !== "creator") {
     showScreen("home");
     showNotice("로그아웃했습니다. 홍보물을 만들려면 홍보물 제작 계정으로 다시 로그인해 주세요.");
+  }
+
+  const onDashboard = document.documentElement.dataset.screen === "dashboard";
+  if (onDashboard && getCurrentUser()?.role !== "creator") {
+    showScreen("home");
+    showNotice("성과 리더보드는 홍보물 제작 계정만 이용할 수 있습니다.");
   }
 
   // 앱 시작 직후 세션 복원이 끝나기 전에 리더보드를 눌렀다면 로그인 화면에 머물지 않는다.
