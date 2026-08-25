@@ -6,6 +6,37 @@
 
 진행 순서: 설정 → 피드 → 성과 → 사진첩 → 스튜디오 → 로그인 → 홈 → 공용
 
+### 남은 묶음 공통 규칙 — clamp 흡수는 세 폭 전부 보고한다
+
+clamp는 폭마다 값이 다르다. **한 폭만 보고 판단하면 다른 폭에서 반대 방향으로 움직인다.**
+실제로 `.leaderboard-post-dialog__head h2`를 1440px(30→20, 축소)만 보고 넘어갔다가
+800·520px에서는 20→20으로 변화가 없었다는 것을 뒤늦게 확인했고, 그 결과 25px 정정이 필요해졌다.
+`.leaderboard-head h1`도 1440에서 −14.08인데 800·520에서는 +2로 **방향이 반대**다.
+
+앞으로 clamp를 고정값으로 흡수하는 선언은 **1440 / 800 / 520 세 폭의 before·after를 표로 만들어**
+보고한 뒤 다음 묶음으로 넘어간다.
+
+### ⚠️ 토큰 선택 정정 1건 — `.leaderboard-post-dialog__head h2` (2819 · 3218)
+
+`--text-title-size`(20px) → **`--text-display-sm-size`(25px)**.
+
+본문 `.leaderboard-post-dialog__content`가 14px이라 20px은 **6px 차이**뿐이어서 제목으로 읽히지 않았다.
+25px이면 11px 차이가 나고 `.gallery__title`(32) · `.auth__title`(25)과 같은 계열에 들어간다.
+**예외가 아니라 스케일 7종 안에서의 선택 정정**이므로 예외 10개는 그대로다.
+
+폭별 실측 (제목 40자, 최장 게시물):
+
+| 폭 | 원래(clamp) | 묶음2 적용 | **정정 후** | 줄 수 | 가로 넘침 | 다이얼로그 |
+|---|---|---|---|---|---|---|
+| 1440 | 30px (2줄) | 20px (1줄) | **25px (1줄)** | 원래보다 1줄 적다 | 0 | 860px 상한, 내부 스크롤 +7 |
+| 800 | 20px (1줄) | 20px (1줄) | **25px (2줄)** | +1줄 (+39px) | 0 | 860px 상한, 내부 스크롤 +39 |
+| 520 | 20px (2줄) | 20px (2줄) | **25px (3줄)** | +1줄 (+45.5px) | 0 | 880px 상한, 내부 스크롤 +46 |
+
+`.leaderboard-post-dialog`에 `max-height: calc(100dvh - 40px)` + `overflow-y: auto`가 있어
+**늘어난 만큼 내부 스크롤로 흡수된다.** 화면 밖으로 나가지 않고 가로 잘림도 없다.
+따라서 `clamp(20px, 2.5vw, 25px)` 같은 상한 조정은 필요하지 않다 —
+고정 25px이 "폭에 따라 규칙이 갈리지 않는다"는 A안 원칙에도 맞는다.
+
 
 ## 설정 — 선언 4개 (치환 4, 값 변화 3, 예외 0) ✅ 완료
 
@@ -47,7 +78,7 @@
 | 987 | `.post-dialog__content` | 13.5px | 14px | +0.5 | `--text-body-size` |
 | 992 | `.post-dialog__tag` | 12px | 12px | 0 | `--text-caption-size` |
 | 2302 | `.post-card__region, .post-dialog__region` | 10px | 10px | 0 | `--text-eyebrow-size` |
-| 2819 | `.leaderboard-post-dialog__head h2` | `clamp(20px, 2.5vw, 30px)` | 20px | clamp 흡수 | `--text-title-size` · **성과 소속** |
+| 2819 | `.leaderboard-post-dialog__head h2` | `clamp(20px, 2.5vw, 30px)` | **25px** | clamp 흡수 | `--text-display-sm-size` · **성과 소속** · ⚠️ 정정 (아래 참고) |
 | 2820 | `.leaderboard-post-dialog__meta` | 11.5px | 12px | +0.5 | `--text-caption-size` · **성과 소속** |
 | 2821 | `.leaderboard-post-dialog__close` | 12px | 12px | 0 | `--text-caption-size` · **성과 소속** |
 | 2825 | `.leaderboard-post-dialog__platform` | 9px | 10px | +1 | `--text-eyebrow-size` · **성과 소속** |
@@ -56,7 +87,7 @@
 | 2839 | `.leaderboard-post-dialog__copy-label` | 10px | 10px | 0 | `--text-eyebrow-size` · **성과 소속** |
 | 2840 | `.leaderboard-post-dialog__content` | 14px | 14px | 0 | `--text-body-size` · **성과 소속** |
 | 2842 | `.leaderboard-post-dialog__hint` | 9.5px | 10px | +0.5 | `--text-eyebrow-size` · **성과 소속** |
-| 3218 | `.leaderboard-post-dialog__head h2` `@@media (max-width: 520px` | 20px | 20px | 0 | `--text-title-size` · **성과 소속** |
+| 3218 | `.leaderboard-post-dialog__head h2` `@@media (max-width: 520px` | 20px | **25px** | **+5** | `--text-display-sm-size` · **성과 소속** · ⚠️ 정정 |
 
 ## 성과 — 선언 42개 (치환 39, 값 변화 29, 예외 3) ✅ 완료
 
