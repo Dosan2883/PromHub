@@ -2155,14 +2155,14 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   border-radius: 50%;
   background: var(--accent-tint);
   color: var(--accent-strong);
-  font-size: 20px;
+  font-size: var(--text-title-size);
   font-weight: 700;
 }
 
-.auth-signed__name { margin: 0; color: var(--ink); font-size: 16px; font-weight: 700; }
-.auth-signed__region { margin: 0; color: var(--muted); font-size: 13px; word-break: keep-all; }
-.auth-signed__role { margin: 2px 0 0; color: var(--accent-strong); font-size: 12px; font-weight: 600; }
-.auth-signed__hint { margin: 10px 0 0; color: var(--faint); font-size: 12.5px; line-height: 1.55; word-break: keep-all; }
+.auth-signed__name { margin: 0; color: var(--ink); font-size: var(--text-title-sm-size); font-weight: 700; }
+.auth-signed__region { margin: 0; color: var(--muted); font-size: var(--text-caption-size); word-break: keep-all; }
+.auth-signed__role { margin: 2px 0 0; color: var(--accent-strong); font-size: var(--text-caption-size); font-weight: 600; }
+.auth-signed__hint { margin: 10px 0 0; color: var(--faint); font-size: var(--text-caption-size); line-height: 1.55; word-break: keep-all; }
 .auth-signed__actions { display: grid; gap: 8px; width: 100%; margin-top: 14px; }
 
 .auth-signed__logout {
@@ -2171,7 +2171,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   padding: 11px 24px;
   background: var(--paper);
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: var(--text-body-size);
   font-weight: 600;
   transition: border-color 160ms ease, color 160ms ease;
 }
@@ -2344,7 +2344,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 /* 24px. 오른쪽 폼 제목(auth__title 20px)보다 크지만 그건 폼 제목이고,
    폼에서 가장 큰 글자는 제출 버튼(16px)이 아니라 제목이다.
    패널이 폼을 눌러선 안 되므로 이 값을 더 올리지 않는다. */
-.auth__intro-title { margin: 0; color: var(--ink); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.4; word-break: keep-all; }
+.auth__intro-title { margin: 0; color: var(--ink); font-size: var(--text-display-sm-size); font-weight: 700; letter-spacing: -0.02em; line-height: 1.4; word-break: keep-all; }
 
 .auth__guide { display: flex; flex-direction: column; gap: 22px; margin: 0; padding: 0; list-style: none; }
 
@@ -2353,14 +2353,14 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .auth__guide-item:first-child { border-left-color: var(--accent-soft); }
 .auth__guide-item:nth-child(2) { border-left-color: var(--line-strong); }
 
-.auth__guide-case { margin: 0; color: var(--faint); font-size: 14px; word-break: keep-all; }
-.auth__guide-answer { margin: 5px 0 0; color: var(--ink); font-size: 16px; font-weight: 600; word-break: keep-all; }
+.auth__guide-case { margin: 0; color: var(--faint); font-size: var(--text-body-size); word-break: keep-all; }
+.auth__guide-answer { margin: 5px 0 0; color: var(--ink); font-size: var(--text-title-sm-size); font-weight: 600; word-break: keep-all; }
 
 /* 가입하지 않는 것도 세 갈래 중 하나다. 색으로만 그 사실을 짚는다 —
    크기도 자리도 나머지 둘과 같아서 부차적 안내로 밀리지 않는다. */
 .auth__guide-answer--open { color: var(--accent-strong); }
 
-.auth__guide-detail { margin: 5px 0 0; color: var(--muted); font-size: 14px; line-height: 1.65; word-break: keep-all; }
+.auth__guide-detail { margin: 5px 0 0; color: var(--muted); font-size: var(--text-body-size); line-height: 1.65; word-break: keep-all; }
 
 /* 폼은 오른쪽 칸의 가운데. max-width로 묶지 않으면 넓은 화면에서 입력칸이
    손가락 하나 길이로 늘어난다. 380px는 시안 값이고, 좌우 48px은 padding이라
@@ -2381,7 +2381,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   padding: 10px 0 12px;
   background: transparent;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-body-size);
   font-weight: 600;
   border-bottom: 2px solid transparent;
   transform: translateY(1px);
@@ -2391,9 +2391,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .auth__form { display: grid; gap: 14px; }
 /* 화면에서 가장 큰 글자는 폼 제목이어야 한다. 패널 머리글이 24px이라
    20px이던 이 값을 28px로 올렸다. 시안도 폼 제목(30px)이 패널 머리글(24px)보다 크다. */
-.auth__title { margin: 0 0 4px; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
-.auth__field { display: grid; gap: 6px; font-size: 13px; color: var(--dim); }
-.auth__hint { margin-top: -2px; color: var(--faint); font-size: 11.5px; font-weight: 400; }
+.auth__title { margin: 0 0 4px; font-size: var(--text-display-sm-size); font-weight: 700; letter-spacing: -0.02em; }
+.auth__field { display: grid; gap: 6px; font-size: var(--text-caption-size); color: var(--dim); }
+.auth__hint { margin-top: -2px; color: var(--faint); font-size: var(--text-caption-size); font-weight: 400; }
 /* 시안 확정값. 높이를 padding으로 만들면 폰트에 따라 흔들려서 height로 못박는다.
    .auth 안에서만 쓰는 클래스라 스튜디오의 .field 입력칸에는 영향이 없다. */
 .auth__field input,
@@ -2404,7 +2404,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   padding: 0 14px;
   background: var(--paper);
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--text-body-size);
 }
 .auth__field input:focus-visible,
 .auth__field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -2413,7 +2413,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
    상자 안의 상자가 된다. 카드는 안쪽 div에 담는다 — legend는 flex 항목으로
    취급되는 방식이 브라우저마다 달라서, fieldset 자체를 flex로 만들지 않는다. */
 .auth__role { display: block; border: 0; border-radius: 0; padding: 0; margin: 0; }
-.auth__role legend { padding: 0; margin-bottom: 10px; color: var(--muted); font-size: 13px; }
+.auth__role legend { padding: 0; margin-bottom: 10px; color: var(--muted); font-size: var(--text-caption-size); }
 .auth__role-cards { display: flex; gap: 12px; }
 
 /* 한 줄짜리 라디오였을 때는 어느 쪽을 고르는지가 남은 폼을 바꾼다는 게 안 보였다.
@@ -2454,8 +2454,8 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 }
 
 .role-card__body { display: grid; gap: 5px; }
-.role-card__title { color: var(--ink); font-size: 15px; font-weight: 600; }
-.role-card__desc { color: var(--muted); font-size: 13px; line-height: 1.55; word-break: keep-all; }
+.role-card__title { color: var(--ink); font-size: var(--text-body-size); font-weight: 600; }
+.role-card__desc { color: var(--muted); font-size: var(--text-caption-size); line-height: 1.55; word-break: keep-all; }
 
 .role-card:hover { border-color: var(--accent-soft); }
 
@@ -2470,7 +2470,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 /* 초점은 숨긴 라디오가 아니라 카드에 그린다. 라디오는 1px짜리라 테두리가 안 보인다. */
 .role-card:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.auth__role-hint { margin: -6px 0 0; color: var(--faint); font-size: 13px; }
+.auth__role-hint { margin: -6px 0 0; color: var(--faint); font-size: var(--text-caption-size); }
 .auth__role-hint[hidden] { display: none; }
 
 .auth__region { display: grid; gap: 14px; }
@@ -2486,8 +2486,8 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   padding-top: 16px;
 }
 
-.demo-accounts__title { margin: 0 0 2px; color: var(--faint); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; }
-.demo-accounts__hint { margin: 2px 0 0; color: var(--faint); font-size: 11.5px; }
+.demo-accounts__title { margin: 0 0 2px; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0.12em; }
+.demo-accounts__hint { margin: 2px 0 0; color: var(--faint); font-size: var(--text-caption-size); }
 
 .demo-account {
   display: grid;
@@ -2504,17 +2504,17 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .demo-account:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .demo-account[data-primary="true"] { border-color: var(--line-strong); }
 
-.demo-account__label { color: var(--ink); font-size: 12.5px; font-weight: 600; }
+.demo-account__label { color: var(--ink); font-size: var(--text-caption-size); font-weight: 600; }
 .demo-account[data-primary="false"] .demo-account__label { color: var(--muted); font-weight: 500; }
-.demo-account__credential { color: var(--accent-strong); font-family: var(--mono); font-size: 12px; word-break: break-all; }
-.demo-account[data-primary="false"] .demo-account__credential { color: var(--muted); font-size: 11.5px; }
-.demo-account__note { color: var(--faint); font-size: 11.5px; line-height: 1.5; word-break: keep-all; }
+.demo-account__credential { color: var(--accent-strong); font-family: var(--mono); font-size: var(--text-caption-size); word-break: break-all; }
+.demo-account[data-primary="false"] .demo-account__credential { color: var(--muted); font-size: var(--text-caption-size); }
+.demo-account__note { color: var(--faint); font-size: var(--text-caption-size); line-height: 1.5; word-break: keep-all; }
 
 /* 지자체 검색. 시·도를 몰라도 시/군/구 이름만으로 찾게 하려는 자리다. */
 .region-picker { position: relative; display: grid; gap: 8px; }
 .region-picker[hidden], .region-browse[hidden] { display: none; }
 .region-browse { display: grid; gap: 14px; }
-.region-picker__label { font-size: 13px; color: var(--dim); }
+.region-picker__label { font-size: var(--text-caption-size); color: var(--dim); }
 
 .region-picker__input {
   height: 48px;
@@ -2523,7 +2523,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   padding: 0 14px;
   background: var(--paper);
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--text-body-size);
 }
 
 .region-picker__input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -2563,16 +2563,16 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 /* 마우스 호버와 키보드 이동이 같은 표시를 쓴다. 둘을 다르게 두면 어디에 있는지 헷갈린다. */
 .region-picker__option:hover,
 .region-picker__option[data-active="true"] { background: var(--accent-tint); }
-.region-picker__district { color: var(--ink); font-size: 15px; font-weight: 600; }
-.region-picker__province { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.region-picker__district { color: var(--ink); font-size: var(--text-body-size); font-weight: 600; }
+.region-picker__province { color: var(--muted); font-size: var(--text-caption-size); white-space: nowrap; }
 
-.region-picker__more { margin: 0; color: var(--faint); font-family: var(--mono); font-size: 11px; }
+.region-picker__more { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
 .region-picker__more[hidden] { display: none; }
 
 .region-picker__empty { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
 .region-picker__empty[hidden] { display: none; }
-.region-picker__error { margin: 0; color: var(--danger); font-size: 13px; font-weight: 600; }
-.region-picker__tip { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; word-break: keep-all; }
+.region-picker__error { margin: 0; color: var(--danger); font-size: var(--text-caption-size); font-weight: 600; }
+.region-picker__tip { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.55; word-break: keep-all; }
 
 .region-picker__fallback {
   justify-self: start;
@@ -2581,7 +2581,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   padding: 7px 14px;
   background: var(--paper);
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: var(--text-caption-size);
   font-weight: 600;
   transition: border-color 160ms ease, color 160ms ease;
 }
@@ -2595,13 +2595,13 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   padding: 5px 11px;
   background: var(--accent-tint);
   color: var(--accent-strong);
-  font-size: 12.5px;
+  font-size: var(--text-caption-size);
   font-weight: 600;
 }
 
 .region-picker__chosen[hidden] { display: none; }
 
-.auth__error { margin: 0; color: var(--danger); background: var(--danger-tint); border-radius: 10px; padding: 14px 16px; font-size: 14px; line-height: 1.5; word-break: keep-all; }
+.auth__error { margin: 0; color: var(--danger); background: var(--danger-tint); border-radius: 10px; padding: 14px 16px; font-size: var(--text-body-size); line-height: 1.5; word-break: keep-all; }
 
 /* 어느 칸을 다시 쳐야 하는지 칸 자체가 말해 준다.
    테두리를 1.5px로 올려도 box-sizing이 border-box라 높이는 48px 그대로다.
@@ -2622,7 +2622,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   padding: 0 24px;
   background: var(--accent);
   color: var(--paper);
-  font-size: 16px;
+  font-size: var(--text-title-sm-size);
   font-weight: 700;
   transition: filter 200ms ease, box-shadow 200ms ease;
 }
@@ -2960,10 +2960,10 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .auth { grid-template-columns: minmax(0, 1fr); min-height: 0; margin: 32px auto 48px; }
   .auth__panel { max-width: 476px; padding: 32px 28px 40px; }
   .auth__intro { gap: 20px; padding: 32px 28px; }
-  .auth__intro-title { font-size: 20px; }
-  .auth__title { font-size: 24px; }
+  .auth__intro-title { font-size: var(--text-title-size); }
+  .auth__title { font-size: var(--text-display-sm-size); }
   .auth__guide { gap: 16px; }
-  .auth__guide-detail { font-size: 13.5px; }
+  .auth__guide-detail { font-size: var(--text-body-size); }
 
   .leaderboard { padding-top: 38px; }
   .leaderboard-head { align-items: flex-start; flex-direction: column; gap: 20px; }
@@ -3154,14 +3154,14 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
      조건절까지 세 글자 라벨로 줄이는 것은 하지 않았다. 정해진 문구를 다시 쓰게 된다. */
   .auth { margin: 20px auto 40px; border-radius: 16px; }
   .auth__intro { gap: 14px; padding: 22px 20px; }
-  .auth__intro-title { font-size: 18px; line-height: 1.45; }
+  .auth__intro-title { font-size: var(--text-title-sm-size); line-height: 1.45; }
   .auth__guide { gap: 12px; }
   .auth__guide-item { border-left-width: 2px; padding-left: 11px; }
-  .auth__guide-case { font-size: 12.5px; }
-  .auth__guide-answer { margin-top: 3px; font-size: 14px; }
+  .auth__guide-case { font-size: var(--text-caption-size); }
+  .auth__guide-answer { margin-top: 3px; font-size: var(--text-body-size); }
   .auth__guide-detail { display: none; }
   .auth__panel { gap: 16px; padding: 24px 20px 32px; }
-  .auth__title { font-size: 21px; }
+  .auth__title { font-size: var(--text-title-size); }
 
   /* 좁은 화면에서는 입력칸을 46px로 한 단계 낮춘다.
      글자 크기는 건드리지 않는다 — 위쪽 전역 규칙이 이미 16px로 올려
@@ -3169,15 +3169,15 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .auth__field input,
   .auth__field select,
   .region-picker__input { height: 46px; }
-  .auth__submit { height: 48px; font-size: 15px; }
+  .auth__submit { height: 48px; font-size: var(--text-body-size); }
 
   /* 체험 계정 안내가 폼을 화면 밖으로 밀지 않게 줄인다.
      일반 계정은 설명을 접고 자격만 남긴다 — 계정이 있다는 사실은 알리되 자리는 덜 쓴다. */
   .demo-accounts { gap: 5px; padding-top: 12px; }
   .demo-account { padding: 8px 10px; }
-  .demo-account__note { font-size: 11px; }
+  .demo-account__note { font-size: var(--text-eyebrow-size); }
   .demo-account[data-primary="false"] .demo-account__note { display: none; }
-  .demo-accounts__hint { font-size: 11px; }
+  .demo-accounts__hint { font-size: var(--text-eyebrow-size); }
 
   /* 후보 목록이 화면을 가리지 않게 겹치지 않고 입력칸 아래로 이어진다. */
   /* 3.5개 높이에서 자른다. 항목이 반쯤 보여야 아래가 더 있다는 게 읽힌다.
