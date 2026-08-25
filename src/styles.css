@@ -89,6 +89,41 @@
   --on-mock-note: rgba(255, 255, 255, 0.88);
   --on-mock-line: rgba(255, 255, 255, 0.4);
   --on-mock-dim: rgba(255, 255, 255, 0.3);
+
+  /* ──────────────────────────────────────────────────────────────
+     타이포 토큰 — 역할 9개.  design-reference/design-decisions.md 1절
+     스케일 10 / 12 / 14 / 17 / 20 / 25 / 32.
+
+     지금은 어디에도 쓰지 않는다. 값만 여기 있고 화면은 그대로다.
+     2단계에서 -size · -weight · -tracking 을 선택자에 연결한다.
+
+     -leading(행간)은 이름을 따로 뒀다.  단축 표기로 묶으면
+     font: var(--text-body) 한 줄에 행간이 딸려 들어가고,
+     그 순간 262곳의 세로 길이가 같이 변한다.  행간은 6단계에서
+     화면을 하나씩 켜면서 넣기로 했으므로 지금 붙지 않아야 한다.
+     ────────────────────────────────────────────────────────────── */
+
+  /* 크기 · 굵기 · 자간 — 2단계에서 사용 */
+  --text-eyebrow-size: 10px;        --text-eyebrow-weight: 500;        --text-eyebrow-tracking: 0.12em;
+  --text-caption-size: 12px;        --text-caption-weight: 400;        --text-caption-tracking: 0;
+  --text-caption-strong-size: 12px; --text-caption-strong-weight: 600; --text-caption-strong-tracking: 0;
+  --text-body-size: 14px;           --text-body-weight: 400;           --text-body-tracking: 0;
+  --text-body-strong-size: 14px;    --text-body-strong-weight: 600;    --text-body-strong-tracking: 0;
+  --text-title-sm-size: 17px;       --text-title-sm-weight: 600;       --text-title-sm-tracking: -0.01em;
+  --text-title-size: 20px;          --text-title-weight: 700;          --text-title-tracking: -0.02em;
+  --text-display-sm-size: 25px;     --text-display-sm-weight: 700;     --text-display-sm-tracking: -0.025em;
+  --text-display-size: 32px;        --text-display-weight: 700;        --text-display-tracking: -0.03em;
+
+  /* 행간 — 6단계 전까지 사용하지 않는다.  크기와 반비례한다. */
+  --text-eyebrow-leading: 1.5;
+  --text-caption-leading: 1.55;
+  --text-caption-strong-leading: 1.55;
+  --text-body-leading: 1.6;
+  --text-body-strong-leading: 1.6;
+  --text-title-sm-leading: 1.45;
+  --text-title-leading: 1.35;
+  --text-display-sm-leading: 1.25;
+  --text-display-leading: 1.15;
 }
 
 * { box-sizing: border-box; }
