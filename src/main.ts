@@ -126,6 +126,7 @@ application.innerHTML = `
     <div class="app-menu__auth"></div>
     <button class="app-menu__link" type="button" data-screen="home">홈</button>
     <button class="app-menu__link" type="button" data-screen="studio">홍보물 만들기</button>
+    <button class="app-menu__link" type="button" data-screen="dashboard">성과</button>
     <button class="app-menu__link" type="button" data-screen="gallery">관광 데이터</button>
   </nav>
   <div class="screen" id="home-screen" tabindex="-1">
