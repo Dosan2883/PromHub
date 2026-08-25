@@ -97,8 +97,9 @@ const HOME_CARDS: HomeCard[] = [
     description: "채널별 노출과 반응 추이.",
     icon: "bars",
     tone: "mint",
-    status: "preparing",
+    status: "ready",
     primary: false,
+    screen: "dashboard",
     foot: { kind: "chart" },
   },
   {
@@ -370,7 +371,7 @@ export function mountHome(root: HTMLElement): void {
       <section class="home-features home__band" aria-labelledby="home-features-title">
         <div class="home-features__head">
           <h2 class="home-features__title" id="home-features-title">기능</h2>
-          <p class="home-features__count">04 ITEMS · 02 COMING</p>
+          <p class="home-features__count">04 ITEMS · ALL READY</p>
         </div>
         <div class="home-features__grid">${HOME_CARDS.map(featureCard).join("")}
         </div>

@@ -12,6 +12,10 @@ export type StoredPost = {
   province: string;
   district: string;
   createdAt: string;
+  deployment?: {
+    channels: string[];
+    publishedAt: string;
+  };
   generation?: GeneratedPostDetails;
   media?: PostMedia;
 };

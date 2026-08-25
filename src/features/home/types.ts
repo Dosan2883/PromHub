@@ -6,7 +6,7 @@ export type HomeCardTone = "violet" | "pink" | "mint" | "amber";
 export type HomeCardStatus = "ready" | "preparing";
 
 /** 홈에서 이동할 수 있는 화면. feature 간 직접 import를 피하기 위해 여기에 다시 선언한다. */
-export type HomeTarget = "studio" | "feed" | "gallery";
+export type HomeTarget = "studio" | "feed" | "gallery" | "dashboard";
 
 /**
  * promhub:auth-changed가 실어 보내는 값. auth feature의 User를 직접 import하지 않고

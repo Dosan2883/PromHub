@@ -45,7 +45,7 @@
 구현 서비스 4종:
 1. 관광 데이터 에셋 라이브러리 — 한국관광공사 OpenAPI 연동 (gallery로 구현됨)
 2. AI 홍보물 생성 및 배포 — 주 서비스 (content-studio로 부분 구현됨)
-3. 마케팅 성과 추적 대시보드 (미착수)
+3. 마케팅 성과 추적 대시보드 (시연용 지표로 구현됨)
 4. 관광 홍보물 통합 피드 (post-feed로 부분 구현됨)
 
 다국어 변환은 최후순위이며 여력이 있을 때만 진행한다.
@@ -100,8 +100,8 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
 
 현재 feature 폴더:
 
-  src/features/     content-studio · post-feed · gallery · home · auth · settings · mobile-app
-  server/features/  auth · content-studio · tourism-data · posts · deployment · static-web
+  src/features/     auth · content-studio · post-feed · gallery · home · leaderboard · mobile-app · settings
+  server/features/  auth · content-studio · tourism-data · leaderboard · posts · deployment · static-web
 
   auth는 3파일 규칙에 auth-state.ts가 하나 더 붙는다. 로그인 상태를 모듈 변수로 들고
   promhub:auth-changed로 알리는 자리이며, 셸과 auth 화면이 같은 값을 본다.
@@ -192,7 +192,7 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
 완료된 것:
 
 - 홈 화면과 화면 전환 구조를 만들었다. 화면은 "home" | "studio" | "feed" | "gallery"
-  | "shortform" | "photos" | "settings" | "login" 여덟 가지이고,
+  | "dashboard" | "shortform" | "photos" | "settings" | "login" 아홉 가지이고,
   main.ts가 각 화면 컨테이너의 hidden 속성을 토글한다.
   기존 mountContentStudio / mountPostFeed는 그대로 두고 컨테이너만 제어한다.
   shortform·photos·settings는 앱 하단 탭바에서만 들어가는 화면이다.
@@ -230,6 +230,15 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
   lookupModels가 그 키로 쓸 수 있는 모델 목록을 조회해 슬롯별로 고르게 한다
   (server/features/content-studio/providers/model-lookup.ts).
   이전의 Google OAuth 기반 model-access는 이 방식으로 대체되어 삭제되었다.
+- 성과 리더보드(dashboard)를 추가했다. server/features/leaderboard가 저장된 홍보물을
+  기반으로 공모전 시연용 SNS 지표를 만들고, 화면에서 최근 7/14/30일 총 조회수·좋아요·
+  구독자와 일자별 추이를 보여준다. Instagram / YouTube / Facebook / X는 각자 고유 색으로
+  표시되고, 계정 관리에서 데모 연결 상태를 바꿀 수 있다. 배포한 글은 게시물별 채널·
+  조회수·좋아요 표로 모아 보여준다. 제목이나 썸네일을 누르면 인증된 상세 API로 다시
+  조회하고, <dialog>의 별도 본문 영역에서 글·이미지·영상·배포 채널·성과를 확인할 수 있다.
+  실제 SNS API 값과 혼동하지 않도록 화면에 예시 데이터 안내를 항상 표시한다.
+  리더보드는 로그인한 사용자만 진입할 수 있고, 서버도 세션의 user.id와 creatorId가
+  일치하는 홍보물만 집계해 다른 계정의 피드와 성과가 섞이지 않는다.
 
 - 로그인/계정 시스템을 붙였다. 아이디·비밀번호로 가입하고 JWT(HS256)를
   HttpOnly 쿠키에 담는다. 계정은 server/features/auth가 data/users.json에 저장한다.
@@ -259,6 +268,8 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
 - promhub:navigate — detail { screen }. main.ts가 수신해 화면을 전환한다.
 - promhub:notice — detail { message }. main.ts가 수신해 안내를 띄운다.
 - promhub:post-saved — content-studio가 저장 후 발신, post-feed가 갱신한다.
+- promhub:post-published — content-studio가 선택 채널의 배포 기록 저장 후 발신,
+  leaderboard가 게시물 성과를 다시 불러온다.
 - promhub:studio-photo-selected — gallery가 사진 선택 후 detail
   { title, region, imageUrl, provider }를 발신, content-studio가 주제·위치·사진 출처와
   홍보물 이미지에 반영한다.
@@ -269,7 +280,8 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
 
 남은 것:
 
-- 성과 대시보드는 미구현이다. 홈 카드에 진입점만 두고 "준비 중"으로 표시하고 있다.
+- 실제 SNS OAuth 로그인, 토큰 서버 저장, Instagram·YouTube·Facebook·X 성과 API 조회는
+  아직 연동하지 않았다. 현재 리더보드는 서버가 만든 시연용 지표를 사용한다.
 - URL 라우팅은 없다. 주소가 항상 "/"이므로 뒤로 가기나 링크 공유가 되지 않는다.
 - 사진첩 상세 모달의 "이 사진으로 홍보물 만들기"는 스튜디오로 넘기기만 한다.
   좌우 키로 다음 사진 넘기기, 확대·다운로드·공유는 없다.

@@ -5,11 +5,12 @@ import { getCurrentUser, initAuthState, setCurrentUser } from "./features/auth/a
 import { mountContentStudio } from "./features/content-studio/content-studio";
 import { mountGallery } from "./features/gallery/gallery";
 import { mountHome } from "./features/home/home";
+import { mountLeaderboard } from "./features/leaderboard/leaderboard";
 import { mountMobileApp } from "./features/mobile-app/mobile-app";
 import { mountPostFeed } from "./features/post-feed/post-feed";
 import { mountSettings } from "./features/settings/settings";
 
-type Screen = "home" | "studio" | "feed" | "gallery" | "shortform" | "photos" | "settings" | "login";
+type Screen = "home" | "studio" | "feed" | "gallery" | "dashboard" | "shortform" | "photos" | "settings" | "login";
 
 type NavItem = {
   label: string;
@@ -21,6 +22,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "홈", screen: "home" },
   { label: "홍보물 만들기", screen: "studio" },
   { label: "피드", screen: "feed" },
+  { label: "성과", screen: "dashboard" },
   { label: "관광 데이터", screen: "gallery" },
 ];
 
@@ -37,6 +39,7 @@ const SCREEN_TITLES: Record<Screen, string> = {
   studio: "홍보물 만들기 | PromHub",
   feed: "홍보물 피드 | PromHub",
   gallery: "관광 데이터 사진첩 | PromHub",
+  dashboard: "성과 리더보드 | PromHub",
   shortform: "숏폼 모아보기 | PromHub",
   photos: "사진첩 | PromHub",
   settings: "설정 | PromHub",
@@ -137,6 +140,9 @@ application.innerHTML = `
   <div class="screen" id="gallery-screen" tabindex="-1" hidden>
     <div id="gallery-root"></div>
   </div>
+  <div class="screen" id="dashboard-screen" tabindex="-1" hidden>
+    <div id="leaderboard-root"></div>
+  </div>
   <div class="screen" id="shortform-screen" tabindex="-1" hidden>
     <div id="shortform-root"></div>
   </div>
@@ -156,6 +162,7 @@ const homeScreen = document.querySelector<HTMLElement>("#home-screen");
 const studioScreen = document.querySelector<HTMLElement>("#studio-screen");
 const feedScreen = document.querySelector<HTMLElement>("#feed-screen");
 const galleryScreen = document.querySelector<HTMLElement>("#gallery-screen");
+const dashboardScreen = document.querySelector<HTMLElement>("#dashboard-screen");
 const shortformScreen = document.querySelector<HTMLElement>("#shortform-screen");
 const photosScreen = document.querySelector<HTMLElement>("#photos-screen");
 const settingsScreen = document.querySelector<HTMLElement>("#settings-screen");
@@ -164,6 +171,7 @@ const homeRoot = document.querySelector<HTMLElement>("#home-root");
 const contentStudioRoot = document.querySelector<HTMLElement>("#content-studio-root");
 const postFeedRoot = document.querySelector<HTMLElement>("#post-feed-root");
 const galleryRoot = document.querySelector<HTMLElement>("#gallery-root");
+const leaderboardRoot = document.querySelector<HTMLElement>("#leaderboard-root");
 const shortformRoot = document.querySelector<HTMLElement>("#shortform-root");
 const photosRoot = document.querySelector<HTMLElement>("#photos-root");
 const settingsRoot = document.querySelector<HTMLElement>("#settings-root");
@@ -177,8 +185,8 @@ const menuToggle = document.querySelector<HTMLButtonElement>(".app-nav__menu-tog
 const appMenu = document.querySelector<HTMLElement>(".app-menu");
 
 if (
-  !homeScreen || !studioScreen || !feedScreen || !galleryScreen || !shortformScreen || !photosScreen || !settingsScreen || !loginScreen ||
-  !homeRoot || !contentStudioRoot || !postFeedRoot || !galleryRoot || !shortformRoot || !photosRoot || !settingsRoot || !authRoot ||
+  !homeScreen || !studioScreen || !feedScreen || !galleryScreen || !dashboardScreen || !shortformScreen || !photosScreen || !settingsScreen || !loginScreen ||
+  !homeRoot || !contentStudioRoot || !postFeedRoot || !galleryRoot || !leaderboardRoot || !shortformRoot || !photosRoot || !settingsRoot || !authRoot ||
   !notice || !appNav || !navActions || !navAuth || !appMenuAuth || !menuToggle || !appMenu
 ) {
   throw new Error("Feature roots were not found.");
@@ -189,6 +197,7 @@ const screens: Record<Screen, HTMLElement> = {
   studio: studioScreen,
   feed: feedScreen,
   gallery: galleryScreen,
+  dashboard: dashboardScreen,
   shortform: shortformScreen,
   photos: photosScreen,
   settings: settingsScreen,
@@ -197,6 +206,7 @@ const screens: Record<Screen, HTMLElement> = {
 
 const navLinks = Array.from(document.querySelectorAll<HTMLElement>(".app-nav__link"));
 const tabBarItems = Array.from(document.querySelectorAll<HTMLElement>(".app-tabbar__item"));
+let pendingAuthenticatedScreen: "dashboard" | undefined;
 
 /**
  * 잠금 표시를 붙일 곳. 웹 상단 메뉴와 앱 드로어 둘 다다. 같은 기능이
@@ -210,7 +220,7 @@ const lockableLinks = Array.from(
 
 function isScreen(value: unknown): value is Screen {
   return (
-    value === "home" || value === "studio" || value === "feed" || value === "gallery" ||
+    value === "home" || value === "studio" || value === "feed" || value === "gallery" || value === "dashboard" ||
     value === "shortform" || value === "photos" || value === "settings" || value === "login"
   );
 }
@@ -372,8 +382,25 @@ const showScreen = (screen: Screen, moveFocus = true): void => {
 };
 
 window.addEventListener("promhub:navigate", (event) => {
-  const { screen } = (event as CustomEvent<{ screen?: unknown }>).detail ?? {};
-  if (!isScreen(screen)) return;
+  const { screen: requestedScreen } = (event as CustomEvent<{ screen?: unknown }>).detail ?? {};
+  if (!isScreen(requestedScreen)) return;
+
+  let screen = requestedScreen;
+  if (screen === "home" && pendingAuthenticatedScreen && getCurrentUser()) {
+    const authenticatedScreen = pendingAuthenticatedScreen;
+    pendingAuthenticatedScreen = undefined;
+    window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: authenticatedScreen } }));
+    return;
+  } else if (screen !== "login" && screen !== "dashboard" && !getCurrentUser()) {
+    pendingAuthenticatedScreen = undefined;
+  }
+
+  if (screen === "dashboard" && !getCurrentUser()) {
+    pendingAuthenticatedScreen = "dashboard";
+    showScreen("login");
+    showNotice("성과 리더보드는 로그인한 뒤 이용할 수 있습니다.");
+    return;
+  }
 
   if (screen === "studio" && getCurrentUser()?.role !== "creator") {
     showScreen("login");
@@ -404,6 +431,15 @@ window.addEventListener("promhub:auth-changed", () => {
     showScreen("home");
     showNotice("로그아웃했습니다. 홍보물을 만들려면 홍보물 제작 계정으로 다시 로그인해 주세요.");
   }
+
+  // 앱 시작 직후 세션 복원이 끝나기 전에 리더보드를 눌렀다면 로그인 화면에 머물지 않는다.
+  // 일반 로그인은 auth.ts가 곧 home 이동을 발신하고 위 분기가 목적 화면으로 돌려보낸다.
+  if (!pendingAuthenticatedScreen || !getCurrentUser()) return;
+  queueMicrotask(() => {
+    if (pendingAuthenticatedScreen && getCurrentUser() && document.documentElement.dataset.screen === "login") {
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "home" } }));
+    }
+  });
 });
 
 menuToggle.addEventListener("click", () => toggleMenu());
@@ -503,6 +539,7 @@ mountHome(homeRoot);
 mountContentStudio(contentStudioRoot);
 mountPostFeed(postFeedRoot);
 mountGallery(galleryRoot);
+mountLeaderboard(leaderboardRoot);
 mountPostFeed(shortformRoot, { mode: "video" });
 mountPostFeed(photosRoot, { mode: "image" });
 mountSettings(settingsRoot);

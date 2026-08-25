@@ -1,5 +1,5 @@
 import type { Region, UserRole } from "./types";
-import { fetchRegions, login, signup } from "./auth-api";
+import { fetchRegions, login, logoutOnPageExit, signup } from "./auth-api";
 import { getCurrentUser, setCurrentUser } from "./auth-state";
 
 function escapeHtml(value: string): string {
@@ -291,6 +291,12 @@ function render(root: HTMLElement, regions: Region[]): void {
 
 export function mountAuth(root: HTMLElement): void {
   let regions: Region[] = [];
+
+  window.addEventListener("pagehide", () => {
+    if (!getCurrentUser()) return;
+    setCurrentUser(null);
+    logoutOnPageExit();
+  });
 
   const showTab = (tab: "login" | "signup"): void => {
     for (const button of root.querySelectorAll<HTMLElement>(".auth__tab")) {

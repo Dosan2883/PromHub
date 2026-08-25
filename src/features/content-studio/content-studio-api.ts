@@ -116,3 +116,10 @@ export function saveGeneratedPost(input: {
     body: JSON.stringify(input),
   });
 }
+
+export function publishGeneratedPost(postId: string, channels: string[]): Promise<{ publishedAt: string }> {
+  return requestJson<{ publishedAt: string }>(`/api/posts/${encodeURIComponent(postId)}/deployment`, {
+    method: "PATCH",
+    body: JSON.stringify({ channels }),
+  });
+}

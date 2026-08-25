@@ -4,6 +4,7 @@ import { handleAuthRoute } from "./features/auth/auth-routes.js";
 import { getAuthenticatedUser } from "./features/auth/session.js";
 import { readUsers } from "./features/auth/users-store.js";
 import { handleContentStudioRoute } from "./features/content-studio/content-studio-routes.js";
+import { handleLeaderboardRoute } from "./features/leaderboard/leaderboard-routes.js";
 import { loadServerRuntimeConfig } from "./features/deployment/runtime-config.js";
 import { readPosts, savePosts, type StoredPost } from "./features/posts/posts-store.js";
 import { handleStaticWebRoute } from "./features/static-web/static-web-routes.js";
@@ -23,7 +24,7 @@ function sendJson(
   response.writeHead(statusCode, {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": runtimeConfig.allowedOrigin,
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Allow-Credentials": "true",
     ...extraHeaders,
@@ -47,6 +48,15 @@ function isCreatePostInput(value: unknown): value is CreatePostInput {
   const hasValidGeneration = candidate.generation === undefined || isGeneratedPostDetails(candidate.generation);
   const hasValidMedia = candidate.media === undefined || isPostMedia(candidate.media);
   return hasRequiredFields && hasValidGeneration && hasValidMedia;
+}
+
+function readDeploymentChannels(value: unknown): string[] | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const channels = (value as Record<string, unknown>).channels;
+  if (!Array.isArray(channels) || channels.length === 0 || channels.length > 8) return undefined;
+  const normalized = channels.filter((channel): channel is string => typeof channel === "string" && channel.trim().length > 0)
+    .map((channel) => channel.trim());
+  return normalized.length === channels.length ? [...new Set(normalized)] : undefined;
 }
 
 function getPageParameter(value: string | null, fallback: number): number {
@@ -82,6 +92,17 @@ const server = createServer(async (request, response) => {
 
     const handledByTourismData = await handleTourismDataRoute(request, response, requestUrl, { sendJson });
     if (handledByTourismData) return;
+
+    const handledByLeaderboard = await handleLeaderboardRoute(request, response, requestUrl, {
+      getAuthenticatedUser: async () => getAuthenticatedUser(
+        request,
+        await readUsers(runtimeConfig.dataDirectory),
+        runtimeConfig.sessionSecret,
+      ),
+      readPosts: () => readPosts(runtimeConfig.dataDirectory),
+      sendJson,
+    });
+    if (handledByLeaderboard) return;
 
     if (request.method === "GET" && requestUrl.pathname === "/api/posts") {
       const page = getPageParameter(requestUrl.searchParams.get("page"), 1);
@@ -135,6 +156,36 @@ const server = createServer(async (request, response) => {
       posts.push(post);
       await savePosts(runtimeConfig.dataDirectory, posts);
       sendJson(response, 201, post);
+      return;
+    }
+
+    const deploymentMatch = requestUrl.pathname.match(/^\/api\/posts\/([^/]+)\/deployment$/);
+    if (request.method === "PATCH" && deploymentMatch) {
+      const user = getAuthenticatedUser(request, await readUsers(runtimeConfig.dataDirectory), runtimeConfig.sessionSecret);
+      if (!user) {
+        sendJson(response, 401, { message: "로그인이 필요합니다." });
+        return;
+      }
+      const channels = readDeploymentChannels(await readRequestBody(request));
+      if (!channels) {
+        sendJson(response, 400, { message: "배포 채널을 하나 이상 선택해야 합니다." });
+        return;
+      }
+      const postId = decodeURIComponent(deploymentMatch[1] ?? "");
+      const posts = await readPosts(runtimeConfig.dataDirectory);
+      const post = posts.find((item) => item.id === postId);
+      if (!post) {
+        sendJson(response, 404, { message: "배포할 홍보물을 찾을 수 없습니다." });
+        return;
+      }
+      if (post.creatorId !== user.id) {
+        sendJson(response, 403, { message: "본인이 만든 홍보물만 배포할 수 있습니다." });
+        return;
+      }
+      const publishedAt = new Date().toISOString();
+      post.deployment = { channels, publishedAt };
+      await savePosts(runtimeConfig.dataDirectory, posts);
+      sendJson(response, 200, { publishedAt });
       return;
     }
 

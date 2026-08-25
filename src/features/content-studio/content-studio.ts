@@ -4,6 +4,7 @@ import {
   generateCopy,
   generateImages,
   lookupModels,
+  publishGeneratedPost,
   queueVideo,
   saveGeneratedPost,
 } from "./content-studio-api";
@@ -867,6 +868,8 @@ export function mountContentStudio(root: HTMLElement): void {
   let studioConfigReady: Promise<void> = Promise.resolve();
   let busy: BusyKind = "";
   let saved = false;
+  /** 저장 뒤 배포 기록을 같은 게시물에 연결하기 위한 서버 식별자. */
+  let savedPostId: string | undefined;
   /** 편집 가능한 해시태그. 초안 생성 시 AI 원본으로 초기화하고 저장 시 이 값을 보낸다. */
   let tags: string[] = [];
   /** 카드뉴스 컷. 서버가 여러 장을 주면 그대로 늘어난다. */
@@ -1724,7 +1727,7 @@ export function mountContentStudio(root: HTMLElement): void {
     saveButton.disabled = true;
     setStatus(mediaStatus, "생성한 글을 서버에 저장하고 있습니다.");
     try {
-      await saveGeneratedPost({
+      const savedPost = await saveGeneratedPost({
         title: titleInput.value.trim() || draft.title,
         content: contentInput.value.trim() || draft.content,
         author,
@@ -1745,6 +1748,7 @@ export function mountContentStudio(root: HTMLElement): void {
           ...(imageSource ? { imageSource } : {}),
         },
       });
+      savedPostId = savedPost.id;
       setStatus(mediaStatus, "서버에 저장했습니다. 홍보물 피드 화면에서 확인할 수 있습니다.", "success");
       feedLink.hidden = false;
       saved = true;
@@ -1771,6 +1775,7 @@ export function mountContentStudio(root: HTMLElement): void {
     tags = [];
     cropSource = undefined;
     saved = false;
+    savedPostId = undefined;
     published = false;
     phase = "empty";
     form.reset();
@@ -1907,13 +1912,23 @@ export function mountContentStudio(root: HTMLElement): void {
       syncState();
       shortformPanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
     } else if (action === "publish") {
-      published = true;
-      renderPublish();
-      syncState();
-      setStatus(publishStatus, "자체 피드에 게시했습니다. 나머지 채널은 파일로 준비되었습니다.", "success");
-      completeNote.textContent = `자체 피드 1건 게시 · 선택한 ${selected.size}개 채널로 배포되었습니다.`;
-      completeThumbs.innerHTML = publishThumbs.innerHTML;
-      completePanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
+      const publishButton = target.closest<HTMLButtonElement>('[data-action="publish"]');
+      if (!savedPostId || !publishButton) return;
+      publishButton.disabled = true;
+      setStatus(publishStatus, "선택한 채널의 배포 기록을 저장하고 있습니다.");
+      void publishGeneratedPost(savedPostId, [...selected]).then(() => {
+        published = true;
+        renderPublish();
+        syncState();
+        setStatus(publishStatus, "자체 피드에 게시했습니다. 나머지 채널은 파일로 준비되었습니다.", "success");
+        completeNote.textContent = `자체 피드 1건 게시 · 선택한 ${selected.size}개 채널로 배포되었습니다.`;
+        completeThumbs.innerHTML = publishThumbs.innerHTML;
+        completePanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
+        window.dispatchEvent(new CustomEvent("promhub:post-published"));
+      }).catch((error) => {
+        publishButton.disabled = false;
+        setStatus(publishStatus, errorMessage(error), "error");
+      });
     } else if (action === "feed") {
       window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "feed" } }));
     } else if (action === "restart") {
