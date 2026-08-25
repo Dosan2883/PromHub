@@ -37,6 +37,31 @@ clamp는 폭마다 값이 다르다. **한 폭만 보고 판단하면 다른 폭
 따라서 `clamp(20px, 2.5vw, 25px)` 같은 상한 조정은 필요하지 않다 —
 고정 25px이 "폭에 따라 규칙이 갈리지 않는다"는 A안 원칙에도 맞는다.
 
+### ⚠️ 토큰 선택 정정 2건 더 — 다이얼로그 세 단 규칙 적용
+
+규칙과 "본문"의 정의는 `design-decisions.md` 1-2절.
+
+**`.post-dialog__title` (967) — 20 → 25px** (본문 `__content` 14px, 세 단)
+제목 40자 최장 게시물:
+
+| 폭 | before 20px | after 25px | 줄 수 | 가로 잘림 | 다이얼로그 내부 스크롤 |
+|---|---|---|---|---|---|
+| 1440 | 46.9px (2줄) | 60.6px (2줄) | 유지 | 0 | 0 |
+| 800 | 46.9px (2줄) | 60.6px (2줄) | 유지 | 0 | 0 |
+| 520 | 46.9px (2줄) | **90.9px (3줄)** | +1줄 (+44px) | 0 | 0 |
+
+**`.photo-dialog__title` (3090, @≤520) — 17 → 20px** (본문 12px, 세 단)
+1440·800은 이미 20px이라 바뀌지 않는다. 목적은 **폭에 따라 위계가 갈리던 것을 없애는 것**이다.
+
+| 폭 | before | after | 줄 수 | 가로 잘림 |
+|---|---|---|---|---|
+| 1440 | 20px (23.4) | 20px (23.4) | 1 | 0 |
+| 800 | 20px (23.4) | 20px (23.4) | 1 | 0 |
+| 520 | **17px (20.0)** | **20px (23.4)** | 1 | **0** |
+
+`white-space: nowrap` + `text-overflow: ellipsis` 헤더라 넘치면 말줄임으로 처리된다.
+가장 긴 관광지명("고창 병바위 일원", 8자)에서 520px 잘림 0을 확인했다.
+
 
 ## 설정 — 선언 4개 (치환 4, 값 변화 3, 예외 0) ✅ 완료
 
@@ -72,7 +97,7 @@ clamp는 폭마다 값이 다르다. **한 폭만 보고 판단하면 다른 폭
 | 915 | `.feed-empty__title` | 15px | 14px | -1 | `--text-body-size` |
 | 916 | `.feed-empty__hint` | 12.5px | 12px | -0.5 | `--text-caption-size` |
 | 925 | `.feed-empty__cta` | 13.5px | 14px | +0.5 | `--text-body-size` |
-| 967 | `.post-dialog__title` | 20px | 20px | 0 | `--text-title-size` |
+| 967 | `.post-dialog__title` | 20px | **25px** | **+5** | `--text-display-sm-size` · ⚠️ 정정 (다이얼로그 세 단 규칙) |
 | 968 | `.post-dialog__meta` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
 | 981 | `.post-dialog__close` | 18px | 17px | -1 | `--text-title-sm-size` |
 | 987 | `.post-dialog__content` | 13.5px | 14px | +0.5 | `--text-body-size` |
@@ -197,7 +222,7 @@ clamp는 폭마다 값이 다르다. **한 폭만 보고 판단하면 다른 폭
 | 2935 | `.gallery-chip` `@@media (max-width: 800px` | 12.5px | 12px | -0.5 | `--text-caption-size` |
 | 2936 | `.gallery__more` `@@media (max-width: 800px` | 13.5px | 14px | +0.5 | `--text-body-size` |
 | 3059 | `.gallery__title` `@@media (max-width: 520px` | 22px | 20px | **-2** | `--text-title-size` |
-| 3090 | `.photo-dialog__title` `@@media (max-width: 520px` | 18px | 17px | -1 | `--text-title-sm-size` |
+| 3090 | `.photo-dialog__title` `@@media (max-width: 520px` | 18px | **20px** | **+2** | `--text-title-size` · ⚠️ 정정 (폭별 위계 통일) |
 | 3091 | `.photo-dialog__meta` `@@media (max-width: 520px` | 12.5px | 12px | -0.5 | `--text-caption-size` |
 | 3092 | `.photo-dialog__close` `@@media (max-width: 520px` | 15px | 14px | -1 | `--text-body-size` |
 | 3098 | `.crop-chip__label` `@@media (max-width: 520px` | 12px | 12px | 0 | `--text-caption-size` |

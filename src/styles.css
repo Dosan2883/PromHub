@@ -964,7 +964,7 @@ html.native-shell .shortform-panel .edit-block {
 .post-dialog__body { display: grid; gap: 16px; padding: 28px 32px 32px; }
 .post-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .post-dialog__id { display: grid; justify-items: start; gap: 8px; min-width: 0; }
-.post-dialog__title { margin: 0; font-size: var(--text-title-size); font-weight: 700; letter-spacing: -0.02em; word-break: keep-all; }
+.post-dialog__title { margin: 0; font-size: var(--text-display-sm-size); font-weight: 700; letter-spacing: -0.02em; word-break: keep-all; }
 .post-dialog__meta { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
 
 .post-dialog__close {
@@ -3087,7 +3087,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .photo-dialog__card { min-width: 0; border-radius: 18px; }
   .photo-dialog__head { gap: 12px; padding: 14px 14px 14px 20px; }
   .photo-dialog__id { flex-direction: column; align-items: flex-start; gap: 3px; }
-  .photo-dialog__title { max-width: 100%; overflow: hidden; font-size: var(--text-title-sm-size); text-overflow: ellipsis; }
+  .photo-dialog__title { max-width: 100%; overflow: hidden; font-size: var(--text-title-size); text-overflow: ellipsis; }
   .photo-dialog__meta { font-size: var(--text-caption-size); }
   .photo-dialog__close { width: 32px; height: 32px; border-radius: 16px; font-size: var(--text-body-size); }
   .photo-dialog__stage { padding: 0; }
