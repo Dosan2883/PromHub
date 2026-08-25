@@ -1,0 +1,361 @@
+# 2단계 font-size 치환 — 선택자별 예상 이동량
+
+스케일 C안: 10 / 12 / 14 / 17 / 20 / 25 / 32   ·   line-height 는 건드리지 않는다
+
+
+## 설정 — 선언 4개 (치환 4, 값 변화 3)
+
+| 줄 | 선택자 | 지금 | → | 이동 | 토큰 |
+|---|---|---|---|---|---|
+| 935 | `.settings-head__title` | 17px | 17px | 0 | `--text-title-sm-size` |
+| 938 | `.settings-card__title` | 14.5px | 14px | -0.5 | `--text-body-size` |
+| 939 | `.settings-card__desc` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 949 | `.settings-card__cta` | 13px | 12px | -1 | `--text-caption-size` |
+
+## 피드 — 선언 32개 (치환 31, 값 변화 20)
+
+| 줄 | 선택자 | 지금 | → | 이동 | 토큰 |
+|---|---|---|---|---|---|
+| 808 | `.feed-link` | 13.5px | 14px | +0.5 | `--text-body-size` |
+| 828 | `.feed-head__title` | 17px | 17px | 0 | `--text-title-sm-size` |
+| 829 | `.feed-head__note` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 837 | `.refresh-button, .pagination button, .post-card__open` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 845 | `#post-feed-root > .loading, #shortform-root > .loading, #p` | 13px | 12px | -1 | `--text-caption-size` |
+| 850 | `.post-card--compact .post-card__title` | 12px | 12px | 0 | `--text-caption-size` |
+| 865 | `.post-card__title` | 15px | 14px | -1 | `--text-body-size` |
+| 866 | `.post-card__meta` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 867 | `.post-card__content` | 13px | 12px | -1 | `--text-caption-size` |
+| 868 | `.post-card__open` | 12px | 12px | 0 | `--text-caption-size` |
+| 890 | `.post-provenance__badge` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 894 | `.pagination` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 908 | `.feed-empty__slot` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 915 | `.feed-empty__title` | 15px | 14px | -1 | `--text-body-size` |
+| 916 | `.feed-empty__hint` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 925 | `.feed-empty__cta` | 13.5px | 14px | +0.5 | `--text-body-size` |
+| 967 | `.post-dialog__title` | 20px | 20px | 0 | `--text-title-size` |
+| 968 | `.post-dialog__meta` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 981 | `.post-dialog__close` | 18px | 17px | -1 | `--text-title-sm-size` |
+| 987 | `.post-dialog__content` | 13.5px | 14px | +0.5 | `--text-body-size` |
+| 992 | `.post-dialog__tag` | 12px | 12px | 0 | `--text-caption-size` |
+| 2302 | `.post-card__region, .post-dialog__region` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 2819 | `.leaderboard-post-dialog__head h2` | `clamp(20px, 2.5vw, 30px)` | — | — | **흡수** |
+| 2820 | `.leaderboard-post-dialog__meta` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 2821 | `.leaderboard-post-dialog__close` | 12px | 12px | 0 | `--text-caption-size` |
+| 2825 | `.leaderboard-post-dialog__platform` | 9px | 10px | +1 | `--text-eyebrow-size` |
+| 2832 | `.leaderboard-post-dialog__metrics small` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 2833 | `.leaderboard-post-dialog__metrics strong` | 18px | 17px | -1 | `--text-title-sm-size` |
+| 2839 | `.leaderboard-post-dialog__copy-label` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 2840 | `.leaderboard-post-dialog__content` | 14px | 14px | 0 | `--text-body-size` |
+| 2842 | `.leaderboard-post-dialog__hint` | 9.5px | 10px | +0.5 | `--text-eyebrow-size` |
+| 3218 | `.leaderboard-post-dialog__head h2` @@media (max-width: 520 | 20px | 20px | 0 | `--text-title-size` |
+
+## 성과 — 선언 42개 (치환 39, 값 변화 30)
+
+| 줄 | 선택자 | 지금 | → | 이동 | 토큰 |
+|---|---|---|---|---|---|
+| 2654 | `.leaderboard-eyebrow` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 2659 | `.leaderboard-head h1` | `clamp(30px, 3.2vw, 48px)` | — | — | **흡수** |
+| 2660 | `.leaderboard-head__lead` | 15px | 14px | -1 | `--text-body-size` |
+| 2663 | `.leaderboard-period` | 12px | 12px | 0 | `--text-caption-size` |
+| 2673 | `.leaderboard-period select, .leaderboard-refresh, .leaderb` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 2693 | `.leaderboard-demo` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 2696 | `.leaderboard-demo__mark` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 2713 | `.leaderboard-account__name` | 12px | 12px | 0 | `--text-caption-size` |
+| 2714 | `.leaderboard-account__state` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 2723 | `.leaderboard-platform__mark` | 9px | 10px | +1 | `--text-eyebrow-size` |
+| 2734 | `.leaderboard-summary__label` | 12px | 12px | 0 | `--text-caption-size` |
+| 2735 | `.leaderboard-summary__change` | 9px | 10px | +1 | `--text-eyebrow-size` |
+| 2738 | `.leaderboard-summary__value` | `clamp(28px, 3vw, 42px)` | — | — | **미결** |
+| 2742 | `.leaderboard-summary__demo` | 9px | 10px | +1 | `--text-eyebrow-size` |
+| 2743 | `.leaderboard-summary__note` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 2752 | `.leaderboard-chart__head h2, .leaderboard-section__head h2` | 18px | 17px | -1 | `--text-title-sm-size` |
+| 2754 | `.leaderboard-chart__tab` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 2758 | `.leaderboard-legend__item` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 2768 | `.leaderboard-chart__grid text, .leaderboard-chart__date` | `9px` | — | — | **제외(SVG)** |
+| 2772 | `.leaderboard-chart__demo` | 34px | 32px | **-2** | `--text-display-size` |
+| 2779 | `.leaderboard-chart__empty` | 13px | 12px | -1 | `--text-caption-size` |
+| 2782 | `.leaderboard-section__count` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 2787 | `.leaderboard-posts__caption` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 2788 | `.leaderboard-posts__table th` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 2798 | `.leaderboard-post__thumb--empty` | 9px | 10px | +1 | `--text-eyebrow-size` |
+| 2800 | `.leaderboard-post__title` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 2801 | `.leaderboard-post__date` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 2803 | `.leaderboard-post__platform` | 8px | 10px | **+2** | `--text-eyebrow-size` |
+| 2808 | `.leaderboard-post__number` | 12px | 12px | 0 | `--text-caption-size` |
+| 2810 | `.leaderboard-posts__empty strong` | 16px | 17px | +1 | `--text-title-sm-size` |
+| 2811 | `.leaderboard-posts__empty span` | 12px | 12px | 0 | `--text-caption-size` |
+| 2813 | `.leaderboard-posts__empty button, .leaderboard-error butto` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 2848 | `.leaderboard-connect__close` | 12px | 12px | 0 | `--text-caption-size` |
+| 2849 | `.leaderboard-connect__notice` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 2853 | `.leaderboard-connect__identity strong` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 2854 | `.leaderboard-connect__identity span` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 2855 | `.leaderboard-connect__account button` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 2859 | `.leaderboard--loading h1, .leaderboard-error h1` | 28px | 25px | **-3** | `--text-display-sm-size` |
+| 2864 | `.leaderboard-error p:not(.leaderboard-eyebrow)` | 13px | 12px | -1 | `--text-caption-size` |
+| 3194 | `.leaderboard-head h1` @@media (max-width: 520 | 30px | 32px | **+2** | `--text-display-size` |
+| 3195 | `.leaderboard-head__lead` @@media (max-width: 520 | 14px | 14px | 0 | `--text-body-size` |
+| 3205 | `.leaderboard-summary__value` @@media (max-width: 520 | 28px | 25px | **-3** | `--text-display-sm-size` |
+
+## 사진첩 — 선언 50개 (치환 50, 값 변화 37)
+
+| 줄 | 선택자 | 지금 | → | 이동 | 토큰 |
+|---|---|---|---|---|---|
+| 641 | `.crop__label` | 9.5px | 10px | +0.5 | `--text-eyebrow-size` |
+| 643 | `.crop__note` | 12px | 12px | 0 | `--text-caption-size` |
+| 644 | `.crop__missing` | 12px | 12px | 0 | `--text-caption-size` |
+| 645 | `.crop__warning` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 654 | `.crop__anchor` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 1609 | `.gallery__eyebrow` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 1610 | `.gallery__title` | 38px | 32px | **-6** | `--text-display-size` |
+| 1626 | `.gallery-search__mark` | 12px | 12px | 0 | `--text-caption-size` |
+| 1627 | `.gallery-search__hint` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 1637 | `.gallery-search__input` | 16px | 17px | +1 | `--text-title-sm-size` |
+| 1651 | `.gallery-tab` | 13.5px | 14px | +0.5 | `--text-body-size` |
+| 1667 | `.gallery-provider` | 9.5px | 10px | +0.5 | `--text-eyebrow-size` |
+| 1683 | `.gallery-chip` | 13.5px | 14px | +0.5 | `--text-body-size` |
+| 1693 | `.gallery__count` | 14px | 14px | 0 | `--text-body-size` |
+| 1699 | `.gallery-skeleton__label` | 13px | 12px | -1 | `--text-caption-size` |
+| 1735 | `.gallery-photo__placeholder` | 13px | 12px | -1 | `--text-caption-size` |
+| 1778 | `.gallery-photo__title` | 14.5px | 14px | -0.5 | `--text-body-size` |
+| 1805 | `.gallery-audio-card__mark` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 1807 | `.gallery-audio-card__place` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 1808 | `.gallery-audio-card__title` | 18px | 17px | -1 | `--text-title-sm-size` |
+| 1809 | `.gallery-audio-card__meta` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 1811 | `.gallery-audio-card__unavailable` | 12px | 12px | 0 | `--text-caption-size` |
+| 1812 | `.gallery-audio-card__script` | 12px | 12px | 0 | `--text-caption-size` |
+| 1829 | `.gallery-empty__title, .gallery-error__title` | 17px | 17px | 0 | `--text-title-sm-size` |
+| 1830 | `.gallery-empty__hint, .gallery-error__message` | 13px | 12px | -1 | `--text-caption-size` |
+| 1831 | `.gallery-error__label` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 1835 | `.gallery__progress` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 1836 | `.gallery__progress[data-error="true"]` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 1846 | `.gallery__more` | 14.5px | 14px | -0.5 | `--text-body-size` |
+| 1894 | `.photo-dialog__title` | 21px | 20px | -1 | `--text-title-size` |
+| 1895 | `.photo-dialog__meta` | 13px | 12px | -1 | `--text-caption-size` |
+| 1908 | `.photo-dialog__close` | 16px | 17px | +1 | `--text-title-sm-size` |
+| 1955 | `.photo-dialog__fallback` | 13px | 12px | -1 | `--text-caption-size` |
+| 1977 | `.photo-dialog__loading` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 2002 | `.crop-chip__label` | 13px | 12px | -1 | `--text-caption-size` |
+| 2004 | `.crop-chip__loss` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 2009 | `.photo-dialog__resolution` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 2010 | `.photo-dialog__provider` | 12px | 12px | 0 | `--text-caption-size` |
+| 2020 | `.photo-dialog__cta` | 15.5px | 14px | -1.5 | `--text-body-size` |
+| 2027 | `.photo-dialog__esc` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 2930 | `.gallery__title` @@media (max-width: 800 | 28px | 25px | **-3** | `--text-display-sm-size` |
+| 2935 | `.gallery-chip` @@media (max-width: 800 | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 2936 | `.gallery__more` @@media (max-width: 800 | 13.5px | 14px | +0.5 | `--text-body-size` |
+| 3059 | `.gallery__title` @@media (max-width: 520 | 22px | 20px | **-2** | `--text-title-size` |
+| 3090 | `.photo-dialog__title` @@media (max-width: 520 | 18px | 17px | -1 | `--text-title-sm-size` |
+| 3091 | `.photo-dialog__meta` @@media (max-width: 520 | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 3092 | `.photo-dialog__close` @@media (max-width: 520 | 15px | 14px | -1 | `--text-body-size` |
+| 3098 | `.crop-chip__label` @@media (max-width: 520 | 12px | 12px | 0 | `--text-caption-size` |
+| 3099 | `.crop-chip__loss` @@media (max-width: 520 | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 3102 | `.photo-dialog__esc` @@media (max-width: 520 | 10px | 10px | 0 | `--text-eyebrow-size` |
+
+## 스튜디오 — 선언 69개 (치환 68, 값 변화 40)
+
+| 줄 | 선택자 | 지금 | → | 이동 | 토큰 |
+|---|---|---|---|---|---|
+| 145 | `.studio-eyebrow` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 149 | `.studio-head__title` | 17px | 17px | 0 | `--text-title-sm-size` |
+| 150 | `.studio-head__topic` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 159 | `.studio-badge` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 191 | `.studio-steps__mark` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 194 | `.studio-steps__name` | 13px | 12px | -1 | `--text-caption-size` |
+| 200 | `.studio-steps__item[data-state="done"] .studio-steps__mark` | `0` | — | — | **제외(0)** |
+| 201 | `.studio-steps__item[data-state="done"] .studio-steps__mark` | 12px | 12px | 0 | `--text-caption-size` |
+| 220 | `.brief-form__hint` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 236 | `.brief-photo__eyebrow` | 9.5px | 10px | +0.5 | `--text-eyebrow-size` |
+| 237 | `.brief-photo__title` | 13px | 12px | -1 | `--text-caption-size` |
+| 238 | `.brief-photo__meta` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 241 | `.field > span` | 12px | 12px | 0 | `--text-caption-size` |
+| 250 | `.field input, .field textarea, .field select` | 13.5px | 14px | +0.5 | `--text-body-size` |
+| 273 | `.studio-output__count` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 288 | `.studio-wizard-next, .studio-wizard-back` | 18px | 17px | -1 | `--text-title-sm-size` |
+| 302 | `.step-model-note` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 365 | `.studio-slot__box` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 372 | `.studio-slot__name` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 377 | `.studio-models__title` | 16px | 17px | +1 | `--text-title-sm-size` |
+| 378 | `.studio-models__hint` | 12px | 12px | 0 | `--text-caption-size` |
+| 382 | `.studio-models__card > span` | 9px | 10px | +1 | `--text-eyebrow-size` |
+| 383 | `.studio-models__card strong` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 384 | `.studio-models__card small` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 386 | `.studio-models__control .studio-slot__change` | 13px | 12px | -1 | `--text-caption-size` |
+| 395 | `.studio-slot__change` | 16px | 17px | +1 | `--text-title-sm-size` |
+| 419 | `.model-dropdown__title` | 12px | 12px | 0 | `--text-caption-size` |
+| 423 | `.studio-empty__title` | 14px | 14px | 0 | `--text-body-size` |
+| 424 | `.studio-empty__hint` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 428 | `.draft-panel .draft-title` | 15px | 14px | -1 | `--text-body-size` |
+| 431 | `.draft-panel summary` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 433 | `.prompt-details p` | 12px | 12px | 0 | `--text-caption-size` |
+| 435 | `.prompt-details strong` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 438 | `.model-picker__summary` | 12px | 12px | 0 | `--text-caption-size` |
+| 452 | `.model-picker__check` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 468 | `.media-actions button` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 479 | `.edit-block__label` | 12px | 12px | 0 | `--text-caption-size` |
+| 480 | `.edit-block__hint` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 498 | `.edit-block__action, .cut__action, .ghost-action, .publish` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 516 | `.edit-block textarea` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 530 | `.cut__label` | 9.5px | 10px | +0.5 | `--text-eyebrow-size` |
+| 544 | `.complete-panel__title` | 20px | 20px | 0 | `--text-title-size` |
+| 545 | `.complete-panel__note` | 13px | 12px | -1 | `--text-caption-size` |
+| 572 | `.publish-summary__source` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 576 | `.publish-summary__copy` | 13.5px | 14px | +0.5 | `--text-body-size` |
+| 585 | `.publish-legend` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 594 | `.publish-group__label` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 595 | `.publish-group__count` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 614 | `.channel-card__mark` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 617 | `.channel-card__name` | 14px | 14px | 0 | `--text-body-size` |
+| 618 | `.channel-card__note` | 12px | 12px | 0 | `--text-caption-size` |
+| 619 | `.channel-card__spec` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 620 | `.channel-card__hint` | 12px | 12px | 0 | `--text-caption-size` |
+| 621 | `.channel-card__result` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 630 | `.channel-card__action` | 12px | 12px | 0 | `--text-caption-size` |
+| 662 | `.publish-note` | 12px | 12px | 0 | `--text-caption-size` |
+| 666 | `.studio-steps__name--link` | 13px | 12px | -1 | `--text-caption-size` |
+| 681 | `.draft-tags__chip` | 12px | 12px | 0 | `--text-caption-size` |
+| 695 | `.draft-tags__remove` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 708 | `.draft-tags__add` | 12px | 12px | 0 | `--text-caption-size` |
+| 722 | `.draft-tags__input` | 12px | 12px | 0 | `--text-caption-size` |
+| 726 | `.draft-tags__hint` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 740 | `.render-progress__title` | 13.5px | 14px | +0.5 | `--text-body-size` |
+| 741 | `.render-progress__elapsed` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 769 | `.render-progress__stage` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 791 | `.studio-status, .media-status, .model-picker__status, .car` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 799 | `.studio-save__note` | 12px | 12px | 0 | `--text-caption-size` |
+| 816 | `.image-count` | 12px | 12px | 0 | `--text-caption-size` |
+| 2992 | `input, textarea, select,   .field input, .field textarea, ` @@media (max-width: 520 | 16px | 17px | +1 | `--text-title-sm-size` |
+
+## 로그인 — 선언 46개 (치환 46, 값 변화 37)
+
+| 줄 | 선택자 | 지금 | → | 이동 | 토큰 |
+|---|---|---|---|---|---|
+| 2158 | `.auth-signed__avatar` | 20px | 20px | 0 | `--text-title-size` |
+| 2162 | `.auth-signed__name` | 16px | 17px | +1 | `--text-title-sm-size` |
+| 2163 | `.auth-signed__region` | 13px | 12px | -1 | `--text-caption-size` |
+| 2164 | `.auth-signed__role` | 12px | 12px | 0 | `--text-caption-size` |
+| 2165 | `.auth-signed__hint` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 2174 | `.auth-signed__logout` | 13.5px | 14px | +0.5 | `--text-body-size` |
+| 2347 | `.auth__intro-title` | 24px | 25px | +1 | `--text-display-sm-size` |
+| 2356 | `.auth__guide-case` | 14px | 14px | 0 | `--text-body-size` |
+| 2357 | `.auth__guide-answer` | 16px | 17px | +1 | `--text-title-sm-size` |
+| 2363 | `.auth__guide-detail` | 14px | 14px | 0 | `--text-body-size` |
+| 2384 | `.auth__tab` | 14px | 14px | 0 | `--text-body-size` |
+| 2394 | `.auth__title` | 28px | 25px | **-3** | `--text-display-sm-size` |
+| 2395 | `.auth__field` | 13px | 12px | -1 | `--text-caption-size` |
+| 2396 | `.auth__hint` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 2407 | `.auth__field input, .auth__field select` | 15px | 14px | -1 | `--text-body-size` |
+| 2416 | `.auth__role legend` | 13px | 12px | -1 | `--text-caption-size` |
+| 2457 | `.role-card__title` | 15px | 14px | -1 | `--text-body-size` |
+| 2458 | `.role-card__desc` | 13px | 12px | -1 | `--text-caption-size` |
+| 2473 | `.auth__role-hint` | 13px | 12px | -1 | `--text-caption-size` |
+| 2489 | `.demo-accounts__title` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 2490 | `.demo-accounts__hint` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 2507 | `.demo-account__label` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 2509 | `.demo-account__credential` | 12px | 12px | 0 | `--text-caption-size` |
+| 2510 | `.demo-account[data-primary="false"] .demo-account__credent` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 2511 | `.demo-account__note` | 11.5px | 12px | +0.5 | `--text-caption-size` |
+| 2517 | `.region-picker__label` | 13px | 12px | -1 | `--text-caption-size` |
+| 2526 | `.region-picker__input` | 15px | 14px | -1 | `--text-body-size` |
+| 2566 | `.region-picker__district` | 15px | 14px | -1 | `--text-body-size` |
+| 2567 | `.region-picker__province` | 13px | 12px | -1 | `--text-caption-size` |
+| 2569 | `.region-picker__more` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 2574 | `.region-picker__error` | 13px | 12px | -1 | `--text-caption-size` |
+| 2575 | `.region-picker__tip` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 2584 | `.region-picker__fallback` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 2598 | `.region-picker__chosen` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 2604 | `.auth__error` | 14px | 14px | 0 | `--text-body-size` |
+| 2625 | `.auth__submit` | 16px | 17px | +1 | `--text-title-sm-size` |
+| 2963 | `.auth__intro-title` @@media (max-width: 800 | 20px | 20px | 0 | `--text-title-size` |
+| 2964 | `.auth__title` @@media (max-width: 800 | 24px | 25px | +1 | `--text-display-sm-size` |
+| 2966 | `.auth__guide-detail` @@media (max-width: 800 | 13.5px | 14px | +0.5 | `--text-body-size` |
+| 3157 | `.auth__intro-title` @@media (max-width: 520 | 18px | 17px | -1 | `--text-title-sm-size` |
+| 3160 | `.auth__guide-case` @@media (max-width: 520 | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 3161 | `.auth__guide-answer` @@media (max-width: 520 | 14px | 14px | 0 | `--text-body-size` |
+| 3164 | `.auth__title` @@media (max-width: 520 | 21px | 20px | -1 | `--text-title-size` |
+| 3172 | `.auth__submit` @@media (max-width: 520 | 15px | 14px | -1 | `--text-body-size` |
+| 3178 | `.demo-account__note` @@media (max-width: 520 | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 3180 | `.demo-accounts__hint` @@media (max-width: 520 | 11px | 10px | -1 | `--text-eyebrow-size` |
+
+## 홈 — 선언 42개 (치환 36, 값 변화 21)
+
+| 줄 | 선택자 | 지금 | → | 이동 | 토큰 |
+|---|---|---|---|---|---|
+| 1257 | `.home-hero__eyebrow` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 1263 | `.home-hero__title` | `clamp(2.1rem, 3.9vw, 3.375rem)` | — | — | **유지(홈)** |
+| 1270 | `.home-hero__lead` | 16px | 17px | +1 | `--text-title-sm-size` |
+| 1280 | `.home-hero__cta` | 15px | 14px | -1 | `--text-body-size` |
+| 1295 | `.home-hero__link` | 15px | 14px | -1 | `--text-body-size` |
+| 1315 | `.home-workflow__label` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 1338 | `.home-workflow__index` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 1340 | `.home-workflow__name` | 13px | 12px | -1 | `--text-caption-size` |
+| 1341 | `.home-workflow__description` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 1365 | `.home-gallery__axis` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 1402 | `.home-mock__label` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 1403 | `.home-mock__time` | 9px | 10px | +1 | `--text-eyebrow-size` |
+| 1412 | `.home-mock__spec` | 9px | 10px | +1 | `--text-eyebrow-size` |
+| 1422 | `.home-mock--feed .home-mock__headline` | `clamp(24px, 7.4cqw, 38px)` | — | — | **유지(홈)** |
+| 1423 | `.home-mock--short .home-mock__headline` | `clamp(17px, 9.5cqw, 24px)` | — | — | **유지(홈)** |
+| 1424 | `.home-mock__sub` | 13px | 12px | -1 | `--text-caption-size` |
+| 1425 | `.home-mock__note` | 12px | 12px | 0 | `--text-caption-size` |
+| 1440 | `.home-mock__badge` | 9px | 10px | +1 | `--text-eyebrow-size` |
+| 1441 | `.home-mock__text` | `clamp(17px, 1.5vw, 21px)` | — | — | **유지(홈)** |
+| 1443 | `.home-mock__tag` | 12px | 12px | 0 | `--text-caption-size` |
+| 1449 | `.home-mock__name` | 13px | 12px | -1 | `--text-caption-size` |
+| 1451 | `.home-mock__source` | 12px | 12px | 0 | `--text-caption-size` |
+| 1453 | `.home-mock__ratio` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 1466 | `.home-features__title` | 19px | 20px | +1 | `--text-title-size` |
+| 1467 | `.home-features__count` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 1495 | `.feature-card__index` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 1496 | `.feature-card__arrow` | 15px | 14px | -1 | `--text-body-size` |
+| 1497 | `.feature-card__title` | 18px | 17px | -1 | `--text-title-sm-size` |
+| 1498 | `.feature-card__description` | 13px | 12px | -1 | `--text-caption-size` |
+| 1507 | `.feature-card__badge` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 1563 | `.feature-card__tag` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 1575 | `.feature-card__label` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 1581 | `.home-foot__name` | 14px | 14px | 0 | `--text-body-size` |
+| 1582 | `.home-foot__note` | 12px | 12px | 0 | `--text-caption-size` |
+| 1583 | `.home-foot__version` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 2945 | `.home-hero__title` @@media (max-width: 800 | `clamp(2rem, 5.4vw, 2.6rem)` | — | — | **유지(홈)** |
+| 3109 | `.home-hero__title` @@media (max-width: 520 | `clamp(1.7rem, 8.4vw, 2.15rem)` | — | — | **유지(홈)** |
+| 3110 | `.home-hero__lead` @@media (max-width: 520 | 15px | 14px | -1 | `--text-body-size` |
+| 3112 | `.home-hero__cta, .home-hero__link` @@media (max-width: 520 | 14px | 14px | 0 | `--text-body-size` |
+| 3115 | `.home-workflow__description` @@media (max-width: 520 | 12px | 12px | 0 | `--text-caption-size` |
+| 3137 | `.home-mock__text` @@media (max-width: 520 | 14px | 14px | 0 | `--text-body-size` |
+| 3139 | `.home-mock__tag` @@media (max-width: 520 | 11px | 10px | -1 | `--text-eyebrow-size` |
+
+## 공용 — 선언 21개 (치환 21, 값 변화 14)
+
+| 줄 | 선택자 | 지금 | → | 이동 | 토큰 |
+|---|---|---|---|---|---|
+| 959 | `.notice__label` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 960 | `.notice__title` | 17px | 17px | 0 | `--text-title-sm-size` |
+| 1039 | `.app-nav__name` | 17px | 17px | 0 | `--text-title-sm-size` |
+| 1052 | `.app-nav__link` | 14px | 14px | 0 | `--text-body-size` |
+| 1115 | `.app-menu__link` | 13.5px | 14px | +0.5 | `--text-body-size` |
+| 1173 | `.app-tabbar__label` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 1211 | `.app-notice` | 13px | 12px | -1 | `--text-caption-size` |
+| 2096 | `.app-nav__role-badge` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 2111 | `.app-nav__login, .app-nav__logout` | 13px | 12px | -1 | `--text-caption-size` |
+| 2122 | `.app-nav__user` | 13px | 12px | -1 | `--text-caption-size` |
+| 2131 | `.app-nav__withdraw` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 2211 | `.account-menu__avatar` | 13px | 12px | -1 | `--text-caption-size` |
+| 2219 | `.account-menu__province` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 2220 | `.account-menu__district` | 13px | 12px | -1 | `--text-caption-size` |
+| 2249 | `.account-menu__head-name` | 13px | 12px | -1 | `--text-caption-size` |
+| 2257 | `.account-menu__item` | 13px | 12px | -1 | `--text-caption-size` |
+| 2264 | `.account-menu__item--danger` | 12px | 12px | 0 | `--text-caption-size` |
+| 2278 | `.confirm-dialog__message` | 14px | 14px | 0 | `--text-body-size` |
+| 2286 | `.confirm-dialog__cancel, .confirm-dialog__confirm` | 13px | 12px | -1 | `--text-caption-size` |
+| 2922 | `.app-nav__link` @@media (max-width: 800 | 15px | 14px | -1 | `--text-body-size` |
+| 2956 | `.app-nav__login` @@media (max-width: 800 | 12px | 12px | 0 | `--text-caption-size` |
+
+## 기타 — 선언 6개 (치환 6, 값 변화 5)
+
+| 줄 | 선택자 | 지금 | → | 이동 | 토큰 |
+|---|---|---|---|---|---|
+| 264 | `.primary-action, .save-action` | 13.5px | 14px | +0.5 | `--text-body-size` |
+| 505 | `.ghost-action` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 1860 | `.cardnews-source` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 2071 | `.mobile-toolbar__status` | 13px | 12px | -1 | `--text-caption-size` |
+| 2926 | `.mobile-toolbar__status` @@media (max-width: 800 | 12px | 12px | 0 | `--text-caption-size` |
+| 3045 | `.mobile-toolbar__status` @@media (max-width: 520 | 12.16px | 12px | -0.16 | `--text-caption-size` |
