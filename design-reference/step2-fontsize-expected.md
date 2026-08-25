@@ -16,7 +16,12 @@
 | 939 | `.settings-card__desc` | 12.5px | 12px | -0.5 | `--text-caption-size` |
 | 949 | `.settings-card__cta` | 13px | 12px | -1 | `--text-caption-size` |
 
-## 피드 — 선언 32개 (치환 32, 값 변화 20, 예외 0)
+## 피드 — 선언 32개 (치환 32, 값 변화 20, 예외 0) ✅ 완료
+
+> **분류 정정.** 아래 `.leaderboard-post-dialog__*` 10개(2819~2842줄, 3218줄)는 이름의
+> `post-` 접두어 때문에 피드로 묶었지만 **실제로는 성과 화면**에서 열리는 게시물 상세다.
+> 치환은 이 묶음에서 끝냈으므로 옮기지 않고 표시만 고친다. 성과 묶음의 선언 수(42)에는
+> 포함되지 않는다. 화면별로 다시 세면 **피드 22 · 성과 52**다.
 
 | 줄 | 선택자 | 지금 | → | 이동 | 토큰 / 사유 |
 |---|---|---|---|---|---|
@@ -42,18 +47,21 @@
 | 987 | `.post-dialog__content` | 13.5px | 14px | +0.5 | `--text-body-size` |
 | 992 | `.post-dialog__tag` | 12px | 12px | 0 | `--text-caption-size` |
 | 2302 | `.post-card__region, .post-dialog__region` | 10px | 10px | 0 | `--text-eyebrow-size` |
-| 2819 | `.leaderboard-post-dialog__head h2` | `clamp(20px, 2.5vw, 30px)` | 20px | clamp 흡수 | `--text-title-size` |
-| 2820 | `.leaderboard-post-dialog__meta` | 11.5px | 12px | +0.5 | `--text-caption-size` |
-| 2821 | `.leaderboard-post-dialog__close` | 12px | 12px | 0 | `--text-caption-size` |
-| 2825 | `.leaderboard-post-dialog__platform` | 9px | 10px | +1 | `--text-eyebrow-size` |
-| 2832 | `.leaderboard-post-dialog__metrics small` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
-| 2833 | `.leaderboard-post-dialog__metrics strong` | 18px | 17px | -1 | `--text-title-sm-size` |
-| 2839 | `.leaderboard-post-dialog__copy-label` | 10px | 10px | 0 | `--text-eyebrow-size` |
-| 2840 | `.leaderboard-post-dialog__content` | 14px | 14px | 0 | `--text-body-size` |
-| 2842 | `.leaderboard-post-dialog__hint` | 9.5px | 10px | +0.5 | `--text-eyebrow-size` |
-| 3218 | `.leaderboard-post-dialog__head h2` `@@media (max-width: 520px` | 20px | 20px | 0 | `--text-title-size` |
+| 2819 | `.leaderboard-post-dialog__head h2` | `clamp(20px, 2.5vw, 30px)` | 20px | clamp 흡수 | `--text-title-size` · **성과 소속** |
+| 2820 | `.leaderboard-post-dialog__meta` | 11.5px | 12px | +0.5 | `--text-caption-size` · **성과 소속** |
+| 2821 | `.leaderboard-post-dialog__close` | 12px | 12px | 0 | `--text-caption-size` · **성과 소속** |
+| 2825 | `.leaderboard-post-dialog__platform` | 9px | 10px | +1 | `--text-eyebrow-size` · **성과 소속** |
+| 2832 | `.leaderboard-post-dialog__metrics small` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` · **성과 소속** |
+| 2833 | `.leaderboard-post-dialog__metrics strong` | 18px | 17px | -1 | `--text-title-sm-size` · **성과 소속** |
+| 2839 | `.leaderboard-post-dialog__copy-label` | 10px | 10px | 0 | `--text-eyebrow-size` · **성과 소속** |
+| 2840 | `.leaderboard-post-dialog__content` | 14px | 14px | 0 | `--text-body-size` · **성과 소속** |
+| 2842 | `.leaderboard-post-dialog__hint` | 9.5px | 10px | +0.5 | `--text-eyebrow-size` · **성과 소속** |
+| 3218 | `.leaderboard-post-dialog__head h2` `@@media (max-width: 520px` | 20px | 20px | 0 | `--text-title-size` · **성과 소속** |
 
-## 성과 — 선언 42개 (치환 39, 값 변화 29, 예외 3)
+## 성과 — 선언 42개 (치환 39, 값 변화 29, 예외 3) ✅ 완료
+
+> 위 피드 표의 `.leaderboard-post-dialog__*` 10개도 이 화면 소속이다 (묶음2에서 처리).
+> 이 표의 42개에는 포함되지 않는다.
 
 | 줄 | 선택자 | 지금 | → | 이동 | 토큰 / 사유 |
 |---|---|---|---|---|---|
