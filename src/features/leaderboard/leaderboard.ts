@@ -109,7 +109,7 @@ function summaryCards(trends: SocialTrend[]): string {
             <span class="leaderboard-summary__label">${card.label}</span>
             <span class="leaderboard-summary__change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${changeText(change)}</span>
           </div>
-          <strong class="leaderboard-summary__value">${numberFormatter.format(sumTrend(trends, card.metric))}</strong>
+          <strong class="leaderboard-summary__value">${numberFormatter.format(sumTrend(trends, card.metric))}<span class="leaderboard-summary__demo">예시</span></strong>
           <span class="leaderboard-summary__note">${card.note} · 이전 기간 대비</span>
         </article>`;
   }).join("");
@@ -161,9 +161,13 @@ function chart(trends: SocialTrend[], metric: LeaderboardMetric): string {
   }).join("");
 
   const metricLabel = METRICS.find((item) => item.id === metric)?.label ?? metric;
+  // 워터마크는 SVG 안에 둔다. 화면 위쪽 안내 띠는 그래프만 잘라 캡처하면 따라오지 않는데,
+  // 이 글자는 그림의 일부라 어디에 옮겨 붙여도 예시라는 사실이 같이 간다.
+  // 읽어 주는 내용은 aria-label이 이미 담고 있어 여기서는 감춘다.
+  const watermark = `<text class="leaderboard-chart__demo" x="${padding.left + plotWidth / 2}" y="${padding.top + plotHeight / 2}" text-anchor="middle" aria-hidden="true">예시 데이터</text>`;
   return `
-        <svg class="leaderboard-chart__svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="SNS별 일자별 ${escapeHtml(metricLabel)} 추이">
-          ${gridRows}${dateLabels}${lines}
+        <svg class="leaderboard-chart__svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="SNS별 일자별 ${escapeHtml(metricLabel)} 추이 (예시 데이터)">
+          ${gridRows}${watermark}${dateLabels}${lines}
         </svg>`;
 }
 
@@ -260,6 +264,7 @@ function postsSection(posts: DeployedPostMetric[]): string {
         </div>
         <div class="leaderboard-posts__table-wrap">
           <table class="leaderboard-posts__table">
+            <caption class="leaderboard-posts__caption">배포한 채널과 시각은 실제 기록입니다. 조회수·좋아요는 예시 값입니다.</caption>
             <thead><tr><th scope="col">홍보물</th><th scope="col">채널</th><th scope="col">조회수</th><th scope="col">좋아요</th></tr></thead>
             <tbody>${posts.map(postRow).join("")}
             </tbody>
