@@ -2986,10 +2986,19 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .studio-models__hint { text-align: left; }
   button, input, textarea, select { touch-action: manipulation; }
   /* iOS는 16px 미만인 입력 요소를 탭하면 화면을 확대해 선택을 방해한다.
-     .field input처럼 선택자가 둘인 규칙이 이기지 않도록 같은 구체성으로 맞춘다. */
+     맨 앞의 input/textarea/select는 구체성이 (0,0,1)뿐이라, 입력에 클래스를 하나라도
+     붙인 규칙((0,1,0) 이상)은 전부 이것을 이긴다. 그래서 그런 규칙은 여기에 다시 적어
+     순서로 이기게 한다. 아래 목록에서 빠지는 입력이 생기면 그 자리에서 확대가 되살아난다.
+     새 입력 스타일을 만들 때 여기도 함께 늘릴 것. */
   input, textarea, select,
   .field input, .field textarea, .field select,
-  .image-count select { font-size: var(--text-title-sm-size); }
+  .image-count select,
+  .auth__field input, .auth__field select,
+  .region-picker__input,
+  .draft-panel .draft-title,
+  .draft-tags__input,
+  .edit-block textarea,
+  .leaderboard-period select { font-size: var(--text-title-sm-size); }
   button { min-height: 48px; }
   /* 모델 이름이 길어 좁은 폭에서 잘리므로, 확인 버튼을 아래로 내리고 목록에 전체 폭을 준다. */
   .model-picker__row { flex-direction: column; align-items: stretch; }

@@ -37,6 +37,15 @@ clamp는 폭마다 값이 다르다. **한 폭만 보고 판단하면 다른 폭
 따라서 `clamp(20px, 2.5vw, 25px)` 같은 상한 조정은 필요하지 않다 —
 고정 25px이 "폭에 따라 규칙이 갈리지 않는다"는 A안 원칙에도 맞는다.
 
+### 별건 — iOS 확대 방지 규칙 수정은 이 표와 무관하다
+
+`@media (max-width: 520px)`의 확대 방지 규칙(2988~3001줄)에 입력 선택자 6종을 추가했다.
+**font-size 값을 새로 만들지 않고 기존 `var(--text-title-sm-size)` 선언의 선택자 목록만 늘린 것**이라
+아래 312행 중 어느 것도 바뀌지 않는다. 사유와 실측은 `design-decisions.md` 부록 A-5.
+
+추가한 6종: `.auth__field input, .auth__field select` · `.region-picker__input` ·
+`.draft-panel .draft-title` · `.draft-tags__input` · `.edit-block textarea` · `.leaderboard-period select`
+
 ### ⚠️ 토큰 선택 정정 2건 더 — 다이얼로그 세 단 규칙 적용
 
 규칙과 "본문"의 정의는 `design-decisions.md` 1-2절.
