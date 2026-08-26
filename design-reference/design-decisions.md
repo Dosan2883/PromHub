@@ -453,7 +453,9 @@ font-size 치환과 섞으면 화면이 깨졌을 때 원인이 크기인지 행
 | **홈** | `.home-hero__title` `.home-mock__headline`(×2) `.home-mock__text`(×2) | 1.12 · 1.16 · 1.24 · 1.62 · 1.5 | **유지** — `clamp()` 크기라 절대 행간을 쓸 수 없고, 목업 셋은 **삽화 예외** |
 | **홈** | `.home-hero__lead` | 1.75 | **유지** — 랜딩 소개문. 24px로 좁히면 −5.8px, 차분해지는 방향이라 연출 의도와 어긋난다 |
 | **홈** | `.home-workflow__index` `.home-workflow__description` `.feature-card__description` | 1.5 · 1.55 · 1.65 | **유지** — 제안값과 +0.2 ~ +1.4px 차이라 바꿀 이득이 없다 |
-| 사진첩 | `.gallery-audio-card__title` `.gallery-audio-card__script p` `.gallery-empty__hint, .gallery-error__message` `.photo-dialog__band-text` | 1.35 · 1.7 · 1.6 · `var(--text-caption-leading)` | 미정 |
+| **사진첩** | `.gallery-empty__hint, .gallery-error__message` | 1.6 | **유지** — 12px에서 19.2px, 제안 20px과 0.8px 차이 |
+| **사진첩** | `.photo-dialog__band-text` | `var(--text-caption-leading)` | **이미 적용됨** (팀원 커밋 `a75c0cd`) |
+| 사진첩 — **오디오 가이드 탭** | `.gallery-audio-card__title` `.gallery-audio-card__script p` | 1.35 · 1.7 | **미판단 — 6단계 미결.** 탭을 눌러도 **데이터가 없어 카드가 렌더되지 않는다**(빈 상태만 나온다). 실측할 수 없어 미룬다 |
 | 스튜디오 | `.brief-photo__meta` `.field textarea` `.prompt-details p` `.edit-block__hint` `.edit-block textarea` `.publish-summary__copy` `.crop__warning` `.studio-status` 외 | 1.45 · 1.55 · 1.6 · 1.55 · 1.6 · 1.65 · 1.55 · 1.55 | 미정 |
 | 성과 | `.leaderboard-head h1` `.leaderboard-head__lead` `.leaderboard-demo` `.leaderboard-posts__caption` `.leaderboard-posts__empty span` `.leaderboard-post-dialog__head h2` `.leaderboard-post-dialog__content` `.leaderboard-connect__notice` | 1.14 · 1.6 · 1.5 · 1.5 · 1.6 · 1.3 · 1.8 · 1.55 | 미정 |
 | 피드 | `.post-card__content` `.post-provenance__badge` `.feed-empty__hint` `.post-dialog__content` | 1.65 · 1.35 · 1.65 · 1.75 | 미정 |
@@ -1374,6 +1376,44 @@ await page.evaluate(() => getComputedStyle(document.querySelector('.auth__rememb
 
 **아래 누적표의 2~4단계 수치는 그때의 데이터 위에서 잰 것이다.**
 **6단계 기준선으로 쓰려면 6단계 시작 직전에 전부 다시 재야 한다.**
+
+### ⚠️ 6단계 멈춤 조건 — 크기가 아니라 **설명 가능성**이 기준이다
+
+4·5단계는 "변하면 멈춤"이었다. 6단계는 **세로가 반드시 늘어난다.**
+11절의 ①(한 선언 5px 이상) ②(칸당 3배)는 px 이동 기준이라 이 단계에는 해당하지 않는다.
+그렇다고 "예상과 다르면 멈춤"만 남기면 **예상표 자체가 틀렸을 때 그대로 통과한다.**
+
+실적을 보면 기준을 세울 수 있다 — 설정 **7/7** · 로그인 **12/12** · 사진첩 **6/6** 정확히 일치했고,
+홈의 −30px도 **원인이 즉시 설명됐다**(세 폭 모두 정확히 같은 값이라 화살표 예외 3개 × 10px로 특정됐다).
+
+| 멈춤 조건 |
+|---|
+| 예상과 어긋난 값이 있는데 **원인을 즉시 설명할 수 없으면** 멈춘다 |
+| 원인이 설명되더라도 **그 원인이 다른 화면에도 해당하면** 보고한다 — 남은 화면 예상표를 다시 만들어야 한다 |
+| **줄 수가 하나라도 바뀌면** 멈춘다 (20절대로라면 0이어야 한다) |
+| **사진 밖으로 넘치는 캡션이 하나라도 생기면** 멈춘다 (사진첩) |
+
+### ⚠️ 기본 상태에서 안 보이는 자리 — 전수 조사
+
+**"그 탭을 열 때 판단하겠다"는 언제인지가 없다.** 지금 적어 두지 않으면 6단계가 끝나도 남는다.
+전체 DOM(숨은 것 포함)을 훑어 `line-height: normal`인 글자 요소를 화면별로 셌다.
+
+| 화면 | 남은 것 | 상태 |
+|---|---|---|
+| 설정 · 홈 · **사진첩** | **0** | ✅ 완료 |
+| **로그인** | `.auth-signed__*` **5개** | ⚠️ **로그인 상태에서만 보인다** — 로그아웃 기준선으로 작업해서 빠졌다 |
+| 사진첩 — 오디오 가이드 탭 | `.gallery-audio-card__*` | **렌더 불가** (데이터 없음) — 6단계 미결 |
+| 스튜디오 | 34종 | 남은 화면 |
+| 성과 | 20종 | 남은 화면 |
+| 피드 | 7종 (`.post-card__title`×12 등) | 남은 화면 |
+| **숏폼 · 사진** | `feed-head__*` `refresh-button` `post-card__title` | **피드와 선택자를 공유한다 — 피드를 하면 함께 해결된다** |
+| 공용 | `.app-nav__*` `.account-menu__*` `.app-menu__*` `.app-tabbar__*` 11종 | 맨 뒤 |
+
+**남은 화면 예상표에는 처음부터 이 자리들을 포함시킨다.**
+확인할 상태: **탭 뒤 · 다이얼로그 안 · 빈 상태 · 오류 상태 · 로그인/로그아웃 상태.**
+
+> **`.refresh-button`은 피드로 넘겼다.** `.pagination button, .post-card__open`과 규칙을 공유하는데
+> `.post-card__open`은 피드에 **카드당 1개씩 12개**다. 사진첩에서 건드리면 피드가 먼저 움직인다.
 
 ### 화면별 반복 수 — 한 선언이 몇 번 곱해지는가 (6단계 예측용)
 
