@@ -2300,12 +2300,15 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   background: var(--accent-tint);
   color: var(--accent-strong);
   font-size: var(--text-title-size);
+  /* 이니셜 한 글자를 원 안에 넣은 표식이다 (aria-hidden). 읽히는 글자가 아니라
+     아이콘 글리프라 행간 체계의 대상이 아니다 — 2절 예외 (1). */
+  line-height: 1;
   font-weight: 700;
 }
 
-.auth-signed__name { margin: 0; color: var(--ink); font-size: var(--text-title-sm-size); font-weight: 700; }
-.auth-signed__region { margin: 0; color: var(--muted); font-size: var(--text-caption-size); word-break: keep-all; }
-.auth-signed__role { margin: 2px 0 0; color: var(--accent-strong); font-size: var(--text-caption-size); font-weight: 600; }
+.auth-signed__name { margin: 0; color: var(--ink); font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); font-weight: 700; }
+.auth-signed__region { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
+.auth-signed__role { margin: 2px 0 0; color: var(--accent-strong); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 600; }
 .auth-signed__hint { margin: 10px 0 0; color: var(--faint); font-size: var(--text-caption-size); line-height: 1.55; word-break: keep-all; }
 .auth-signed__actions { display: grid; gap: 8px; width: 100%; margin-top: 14px; }
 
@@ -2316,6 +2319,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   background: var(--paper);
   color: var(--ink);
   font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
   font-weight: 600;
   transition: border-color var(--duration-sm) ease, color var(--duration-sm) ease;
 }
