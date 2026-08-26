@@ -2288,6 +2288,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   font-size: var(--text-caption-size);
   font-weight: 500;
   text-align: left;
+  transition: background-color var(--duration-sm) ease;
 }
 
 .account-menu__item:hover { background: var(--surface-soft); }
@@ -2587,6 +2588,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   min-height: 56px;
   padding: 14px 16px;
   cursor: pointer;
+  transition: background-color var(--duration-sm) ease;
 }
 
 .region-picker__option + .region-picker__option { border-top: 1px solid var(--line); }
@@ -2830,6 +2832,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-posts__table tr:last-child td { border-bottom: 0; }
 .leaderboard-post__open { display: flex; align-items: center; gap: 12px; min-width: 240px; max-width: 100%; border: 0; padding: 0; background: transparent; color: var(--ink); text-align: left; }
 .leaderboard-post__open:hover .leaderboard-post__title { color: var(--accent); }
+.leaderboard-post__title { transition: color var(--duration-sm) ease; }
 .leaderboard-post__open:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; border-radius: var(--radius-sm); }
 .leaderboard-post__thumb { flex: none; width: 48px; height: 48px; border-radius: var(--radius-sm); object-fit: cover; background: var(--surface-soft); }
 .leaderboard-post__thumb--empty { display: grid; place-items: center; color: var(--faint-mark); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
@@ -2899,6 +2902,23 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-skeleton__chart { grid-column: 1 / -1; height: 370px !important; }
 .leaderboard-error { display: grid; justify-items: start; max-width: 560px; gap: 12px; padding: 44px 0; }
 .leaderboard-error p:not(.leaderboard-eyebrow) { margin: 0; color: var(--muted); font-size: var(--text-caption-size); }
+
+/* ────────────────────────────────────────────────────────────────
+   비대칭 전환 — 진입 0s / 이탈 --duration-sm.
+
+   가리키는 순간은 즉시, 떼면 부드럽게 꺼진다 (Linear 방식).
+   이 한 줄을 지우면 목록을 훑을 때 색이 늦게 따라오는 잔상이 생긴다.
+
+   목록형·면 요소에만 건다. 버튼·탭·칩에는 걸지 않는다 —
+   개별 조준 대상이라 잔상 문제가 없고 즉시 켜지면 오히려 딱딱하다.
+   ──────────────────────────────────────────────────────────────── */
+.post-card:has([data-post-id]:hover),
+.post-card:has([data-post-id]:hover) .post-card__open,
+.leaderboard-post__open:hover .leaderboard-post__title,
+.gallery-photo__hit:hover,
+.region-picker__option:hover,
+.account-menu__item:hover,
+.leaderboard-summary__card:hover { transition-duration: 0s; }
 
 @media (prefers-reduced-motion: reduce) {
   .home-reveal, .home-reveal[data-revealed="true"] { opacity: 1; animation: none; }
