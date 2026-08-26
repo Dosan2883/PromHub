@@ -348,21 +348,47 @@ font-size 치환과 섞으면 화면이 깨졌을 때 원인이 크기인지 행
 `.home-mock__*`는 `clamp()`라 토큰 밖이다.)
 **한 줄짜리에는 행간이 위계에 영향을 주지 않는다.**
 
-### ⚠️ 행간 체계의 예외 — `line-height: 1` 4건
+### ⚠️ 행간 체계의 예외 (1) — 아이콘 글리프는 `line-height: 1`
 
-| 선택자 | 줄 |
-|---|---:|
-| `.studio-wizard-next, .studio-wizard-back` | 315 |
-| `.draft-tags__remove` | 742 |
-| `.post-dialog__close` | 1045 |
-| `.photo-dialog__close` | 2003 |
+> **판별 기준: 아이콘으로 쓰는 글리프는 행간 체계의 대상이 아니다.**
+> 글자를 읽히게 하는 값이 아니라 **상자 안에서 글리프를 가운데 맞추는 값**이다.
+> 16/20/24px로 통일하면 정렬이 깨진다.
+> **`normal`로 두지 않고 `line-height: 1`로 명시한다** — 그래야 "이건 왜 빠졌지"를
+> 나중에 다시 판단하지 않는다.
 
-**아이콘을 정중앙에 두기 위한 것이라 행간 체계의 대상이 아니다.**
-글자를 읽히게 하는 값이 아니라 **상자 안에서 글리프를 가운데 맞추는 값**이다.
-16/20/24px로 통일하면 정렬이 깨진다.
+**선언 5개 · 선택자 6개** (요소 수는 더 많다 — `.feature-card__arrow`만 3개다).
+
+| 선택자 | 무엇 |
+|---|---|
+| `.studio-wizard-next, .studio-wizard-back` | 마법사 화살표 |
+| `.draft-tags__remove` | 태그 지우기 × |
+| `.post-dialog__close` | 닫기 × |
+| `.photo-dialog__close` | 닫기 × |
+| **`.feature-card__arrow`** ← 6단계 홈에서 추가 | 기능 카드 화살표 → |
 
 > 이것은 **행간 규칙(2절)의 예외**다. radius의 형태 관용구(`999px` · `50%`)와는
 > **다른 규칙의 예외이므로 섞어서 세지 않는다.**
+
+### ⚠️ 행간 체계의 예외 (2) — 실제 화면을 흉내 낸 삽화
+
+> **판별 기준: 실제 화면을 흉내 낸 삽화는 행간 체계의 대상이 아니다.**
+> 앱 화면이 아니라 **그림**이다. 그리는 대상을 닮게 하려고 맞춘 값이므로
+> 본문 행간 체계로 덮으면 닮음이 깨진다.
+
+**전수 조사 결과 해당하는 것은 홈의 `.home-mock__*` 하나뿐이다.**
+
+| 후보 | 판정 |
+|---|---|
+| `.home-mock__*` (홈 — 피드/숏폼 카드를 흉내 낸 삽화) | **삽화** ✅ |
+| `.feed-empty__slot` · `.studio-slot__box` | 글자가 없는 **도형**이라 애초에 대상 밖 |
+| `.gallery-skeleton__label` · `.studio-slot__name` | **실제 글자**다. 삽화 아님 |
+| `.gallery-photo--skeleton` · `.gallery-audio-card--skeleton` | 글자 없는 로딩 도형 |
+
+**적용 범위 — 선언된 값만 지킨다.**
+삽화 예외는 **의도적으로 조정된 값**(`.home-mock__headline` 1.16·1.24 · `.home-mock__text` 1.62)에 적용된다.
+그리는 대상을 닮게 하려고 맞춘 값이기 때문이다.
+**`normal`이던 삽화 속 글자**(`__label` `__sub` `__name` 등)는 그런 의도가 없으므로 토큰을 넣었고,
+**목업 상자가 넘치지 않는 것을 실측으로 확인했다**(3폭 전부 넘침 0).
 
 ### ⚠️ 붙이는 방법 — 로그인 화면에서 나온 규칙 둘
 
@@ -416,7 +442,9 @@ font-size 치환과 섞으면 화면이 깨졌을 때 원인이 크기인지 행
 | **설정** | `.settings-card__desc` | 1.65 (19.8px) | **유지** — 제안값 20px과 1.2px 차이라 바꿀 이득이 없다 |
 | **로그인** | `.auth__intro-title`(×2) `.auth__guide-detail` `.demo-account__note` | 1.4 · 1.45 · 1.65 · 1.5 | **유지** — 제안값과 1px 안팎(−3 ~ +2px)이라 바꿀 이득이 없다 |
 | 로그인 (화면에 안 뜨는 것) | `.auth-signed__hint` `.role-card__desc` `.region-picker__tip` `.auth__error` | 1.55 · 1.55 · 1.55 · 1.5 | 미정 — 회원가입 탭·오류 상태에서만 보인다. 그 상태를 열 때 판단 |
-| 홈 | `.home-hero__title` `.home-hero__lead` `.home-workflow__index` `.home-workflow__description` `.home-mock__headline`(×2) `.home-mock__text`(×2) `.feature-card__description` | 1.12 · 1.75 · 1.5 · 1.55 · 1.16 · 1.24 · 1.62 · 1.5 · 1.65 | 미정 |
+| **홈** | `.home-hero__title` `.home-mock__headline`(×2) `.home-mock__text`(×2) | 1.12 · 1.16 · 1.24 · 1.62 · 1.5 | **유지** — `clamp()` 크기라 절대 행간을 쓸 수 없고, 목업 셋은 **삽화 예외** |
+| **홈** | `.home-hero__lead` | 1.75 | **유지** — 랜딩 소개문. 24px로 좁히면 −5.8px, 차분해지는 방향이라 연출 의도와 어긋난다 |
+| **홈** | `.home-workflow__index` `.home-workflow__description` `.feature-card__description` | 1.5 · 1.55 · 1.65 | **유지** — 제안값과 +0.2 ~ +1.4px 차이라 바꿀 이득이 없다 |
 | 사진첩 | `.gallery-audio-card__title` `.gallery-audio-card__script p` `.gallery-empty__hint, .gallery-error__message` `.photo-dialog__band-text` | 1.35 · 1.7 · 1.6 · `var(--text-caption-leading)` | 미정 |
 | 스튜디오 | `.brief-photo__meta` `.field textarea` `.prompt-details p` `.edit-block__hint` `.edit-block textarea` `.publish-summary__copy` `.crop__warning` `.studio-status` 외 | 1.45 · 1.55 · 1.6 · 1.55 · 1.6 · 1.65 · 1.55 · 1.55 | 미정 |
 | 성과 | `.leaderboard-head h1` `.leaderboard-head__lead` `.leaderboard-demo` `.leaderboard-posts__caption` `.leaderboard-posts__empty span` `.leaderboard-post-dialog__head h2` `.leaderboard-post-dialog__content` `.leaderboard-connect__notice` | 1.14 · 1.6 · 1.5 · 1.5 · 1.6 · 1.3 · 1.8 · 1.55 | 미정 |
