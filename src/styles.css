@@ -790,7 +790,7 @@ html.native-shell .shortform-panel .edit-block {
 .studio-status, .media-status, .model-picker__status, .cardnews-status, .publish-status {
   margin: 0;
   border: 1px solid var(--line);
-  border-left: 3px solid var(--faint);
+  border-left: 1px solid var(--faint);
   border-radius: var(--radius-sm);
   padding: 11px 14px;
   background: var(--surface-soft);
@@ -1052,7 +1052,7 @@ html.native-shell .shortform-panel .edit-block {
 .app-nav__link {
   flex: none;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: 1px solid transparent;
   padding: 0 0 3px;
   background: transparent;
   color: var(--dim);
@@ -1212,7 +1212,7 @@ html.native-shell .app-tabbar { display: flex; }
   margin: 16px auto 0;
   padding: 13px 16px;
   border-radius: var(--radius-md);
-  border-left: 3px solid var(--accent);
+  border-left: 1px solid var(--accent);
   background: var(--accent-tint);
   color: var(--ink);
   font-size: var(--text-caption-size);
@@ -2356,7 +2356,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .auth__guide { display: flex; flex-direction: column; gap: 22px; margin: 0; padding: 0; list-style: none; }
 
 /* 왼쪽 3px 막대. 세 갈래가 같은 형식이라는 것을 그어서 보여 준다. */
-.auth__guide-item { border-left: 3px solid var(--line); border-radius: var(--radius-sm); padding-left: 14px; }
+.auth__guide-item { border-left: 1px solid var(--line); border-radius: var(--radius-sm); padding-left: 14px; }
 .auth__guide-item:first-child { border-left-color: var(--accent-soft); }
 .auth__guide-item:nth-child(2) { border-left-color: var(--line-strong); }
 
@@ -2390,7 +2390,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   color: var(--muted);
   font-size: var(--text-body-size);
   font-weight: 600;
-  border-bottom: 2px solid transparent;
+  border-bottom: 1px solid transparent;
   transform: translateY(1px);
 }
 .auth__tab--active { color: var(--ink); border-bottom-color: var(--accent); }
@@ -2467,7 +2467,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .role-card:hover { border-color: var(--accent-soft); }
 
 .role-card:has(input:checked) {
-  border: 1.5px solid var(--accent);
+  border: 1px solid var(--accent);
   background: var(--accent-tint);
 }
 
@@ -2618,7 +2618,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 
 .auth__field[data-error="true"] input,
 .auth__field[data-error="true"] select {
-  border: 1.5px solid var(--danger);
+  border: 1px solid var(--danger);
   background: var(--danger-tint);
 }
 
@@ -3160,7 +3160,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .auth__intro { gap: 14px; padding: 22px 20px; }
   .auth__intro-title { font-size: var(--text-title-sm-size); line-height: 1.45; }
   .auth__guide { gap: 12px; }
-  .auth__guide-item { border-left-width: 2px; padding-left: 11px; }
+  .auth__guide-item { border-left-width: 1px; padding-left: 11px; }
   .auth__guide-case { font-size: var(--text-caption-size); }
   .auth__guide-answer { margin-top: 3px; font-size: var(--text-body-size); }
   .auth__guide-detail { display: none; }
