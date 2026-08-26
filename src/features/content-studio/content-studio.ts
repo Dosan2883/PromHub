@@ -626,6 +626,13 @@ export function mountContentStudio(root: HTMLElement): void {
             <p class="studio-eyebrow">04 · 숏폼 결과물</p>
           </div>
           <p class="step-model-note" data-step-model-note="shortForm"></p>
+          <div class="shortform-crop" hidden>
+            <span class="crop__label"></span>
+            <canvas class="crop__canvas" data-canvas-channel="shortform"></canvas>
+            <div class="crop__anchors" role="group" aria-label="크롭 위치" hidden></div>
+            <p class="crop__note"></p>
+            <p class="crop__warning" hidden></p>
+          </div>
           <div class="media-actions">
             <button type="button" data-action="video" disabled>숏폼 만들기</button>
           </div>
@@ -844,6 +851,12 @@ export function mountContentStudio(root: HTMLElement): void {
   const wizardBackToCardnews = root.querySelector<HTMLButtonElement>('[data-action="wizard-back-to-cardnews"]');
   const cardnewsPanel = root.querySelector<HTMLElement>(".cardnews-panel");
   const shortformPanel = root.querySelector<HTMLElement>(".shortform-panel");
+  const shortFormCrop = root.querySelector<HTMLElement>(".shortform-crop");
+  const shortFormCropLabel = shortFormCrop?.querySelector<HTMLElement>(".crop__label");
+  const shortFormCropCanvas = shortFormCrop?.querySelector<HTMLCanvasElement>(".crop__canvas");
+  const shortFormCropAnchors = shortFormCrop?.querySelector<HTMLElement>(".crop__anchors");
+  const shortFormCropNote = shortFormCrop?.querySelector<HTMLElement>(".crop__note");
+  const shortFormCropWarning = shortFormCrop?.querySelector<HTMLElement>(".crop__warning");
   const completePanel = root.querySelector<HTMLElement>(".complete-panel");
   const completeNote = root.querySelector<HTMLElement>(".complete-panel__note");
   const completeThumbs = root.querySelector<HTMLElement>(".complete-panel__thumbs");
@@ -872,7 +885,9 @@ export function mountContentStudio(root: HTMLElement): void {
     || !tagInput || !renderPanel || !renderElapsed || !renderStages || !stepsList
     || !promptInput || !scriptInput || !cutGrid || !publishPanel || !publishCopy || !publishSource
     || !publishTags || !publishThumbs || !publishChannels || !publishNote || !publishActions
-    || !copySlotModelDetail || !cardSlotModelDetail || !videoSlotModelDetail) {
+    || !copySlotModelDetail || !cardSlotModelDetail || !videoSlotModelDetail
+    || !shortFormCrop || !shortFormCropLabel || !shortFormCropCanvas
+    || !shortFormCropAnchors || !shortFormCropNote || !shortFormCropWarning) {
     throw new Error("콘텐츠 스튜디오 화면을 초기화하지 못했습니다.");
   }
 
@@ -1131,6 +1146,40 @@ export function mountContentStudio(root: HTMLElement): void {
       if (!channel?.size) continue;
       drawCrop(canvas, image, previewSize(channel.size), anchorFor(channel.id), imageSource?.kind === "tourism-api");
     }
+  };
+
+  /**
+   * 숏폼을 만들기 전에 어떤 그림이 영상이 될지 보여주고, 자를 위치를 고르게 한다.
+   * 배포 패널의 크롭은 저장한 뒤에야 나타나 이미 끝난 렌더에 손대지 못하므로,
+   * 렌더를 누르기 전인 이 자리에 따로 둔다.
+   */
+  const renderShortFormCrop = async (): Promise<void> => {
+    const channel = CHANNELS.find((item) => item.id === "shortform");
+    // 영상이 나온 뒤에는 아래 재생기가 결과를 보여주므로 크롭 미리보기는 접는다.
+    if (!channel?.size || !cuts.length || video?.url) {
+      shortFormCrop.hidden = true;
+      return;
+    }
+    const image = await loadCropSource().catch(() => undefined);
+    if (!image) {
+      shortFormCrop.hidden = true;
+      return;
+    }
+    shortFormCrop.hidden = false;
+
+    const axis = cropAxisFor(channel);
+    const anchor = anchorFor(channel.id);
+    const factor = upscaleFactor(channel);
+    shortFormCropLabel.textContent = `${CROP_LABELS[axis]} · 원본 ${image.naturalWidth}×${image.naturalHeight} → ${channel.size.width}×${channel.size.height}`;
+    shortFormCropNote.textContent = VIDEO_CROP_PENDING_NOTE;
+    shortFormCropWarning.textContent = factor > UPSCALE_THRESHOLD ? `▲ ${upscaleWarning(factor)}` : "";
+    shortFormCropWarning.hidden = factor <= UPSCALE_THRESHOLD;
+    shortFormCropAnchors.hidden = axis === "none";
+    shortFormCropAnchors.innerHTML = axis === "none" ? "" : ANCHORS
+      .map((value) => `<button class="crop__anchor" type="button" data-anchor="${value}" data-anchor-channel="${escapeHtml(channel.id)}" aria-pressed="${value === anchor}">${escapeHtml(ANCHOR_LABELS[axis][value])}</button>`)
+      .join("");
+
+    drawCrop(shortFormCropCanvas, image, previewSize(channel.size), anchor, imageSource?.kind === "tourism-api");
   };
 
   const downloadForChannel = async (channel: Channel): Promise<void> => {
@@ -1684,6 +1733,7 @@ export function mountContentStudio(root: HTMLElement): void {
       scriptInput.value = draft.shortFormScript;
       cuts = selectedPhoto ? [selectedPhoto.imageUrl] : [];
       renderCuts();
+      void renderShortFormCrop();
       phase = "review";
       published = false;
       // 새 초안이므로 앞선 초안의 카드뉴스·숏폼 결과를 화면에서 모두 지운다.
@@ -1747,6 +1797,7 @@ export function mountContentStudio(root: HTMLElement): void {
       const targets = Array.from(cutGrid.querySelectorAll<HTMLImageElement>(".cut__image"));
       await Promise.all(targets.map((target, index) => displayGeneratedImage(target, generated[index]?.url ?? "")));
       videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
+      void renderShortFormCrop();
       imageButton.textContent = "카드뉴스 다시 만들기";
       setStatus(cardnewsStatus, "카드뉴스 이미지가 완성되었습니다.", "success");
     } catch (error) {
@@ -1802,6 +1853,8 @@ export function mountContentStudio(root: HTMLElement): void {
       setStatus(mediaStatus, errorMessage(error), "error");
     } finally {
       videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
+      // 영상이 나왔으면 크롭 미리보기를 접고, 실패해 남아 있으면 다시 고를 수 있게 둔다.
+      void renderShortFormCrop();
       busy = "";
       syncState();
     }
@@ -1877,6 +1930,7 @@ export function mountContentStudio(root: HTMLElement): void {
     scriptInput.value = "";
     renderCuts();
     renderTags();
+    void renderShortFormCrop();
     videoElement.removeAttribute("src");
     videoElement.load();
     videoElement.hidden = true;
@@ -1967,6 +2021,8 @@ export function mountContentStudio(root: HTMLElement): void {
       if (id && (value === "start" || value === "center" || value === "end")) {
         anchors.set(id, value);
         renderChannels();
+        // 숏폼 크롭은 배포 패널 밖에 따로 있어 renderChannels가 닿지 않는다.
+        if (id === "shortform") void renderShortFormCrop();
       }
       return;
     }
