@@ -2075,7 +2075,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 .photo-dialog__card:not(:has(.photo-dialog__frame[data-state="loading"])) .photo-dialog__loading { display: none; }
 
 /* 띠가 붙었다 사라질 때 모달이 튀지 않게 행 높이를 0fr↔1fr로 접는다. */
-.photo-dialog__band { display: grid; grid-template-rows: 0fr; padding-inline: 24px; transition: grid-template-rows 220ms ease; }
+.photo-dialog__band { display: grid; grid-template-rows: 0fr; padding-inline: 24px; transition: grid-template-rows var(--duration-md) ease; }
 .photo-dialog__band[data-visible="true"] { grid-template-rows: 1fr; }
 .photo-dialog__band-text {
   overflow: hidden;
