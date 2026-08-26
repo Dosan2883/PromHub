@@ -1931,7 +1931,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 }
 
 .gallery-empty, .gallery-error { display: grid; justify-items: start; gap: 8px; padding: 56px 0 48px; }
-.gallery-empty__title, .gallery-error__title { margin: 0; font-size: var(--text-title-sm-size); font-weight: 700; letter-spacing: -0.01em; }
+.gallery-empty__title, .gallery-error__title { margin: 0; font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); font-weight: 700; letter-spacing: -0.01em; }
 .gallery-empty__hint, .gallery-error__message { max-width: 520px; margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.6; word-break: keep-all; }
 .gallery-error__label { margin: 0; color: var(--danger); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0.14em; }
 
