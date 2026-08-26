@@ -2742,11 +2742,11 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-summary__change { border-radius: 999px; padding: 4px 8px; background: var(--surface-soft); color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
 .leaderboard-summary__change[data-direction="up"] { background: var(--tone-mint-bg); color: var(--tone-mint-mark); }
 .leaderboard-summary__change[data-direction="down"] { background: var(--danger-tint); color: var(--danger); }
-.leaderboard-summary__value { display: flex; align-items: baseline; gap: 8px; margin-top: 18px; font-family: var(--mono); font-size: clamp(28px, 3vw, 42px); font-weight: 500; letter-spacing: -0.045em; }
+.leaderboard-summary__value { display: flex; align-items: baseline; gap: 16px; margin-top: 18px; font-family: var(--mono); font-size: clamp(28px, 3vw, 42px); font-weight: 500; letter-spacing: -0.045em; }
 
 /* 카드 한 장만 캡처돼도 숫자 옆에 붙어 간다. 아래 note 한 줄로는 잘려 나간다.
    모양은 같은 줄의 증감 칩(__change)을 그대로 따라 두 표시가 한 세트로 읽히게 한다. */
-.leaderboard-summary__demo { flex: none; border-radius: 999px; padding: 4px 8px; background: var(--surface-soft); color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0; }
+.leaderboard-summary__demo { flex: none; border-radius: 999px; padding: 4px 8px; background: var(--line-strong); color: var(--dim); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0; }
 .leaderboard-summary__note { display: block; margin-top: 9px; color: var(--faint); font-size: var(--text-eyebrow-size); }
 
 .leaderboard-chart,
