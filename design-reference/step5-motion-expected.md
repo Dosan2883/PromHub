@@ -196,6 +196,44 @@ await page.addStyleTag({ content: '*,*::before,*::after{transition:none!importan
 
 ---
 
+### 검증 결과
+
+| 항목 | 결과 |
+|---|---|
+| **`@media (hover: hover)` 안의 `:hover` 선택자** | **77개** |
+| **밖에 남은 `:hover` 선택자** | **0개** ✅ |
+| `@media (hover: hover)` 블록 수 | 57 (연속된 규칙은 한 블록으로 묶었다) |
+
+**쪼개야 했던 규칙 2건** — 선택자 목록에 `:hover`가 아닌 것이 섞여 있어 통째로 감싸면
+터치에서 그 부분까지 죽는다.
+
+| 규칙 | 왜 쪼갰나 |
+|---|---|
+| `.region-picker__option:hover, .region-picker__option[data-active="true"]` | `[data-active]`는 **선택 상태**라 터치에서도 보여야 한다 |
+| `.feature-card…:hover, …:active, …:hover .arrow` (reduced-motion 안) | `:active`는 터치에서도 발생한다 |
+
+**터치 눌러붙음 — before/after 쌍**
+
+| 대상 | before (감싸기 전) | after (감싼 뒤) |
+|---|---|---|
+| `.demo-account` 탭 | `rgb(255,255,255)` → **`rgb(241,233,255)` 로 남음** | **`rgb(255,255,255)` 그대로** ✅ |
+| `.gallery-photo__hit` 탭 | — | `rgba(0,0,0,0)` 그대로 ✅ |
+
+**마우스에서는 호버가 그대로 산다** — `.gallery-photo__hit` `rgba(0,0,0,0)` → `rgba(255,255,255,0.1)` ✅
+
+**세로 0** — 16개 조합이 묶음1·2·3 측정과 완전히 동일. `pnpm verify` 4종 · `tsc` 통과.
+
+---
+
+## 묶음 5 — 호버는 있는데 전환이 없는 11곳 (예정)
+
+⚠️ **감싸는 대상과 붙이는 자리가 다르다.**
+`transition`은 `:hover`가 아니라 **기본 규칙**에 붙는다. 따라서 `@media (hover: hover)` 안에
+들어가지 않는다 — 감쌀 대상이 아니라 **위치만 맞추면 되는** 일이다.
+(묶음 3-2에서 `.region-picker__option` 등 셋에 한 것과 같은 처리다.)
+
+---
+
 ## 검증 (모든 묶음 공통)
 
 | 항목 | 방법 |
