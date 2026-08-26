@@ -114,16 +114,18 @@
   --text-display-sm-size: 25px;     --text-display-sm-weight: 700;     --text-display-sm-tracking: -0.025em;
   --text-display-size: 32px;        --text-display-weight: 700;        --text-display-tracking: -0.03em;
 
-  /* 행간 — 6단계 전까지 사용하지 않는다.  크기와 반비례한다. */
-  --text-eyebrow-leading: 1.5;
-  --text-caption-leading: 1.55;
-  --text-caption-strong-leading: 1.55;
-  --text-body-leading: 1.6;
-  --text-body-strong-leading: 1.6;
-  --text-title-sm-leading: 1.45;
-  --text-title-leading: 1.35;
-  --text-display-sm-leading: 1.25;
-  --text-display-leading: 1.15;
+  /* 행간 — 절대 행간을 4의 배수 px 에 떨어뜨리고 배수는 그 결과로 둔다.
+     4단계 4격자의 확장이다.  Vercel 이 11·13·14px 을 전부 20px 로 모으는 방식.
+     주석의 px 값은 그 크기에서 나오는 실제 행간이다. */
+  --text-eyebrow-leading: 1.6;          /* 10px → 16px */
+  --text-caption-leading: 1.667;        /* 12px → 20px */
+  --text-caption-strong-leading: 1.667; /* 12px → 20px */
+  --text-body-leading: 1.714;           /* 14px → 24px */
+  --text-body-strong-leading: 1.714;    /* 14px → 24px */
+  --text-title-sm-leading: 1.412;       /* 17px → 24px */
+  --text-title-leading: 1.4;            /* 20px → 28px */
+  --text-display-sm-leading: 1.28;      /* 25px → 32px */
+  --text-display-leading: 1.125;        /* 32px → 36px */
 
   /* 모서리 — 크기 값은 네 종만 쓴다.
      알약(999px) · 원(50%) · 초기화(0)는 크기가 아니라 형태라 토큰을 두지 않는다. */
