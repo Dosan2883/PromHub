@@ -263,6 +263,16 @@ export async function handleContentStudioRoute(
     }
 
     if (request.method === "POST" && requestUrl.pathname === "/api/content-studio/short-form") {
+      // 서버 키로 렌더를 돌리고 사진까지 렌더 저장소에 올리는 경로라, 홍보물을 만들 사람만 들어온다.
+      const user = await dependencies.getAuthenticatedUser();
+      if (!user) {
+        dependencies.sendJson(response, 401, { message: "로그인이 필요합니다." });
+        return true;
+      }
+      if (user.role !== "creator") {
+        dependencies.sendJson(response, 403, { message: "홍보물 제작 계정만 영상을 만들 수 있습니다." });
+        return true;
+      }
       // 사진을 실어 보낼 수 있는 경로라 본문을 담기 전에 길이부터 본다.
       if (Number(request.headers["content-length"]) > maximumAttributedImageBytes) {
         dependencies.sendJson(response, 413, { message: "사진이 너무 큽니다." });
