@@ -186,11 +186,18 @@ function cropRect(
   return { x: (source.width - width) * factor, y: (source.height - height) * factor, width, height };
 }
 
+/** 출처를 새길 높이. 숏폼은 자막이 아래를 덮으므로 그 위를 피해 올려 붙인다. */
+export type AttributionPlacement = "top" | "bottom";
+
 /**
  * 크롭은 원본 우하단을 잘라내기도 해서 관광공사 워터마크가 남는다는 보장이 없다.
  * 본문 끝의 출처는 이미지만 따로 퍼갈 때 함께 가지 않으므로, 내려받는 그림에도 출처를 새긴다.
  */
-function drawSourceAttribution(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement): void {
+function drawSourceAttribution(
+  context: CanvasRenderingContext2D,
+  canvas: HTMLCanvasElement,
+  placement: AttributionPlacement = "bottom",
+): void {
   const label = "한국관광공사";
   const fontSize = Math.max(10, Math.round(canvas.width * 0.035));
   const paddingX = Math.round(fontSize * 0.6);
@@ -200,7 +207,7 @@ function drawSourceAttribution(context: CanvasRenderingContext2D, canvas: HTMLCa
   const boxWidth = context.measureText(label).width + paddingX * 2;
   const boxHeight = fontSize + paddingY * 2;
   const x = canvas.width - boxWidth - margin;
-  const y = canvas.height - boxHeight - margin;
+  const y = placement === "top" ? margin : canvas.height - boxHeight - margin;
   context.fillStyle = "rgba(0, 0, 0, 0.55)";
   context.fillRect(x, y, boxWidth, boxHeight);
   context.fillStyle = "#ffffff";
@@ -214,6 +221,7 @@ function drawCrop(
   target: { width: number; height: number },
   anchor: CropAnchor,
   withAttribution: boolean,
+  placement: AttributionPlacement = "bottom",
 ): void {
   canvas.width = target.width;
   canvas.height = target.height;
@@ -221,7 +229,7 @@ function drawCrop(
   if (!context) return;
   const rect = cropRect({ width: image.naturalWidth, height: image.naturalHeight }, target, anchor);
   context.drawImage(image, rect.x, rect.y, rect.width, rect.height, 0, 0, target.width, target.height);
-  if (withAttribution) drawSourceAttribution(context, canvas);
+  if (withAttribution) drawSourceAttribution(context, canvas, placement);
 }
 
 /** 미리보기 캔버스는 화면 크기에 맞춰 줄여 그린다. */
@@ -1163,10 +1171,11 @@ export function mountContentStudio(root: HTMLElement): void {
    */
   const attributedImage = async (
     target?: { width: number; height: number },
+    placement: AttributionPlacement = "bottom",
     anchor: CropAnchor = "center",
   ): Promise<{ url: string; sourceUrl: string } | undefined> => {
     if (imageSource?.kind !== "tourism-api" || !imageUrl) return undefined;
-    const cacheKey = `${imageUrl}|${target ? `${target.width}x${target.height}@${anchor}` : "full"}`;
+    const cacheKey = `${imageUrl}|${target ? `${target.width}x${target.height}@${anchor}` : "full"}|${placement}`;
     const cached = attributedCopies.get(cacheKey);
     if (cached) return cached;
     try {
@@ -1174,14 +1183,14 @@ export function mountContentStudio(root: HTMLElement): void {
       if (!image) return undefined;
       const canvas = document.createElement("canvas");
       if (target) {
-        drawCrop(canvas, image, target, anchor, true);
+        drawCrop(canvas, image, target, anchor, true, placement);
       } else {
         canvas.width = image.naturalWidth;
         canvas.height = image.naturalHeight;
         const context = canvas.getContext("2d");
         if (!context) return undefined;
         context.drawImage(image, 0, 0);
-        drawSourceAttribution(context, canvas);
+        drawSourceAttribution(context, canvas, placement);
       }
       const stored = await storeAttributedImage(canvas.toDataURL("image/jpeg", 0.92));
       attributedCopies.set(cacheKey, stored);
@@ -1760,8 +1769,9 @@ export function mountContentStudio(root: HTMLElement): void {
       // 영상은 밖으로 나가는 결과물이라, 관광 사진이면 출처를 새긴 사본을 넘긴다.
       // Shotstack이 사진을 세로 규격에 맞춰 다시 자르므로(fit: cover), 같은 규격으로 미리 잘라 두어야
       // 출처가 잘려나가지 않는다. 규격은 숏폼 채널에 적힌 값을 그대로 쓴다.
+      // 자막이 아래를 덮으므로 출처는 위에 새긴다. 내려받는 사진과 피드는 자막이 없어 그대로 아래에 둔다.
       // 다만 렌더 서버가 밖에서 받아가야 하므로, 사본 주소가 https가 아닌 개발 환경에서는 원본을 그대로 넘긴다.
-      const copy = await attributedImage(CHANNELS.find((item) => item.id === "shortform")?.size);
+      const copy = await attributedImage(CHANNELS.find((item) => item.id === "shortform")?.size, "top");
       const renderImageUrl = copy?.sourceUrl.startsWith("https:") ? copy.sourceUrl : shotstackImageUrl;
       const queued = await queueVideo({
         title: titleInput.value.trim() || draft.title,
