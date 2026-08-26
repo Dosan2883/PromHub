@@ -1,6 +1,11 @@
 import type { Region, UserRole } from "./types";
 import { fetchRegions, login, logoutOnPageExit, signup } from "./auth-api";
-import { getCurrentUser, setCurrentUser } from "./auth-state";
+import {
+  getCurrentUser,
+  isLoginPersistenceEnabled,
+  setCurrentUser,
+  setLoginPersistence,
+} from "./auth-state";
 
 function escapeHtml(value: string): string {
   const element = document.createElement("span");
@@ -171,6 +176,13 @@ function render(root: HTMLElement, regions: Region[]): void {
             <span>비밀번호</span>
             <input type="password" name="password" autocomplete="current-password" required />
           </label>
+          <label class="auth__remember">
+            <input type="checkbox" name="keepSignedIn" />
+            <span>
+              <strong>로그인 상태 유지</strong>
+              <small>체크하지 않으면 페이지를 나갈 때 로그아웃됩니다.</small>
+            </span>
+          </label>
           <p class="auth__error" role="alert" hidden></p>
           <button class="auth__submit" type="submit">로그인</button>
           ${demoAccounts()}
@@ -299,6 +311,7 @@ export function mountAuth(root: HTMLElement): void {
     // 되살아날 페이지에서는 건너뛰고, 실제로 떠나는 경우에만 세션을 지운다.
     if (event.persisted) return;
     if (!getCurrentUser()) return;
+    if (isLoginPersistenceEnabled()) return;
     setCurrentUser(null);
     logoutOnPageExit();
   });
@@ -598,8 +611,10 @@ export function mountAuth(root: HTMLElement): void {
     const password = String(formData.get("password") ?? "");
 
     if (form.dataset.form === "login") {
+      const keepSignedIn = formData.get("keepSignedIn") === "on";
       login(username, password)
         .then((user) => {
+          setLoginPersistence(keepSignedIn);
           setCurrentUser(user);
           render(root, regions);
           window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "home" } }));
@@ -644,6 +659,7 @@ export function mountAuth(root: HTMLElement): void {
       ...(role === "creator" ? { province, district } : {}),
     })
       .then((user) => {
+        setLoginPersistence(false);
         setCurrentUser(user);
         render(root, regions);
         window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "home" } }));
