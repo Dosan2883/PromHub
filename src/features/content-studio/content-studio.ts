@@ -186,8 +186,26 @@ function cropRect(
   return { x: (source.width - width) * factor, y: (source.height - height) * factor, width, height };
 }
 
-/** 출처를 새길 높이. 숏폼은 자막이 아래를 덮으므로 그 위를 피해 올려 붙인다. */
-export type AttributionPlacement = "top" | "bottom";
+/**
+ * 출처를 새길 자리. 어느 모서리에 붙일지와 글자 크기를 함께 정한다.
+ * 숏폼은 자막이 가운데 아래를 넓게 덮으므로 그 아래 왼쪽에 작게 둔다.
+ */
+export type AttributionPlacement = {
+  corner: "top-left" | "top-right" | "bottom-left" | "bottom-right";
+  /** 캔버스 너비 대비 글자 크기. */
+  scale?: number;
+  /** 모서리에서 띄울 여백. 캔버스 크기 대비 비율이며, 없으면 글자 크기에 맞춘 좁은 여백을 쓴다. */
+  inset?: number;
+};
+
+const DEFAULT_ATTRIBUTION: AttributionPlacement = { corner: "bottom-right" };
+/**
+ * 숏폼용 자리. 렌더가 확대하며 가장자리를 먹으므로 모서리에서 안쪽으로 들인다.
+ * 확대량은 공식 문서에 없어 zoomInSlow가 1.1배라는 것도 확실하지 않다.
+ * 마지막 프레임까지 출처가 남아야 하므로, 문서에 나온 가장 센 확대(1.3배)에서도
+ * 살아남는 값으로 둔다. 1.3배면 가로세로 각 11.5%가 잘린다.
+ */
+const SHORT_FORM_ATTRIBUTION: AttributionPlacement = { corner: "top-right", inset: 0.14 };
 
 /**
  * 크롭은 원본 우하단을 잘라내기도 해서 관광공사 워터마크가 남는다는 보장이 없다.
@@ -196,18 +214,19 @@ export type AttributionPlacement = "top" | "bottom";
 function drawSourceAttribution(
   context: CanvasRenderingContext2D,
   canvas: HTMLCanvasElement,
-  placement: AttributionPlacement = "bottom",
+  placement: AttributionPlacement = DEFAULT_ATTRIBUTION,
 ): void {
   const label = "한국관광공사";
-  const fontSize = Math.max(10, Math.round(canvas.width * 0.035));
+  const fontSize = Math.max(10, Math.round(canvas.width * (placement.scale ?? 0.035)));
   const paddingX = Math.round(fontSize * 0.6);
   const paddingY = Math.round(fontSize * 0.45);
-  const margin = Math.round(fontSize * 0.6);
+  const marginX = placement.inset ? Math.round(canvas.width * placement.inset) : Math.round(fontSize * 0.6);
+  const marginY = placement.inset ? Math.round(canvas.height * placement.inset) : Math.round(fontSize * 0.6);
   context.font = `600 ${fontSize}px sans-serif`;
   const boxWidth = context.measureText(label).width + paddingX * 2;
   const boxHeight = fontSize + paddingY * 2;
-  const x = canvas.width - boxWidth - margin;
-  const y = placement === "top" ? margin : canvas.height - boxHeight - margin;
+  const x = placement.corner.endsWith("left") ? marginX : canvas.width - boxWidth - marginX;
+  const y = placement.corner.startsWith("top") ? marginY : canvas.height - boxHeight - marginY;
   context.fillStyle = "rgba(0, 0, 0, 0.55)";
   context.fillRect(x, y, boxWidth, boxHeight);
   context.fillStyle = "#ffffff";
@@ -221,7 +240,7 @@ function drawCrop(
   target: { width: number; height: number },
   anchor: CropAnchor,
   withAttribution: boolean,
-  placement: AttributionPlacement = "bottom",
+  placement: AttributionPlacement = DEFAULT_ATTRIBUTION,
 ): void {
   canvas.width = target.width;
   canvas.height = target.height;
@@ -1189,7 +1208,7 @@ export function mountContentStudio(root: HTMLElement): void {
 
   /**
    * 영상에 넣을 사진. 렌더 규격으로 미리 잘라 렌더 쪽이 다시 자르지 않게 하고,
-   * 관광 사진이면 출처를 위쪽에 새긴다. 아래는 자막이 덮는 자리다.
+   * 관광 사진이면 확대 효과가 먹지 않을 만큼 안쪽으로 들여 오른쪽 위에 출처를 새긴다.
    * 이 사진은 우리 서버에 두지 않고 요청에 실어 보내 렌더 쪽이 직접 받아 두게 한다.
    */
   const renderImageDataUrl = async (): Promise<string | undefined> => {
@@ -1199,7 +1218,7 @@ export function mountContentStudio(root: HTMLElement): void {
       const image = await loadCropSource();
       if (!image) return undefined;
       const canvas = document.createElement("canvas");
-      drawCrop(canvas, image, size, "center", imageSource?.kind === "tourism-api", "top");
+      drawCrop(canvas, image, size, "center", imageSource?.kind === "tourism-api", SHORT_FORM_ATTRIBUTION);
       return canvas.toDataURL("image/jpeg", 0.92);
     } catch {
       return undefined;

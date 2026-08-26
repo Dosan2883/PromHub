@@ -67,7 +67,9 @@ export async function queueShortFormVideo(
               start: 0,
               length: 15,
               fit: "cover",
-              effect: "zoomIn",
+              // zoomIn은 1.3배까지 밀고 들어와 화면 가장자리를 크게 먹는다. 사진도 출처 표기도
+              // 그만큼 잘려나가므로, 1.1배까지만 움직이는 느린 쪽을 쓴다.
+              effect: "zoomInSlow",
             }],
           },
         ],
