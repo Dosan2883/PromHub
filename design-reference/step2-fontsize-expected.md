@@ -37,6 +37,19 @@ clamp는 폭마다 값이 다르다. **한 폭만 보고 판단하면 다른 폭
 따라서 `clamp(20px, 2.5vw, 25px)` 같은 상한 조정은 필요하지 않다 —
 고정 25px이 "폭에 따라 규칙이 갈리지 않는다"는 A안 원칙에도 맞는다.
 
+### ⚠️ 줄 번호는 파일이 길어지면 밀린다 — 값으로 대조할 것
+
+iOS 확대 방지 커밋이 `styles.css`에 **9줄을 더했다**(주석 5줄 + 선택자 6줄, 2988줄 자리).
+그 아래의 모든 줄 번호가 +9 밀렸고, 이 표와 치환 스크립트의 앵커가 한꺼번에 어긋났다.
+
+- 묶음7(홈) 치환에서 **5행이 "매칭 0건"으로 실패**했다. 스크립트가 *"그 줄에 기대한 값이
+  정확히 하나 있을 때만 바꾼다"* 는 안전장치를 갖고 있어 **한 건도 저장하지 않고 멈췄다.**
+  잘못된 선언을 건드리지 않았다.
+- 2992 초과 줄 번호 **26개를 +9로 정정**했고(이미 치환을 끝낸 묶음 포함), 재실행에서 36/36 통과했다.
+
+**앞으로 이 표를 볼 때**: 줄 번호는 참고용이고 **선택자와 값이 기준**이다.
+`styles.css` 위쪽을 편집하면 아래 줄 번호가 전부 밀린다.
+
 ### 별건 — iOS 확대 방지 규칙 수정은 이 표와 무관하다
 
 `@media (max-width: 520px)`의 확대 방지 규칙(2988~3001줄)에 입력 선택자 6종을 추가했다.
@@ -121,7 +134,7 @@ clamp는 폭마다 값이 다르다. **한 폭만 보고 판단하면 다른 폭
 | 2839 | `.leaderboard-post-dialog__copy-label` | 10px | 10px | 0 | `--text-eyebrow-size` · **성과 소속** |
 | 2840 | `.leaderboard-post-dialog__content` | 14px | 14px | 0 | `--text-body-size` · **성과 소속** |
 | 2842 | `.leaderboard-post-dialog__hint` | 9.5px | 10px | +0.5 | `--text-eyebrow-size` · **성과 소속** |
-| 3218 | `.leaderboard-post-dialog__head h2` `@@media (max-width: 520px` | 20px | **25px** | **+5** | `--text-display-sm-size` · **성과 소속** · ⚠️ 정정 |
+| 3227 | `.leaderboard-post-dialog__head h2` `@@media (max-width: 520px` | 20px | **25px** | **+5** | `--text-display-sm-size` · **성과 소속** · ⚠️ 정정 |
 
 ## 성과 — 선언 42개 (치환 39, 값 변화 29, 예외 3) ✅ 완료
 
@@ -169,9 +182,9 @@ clamp는 폭마다 값이 다르다. **한 폭만 보고 판단하면 다른 폭
 | 2855 | `.leaderboard-connect__account button` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
 | 2859 | `.leaderboard--loading h1, .leaderboard-error h1` | 28px | 25px | **-3** | `--text-display-sm-size` |
 | 2864 | `.leaderboard-error p:not(.leaderboard-eyebrow)` | 13px | 12px | -1 | `--text-caption-size` |
-| 3194 | `.leaderboard-head h1` `@@media (max-width: 520px` | 30px | 32px | **+2** | `--text-display-size` |
-| 3195 | `.leaderboard-head__lead` `@@media (max-width: 520px` | 14px | 14px | 0 | `--text-body-size` |
-| 3205 | `.leaderboard-summary__value` `@@media (max-width: 520px` | `28px` | — | — | **유지(예외)** |
+| 3203 | `.leaderboard-head h1` `@@media (max-width: 520px` | 30px | 32px | **+2** | `--text-display-size` |
+| 3204 | `.leaderboard-head__lead` `@@media (max-width: 520px` | 14px | 14px | 0 | `--text-body-size` |
+| 3214 | `.leaderboard-summary__value` `@@media (max-width: 520px` | `28px` | — | — | **유지(예외)** |
 
 ## 사진첩 — 선언 50개 (치환 50, 값 변화 37, 예외 0) ✅ 완료
 
@@ -230,13 +243,13 @@ clamp는 폭마다 값이 다르다. **한 폭만 보고 판단하면 다른 폭
 | 2930 | `.gallery__title` `@@media (max-width: 800px` | 28px | 25px | **-3** | `--text-display-sm-size` |
 | 2935 | `.gallery-chip` `@@media (max-width: 800px` | 12.5px | 12px | -0.5 | `--text-caption-size` |
 | 2936 | `.gallery__more` `@@media (max-width: 800px` | 13.5px | 14px | +0.5 | `--text-body-size` |
-| 3059 | `.gallery__title` `@@media (max-width: 520px` | 22px | 20px | **-2** | `--text-title-size` |
-| 3090 | `.photo-dialog__title` `@@media (max-width: 520px` | 18px | **20px** | **+2** | `--text-title-size` · ⚠️ 정정 (폭별 위계 통일) |
-| 3091 | `.photo-dialog__meta` `@@media (max-width: 520px` | 12.5px | 12px | -0.5 | `--text-caption-size` |
-| 3092 | `.photo-dialog__close` `@@media (max-width: 520px` | 15px | 14px | -1 | `--text-body-size` |
-| 3098 | `.crop-chip__label` `@@media (max-width: 520px` | 12px | 12px | 0 | `--text-caption-size` |
-| 3099 | `.crop-chip__loss` `@@media (max-width: 520px` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
-| 3102 | `.photo-dialog__esc` `@@media (max-width: 520px` | 10px | 10px | 0 | `--text-eyebrow-size` |
+| 3068 | `.gallery__title` `@@media (max-width: 520px` | 22px | 20px | **-2** | `--text-title-size` |
+| 3099 | `.photo-dialog__title` `@@media (max-width: 520px` | 18px | **20px** | **+2** | `--text-title-size` · ⚠️ 정정 (폭별 위계 통일) |
+| 3100 | `.photo-dialog__meta` `@@media (max-width: 520px` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 3101 | `.photo-dialog__close` `@@media (max-width: 520px` | 15px | 14px | -1 | `--text-body-size` |
+| 3107 | `.crop-chip__label` `@@media (max-width: 520px` | 12px | 12px | 0 | `--text-caption-size` |
+| 3108 | `.crop-chip__loss` `@@media (max-width: 520px` | 10.5px | 10px | -0.5 | `--text-eyebrow-size` |
+| 3111 | `.photo-dialog__esc` `@@media (max-width: 520px` | 10px | 10px | 0 | `--text-eyebrow-size` |
 
 ## 스튜디오 — 선언 69개 (치환 68, 값 변화 40, 예외 1) ✅ 완료
 
@@ -327,7 +340,7 @@ clamp는 폭마다 값이 다르다. **한 폭만 보고 판단하면 다른 폭
 | 791 | `.studio-status, .media-status, .model-picker__status, .c` | 12.5px | 12px | -0.5 | `--text-caption-size` |
 | 799 | `.studio-save__note` | 12px | 12px | 0 | `--text-caption-size` |
 | 816 | `.image-count` | 12px | 12px | 0 | `--text-caption-size` |
-| 2992 | `input, textarea, select,   .field input, .field textarea` `@@media (max-width: 520px` | 16px | 17px | +1 | `--text-title-sm-size` |
+| 3001 | `input, textarea, select,   .field input, .field textarea` `@@media (max-width: 520px` | 16px | 17px | +1 | `--text-title-sm-size` |
 
 ## 로그인 — 선언 46개 (치환 46, 값 변화 37, 예외 0) ✅ 완료
 
@@ -390,15 +403,27 @@ clamp는 폭마다 값이 다르다. **한 폭만 보고 판단하면 다른 폭
 | 2963 | `.auth__intro-title` `@@media (max-width: 800px` | 20px | 20px | 0 | `--text-title-size` |
 | 2964 | `.auth__title` `@@media (max-width: 800px` | 24px | 25px | +1 | `--text-display-sm-size` |
 | 2966 | `.auth__guide-detail` `@@media (max-width: 800px` | 13.5px | 14px | +0.5 | `--text-body-size` |
-| 3157 | `.auth__intro-title` `@@media (max-width: 520px` | 18px | 17px | -1 | `--text-title-sm-size` |
-| 3160 | `.auth__guide-case` `@@media (max-width: 520px` | 12.5px | 12px | -0.5 | `--text-caption-size` |
-| 3161 | `.auth__guide-answer` `@@media (max-width: 520px` | 14px | 14px | 0 | `--text-body-size` |
-| 3164 | `.auth__title` `@@media (max-width: 520px` | 21px | 20px | -1 | `--text-title-size` |
-| 3172 | `.auth__submit` `@@media (max-width: 520px` | 15px | 14px | -1 | `--text-body-size` |
-| 3178 | `.demo-account__note` `@@media (max-width: 520px` | 11px | 10px | -1 | `--text-eyebrow-size` |
-| 3180 | `.demo-accounts__hint` `@@media (max-width: 520px` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 3166 | `.auth__intro-title` `@@media (max-width: 520px` | 18px | 17px | -1 | `--text-title-sm-size` |
+| 3169 | `.auth__guide-case` `@@media (max-width: 520px` | 12.5px | 12px | -0.5 | `--text-caption-size` |
+| 3170 | `.auth__guide-answer` `@@media (max-width: 520px` | 14px | 14px | 0 | `--text-body-size` |
+| 3173 | `.auth__title` `@@media (max-width: 520px` | 21px | 20px | -1 | `--text-title-size` |
+| 3181 | `.auth__submit` `@@media (max-width: 520px` | 15px | 14px | -1 | `--text-body-size` |
+| 3187 | `.demo-account__note` `@@media (max-width: 520px` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 3189 | `.demo-accounts__hint` `@@media (max-width: 520px` | 11px | 10px | -1 | `--text-eyebrow-size` |
 
-## 홈 — 선언 42개 (치환 36, 값 변화 21, 예외 6)
+## 홈 — 선언 42개 (치환 36, 값 변화 21, 예외 6) ✅ 완료
+
+> **예외 6개 원문 유지 확인** — 세 폭 계산값이 before와 완전히 같다.
+>
+> | 선택자 | 1440 | 800 | 520 |
+> |---|---|---|---|
+> | `.home-hero__title` (1263 · 2945 · 3118) | 54px | 41.6px | 34.4px |
+> | `.home-mock--feed .home-mock__headline` (1422) | 24px | 28.3212px | 24px |
+> | `.home-mock--short .home-mock__headline` (1423) | 17px | 17px | 17px |
+> | `.home-mock__text` (1441) | 21px | 17px | 14px |
+>
+> **폭별 3선언 1세트** — `.home-hero__lead`는 방향이 갈린다.
+> 1440·800에서 16 → **17px (+1, 늘어남)**, 520에서 15 → **14px (−1, 줄어듦)**.
 
 | 줄 | 선택자 | 지금 | → | 이동 | 토큰 / 사유 |
 |---|---|---|---|---|---|
@@ -438,12 +463,12 @@ clamp는 폭마다 값이 다르다. **한 폭만 보고 판단하면 다른 폭
 | 1582 | `.home-foot__note` | 12px | 12px | 0 | `--text-caption-size` |
 | 1583 | `.home-foot__version` | 11px | 10px | -1 | `--text-eyebrow-size` |
 | 2945 | `.home-hero__title` `@@media (max-width: 800px` | `clamp(2rem, 5.4vw, 2.6rem)` | — | — | **유지(홈)** |
-| 3109 | `.home-hero__title` `@@media (max-width: 520px` | `clamp(1.7rem, 8.4vw, 2.15r` | — | — | **유지(홈)** |
-| 3110 | `.home-hero__lead` `@@media (max-width: 520px` | 15px | 14px | -1 | `--text-body-size` |
-| 3112 | `.home-hero__cta, .home-hero__link` `@@media (max-width: 520px` | 14px | 14px | 0 | `--text-body-size` |
-| 3115 | `.home-workflow__description` `@@media (max-width: 520px` | 12px | 12px | 0 | `--text-caption-size` |
-| 3137 | `.home-mock__text` `@@media (max-width: 520px` | 14px | 14px | 0 | `--text-body-size` |
-| 3139 | `.home-mock__tag` `@@media (max-width: 520px` | 11px | 10px | -1 | `--text-eyebrow-size` |
+| 3118 | `.home-hero__title` `@@media (max-width: 520px` | `clamp(1.7rem, 8.4vw, 2.15r` | — | — | **유지(홈)** |
+| 3119 | `.home-hero__lead` `@@media (max-width: 520px` | 15px | 14px | -1 | `--text-body-size` |
+| 3121 | `.home-hero__cta, .home-hero__link` `@@media (max-width: 520px` | 14px | 14px | 0 | `--text-body-size` |
+| 3124 | `.home-workflow__description` `@@media (max-width: 520px` | 12px | 12px | 0 | `--text-caption-size` |
+| 3146 | `.home-mock__text` `@@media (max-width: 520px` | 14px | 14px | 0 | `--text-body-size` |
+| 3148 | `.home-mock__tag` `@@media (max-width: 520px` | 11px | 10px | -1 | `--text-eyebrow-size` |
 
 ## 공용 — 선언 21개 (치환 21, 값 변화 14, 예외 0)
 
@@ -480,4 +505,4 @@ clamp는 폭마다 값이 다르다. **한 폭만 보고 판단하면 다른 폭
 | 1860 | `.cardnews-source` | 11px | 10px | -1 | `--text-eyebrow-size` |
 | 2071 | `.mobile-toolbar__status` | 13px | 12px | -1 | `--text-caption-size` |
 | 2926 | `.mobile-toolbar__status` `@@media (max-width: 800px` | 12px | 12px | 0 | `--text-caption-size` |
-| 3045 | `.mobile-toolbar__status` `@@media (max-width: 520px` | 12.16px | 12px | -0.16 | `--text-caption-size` |
+| 3054 | `.mobile-toolbar__status` `@@media (max-width: 520px` | 12.16px | 12px | -0.16 | `--text-caption-size` |
