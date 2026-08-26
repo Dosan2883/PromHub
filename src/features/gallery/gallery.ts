@@ -388,6 +388,9 @@ function photoDialogMarkup(photo: Photo, creator: boolean): string {
           </div>
         </div>
         ${imageUrl && resolution ? `<p class="photo-dialog__loading" role="status">원본 불러오는 중 · ${escapeHtml(resolution)}</p>` : ""}
+        <div class="photo-dialog__band" data-visible="false">
+          <p class="photo-dialog__band-text">잘려나가는 원본 로고 대신, 내려받는 그림에 출처가 새로 표기됩니다.</p>
+        </div>
         <div class="photo-dialog__foot">
           <div class="crop-chips" role="group" aria-label="규격 선택">${CROP_TARGETS.map((target) => cropChip(photo, target)).join("")}
           </div>
@@ -413,11 +416,12 @@ function openPhotoDialog(photo: Photo): void {
 
   const frame = dialog.querySelector<HTMLElement>(".photo-dialog__frame");
   const crop = dialog.querySelector<HTMLElement>(".photo-dialog__crop");
+  const band = dialog.querySelector<HTMLElement>(".photo-dialog__band");
   const image = dialog.querySelector<HTMLImageElement>(".photo-dialog__image");
 
   const selectCrop = (key: string): void => {
     const target = CROP_TARGETS.find((item) => item.key === key);
-    if (!target || !crop) return;
+    if (!target || !crop || !band) return;
 
     for (const chip of dialog.querySelectorAll<HTMLElement>(".crop-chip")) {
       const active = chip.dataset.crop === key;
@@ -427,10 +431,13 @@ function openPhotoDialog(photo: Photo): void {
 
     if (target.ratio === undefined) {
       crop.hidden = true;
+      band.dataset.visible = "false";
       return;
     }
 
     const rect = cropRect(photoRatio(photo), target.ratio);
+    // 센터 크롭은 원본 우하단을 남기지 못하므로, 조금이라도 잘리면 로고도 함께 사라진다.
+    band.dataset.visible = String(cropLoss(photoRatio(photo), target.ratio) > 0);
     crop.style.setProperty("--crop-left", `${rect.left.toFixed(2)}%`);
     crop.style.setProperty("--crop-top", `${rect.top.toFixed(2)}%`);
     crop.style.setProperty("--crop-width", `${rect.width.toFixed(2)}%`);
