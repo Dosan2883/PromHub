@@ -35,7 +35,13 @@ export type ModelLookupResult = { provider: CopyProvider | CardNewsProvider; mod
 export type StudioConfig = {
   copywriting: ProviderStatus[];
   cardNews: ProviderStatus[];
-  shortForm: { provider: string; environment: string; ready: boolean };
+  /** size는 렌더 출력 규격. 브라우저가 이 규격으로 미리 잘라야 렌더가 다시 자르지 않는다. */
+  shortForm: {
+    provider: string;
+    environment: string;
+    ready: boolean;
+    size?: { width: number; height: number };
+  };
 };
 
 export type GeneratedImage = {

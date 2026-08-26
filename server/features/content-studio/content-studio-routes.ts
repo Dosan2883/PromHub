@@ -8,9 +8,10 @@ import { generateCardNewsImages } from "./providers/pollinations-card-news.js";
 import { generateCardNewsImagesWithOpenAi } from "./providers/openai-card-news.js";
 import { generateCardNewsImagesWithGemini } from "./providers/gemini-card-news.js";
 import { getShortFormVideoStatus, queueShortFormVideo } from "./providers/shotstack-short-form.js";
+import { ingestRenderImage } from "./providers/shotstack-ingest.js";
 import { lookupCardNewsModels, lookupCopyModels } from "./providers/model-lookup.js";
 import type { CardNewsProvider, ContentBrief, CopyProvider } from "./types.js";
-import { readGeneratedImage } from "./generated-media-store.js";
+import { readGeneratedImage, saveGeneratedImage } from "./generated-media-store.js";
 import { loadServerRuntimeConfig } from "../deployment/runtime-config.js";
 
 const allowedOrigin = loadServerRuntimeConfig().allowedOrigin;
@@ -18,6 +19,7 @@ const allowedOrigin = loadServerRuntimeConfig().allowedOrigin;
 type RouteDependencies = {
   readBody(request: IncomingMessage): Promise<unknown>;
   sendJson(response: ServerResponse, statusCode: number, body: unknown): void;
+  getAuthenticatedUser(): Promise<{ id: string; role: "creator" | "viewer" } | undefined>;
 };
 
 function isNonEmptyString(value: unknown): value is string {
@@ -52,6 +54,24 @@ function isContentBrief(value: unknown): value is ContentBrief {
     && [candidate.audience, candidate.channel, candidate.tone, candidate.goal]
       .every((field) => isSizedString(field, 300))
     && hasValidSourcePhoto;
+}
+
+/** 브라우저가 출처를 새겨 올려보내는 사진의 상한. 본문을 읽기 전에 헤더로 먼저 걸러 디스크를 지킨다. */
+const maximumAttributedImageBytes = 8 * 1024 * 1024;
+
+/**
+ * 클라이언트가 보낸 data URL에서 JPEG 바이트를 꺼낸다.
+ * 확장자는 호출자가 정하는 값이라 믿을 수 없으므로, 실제 앞머리(FF D8 FF)로 JPEG인지 확인한다.
+ */
+function readJpegDataUrl(value: unknown): Buffer | undefined {
+  if (typeof value !== "string") return undefined;
+  const prefix = "data:image/jpeg;base64,";
+  if (!value.startsWith(prefix)) return undefined;
+  const base64 = value.slice(prefix.length);
+  if (base64.length > maximumAttributedImageBytes) return undefined;
+  const image = Buffer.from(base64, "base64");
+  const isJpeg = image.length > 3 && image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff;
+  return isJpeg ? image : undefined;
 }
 
 /** 프록시로 대신 받아올 수 있는 이미지 호스트. 임의 주소를 서버가 대신 요청하지 않도록 화이트리스트로 제한한다. */
@@ -148,6 +168,33 @@ export async function handleContentStudioRoute(
       return true;
     }
 
+    // 피드에 실리는 사진은 관광공사 원본 주소를 그대로 가리켜 출처가 화면에 드러나지 않는다.
+    // 브라우저가 출처를 새긴 사본을 만들어 보내면 여기서 받아 두고, 게시물이 그 사본을 가리키게 한다.
+    if (request.method === "POST" && requestUrl.pathname === "/api/content-studio/attributed-image") {
+      const user = await dependencies.getAuthenticatedUser();
+      if (!user) {
+        dependencies.sendJson(response, 401, { message: "로그인이 필요합니다." });
+        return true;
+      }
+      if (user.role !== "creator") {
+        dependencies.sendJson(response, 403, { message: "홍보물 제작 계정만 사진을 올릴 수 있습니다." });
+        return true;
+      }
+      // 본문을 통째로 버퍼에 담기 전에 길이부터 본다.
+      if (Number(request.headers["content-length"]) > maximumAttributedImageBytes) {
+        dependencies.sendJson(response, 413, { message: "사진이 너무 큽니다." });
+        return true;
+      }
+      const body = await dependencies.readBody(request) as Record<string, unknown> | null;
+      const image = readJpegDataUrl(body?.image);
+      if (!image) {
+        dependencies.sendJson(response, 400, { message: "출처를 새긴 JPEG 사진이 필요합니다." });
+        return true;
+      }
+      dependencies.sendJson(response, 201, { url: await saveGeneratedImage(image, "image/jpeg") });
+      return true;
+    }
+
     if (request.method === "GET" && requestUrl.pathname === "/api/content-studio/config") {
       dependencies.sendJson(response, 200, publicContentStudioConfig(config));
       return true;
@@ -216,6 +263,21 @@ export async function handleContentStudioRoute(
     }
 
     if (request.method === "POST" && requestUrl.pathname === "/api/content-studio/short-form") {
+      // 서버 키로 렌더를 돌리고 사진까지 렌더 저장소에 올리는 경로라, 홍보물을 만들 사람만 들어온다.
+      const user = await dependencies.getAuthenticatedUser();
+      if (!user) {
+        dependencies.sendJson(response, 401, { message: "로그인이 필요합니다." });
+        return true;
+      }
+      if (user.role !== "creator") {
+        dependencies.sendJson(response, 403, { message: "홍보물 제작 계정만 영상을 만들 수 있습니다." });
+        return true;
+      }
+      // 사진을 실어 보낼 수 있는 경로라 본문을 담기 전에 길이부터 본다.
+      if (Number(request.headers["content-length"]) > maximumAttributedImageBytes) {
+        dependencies.sendJson(response, 413, { message: "사진이 너무 큽니다." });
+        return true;
+      }
       const input = await dependencies.readBody(request);
       if (!isVideoRequest(input)) {
         dependencies.sendJson(response, 400, { message: "제목, 대본, 카드뉴스 이미지가 필요합니다." });
@@ -223,7 +285,27 @@ export async function handleContentStudioRoute(
       }
       const candidate = input as Record<string, unknown>;
       const userApiKey = isNonEmptyString(candidate.apiKey) ? candidate.apiKey.trim() : undefined;
-      const render = await queueShortFormVideo(input, userApiKey || config.shotstack.apiKey, config.shotstack.environment);
+      const apiKey = userApiKey || config.shotstack.apiKey;
+      // 사진을 함께 보냈으면 주소를 알려주는 대신 렌더 쪽에 직접 올린다.
+      // 그래야 우리 서버가 밖에서 닿지 않는 곳에 있어도 렌더가 사진을 받아볼 수 있다.
+      const image = readJpegDataUrl(candidate.image);
+      if (candidate.image !== undefined && !image) {
+        dependencies.sendJson(response, 400, { message: "영상에 넣을 JPEG 사진이 올바르지 않습니다." });
+        return true;
+      }
+      if (image && !apiKey) {
+        dependencies.sendJson(response, 503, { message: "SHOTSTACK_API_KEY가 설정되지 않았습니다." });
+        return true;
+      }
+      const imageUrl = image
+        ? await ingestRenderImage(image, "image/jpeg", apiKey as string, config.shotstack.environment)
+        : input.imageUrl;
+      const render = await queueShortFormVideo(
+        { ...input, imageUrl },
+        apiKey,
+        config.shotstack.environment,
+        config.shotstack.output,
+      );
       dependencies.sendJson(response, 202, render);
       return true;
     }

@@ -56,6 +56,14 @@ export function lookupModels(scope: "copy" | "cardNews", apiKey: string): Promis
   });
 }
 
+/** 출처를 새긴 사본을 서버에 두고, 게시물이 원본 대신 그 주소를 가리키게 한다. */
+export function storeAttributedImage(image: string): Promise<{ url: string }> {
+  return requestJson<{ url: string }>("/api/content-studio/attributed-image", {
+    method: "POST",
+    body: JSON.stringify({ image }),
+  });
+}
+
 export function generateCopy(brief: ContentBrief, apiKey?: string, model?: string): Promise<GeneratedCopy> {
   return requestJson<GeneratedCopy>("/api/content-studio/copy", {
     method: "POST",
@@ -76,8 +84,13 @@ export function generateImages(
   });
 }
 
+/**
+ * image를 함께 보내면 서버가 그 사진을 렌더 쪽에 직접 올린다.
+ * 렌더 서버가 우리 주소로 찾아올 필요가 없어져, 밖에서 닿지 않는 개발 환경에서도 그대로 동작한다.
+ * imageUrl은 사진을 만들지 못했을 때를 위한 대비책으로 함께 보낸다.
+ */
 export function queueVideo(
-  input: { title: string; script: string; imageUrl: string },
+  input: { title: string; script: string; imageUrl: string; image?: string },
   apiKey?: string,
 ): Promise<RenderStatus> {
   return requestJson<RenderStatus>("/api/content-studio/short-form", {

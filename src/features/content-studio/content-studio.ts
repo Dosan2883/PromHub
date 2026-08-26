@@ -7,6 +7,7 @@ import {
   publishGeneratedPost,
   queueVideo,
   saveGeneratedPost,
+  storeAttributedImage,
 } from "./content-studio-api";
 import type {
   CardNewsProvider,
@@ -185,11 +186,61 @@ function cropRect(
   return { x: (source.width - width) * factor, y: (source.height - height) * factor, width, height };
 }
 
+/**
+ * 출처를 새길 자리. 어느 모서리에 붙일지와 글자 크기를 함께 정한다.
+ * 숏폼은 자막이 가운데 아래를 넓게 덮으므로 그 아래 왼쪽에 작게 둔다.
+ */
+export type AttributionPlacement = {
+  corner: "top-left" | "top-right" | "bottom-left" | "bottom-right";
+  /** 캔버스 너비 대비 글자 크기. */
+  scale?: number;
+  /** 모서리에서 띄울 여백. 캔버스 크기 대비 비율이며, 없으면 글자 크기에 맞춘 좁은 여백을 쓴다. */
+  inset?: number;
+};
+
+const DEFAULT_ATTRIBUTION: AttributionPlacement = { corner: "bottom-right" };
+/**
+ * 숏폼용 자리. 렌더가 확대하며 가장자리를 먹으므로 모서리에서 안쪽으로 들인다.
+ * 확대량은 공식 문서에 없어 zoomInSlow가 1.1배라는 것도 확실하지 않다.
+ * 마지막 프레임까지 출처가 남아야 하므로, 문서에 나온 가장 센 확대(1.3배)에서도
+ * 살아남는 값으로 둔다. 1.3배면 가로세로 각 11.5%가 잘린다.
+ */
+const SHORT_FORM_ATTRIBUTION: AttributionPlacement = { corner: "top-right", inset: 0.14 };
+
+/**
+ * 크롭은 원본 우하단을 잘라내기도 해서 관광공사 워터마크가 남는다는 보장이 없다.
+ * 본문 끝의 출처는 이미지만 따로 퍼갈 때 함께 가지 않으므로, 내려받는 그림에도 출처를 새긴다.
+ */
+function drawSourceAttribution(
+  context: CanvasRenderingContext2D,
+  canvas: HTMLCanvasElement,
+  placement: AttributionPlacement = DEFAULT_ATTRIBUTION,
+): void {
+  const label = "한국관광공사";
+  const fontSize = Math.max(10, Math.round(canvas.width * (placement.scale ?? 0.035)));
+  const paddingX = Math.round(fontSize * 0.6);
+  const paddingY = Math.round(fontSize * 0.45);
+  const marginX = placement.inset ? Math.round(canvas.width * placement.inset) : Math.round(fontSize * 0.6);
+  const marginY = placement.inset ? Math.round(canvas.height * placement.inset) : Math.round(fontSize * 0.6);
+  context.font = `600 ${fontSize}px sans-serif`;
+  const boxWidth = context.measureText(label).width + paddingX * 2;
+  const boxHeight = fontSize + paddingY * 2;
+  const x = placement.corner.endsWith("left") ? marginX : canvas.width - boxWidth - marginX;
+  const y = placement.corner.startsWith("top") ? marginY : canvas.height - boxHeight - marginY;
+  context.fillStyle = "rgba(0, 0, 0, 0.55)";
+  context.fillRect(x, y, boxWidth, boxHeight);
+  context.fillStyle = "#ffffff";
+  context.textBaseline = "middle";
+  context.fillText(label, x + paddingX, y + boxHeight / 2);
+}
+
 function drawCrop(
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
   target: { width: number; height: number },
   anchor: CropAnchor,
+  withAttribution: boolean,
+  placement: AttributionPlacement = DEFAULT_ATTRIBUTION,
 ): void {
   canvas.width = target.width;
   canvas.height = target.height;
@@ -197,6 +248,7 @@ function drawCrop(
   if (!context) return;
   const rect = cropRect({ width: image.naturalWidth, height: image.naturalHeight }, target, anchor);
   context.drawImage(image, rect.x, rect.y, rect.width, rect.height, 0, 0, target.width, target.height);
+  if (withAttribution) drawSourceAttribution(context, canvas, placement);
 }
 
 /** 미리보기 캔버스는 화면 크기에 맞춰 줄여 그린다. */
@@ -853,6 +905,8 @@ export function mountContentStudio(root: HTMLElement): void {
   let draft: GeneratedCopy | undefined;
   let imageUrl: string | undefined;
   let shotstackImageUrl: string | undefined;
+  /** 출처를 새긴 사본. 원본 주소와 규격이 같으면 다시 만들지 않도록 기억해 둔다. */
+  const attributedCopies = new Map<string, { url: string }>();
   let video: RenderStatus | undefined;
   let copyProvider: ContentBrief["provider"] | undefined;
   let copyModel: string | undefined;
@@ -979,9 +1033,10 @@ export function mountContentStudio(root: HTMLElement): void {
     if (channel.asset === "feed") {
       return `<p class="crop__note">${escapeHtml(FEED_CROP_NOTE)}</p>`;
     }
+    // 영상은 렌더 규격에 맞춰 미리 자른 사진으로 만들어지므로, 여기서 크롭을 다시 고를 여지가 없다.
     if (channel.asset === "video") {
       return `
-              <span class="crop__label">CROP · 해당 없음</span>
+              <span class="crop__label">RENDER · ${escapeHtml(channel.size ? `${channel.size.width}×${channel.size.height}` : "완성본")}</span>
               ${video?.url
                 ? `<video class="crop__video" src="${escapeHtml(safeMediaUrl(video.url) ?? "")}" preload="metadata" muted playsinline></video>`
                 : '<p class="crop__missing">숏폼 영상이 아직 없습니다.</p>'}
@@ -1093,7 +1148,7 @@ export function mountContentStudio(root: HTMLElement): void {
     for (const canvas of canvases) {
       const channel = CHANNELS.find((item) => item.id === canvas.dataset.canvasChannel);
       if (!channel?.size) continue;
-      drawCrop(canvas, image, previewSize(channel.size), anchorFor(channel.id));
+      drawCrop(canvas, image, previewSize(channel.size), anchorFor(channel.id), imageSource?.kind === "tourism-api");
     }
   };
 
@@ -1109,7 +1164,7 @@ export function mountContentStudio(root: HTMLElement): void {
       const image = await loadCropSource();
       if (!image) throw new Error("원본 이미지를 불러오지 못했습니다.");
       const canvas = document.createElement("canvas");
-      drawCrop(canvas, image, channel.size, anchorFor(channel.id));
+      drawCrop(canvas, image, channel.size, anchorFor(channel.id), imageSource?.kind === "tourism-api");
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
       if (!blob) throw new Error("이미지를 만들지 못했습니다.");
       const objectUrl = URL.createObjectURL(blob);
@@ -1120,6 +1175,53 @@ export function mountContentStudio(root: HTMLElement): void {
       // 캔버스가 막히면 크롭을 포기하고 원본을 그대로 내려받는다.
       triggerDownload(original, "card-news-original");
       setStatus(publishStatus, `${channel.name} 규격으로 자르지 못해 원본 이미지를 그대로 내려받았습니다.`, "error");
+    }
+  };
+
+  /**
+   * 피드에 실을 사진에 출처를 새겨 서버에 둔다.
+   * 자르지 않고 원본 화면 그대로 새기므로 피드에 보이는 구도는 원본과 같다.
+   * 새기지 못하면 undefined를 돌려주고 부르는 쪽이 원본 주소로 돌아간다.
+   * 출처 한 줄 때문에 저장을 막을 일은 아니다.
+   */
+  const attributedImage = async (): Promise<{ url: string } | undefined> => {
+    if (imageSource?.kind !== "tourism-api" || !imageUrl) return undefined;
+    const cached = attributedCopies.get(imageUrl);
+    if (cached) return cached;
+    try {
+      const image = await loadCropSource();
+      if (!image) return undefined;
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d");
+      if (!context) return undefined;
+      context.drawImage(image, 0, 0);
+      drawSourceAttribution(context, canvas);
+      const stored = await storeAttributedImage(canvas.toDataURL("image/jpeg", 0.92));
+      attributedCopies.set(imageUrl, stored);
+      return stored;
+    } catch {
+      return undefined;
+    }
+  };
+
+  /**
+   * 영상에 넣을 사진. 렌더 규격으로 미리 잘라 렌더 쪽이 다시 자르지 않게 하고,
+   * 관광 사진이면 확대 효과가 먹지 않을 만큼 안쪽으로 들여 오른쪽 위에 출처를 새긴다.
+   * 이 사진은 우리 서버에 두지 않고 요청에 실어 보내 렌더 쪽이 직접 받아 두게 한다.
+   */
+  const renderImageDataUrl = async (): Promise<string | undefined> => {
+    const size = CHANNELS.find((item) => item.id === "shortform")?.size;
+    if (!size || !cuts.length) return undefined;
+    try {
+      const image = await loadCropSource();
+      if (!image) return undefined;
+      const canvas = document.createElement("canvas");
+      drawCrop(canvas, image, size, "center", imageSource?.kind === "tourism-api", SHORT_FORM_ATTRIBUTION);
+      return canvas.toDataURL("image/jpeg", 0.92);
+    } catch {
+      return undefined;
     }
   };
 
@@ -1340,6 +1442,11 @@ export function mountContentStudio(root: HTMLElement): void {
     serverCopyOptions = config.copywriting.filter((item) => item.ready && isCopyProvider(item.id));
     serverCardOptions = config.cardNews.filter((item) => item.ready && isCardNewsProvider(item.id));
     serverVideoReady = config.shortForm.ready;
+    // 렌더 출력 규격은 서버가 정한다. 여기 적힌 값과 어긋나면 렌더가 사진을 다시 잘라
+    // 출처 표기까지 깎아내므로, 서버가 알려준 규격으로 맞춰 둔다.
+    const renderSize = config.shortForm.size;
+    const shortFormChannel = CHANNELS.find((item) => item.id === "shortform");
+    if (renderSize && shortFormChannel) shortFormChannel.size = renderSize;
 
     const defaultCopy = serverCopyOptions[0];
     if (defaultCopy && isCopyProvider(defaultCopy.id)) {
@@ -1684,10 +1791,14 @@ export function mountContentStudio(root: HTMLElement): void {
     syncState();
     setStatus(mediaStatus, "Shotstack 렌더를 요청하고 있습니다.");
     try {
+      // 자른 사진을 요청에 실어 보내면 서버가 렌더 쪽에 직접 올린다.
+      // 만들지 못했을 때만 주소로 넘어가는데, 그 경우 출처 없는 원본이 쓰인다.
+      const renderImage = await renderImageDataUrl();
       const queued = await queueVideo({
         title: titleInput.value.trim() || draft.title,
         script: draft.shortFormScript,
         imageUrl: shotstackImageUrl,
+        ...(renderImage ? { image: renderImage } : {}),
       }, videoApiKeyInput.value.trim() || undefined);
       let polls = 0;
       renderProgress(queued.status, 1);
@@ -1727,6 +1838,7 @@ export function mountContentStudio(root: HTMLElement): void {
     saveButton.disabled = true;
     setStatus(mediaStatus, "생성한 글을 서버에 저장하고 있습니다.");
     try {
+      const feedImageUrl = (await attributedImage())?.url ?? imageUrl;
       const savedPost = await saveGeneratedPost({
         title: titleInput.value.trim() || draft.title,
         content: contentInput.value.trim() || draft.content,
@@ -1741,7 +1853,7 @@ export function mountContentStudio(root: HTMLElement): void {
           ...(brief.sourcePhoto ? { sourcePhoto: brief.sourcePhoto } : {}),
         },
         media: {
-          ...(imageUrl ? { cardNewsImageUrl: imageUrl } : {}),
+          ...(feedImageUrl ? { cardNewsImageUrl: feedImageUrl } : {}),
           ...(cuts.length ? { cardNewsImageUrls: cuts } : {}),
           ...(video?.url ? { shortFormVideoUrl: video.url } : {}),
           ...(video?.id ? { shotstackRenderId: video.id } : {}),
@@ -1770,6 +1882,7 @@ export function mountContentStudio(root: HTMLElement): void {
     imageSource = undefined;
     imageUrl = undefined;
     shotstackImageUrl = undefined;
+    attributedCopies.clear();
     video = undefined;
     cuts = [];
     tags = [];

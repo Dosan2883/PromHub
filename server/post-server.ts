@@ -32,9 +32,27 @@ function sendJson(
   response.end(JSON.stringify(body));
 }
 
+/**
+ * 본문 상한. 사진을 실어 보내는 경로가 있어 넉넉하지만, 없으면 한 요청이 메모리를 끝없이 먹는다.
+ * 경로별 상한은 각자 더 좁게 두고, 여기서는 그 아래로 통과한 것만 막는다.
+ */
+const maximumRequestBodyBytes = 12 * 1024 * 1024;
+
+export class PayloadTooLargeError extends Error {}
+
+/**
+ * content-length는 보내는 쪽이 정하는 값이라 믿을 수 없다.
+ * chunked로 보내면 헤더 자체가 없으므로, 받으면서 세어 상한을 넘기면 끊는다.
+ */
 async function readRequestBody(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    // 여기서 소켓을 끊으면 413을 실어 보낼 길이 사라진다. 읽기만 멈추고 응답은 평소대로 쓴다.
+    if (size > maximumRequestBodyBytes) throw new PayloadTooLargeError("요청 본문이 너무 큽니다.");
+    chunks.push(Buffer.from(chunk));
+  }
   if (chunks.length === 0) return {};
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
@@ -87,6 +105,11 @@ const server = createServer(async (request, response) => {
     const handledByContentStudio = await handleContentStudioRoute(request, response, requestUrl, {
       readBody: readRequestBody,
       sendJson,
+      getAuthenticatedUser: async () => getAuthenticatedUser(
+        request,
+        await readUsers(runtimeConfig.dataDirectory),
+        runtimeConfig.sessionSecret,
+      ),
     });
     if (handledByContentStudio) return;
 
@@ -204,6 +227,10 @@ const server = createServer(async (request, response) => {
 
     sendJson(response, 404, { message: "요청한 파일을 찾을 수 없습니다." });
   } catch (error) {
+    if (error instanceof PayloadTooLargeError) {
+      sendJson(response, 413, { message: error.message });
+      return;
+    }
     console.error(error);
     sendJson(response, 500, { message: "서버 처리 중 오류가 발생했습니다." });
   }

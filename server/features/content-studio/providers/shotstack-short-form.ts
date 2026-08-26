@@ -21,6 +21,7 @@ export async function queueShortFormVideo(
   input: { title: string; script: string; imageUrl: string },
   apiKey: string | undefined,
   environment: "stage" | "v1",
+  output: { width: number; height: number },
 ): Promise<ShotstackRenderStatus> {
   if (!apiKey) {
     throw new ProviderError("SHOTSTACK_API_KEY가 설정되지 않았습니다.", 503);
@@ -66,14 +67,16 @@ export async function queueShortFormVideo(
               start: 0,
               length: 15,
               fit: "cover",
-              effect: "zoomIn",
+              // zoomIn은 1.3배까지 밀고 들어와 화면 가장자리를 크게 먹는다. 사진도 출처 표기도
+              // 그만큼 잘려나가므로, 1.1배까지만 움직이는 느린 쪽을 쓴다.
+              effect: "zoomInSlow",
             }],
           },
         ],
       },
       output: {
         format: "mp4",
-        size: { width: 1080, height: 1920 },
+        size: output,
       },
     }),
     signal: AbortSignal.timeout(60_000),

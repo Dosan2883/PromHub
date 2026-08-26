@@ -2074,6 +2074,21 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 /* 로딩 줄은 원본을 기다리는 동안에만 남는다. 캐시에 있으면 열리자마자 사라진다. */
 .photo-dialog__card:not(:has(.photo-dialog__frame[data-state="loading"])) .photo-dialog__loading { display: none; }
 
+/* 띠가 붙었다 사라질 때 모달이 튀지 않게 행 높이를 0fr↔1fr로 접는다. */
+.photo-dialog__band { display: grid; grid-template-rows: 0fr; padding-inline: 24px; transition: grid-template-rows 220ms ease; }
+.photo-dialog__band[data-visible="true"] { grid-template-rows: 1fr; }
+.photo-dialog__band-text {
+  overflow: hidden;
+  margin: 0;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+}
+.photo-dialog__band[data-visible="true"] .photo-dialog__band-text { padding: 12px 16px; }
+
 .photo-dialog__foot { display: flex; align-items: center; gap: 24px; padding: 16px 24px 18px 28px; border-top: 1px solid var(--line); }
 .crop-chips { display: flex; flex: none; align-items: center; gap: 8px; }
 
@@ -2535,6 +2550,28 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 }
 .auth__field input:focus-visible,
 .auth__field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.auth__remember {
+  display: inline-flex;
+  align-items: flex-start;
+  justify-self: start;
+  gap: 10px;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.auth__remember input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.auth__remember > span { display: grid; gap: 2px; }
+.auth__remember strong { color: var(--ink); font-size: var(--text-body-size); font-weight: 600; }
+.auth__remember small { color: var(--faint); font-size: var(--text-caption-size); font-weight: 400; }
+.auth__remember:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--radius-sm); }
 
 /* fieldset의 테두리는 없앤다. 카드가 각자 테두리를 갖는데 바깥에 하나 더 두면
    상자 안의 상자가 된다. 카드는 안쪽 div에 담는다 — legend는 flex 항목으로
@@ -3043,6 +3080,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .post-card { transition: none; }
   .render-progress__bar::after { animation: none; width: 100%; opacity: 0.5; }
   .gallery-photo--skeleton { animation: none; opacity: 0.75; }
+  .photo-dialog__band { transition: none; }
   .photo-dialog__image { transition: none; }
   .feature-card, .feature-card__arrow, .home-hero__cta, .home-hero__link, .app-nav__link { transition: none; }
   .feature-card[data-status="ready"]:active { transform: none; }
@@ -3265,6 +3303,8 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .photo-dialog__close { width: 32px; height: 32px; border-radius: var(--radius-lg); font-size: var(--text-body-size); }
   .photo-dialog__stage { padding: 0; }
   .photo-dialog__frame { border-radius: 0; }
+  .photo-dialog__band { padding-inline: 20px; }
+  .photo-dialog__band[data-visible="true"] .photo-dialog__band-text { margin-top: 12px; }
   .photo-dialog__foot { flex-direction: column; align-items: stretch; gap: 16px; padding: 14px 20px 18px; }
   .crop-chips { justify-content: space-between; gap: 8px; }
   .crop-chip { gap: 4px; padding: 7px 10px; }
