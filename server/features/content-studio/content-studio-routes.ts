@@ -10,7 +10,7 @@ import { generateCardNewsImagesWithGemini } from "./providers/gemini-card-news.j
 import { getShortFormVideoStatus, queueShortFormVideo } from "./providers/shotstack-short-form.js";
 import { lookupCardNewsModels, lookupCopyModels } from "./providers/model-lookup.js";
 import type { CardNewsProvider, ContentBrief, CopyProvider } from "./types.js";
-import { readGeneratedImage } from "./generated-media-store.js";
+import { readGeneratedImage, saveGeneratedImage } from "./generated-media-store.js";
 import { loadServerRuntimeConfig } from "../deployment/runtime-config.js";
 
 const allowedOrigin = loadServerRuntimeConfig().allowedOrigin;
@@ -18,6 +18,7 @@ const allowedOrigin = loadServerRuntimeConfig().allowedOrigin;
 type RouteDependencies = {
   readBody(request: IncomingMessage): Promise<unknown>;
   sendJson(response: ServerResponse, statusCode: number, body: unknown): void;
+  getAuthenticatedUser(): Promise<{ id: string; role: "creator" | "viewer" } | undefined>;
 };
 
 function isNonEmptyString(value: unknown): value is string {
@@ -52,6 +53,24 @@ function isContentBrief(value: unknown): value is ContentBrief {
     && [candidate.audience, candidate.channel, candidate.tone, candidate.goal]
       .every((field) => isSizedString(field, 300))
     && hasValidSourcePhoto;
+}
+
+/** 브라우저가 출처를 새겨 올려보내는 사진의 상한. 본문을 읽기 전에 헤더로 먼저 걸러 디스크를 지킨다. */
+const maximumAttributedImageBytes = 8 * 1024 * 1024;
+
+/**
+ * 클라이언트가 보낸 data URL에서 JPEG 바이트를 꺼낸다.
+ * 확장자는 호출자가 정하는 값이라 믿을 수 없으므로, 실제 앞머리(FF D8 FF)로 JPEG인지 확인한다.
+ */
+function readJpegDataUrl(value: unknown): Buffer | undefined {
+  if (typeof value !== "string") return undefined;
+  const prefix = "data:image/jpeg;base64,";
+  if (!value.startsWith(prefix)) return undefined;
+  const base64 = value.slice(prefix.length);
+  if (base64.length > maximumAttributedImageBytes) return undefined;
+  const image = Buffer.from(base64, "base64");
+  const isJpeg = image.length > 3 && image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff;
+  return isJpeg ? image : undefined;
 }
 
 /** 프록시로 대신 받아올 수 있는 이미지 호스트. 임의 주소를 서버가 대신 요청하지 않도록 화이트리스트로 제한한다. */
@@ -145,6 +164,33 @@ export async function handleContentStudioRoute(
         "Access-Control-Allow-Origin": allowedOrigin,
       });
       response.end(body);
+      return true;
+    }
+
+    // 피드에 실리는 사진은 관광공사 원본 주소를 그대로 가리켜 출처가 화면에 드러나지 않는다.
+    // 브라우저가 출처를 새긴 사본을 만들어 보내면 여기서 받아 두고, 게시물이 그 사본을 가리키게 한다.
+    if (request.method === "POST" && requestUrl.pathname === "/api/content-studio/attributed-image") {
+      const user = await dependencies.getAuthenticatedUser();
+      if (!user) {
+        dependencies.sendJson(response, 401, { message: "로그인이 필요합니다." });
+        return true;
+      }
+      if (user.role !== "creator") {
+        dependencies.sendJson(response, 403, { message: "홍보물 제작 계정만 사진을 올릴 수 있습니다." });
+        return true;
+      }
+      // 본문을 통째로 버퍼에 담기 전에 길이부터 본다.
+      if (Number(request.headers["content-length"]) > maximumAttributedImageBytes) {
+        dependencies.sendJson(response, 413, { message: "사진이 너무 큽니다." });
+        return true;
+      }
+      const body = await dependencies.readBody(request) as Record<string, unknown> | null;
+      const image = readJpegDataUrl(body?.image);
+      if (!image) {
+        dependencies.sendJson(response, 400, { message: "출처를 새긴 JPEG 사진이 필요합니다." });
+        return true;
+      }
+      dependencies.sendJson(response, 201, { url: await saveGeneratedImage(image, "image/jpeg") });
       return true;
     }
 

@@ -87,6 +87,11 @@ const server = createServer(async (request, response) => {
     const handledByContentStudio = await handleContentStudioRoute(request, response, requestUrl, {
       readBody: readRequestBody,
       sendJson,
+      getAuthenticatedUser: async () => getAuthenticatedUser(
+        request,
+        await readUsers(runtimeConfig.dataDirectory),
+        runtimeConfig.sessionSecret,
+      ),
     });
     if (handledByContentStudio) return;
 

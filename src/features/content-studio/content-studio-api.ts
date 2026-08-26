@@ -56,6 +56,14 @@ export function lookupModels(scope: "copy" | "cardNews", apiKey: string): Promis
   });
 }
 
+/** 출처를 새긴 사본을 서버에 두고, 게시물이 원본 대신 그 주소를 가리키게 한다. */
+export function storeAttributedImage(image: string): Promise<{ url: string }> {
+  return requestJson<{ url: string }>("/api/content-studio/attributed-image", {
+    method: "POST",
+    body: JSON.stringify({ image }),
+  });
+}
+
 export function generateCopy(brief: ContentBrief, apiKey?: string, model?: string): Promise<GeneratedCopy> {
   return requestJson<GeneratedCopy>("/api/content-studio/copy", {
     method: "POST",

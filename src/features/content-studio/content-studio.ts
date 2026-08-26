@@ -7,6 +7,7 @@ import {
   publishGeneratedPost,
   queueVideo,
   saveGeneratedPost,
+  storeAttributedImage,
 } from "./content-studio-api";
 import type {
   CardNewsProvider,
@@ -1147,6 +1148,30 @@ export function mountContentStudio(root: HTMLElement): void {
     }
   };
 
+  /**
+   * 피드에 실을 사진에 출처를 새겨 서버에 둔다.
+   * 자르지 않고 원본 화면 그대로 새기므로 피드에 보이는 구도는 지금과 같다.
+   * 새기지 못하면 원본 주소를 그대로 쓴다. 출처 한 줄 때문에 저장을 막을 일은 아니다.
+   */
+  const attributedImageUrl = async (): Promise<string | undefined> => {
+    if (imageSource?.kind !== "tourism-api" || !imageUrl) return imageUrl;
+    try {
+      const image = await loadCropSource();
+      if (!image) return imageUrl;
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d");
+      if (!context) return imageUrl;
+      context.drawImage(image, 0, 0);
+      drawSourceAttribution(context, canvas);
+      const stored = await storeAttributedImage(canvas.toDataURL("image/jpeg", 0.92));
+      return stored.url;
+    } catch {
+      return imageUrl;
+    }
+  };
+
   const renderPublish = (): void => {
     if (imageSource) {
       publishSource.textContent = imageSourceLabel(imageSource);
@@ -1751,6 +1776,7 @@ export function mountContentStudio(root: HTMLElement): void {
     saveButton.disabled = true;
     setStatus(mediaStatus, "생성한 글을 서버에 저장하고 있습니다.");
     try {
+      const feedImageUrl = await attributedImageUrl();
       const savedPost = await saveGeneratedPost({
         title: titleInput.value.trim() || draft.title,
         content: contentInput.value.trim() || draft.content,
@@ -1765,7 +1791,7 @@ export function mountContentStudio(root: HTMLElement): void {
           ...(brief.sourcePhoto ? { sourcePhoto: brief.sourcePhoto } : {}),
         },
         media: {
-          ...(imageUrl ? { cardNewsImageUrl: imageUrl } : {}),
+          ...(feedImageUrl ? { cardNewsImageUrl: feedImageUrl } : {}),
           ...(cuts.length ? { cardNewsImageUrls: cuts } : {}),
           ...(video?.url ? { shortFormVideoUrl: video.url } : {}),
           ...(video?.id ? { shotstackRenderId: video.id } : {}),
