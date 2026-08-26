@@ -261,7 +261,7 @@ img, video { max-width: 100%; }
   padding: 13px 20px;
   background: var(--accent);
   color: var(--paper);
-  font-size: 13.5px;
+  font-size: var(--text-body-size);
   font-weight: 600;
   transition: filter 200ms ease, box-shadow 200ms ease;
 }
@@ -502,7 +502,7 @@ html.native-shell .shortform-panel .edit-block {
 }
 
 .edit-block__action:hover, .cut__action:hover, .ghost-action:hover, .publish-panel__back:hover { border-color: var(--accent); background: var(--accent-tint); }
-.ghost-action { width: 100%; padding: 11px 16px; color: var(--muted); font-size: 12.5px; }
+.ghost-action { width: 100%; padding: 11px 16px; color: var(--muted); font-size: var(--text-caption-size); }
 
 .edit-block textarea {
   width: 100%;
@@ -956,8 +956,8 @@ html.native-shell .shortform-panel .edit-block {
 .settings-card__cta--soon:hover { filter: none; box-shadow: none; }
 
 .notice { display: grid; justify-items: start; gap: 10px; }
-.notice__label { margin: 0; color: var(--danger); font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; }
-.notice__title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.notice__label { margin: 0; color: var(--danger); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0.14em; }
+.notice__title { margin: 0; font-size: var(--text-title-sm-size); font-weight: 700; letter-spacing: -0.01em; }
 
 .post-dialog { width: min(680px, calc(100% - 32px)); max-height: calc(100vh - 32px); border: 0; border-radius: 16px; padding: 0; background: var(--paper); color: var(--ink); box-shadow: 0 18px 80px var(--card-shadow); }
 .post-dialog::backdrop { background: var(--dialog-scrim); }
@@ -1036,7 +1036,7 @@ html.native-shell .shortform-panel .edit-block {
 }
 
 .app-nav__mark { flex: none; width: 20px; height: 20px; border-radius: 7px; background: var(--accent); }
-.app-nav__name { font-size: 17px; font-weight: 700; letter-spacing: -0.03em; }
+.app-nav__name { font-size: var(--text-title-sm-size); font-weight: 700; letter-spacing: -0.03em; }
 /* 데스크톱에서는 <nav>가 레이아웃 박스를 만들지 않고, 안쪽 -inner가 그 역할을 그대로 한다.
    좁은 화면에서는 반대로 <nav>가 좌측 고정 폭 드로어의 클리핑 박스가 된다. */
 .app-nav__links { display: contents; }
@@ -1049,7 +1049,7 @@ html.native-shell .shortform-panel .edit-block {
   padding: 0 0 3px;
   background: transparent;
   color: var(--dim);
-  font-size: 14px;
+  font-size: var(--text-body-size);
   white-space: nowrap;
   transition: color 160ms ease, border-color 160ms ease;
 }
@@ -1112,7 +1112,7 @@ html.native-shell .feed-head .refresh-button { display: none; }
   padding: 11px 12px;
   background: transparent;
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: var(--text-body-size);
   font-weight: 600;
   text-align: left;
 }
@@ -1170,7 +1170,7 @@ html.native-shell .app-tabbar { display: flex; }
   color: var(--muted);
 }
 .app-tabbar__dot { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
-.app-tabbar__label { font-size: 11px; font-weight: 600; }
+.app-tabbar__label { font-size: var(--text-eyebrow-size); font-weight: 600; }
 .app-tabbar__item:last-child { border-right: 0; }
 .app-tabbar__item--active { color: var(--accent); }
 .app-tabbar__item--active .app-tabbar__dot { background: var(--accent); }
@@ -1208,7 +1208,7 @@ html.native-shell .app-tabbar { display: flex; }
   border-left: 3px solid var(--accent);
   background: var(--accent-tint);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--text-caption-size);
   line-height: 1.6;
   word-break: keep-all;
 }
@@ -1857,7 +1857,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   margin: -6px 0 0;
   color: var(--faint-mark);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--text-eyebrow-size);
   letter-spacing: 0.05em;
   word-break: keep-all;
 }
@@ -2068,7 +2068,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 
 .mobile-toolbar { display: flex; align-items: center; gap: 10px; }
 .mobile-toolbar[hidden] { display: none; }
-.mobile-toolbar__status { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.mobile-toolbar__status { color: var(--muted); font-size: var(--text-caption-size); white-space: nowrap; }
 .mobile-toolbar__status[hidden] { display: none; }
 
 /* 눈에는 짧은 라벨만, 보조기기에는 원문 그대로. 520px 이하에서 둘을 맞바꾼다. */
@@ -2093,7 +2093,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   margin-left: 8px;
   border-radius: 999px;
   padding: 3px 10px;
-  font-size: 11px;
+  font-size: var(--text-eyebrow-size);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -2108,7 +2108,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   margin-left: 12px;
   background: var(--paper);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--text-caption-size);
   font-weight: 600;
   white-space: nowrap;
   transition: filter 160ms ease;
@@ -2119,7 +2119,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 
 /* 앱 "더 보기" 드로어의 계정 항목. 웹 상단은 드롭다운이라 이 세 규칙을 쓰지 않지만,
    드로어는 메뉴 안에 또 메뉴를 두지 않으려고 항목을 그대로 늘어놓는다. */
-.app-nav__user { display: flex; align-items: center; color: var(--dim); font-size: 13px; white-space: nowrap; }
+.app-nav__user { display: flex; align-items: center; color: var(--dim); font-size: var(--text-caption-size); white-space: nowrap; }
 
 /* 되돌릴 수 없는 동작이라 눈에 덜 띄게: 테두리 없는 작은 글자 링크로만 둔다. */
 .app-nav__withdraw {
@@ -2128,7 +2128,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   border: 0;
   background: transparent;
   color: var(--faint);
-  font-size: 11px;
+  font-size: var(--text-eyebrow-size);
   text-decoration: underline;
   text-underline-offset: 2px;
   white-space: nowrap;
@@ -2208,7 +2208,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   border-radius: 50%;
   background: var(--accent-tint);
   color: var(--accent-strong);
-  font-size: 13px;
+  font-size: var(--text-caption-size);
   font-weight: 700;
 }
 
@@ -2216,8 +2216,8 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .account-menu__id { display: grid; gap: 1px; min-width: 0; text-align: left; }
 .account-menu__province,
 .account-menu__district { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.account-menu__province { color: var(--faint); font-size: 10.5px; line-height: 1.2; }
-.account-menu__district { color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1.25; }
+.account-menu__province { color: var(--faint); font-size: var(--text-eyebrow-size); line-height: 1.2; }
+.account-menu__district { color: var(--ink); font-size: var(--text-caption-size); font-weight: 600; line-height: 1.25; }
 
 .account-menu__panel {
   position: absolute;
@@ -2246,7 +2246,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   border-bottom: 1px solid var(--line);
 }
 
-.account-menu__head-name { overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.account-menu__head-name { overflow: hidden; color: var(--ink); font-size: var(--text-caption-size); font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 
 .account-menu__item {
   border: 0;
@@ -2254,14 +2254,14 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   padding: 9px 10px;
   background: transparent;
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--text-caption-size);
   font-weight: 500;
   text-align: left;
 }
 
 .account-menu__item:hover { background: var(--surface-soft); }
 .account-menu__item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.account-menu__item--danger { color: var(--faint); font-size: 12px; }
+.account-menu__item--danger { color: var(--faint); font-size: var(--text-caption-size); }
 .account-menu__item--danger:hover { color: var(--danger); background: var(--danger-tint); }
 
 .confirm-dialog {
@@ -2275,7 +2275,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 }
 .confirm-dialog::backdrop { background: var(--dialog-scrim); }
 .confirm-dialog__body { display: grid; gap: 18px; padding: 24px; }
-.confirm-dialog__message { margin: 0; font-size: 14px; line-height: 1.6; word-break: keep-all; }
+.confirm-dialog__message { margin: 0; font-size: var(--text-body-size); line-height: 1.6; word-break: keep-all; }
 .confirm-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; }
 .confirm-dialog__cancel, .confirm-dialog__confirm {
   border: 1px solid var(--line-strong);
@@ -2283,7 +2283,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   padding: 9px 18px;
   background: var(--paper);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--text-caption-size);
   font-weight: 600;
 }
 .confirm-dialog__confirm { border-color: var(--danger); background: var(--danger); color: var(--paper); }
@@ -2919,11 +2919,11 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
     padding: 10px 16px 16px;
     overflow-y: auto;
   }
-  .app-nav__link { padding: 12px 4px; border-bottom: 1px solid var(--line-faint); font-size: 15px; white-space: nowrap; }
+  .app-nav__link { padding: 12px 4px; border-bottom: 1px solid var(--line-faint); font-size: var(--text-body-size); white-space: nowrap; }
   .app-nav__link:last-child { border-bottom: 0; }
   .app-nav__actions { margin-left: 12px; }
   .mobile-toolbar { gap: 8px; }
-  .mobile-toolbar__status { font-size: 12px; }
+  .mobile-toolbar__status { font-size: var(--text-caption-size); }
 
   /* 행 배치는 gallery.ts가 컨테이너 폭으로 계산한다. 폭이 줄면 한 행 기준도 같이 줄어
      이 구간에서는 한 행에 1~2장만 들어간다. 여기서는 머리글과 칩만 좁힌다. */
@@ -2953,7 +2953,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
      배지 자체가 이미 "제작"/"일반"로 짧아서 그대로 두고, 이름만 줄여서
      로그아웃 버튼 자리를 남겨 둔다. */
   .app-nav__role-badge { padding: 3px 6px; margin-left: 4px; }
-  .app-nav__login { padding: 6px 10px; margin-left: 4px; font-size: 12px; }
+  .app-nav__login { padding: 6px 10px; margin-left: 4px; font-size: var(--text-caption-size); }
   .account-menu__trigger { max-width: 190px; padding-right: 10px; }
 
   /* 좌우 분할을 위아래로 쌓는다. 480px 고정 칸이 그대로 남으면 화면을 넘친다. */
@@ -3051,7 +3051,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   }
 
   /* 하단 바는 폭이 넉넉해 긴 문장을 그대로 보여준다. */
-  .mobile-toolbar__status { color: var(--paper); font-size: 0.76rem; line-height: 1.4; white-space: normal; }
+  .mobile-toolbar__status { color: var(--paper); font-size: var(--text-caption-size); line-height: 1.4; white-space: normal; }
   .mobile-toolbar__short { display: none; }
   .mobile-toolbar__full { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
 
