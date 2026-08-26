@@ -342,7 +342,8 @@ font-size 치환과 섞으면 화면이 깨졌을 때 원인이 크기인지 행
 | 화면 | 선택자 | 값 | 판단 |
 |---|---|---|---|
 | **설정** | `.settings-card__desc` | 1.65 (19.8px) | **유지** — 제안값 20px과 1.2px 차이라 바꿀 이득이 없다 |
-| 로그인 | `.auth-signed__hint` `.auth__intro-title`(×2) `.auth__guide-detail` `.role-card__desc` `.demo-account__note` `.region-picker__tip` `.auth__error` | 1.55 · 1.4 · 1.45 · 1.65 · 1.55 · 1.5 · 1.55 · 1.5 | 미정 |
+| **로그인** | `.auth__intro-title`(×2) `.auth__guide-detail` `.demo-account__note` | 1.4 · 1.45 · 1.65 · 1.5 | **유지** — 제안값과 1px 안팎(−3 ~ +2px)이라 바꿀 이득이 없다 |
+| 로그인 (화면에 안 뜨는 것) | `.auth-signed__hint` `.role-card__desc` `.region-picker__tip` `.auth__error` | 1.55 · 1.55 · 1.55 · 1.5 | 미정 — 회원가입 탭·오류 상태에서만 보인다. 그 상태를 열 때 판단 |
 | 홈 | `.home-hero__title` `.home-hero__lead` `.home-workflow__index` `.home-workflow__description` `.home-mock__headline`(×2) `.home-mock__text`(×2) `.feature-card__description` | 1.12 · 1.75 · 1.5 · 1.55 · 1.16 · 1.24 · 1.62 · 1.5 · 1.65 | 미정 |
 | 사진첩 | `.gallery-audio-card__title` `.gallery-audio-card__script p` `.gallery-empty__hint, .gallery-error__message` `.photo-dialog__band-text` | 1.35 · 1.7 · 1.6 · `var(--text-caption-leading)` | 미정 |
 | 스튜디오 | `.brief-photo__meta` `.field textarea` `.prompt-details p` `.edit-block__hint` `.edit-block textarea` `.publish-summary__copy` `.crop__warning` `.studio-status` 외 | 1.45 · 1.55 · 1.6 · 1.55 · 1.6 · 1.65 · 1.55 · 1.55 | 미정 |
