@@ -128,8 +128,8 @@ function ratioLabel(photo: Photo): string {
 /**
  * 센터 크롭으로 남는 영역.
  * 원본이 목표보다 가로로 길면 좌우를, 세로로 길면 위아래를 잘라낸다.
- * (원본에 관광공사 워터마크가 있을 수도 없을 수도 있어, 출처 표기는 실제 출력물에
- * 별도로 그려 넣는다 — content-studio.ts의 drawSourceAttribution 참고.)
+ * (원본 워터마크는 사진마다 있을 수도 없을 수도 있고 이 크롭에 잘리기도 해서,
+ * 출처는 content-studio.ts가 내려받는 그림과 본문 양쪽에 따로 남긴다.)
  */
 function cropRect(sourceRatio: number, targetRatio: number): CropRect {
   if (sourceRatio > targetRatio) {

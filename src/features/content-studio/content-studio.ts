@@ -185,11 +185,34 @@ function cropRect(
   return { x: (source.width - width) * factor, y: (source.height - height) * factor, width, height };
 }
 
+/**
+ * 크롭은 원본 우하단을 잘라내기도 해서 관광공사 워터마크가 남는다는 보장이 없다.
+ * 본문 끝의 출처는 이미지만 따로 퍼갈 때 함께 가지 않으므로, 내려받는 그림에도 출처를 새긴다.
+ */
+function drawSourceAttribution(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement): void {
+  const label = "한국관광공사";
+  const fontSize = Math.max(10, Math.round(canvas.width * 0.035));
+  const paddingX = Math.round(fontSize * 0.6);
+  const paddingY = Math.round(fontSize * 0.45);
+  const margin = Math.round(fontSize * 0.6);
+  context.font = `600 ${fontSize}px sans-serif`;
+  const boxWidth = context.measureText(label).width + paddingX * 2;
+  const boxHeight = fontSize + paddingY * 2;
+  const x = canvas.width - boxWidth - margin;
+  const y = canvas.height - boxHeight - margin;
+  context.fillStyle = "rgba(0, 0, 0, 0.55)";
+  context.fillRect(x, y, boxWidth, boxHeight);
+  context.fillStyle = "#ffffff";
+  context.textBaseline = "middle";
+  context.fillText(label, x + paddingX, y + boxHeight / 2);
+}
+
 function drawCrop(
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
   target: { width: number; height: number },
   anchor: CropAnchor,
+  withAttribution: boolean,
 ): void {
   canvas.width = target.width;
   canvas.height = target.height;
@@ -197,6 +220,7 @@ function drawCrop(
   if (!context) return;
   const rect = cropRect({ width: image.naturalWidth, height: image.naturalHeight }, target, anchor);
   context.drawImage(image, rect.x, rect.y, rect.width, rect.height, 0, 0, target.width, target.height);
+  if (withAttribution) drawSourceAttribution(context, canvas);
 }
 
 /** 미리보기 캔버스는 화면 크기에 맞춰 줄여 그린다. */
@@ -1093,7 +1117,7 @@ export function mountContentStudio(root: HTMLElement): void {
     for (const canvas of canvases) {
       const channel = CHANNELS.find((item) => item.id === canvas.dataset.canvasChannel);
       if (!channel?.size) continue;
-      drawCrop(canvas, image, previewSize(channel.size), anchorFor(channel.id));
+      drawCrop(canvas, image, previewSize(channel.size), anchorFor(channel.id), imageSource?.kind === "tourism-api");
     }
   };
 
@@ -1109,7 +1133,7 @@ export function mountContentStudio(root: HTMLElement): void {
       const image = await loadCropSource();
       if (!image) throw new Error("원본 이미지를 불러오지 못했습니다.");
       const canvas = document.createElement("canvas");
-      drawCrop(canvas, image, channel.size, anchorFor(channel.id));
+      drawCrop(canvas, image, channel.size, anchorFor(channel.id), imageSource?.kind === "tourism-api");
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
       if (!blob) throw new Error("이미지를 만들지 못했습니다.");
       const objectUrl = URL.createObjectURL(blob);
