@@ -164,7 +164,16 @@ function chart(trends: SocialTrend[], metric: LeaderboardMetric): string {
   // 워터마크는 SVG 안에 둔다. 화면 위쪽 안내 띠는 그래프만 잘라 캡처하면 따라오지 않는데,
   // 이 글자는 그림의 일부라 어디에 옮겨 붙여도 예시라는 사실이 같이 간다.
   // 읽어 주는 내용은 aria-label이 이미 담고 있어 여기서는 감춘다.
-  const watermark = `<text class="leaderboard-chart__demo" x="${padding.left + plotWidth / 2}" y="${padding.top + plotHeight / 2}" text-anchor="middle" aria-hidden="true">예시 데이터</text>`;
+  //
+  // 정중앙(0.5, 0.5)에 두지 않는 이유가 둘이다.
+  // 가로: 좁은 폭에서 SVG가 720px 고정 + 가로 스크롤이 되는데, 정중앙이면 첫 화면 밖으로
+  //   밀려 375px에서 노출률이 0%였다. 그래프만 잘라 캡처하라는 목적이 거기서 무너진다.
+  //   왼쪽 1/4로 옮기면 375px 첫 화면에 글자가 통째로 들어온다.
+  // 세로: 정중앙은 꺾은선이 가장 많이 지나는 띠다(실측: 선분 6개가 글자를 가로질렀다).
+  //   아래쪽 0.76 지점은 지표 세 탭 모두에서 겹침 0이다.
+  //   선이 워터마크보다 나중에 그려져 데이터가 가려지지는 않지만, 글자가 선에 끊기면
+  //   "예시"가 읽히지 않아 마찬가지로 목적을 잃는다.
+  const watermark = `<text class="leaderboard-chart__demo" x="${padding.left + plotWidth * 0.25}" y="${padding.top + plotHeight * 0.76}" text-anchor="middle" aria-hidden="true">예시 데이터</text>`;
   return `
         <svg class="leaderboard-chart__svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="SNS별 일자별 ${escapeHtml(metricLabel)} 추이 (예시 데이터)">
           ${gridRows}${watermark}${dateLabels}${lines}
