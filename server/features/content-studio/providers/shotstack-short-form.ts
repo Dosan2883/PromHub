@@ -21,6 +21,7 @@ export async function queueShortFormVideo(
   input: { title: string; script: string; imageUrl: string },
   apiKey: string | undefined,
   environment: "stage" | "v1",
+  output: { width: number; height: number },
 ): Promise<ShotstackRenderStatus> {
   if (!apiKey) {
     throw new ProviderError("SHOTSTACK_API_KEY가 설정되지 않았습니다.", 503);
@@ -73,7 +74,7 @@ export async function queueShortFormVideo(
       },
       output: {
         format: "mp4",
-        size: { width: 1080, height: 1920 },
+        size: output,
       },
     }),
     signal: AbortSignal.timeout(60_000),

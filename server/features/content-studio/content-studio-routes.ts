@@ -271,7 +271,12 @@ export async function handleContentStudioRoute(
       }
       const candidate = input as Record<string, unknown>;
       const userApiKey = isNonEmptyString(candidate.apiKey) ? candidate.apiKey.trim() : undefined;
-      const render = await queueShortFormVideo(input, userApiKey || config.shotstack.apiKey, config.shotstack.environment);
+      const render = await queueShortFormVideo(
+        input,
+        userApiKey || config.shotstack.apiKey,
+        config.shotstack.environment,
+        config.shotstack.output,
+      );
       dependencies.sendJson(response, 202, render);
       return true;
     }

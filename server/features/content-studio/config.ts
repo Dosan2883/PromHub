@@ -26,6 +26,12 @@ export type ContentStudioConfig = {
   shotstack: {
     apiKey?: string;
     environment: "stage" | "v1";
+    /**
+     * 렌더 출력 규격. 브라우저가 이 규격으로 사진을 미리 잘라 보내야
+     * 렌더가 다시 자르면서 출처 표기까지 깎아내지 않는다.
+     * 두 곳에 따로 적어 두면 소리 없이 어긋나므로 여기 한 곳에서만 정한다.
+     */
+    output: { width: number; height: number };
   };
 };
 
@@ -58,6 +64,7 @@ export async function loadContentStudioConfig(): Promise<ContentStudioConfig> {
     shotstack: {
       apiKey: process.env.SHOTSTACK_API_KEY,
       environment: process.env.SHOTSTACK_ENVIRONMENT === "v1" ? "v1" : "stage",
+      output: { width: 1080, height: 1920 },
     },
   };
 }
@@ -78,6 +85,7 @@ export function publicContentStudioConfig(config: ContentStudioConfig): object {
       provider: "Shotstack",
       environment: config.shotstack.environment,
       ready: Boolean(config.shotstack.apiKey),
+      size: config.shotstack.output,
     },
   };
 }

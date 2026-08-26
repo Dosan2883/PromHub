@@ -171,6 +171,8 @@ function upscaleWarning(factor: number): string {
   return `원본보다 약 ${Math.round((factor - 1) * 100)}% 확대 저장됩니다. 화질이 다소 떨어질 수 있습니다.`;
 }
 const VIDEO_CROP_NOTE = "영상은 렌더링 규격 그대로 내려받습니다.";
+/** 영상이 나오기 전 크롭 미리보기에 붙는 설명. 사진 한 장이 이 규격으로 잘려 영상이 된다는 것을 알린다. */
+const VIDEO_CROP_PENDING_NOTE = "이 화면이 영상이 됩니다. 잘라 둔 규격 그대로 렌더에 넘겨 다시 잘리지 않습니다.";
 const FEED_CROP_NOTE = "크롭 없음 · API 게시";
 
 /** cover 방식으로 잘라낼 원본 영역. anchor가 그 영역을 원본 안에서 옮긴다. */
@@ -959,14 +961,21 @@ export function mountContentStudio(root: HTMLElement): void {
    * 크롭 영역을 목표 규격까지 키워야 하는 배율. 1보다 크면 확대 저장이다.
    * 채널마다 손으로 켜지 않고 원본 크기에서 계산해 기준을 하나로 유지한다.
    */
+  /**
+   * 정지 사진을 규격에 맞춰 자르는 채널인가.
+   * 숏폼 영상도 사진 한 장에서 만들어져 같은 크롭을 거치므로, 잘림과 확대를 똑같이 알려야 한다.
+   */
+  const cropsStillImage = (channel: Channel): boolean =>
+    Boolean(channel.size) && (channel.asset === "image" || channel.asset === "video");
+
   const upscaleFactor = (channel: Channel): number => {
-    if (channel.asset !== "image" || !channel.size || !cropSource) return 1;
+    if (!cropsStillImage(channel) || !channel.size || !cropSource) return 1;
     return Math.max(channel.size.width / cropSource.naturalWidth, channel.size.height / cropSource.naturalHeight);
   };
 
   /** 원본과 목표 비율을 비교해 잘리는 축을 구한다. 잘리지 않으면 조정 UI를 감춘다. */
   const cropAxisFor = (channel: Channel): CropAxis => {
-    if (channel.asset !== "image" || !channel.size || !cropSource) return "none";
+    if (!cropsStillImage(channel) || !channel.size || !cropSource) return "none";
     const source = cropSource.naturalWidth / cropSource.naturalHeight;
     const target = channel.size.width / channel.size.height;
     if (Math.abs(source - target) < 0.01) return "none";
@@ -1006,12 +1015,11 @@ export function mountContentStudio(root: HTMLElement): void {
     if (channel.asset === "feed") {
       return `<p class="crop__note">${escapeHtml(FEED_CROP_NOTE)}</p>`;
     }
-    if (channel.asset === "video") {
+    // 영상이 나온 뒤에는 결과물을 보여주고, 그 전에는 어떤 사진이 영상이 될지 크롭으로 보여준다.
+    if (channel.asset === "video" && video?.url) {
       return `
-              <span class="crop__label">CROP · 해당 없음</span>
-              ${video?.url
-                ? `<video class="crop__video" src="${escapeHtml(safeMediaUrl(video.url) ?? "")}" preload="metadata" muted playsinline></video>`
-                : '<p class="crop__missing">숏폼 영상이 아직 없습니다.</p>'}
+              <span class="crop__label">RENDER · 완성본</span>
+              <video class="crop__video" src="${escapeHtml(safeMediaUrl(video.url) ?? "")}" preload="metadata" muted playsinline></video>
               <p class="crop__note">${escapeHtml(VIDEO_CROP_NOTE)}</p>`;
     }
     if (!cuts.length) {
@@ -1030,10 +1038,11 @@ export function mountContentStudio(root: HTMLElement): void {
                 .join("")}
               </div>`;
 
+    const note = channel.asset === "video" ? VIDEO_CROP_PENDING_NOTE : CROP_NOTES[axis];
     return `
               <span class="crop__label">${escapeHtml(CROP_LABELS[axis] + sourceLabel)}</span>
               <canvas class="crop__canvas" data-canvas-channel="${escapeHtml(channel.id)}"></canvas>${anchorRow}
-              <p class="crop__note">${escapeHtml(CROP_NOTES[axis])}</p>
+              <p class="crop__note">${escapeHtml(note)}</p>
               ${factor > UPSCALE_THRESHOLD ? `<p class="crop__warning">▲ ${escapeHtml(upscaleWarning(factor))}</p>` : ""}`;
   };
 
@@ -1162,9 +1171,10 @@ export function mountContentStudio(root: HTMLElement): void {
    */
   const attributedImage = async (
     target?: { width: number; height: number },
+    anchor: CropAnchor = "center",
   ): Promise<{ url: string; sourceUrl: string } | undefined> => {
     if (imageSource?.kind !== "tourism-api" || !imageUrl) return undefined;
-    const cacheKey = `${imageUrl}|${target ? `${target.width}x${target.height}` : "full"}`;
+    const cacheKey = `${imageUrl}|${target ? `${target.width}x${target.height}@${anchor}` : "full"}`;
     const cached = attributedCopies.get(cacheKey);
     if (cached) return cached;
     try {
@@ -1172,7 +1182,7 @@ export function mountContentStudio(root: HTMLElement): void {
       if (!image) return undefined;
       const canvas = document.createElement("canvas");
       if (target) {
-        drawCrop(canvas, image, target, "center", true);
+        drawCrop(canvas, image, target, anchor, true);
       } else {
         canvas.width = image.naturalWidth;
         canvas.height = image.naturalHeight;
@@ -1406,6 +1416,11 @@ export function mountContentStudio(root: HTMLElement): void {
     serverCopyOptions = config.copywriting.filter((item) => item.ready && isCopyProvider(item.id));
     serverCardOptions = config.cardNews.filter((item) => item.ready && isCardNewsProvider(item.id));
     serverVideoReady = config.shortForm.ready;
+    // 렌더 출력 규격은 서버가 정한다. 여기 적힌 값과 어긋나면 렌더가 사진을 다시 잘라
+    // 출처 표기까지 깎아내므로, 서버가 알려준 규격으로 맞춰 둔다.
+    const renderSize = config.shortForm.size;
+    const shortFormChannel = CHANNELS.find((item) => item.id === "shortform");
+    if (renderSize && shortFormChannel) shortFormChannel.size = renderSize;
 
     const defaultCopy = serverCopyOptions[0];
     if (defaultCopy && isCopyProvider(defaultCopy.id)) {
@@ -1754,7 +1769,10 @@ export function mountContentStudio(root: HTMLElement): void {
       // Shotstack이 사진을 세로 규격에 맞춰 다시 자르므로(fit: cover), 같은 규격으로 미리 잘라 두어야
       // 출처가 잘려나가지 않는다. 규격은 숏폼 채널에 적힌 값을 그대로 쓴다.
       // 다만 렌더 서버가 밖에서 받아가야 하므로, 사본 주소가 https가 아닌 개발 환경에서는 원본을 그대로 넘긴다.
-      const copy = await attributedImage(CHANNELS.find((item) => item.id === "shortform")?.size);
+      const copy = await attributedImage(
+        CHANNELS.find((item) => item.id === "shortform")?.size,
+        anchorFor("shortform"),
+      );
       const renderImageUrl = copy?.sourceUrl.startsWith("https:") ? copy.sourceUrl : shotstackImageUrl;
       const queued = await queueVideo({
         title: titleInput.value.trim() || draft.title,
