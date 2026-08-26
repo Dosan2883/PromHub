@@ -993,10 +993,10 @@ html.native-shell .shortform-panel .edit-block {
 /* ---------- 설정 (앱 전용) ---------- */
 .settings-page { width: min(var(--shell-max), 100%); margin: 0 auto; padding: 34px var(--gutter) 72px; display: grid; gap: 20px; }
 .settings-head { padding-bottom: 20px; border-bottom: 1px solid var(--line); }
-.settings-head__title { margin: 0; font-size: var(--text-title-sm-size); font-weight: 700; letter-spacing: -0.01em; }
+.settings-head__title { margin: 0; font-size: var(--text-title-sm-size); font-weight: 700; letter-spacing: -0.01em; line-height: var(--text-title-sm-leading); }
 
 .settings-card { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--card-pad); background: var(--paper); box-shadow: 0 1px 3px var(--card-shadow-soft); }
-.settings-card__title { margin: 0; font-size: var(--text-body-size); font-weight: 700; letter-spacing: -0.01em; }
+.settings-card__title { margin: 0; font-size: var(--text-body-size); font-weight: 700; letter-spacing: -0.01em; line-height: var(--text-body-leading); }
 .settings-card__desc { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; word-break: keep-all; }
 
 .settings-card__cta {
@@ -1008,6 +1008,7 @@ html.native-shell .shortform-panel .edit-block {
   background: var(--accent);
   color: var(--paper);
   font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
   font-weight: 600;
   transition: filter var(--duration-md) ease, box-shadow var(--duration-md) ease;
 }
