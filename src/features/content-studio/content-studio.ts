@@ -878,6 +878,8 @@ export function mountContentStudio(root: HTMLElement): void {
   let draft: GeneratedCopy | undefined;
   let imageUrl: string | undefined;
   let shotstackImageUrl: string | undefined;
+  /** 출처를 새긴 사본. 저장과 영상 렌더가 같은 사본을 쓰도록 원본 주소별로 한 번만 만든다. */
+  let attributedCopy: { original: string; url: string; sourceUrl: string } | undefined;
   let video: RenderStatus | undefined;
   let copyProvider: ContentBrief["provider"] | undefined;
   let copyModel: string | undefined;
@@ -1149,26 +1151,30 @@ export function mountContentStudio(root: HTMLElement): void {
   };
 
   /**
-   * 피드에 실을 사진에 출처를 새겨 서버에 둔다.
-   * 자르지 않고 원본 화면 그대로 새기므로 피드에 보이는 구도는 지금과 같다.
-   * 새기지 못하면 원본 주소를 그대로 쓴다. 출처 한 줄 때문에 저장을 막을 일은 아니다.
+   * 관광 사진에 출처를 새긴 사본을 서버에 두고 그 주소를 돌려준다.
+   * 자르지 않고 원본 화면 그대로 새기므로 보이는 구도는 원본과 같다.
+   * 피드에 실을 때와 영상으로 만들 때 모두 쓰이므로 원본당 한 번만 만들어 재사용한다.
+   * 새기지 못하면 undefined를 돌려주고, 부르는 쪽이 원본 주소로 돌아간다.
+   * 출처 한 줄 때문에 저장이나 렌더를 막을 일은 아니다.
    */
-  const attributedImageUrl = async (): Promise<string | undefined> => {
-    if (imageSource?.kind !== "tourism-api" || !imageUrl) return imageUrl;
+  const attributedImage = async (): Promise<{ url: string; sourceUrl: string } | undefined> => {
+    if (imageSource?.kind !== "tourism-api" || !imageUrl) return undefined;
+    if (attributedCopy?.original === imageUrl) return attributedCopy;
     try {
       const image = await loadCropSource();
-      if (!image) return imageUrl;
+      if (!image) return undefined;
       const canvas = document.createElement("canvas");
       canvas.width = image.naturalWidth;
       canvas.height = image.naturalHeight;
       const context = canvas.getContext("2d");
-      if (!context) return imageUrl;
+      if (!context) return undefined;
       context.drawImage(image, 0, 0);
       drawSourceAttribution(context, canvas);
       const stored = await storeAttributedImage(canvas.toDataURL("image/jpeg", 0.92));
-      return stored.url;
+      attributedCopy = { original: imageUrl, ...stored };
+      return stored;
     } catch {
-      return imageUrl;
+      return undefined;
     }
   };
 
@@ -1733,10 +1739,14 @@ export function mountContentStudio(root: HTMLElement): void {
     syncState();
     setStatus(mediaStatus, "Shotstack 렌더를 요청하고 있습니다.");
     try {
+      // 영상은 밖으로 나가는 결과물이라, 관광 사진이면 출처를 새긴 사본을 넘긴다.
+      // 다만 렌더 서버가 밖에서 받아가야 하므로, 사본 주소가 https가 아닌 개발 환경에서는 원본을 그대로 넘긴다.
+      const copy = await attributedImage();
+      const renderImageUrl = copy?.sourceUrl.startsWith("https:") ? copy.sourceUrl : shotstackImageUrl;
       const queued = await queueVideo({
         title: titleInput.value.trim() || draft.title,
         script: draft.shortFormScript,
-        imageUrl: shotstackImageUrl,
+        imageUrl: renderImageUrl,
       }, videoApiKeyInput.value.trim() || undefined);
       let polls = 0;
       renderProgress(queued.status, 1);
@@ -1776,7 +1786,7 @@ export function mountContentStudio(root: HTMLElement): void {
     saveButton.disabled = true;
     setStatus(mediaStatus, "생성한 글을 서버에 저장하고 있습니다.");
     try {
-      const feedImageUrl = await attributedImageUrl();
+      const feedImageUrl = (await attributedImage())?.url ?? imageUrl;
       const savedPost = await saveGeneratedPost({
         title: titleInput.value.trim() || draft.title,
         content: contentInput.value.trim() || draft.content,
@@ -1820,6 +1830,7 @@ export function mountContentStudio(root: HTMLElement): void {
     imageSource = undefined;
     imageUrl = undefined;
     shotstackImageUrl = undefined;
+    attributedCopy = undefined;
     video = undefined;
     cuts = [];
     tags = [];

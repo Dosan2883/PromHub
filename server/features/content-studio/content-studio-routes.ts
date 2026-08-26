@@ -190,7 +190,9 @@ export async function handleContentStudioRoute(
         dependencies.sendJson(response, 400, { message: "출처를 새긴 JPEG 사진이 필요합니다." });
         return true;
       }
-      dependencies.sendJson(response, 201, { url: await saveGeneratedImage(image, "image/jpeg") });
+      // Shotstack은 밖에서 사진을 받아가므로 상대 주소로는 닿지 못한다. 생성 이미지와 같은 방식으로 절대 주소도 함께 준다.
+      const url = await saveGeneratedImage(image, "image/jpeg");
+      dependencies.sendJson(response, 201, { url, sourceUrl: `${allowedOrigin.replace(/\/$/, "")}${url}` });
       return true;
     }
 
