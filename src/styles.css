@@ -1199,7 +1199,7 @@ html.native-shell .app-tabbar { display: flex; }
 }
 .app-nav__menu-toggle:hover { background: var(--line-faint); }
 .app-nav__menu-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.app-nav__menu-bar { width: 18px; height: 2px; margin: 0 auto; border-radius: var(--radius-sm); background: var(--ink); transition: transform 160ms ease, opacity 160ms ease; }
+.app-nav__menu-bar { width: 18px; height: 2px; margin: 0 auto; border-radius: 999px; background: var(--ink); transition: transform 160ms ease, opacity 160ms ease; }
 .app-nav__menu-toggle[aria-expanded="true"] .app-nav__menu-bar:nth-child(1) { transform: translateY(6px) rotate(45deg); }
 .app-nav__menu-toggle[aria-expanded="true"] .app-nav__menu-bar:nth-child(2) { opacity: 0; }
 .app-nav__menu-toggle[aria-expanded="true"] .app-nav__menu-bar:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
@@ -1529,7 +1529,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   border-radius: 50%;
 }
 
-.feature-card__glyph { display: block; border-radius: var(--radius-sm); background: var(--paper); }
+.feature-card__glyph { display: block; border-radius: 999px; background: var(--paper); }
 .feature-card__icon--plus { position: relative; }
 .feature-card__icon--plus .feature-card__glyph { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
 .feature-card__icon--plus .feature-card__glyph:nth-child(1) { width: 16px; height: 2.5px; }
@@ -1573,7 +1573,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 .feature-card__swatch img { width: 100%; height: 100%; object-fit: cover; }
 
 .feature-card__chart { display: flex; align-items: flex-end; gap: 4px; width: 100%; height: 30px; }
-.feature-card__bar { flex: 1; border-radius: var(--radius-sm); background: var(--tone-mint-bar); }
+.feature-card__bar { flex: 1; border-radius: 999px; background: var(--tone-mint-bar); }
 .feature-card__bar:nth-child(1) { height: 40%; }
 .feature-card__bar:nth-child(2) { height: 68%; }
 .feature-card__bar:nth-child(3) { height: 50%; }
