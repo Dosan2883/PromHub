@@ -171,8 +171,6 @@ function upscaleWarning(factor: number): string {
   return `원본보다 약 ${Math.round((factor - 1) * 100)}% 확대 저장됩니다. 화질이 다소 떨어질 수 있습니다.`;
 }
 const VIDEO_CROP_NOTE = "영상은 렌더링 규격 그대로 내려받습니다.";
-/** 영상이 나오기 전 크롭 미리보기에 붙는 설명. 사진 한 장이 이 규격으로 잘려 영상이 된다는 것을 알린다. */
-const VIDEO_CROP_PENDING_NOTE = "이 화면이 영상이 됩니다. 잘라 둔 규격 그대로 렌더에 넘겨 다시 잘리지 않습니다.";
 const FEED_CROP_NOTE = "크롭 없음 · API 게시";
 
 /** cover 방식으로 잘라낼 원본 영역. anchor가 그 영역을 원본 안에서 옮긴다. */
@@ -626,13 +624,6 @@ export function mountContentStudio(root: HTMLElement): void {
             <p class="studio-eyebrow">04 · 숏폼 결과물</p>
           </div>
           <p class="step-model-note" data-step-model-note="shortForm"></p>
-          <div class="shortform-crop" hidden>
-            <span class="crop__label"></span>
-            <canvas class="crop__canvas" data-canvas-channel="shortform"></canvas>
-            <div class="crop__anchors" role="group" aria-label="크롭 위치" hidden></div>
-            <p class="crop__note"></p>
-            <p class="crop__warning" hidden></p>
-          </div>
           <div class="media-actions">
             <button type="button" data-action="video" disabled>숏폼 만들기</button>
           </div>
@@ -851,12 +842,6 @@ export function mountContentStudio(root: HTMLElement): void {
   const wizardBackToCardnews = root.querySelector<HTMLButtonElement>('[data-action="wizard-back-to-cardnews"]');
   const cardnewsPanel = root.querySelector<HTMLElement>(".cardnews-panel");
   const shortformPanel = root.querySelector<HTMLElement>(".shortform-panel");
-  const shortFormCrop = root.querySelector<HTMLElement>(".shortform-crop");
-  const shortFormCropLabel = shortFormCrop?.querySelector<HTMLElement>(".crop__label");
-  const shortFormCropCanvas = shortFormCrop?.querySelector<HTMLCanvasElement>(".crop__canvas");
-  const shortFormCropAnchors = shortFormCrop?.querySelector<HTMLElement>(".crop__anchors");
-  const shortFormCropNote = shortFormCrop?.querySelector<HTMLElement>(".crop__note");
-  const shortFormCropWarning = shortFormCrop?.querySelector<HTMLElement>(".crop__warning");
   const completePanel = root.querySelector<HTMLElement>(".complete-panel");
   const completeNote = root.querySelector<HTMLElement>(".complete-panel__note");
   const completeThumbs = root.querySelector<HTMLElement>(".complete-panel__thumbs");
@@ -885,9 +870,7 @@ export function mountContentStudio(root: HTMLElement): void {
     || !tagInput || !renderPanel || !renderElapsed || !renderStages || !stepsList
     || !promptInput || !scriptInput || !cutGrid || !publishPanel || !publishCopy || !publishSource
     || !publishTags || !publishThumbs || !publishChannels || !publishNote || !publishActions
-    || !copySlotModelDetail || !cardSlotModelDetail || !videoSlotModelDetail
-    || !shortFormCrop || !shortFormCropLabel || !shortFormCropCanvas
-    || !shortFormCropAnchors || !shortFormCropNote || !shortFormCropWarning) {
+    || !copySlotModelDetail || !cardSlotModelDetail || !videoSlotModelDetail) {
     throw new Error("콘텐츠 스튜디오 화면을 초기화하지 못했습니다.");
   }
 
@@ -976,21 +959,14 @@ export function mountContentStudio(root: HTMLElement): void {
    * 크롭 영역을 목표 규격까지 키워야 하는 배율. 1보다 크면 확대 저장이다.
    * 채널마다 손으로 켜지 않고 원본 크기에서 계산해 기준을 하나로 유지한다.
    */
-  /**
-   * 정지 사진을 규격에 맞춰 자르는 채널인가.
-   * 숏폼 영상도 사진 한 장에서 만들어져 같은 크롭을 거치므로, 잘림과 확대를 똑같이 알려야 한다.
-   */
-  const cropsStillImage = (channel: Channel): boolean =>
-    Boolean(channel.size) && (channel.asset === "image" || channel.asset === "video");
-
   const upscaleFactor = (channel: Channel): number => {
-    if (!cropsStillImage(channel) || !channel.size || !cropSource) return 1;
+    if (channel.asset !== "image" || !channel.size || !cropSource) return 1;
     return Math.max(channel.size.width / cropSource.naturalWidth, channel.size.height / cropSource.naturalHeight);
   };
 
   /** 원본과 목표 비율을 비교해 잘리는 축을 구한다. 잘리지 않으면 조정 UI를 감춘다. */
   const cropAxisFor = (channel: Channel): CropAxis => {
-    if (!cropsStillImage(channel) || !channel.size || !cropSource) return "none";
+    if (channel.asset !== "image" || !channel.size || !cropSource) return "none";
     const source = cropSource.naturalWidth / cropSource.naturalHeight;
     const target = channel.size.width / channel.size.height;
     if (Math.abs(source - target) < 0.01) return "none";
@@ -1030,11 +1006,13 @@ export function mountContentStudio(root: HTMLElement): void {
     if (channel.asset === "feed") {
       return `<p class="crop__note">${escapeHtml(FEED_CROP_NOTE)}</p>`;
     }
-    // 영상이 나온 뒤에는 결과물을 보여주고, 그 전에는 어떤 사진이 영상이 될지 크롭으로 보여준다.
-    if (channel.asset === "video" && video?.url) {
+    // 영상은 렌더 규격에 맞춰 미리 자른 사진으로 만들어지므로, 여기서 크롭을 다시 고를 여지가 없다.
+    if (channel.asset === "video") {
       return `
-              <span class="crop__label">RENDER · 완성본</span>
-              <video class="crop__video" src="${escapeHtml(safeMediaUrl(video.url) ?? "")}" preload="metadata" muted playsinline></video>
+              <span class="crop__label">RENDER · ${escapeHtml(channel.size ? `${channel.size.width}×${channel.size.height}` : "완성본")}</span>
+              ${video?.url
+                ? `<video class="crop__video" src="${escapeHtml(safeMediaUrl(video.url) ?? "")}" preload="metadata" muted playsinline></video>`
+                : '<p class="crop__missing">숏폼 영상이 아직 없습니다.</p>'}
               <p class="crop__note">${escapeHtml(VIDEO_CROP_NOTE)}</p>`;
     }
     if (!cuts.length) {
@@ -1053,11 +1031,10 @@ export function mountContentStudio(root: HTMLElement): void {
                 .join("")}
               </div>`;
 
-    const note = channel.asset === "video" ? VIDEO_CROP_PENDING_NOTE : CROP_NOTES[axis];
     return `
               <span class="crop__label">${escapeHtml(CROP_LABELS[axis] + sourceLabel)}</span>
               <canvas class="crop__canvas" data-canvas-channel="${escapeHtml(channel.id)}"></canvas>${anchorRow}
-              <p class="crop__note">${escapeHtml(note)}</p>
+              <p class="crop__note">${escapeHtml(CROP_NOTES[axis])}</p>
               ${factor > UPSCALE_THRESHOLD ? `<p class="crop__warning">▲ ${escapeHtml(upscaleWarning(factor))}</p>` : ""}`;
   };
 
@@ -1146,40 +1123,6 @@ export function mountContentStudio(root: HTMLElement): void {
       if (!channel?.size) continue;
       drawCrop(canvas, image, previewSize(channel.size), anchorFor(channel.id), imageSource?.kind === "tourism-api");
     }
-  };
-
-  /**
-   * 숏폼을 만들기 전에 어떤 그림이 영상이 될지 보여주고, 자를 위치를 고르게 한다.
-   * 배포 패널의 크롭은 저장한 뒤에야 나타나 이미 끝난 렌더에 손대지 못하므로,
-   * 렌더를 누르기 전인 이 자리에 따로 둔다.
-   */
-  const renderShortFormCrop = async (): Promise<void> => {
-    const channel = CHANNELS.find((item) => item.id === "shortform");
-    // 영상이 나온 뒤에는 아래 재생기가 결과를 보여주므로 크롭 미리보기는 접는다.
-    if (!channel?.size || !cuts.length || video?.url) {
-      shortFormCrop.hidden = true;
-      return;
-    }
-    const image = await loadCropSource().catch(() => undefined);
-    if (!image) {
-      shortFormCrop.hidden = true;
-      return;
-    }
-    shortFormCrop.hidden = false;
-
-    const axis = cropAxisFor(channel);
-    const anchor = anchorFor(channel.id);
-    const factor = upscaleFactor(channel);
-    shortFormCropLabel.textContent = `${CROP_LABELS[axis]} · 원본 ${image.naturalWidth}×${image.naturalHeight} → ${channel.size.width}×${channel.size.height}`;
-    shortFormCropNote.textContent = VIDEO_CROP_PENDING_NOTE;
-    shortFormCropWarning.textContent = factor > UPSCALE_THRESHOLD ? `▲ ${upscaleWarning(factor)}` : "";
-    shortFormCropWarning.hidden = factor <= UPSCALE_THRESHOLD;
-    shortFormCropAnchors.hidden = axis === "none";
-    shortFormCropAnchors.innerHTML = axis === "none" ? "" : ANCHORS
-      .map((value) => `<button class="crop__anchor" type="button" data-anchor="${value}" data-anchor-channel="${escapeHtml(channel.id)}" aria-pressed="${value === anchor}">${escapeHtml(ANCHOR_LABELS[axis][value])}</button>`)
-      .join("");
-
-    drawCrop(shortFormCropCanvas, image, previewSize(channel.size), anchor, imageSource?.kind === "tourism-api");
   };
 
   const downloadForChannel = async (channel: Channel): Promise<void> => {
@@ -1733,7 +1676,6 @@ export function mountContentStudio(root: HTMLElement): void {
       scriptInput.value = draft.shortFormScript;
       cuts = selectedPhoto ? [selectedPhoto.imageUrl] : [];
       renderCuts();
-      void renderShortFormCrop();
       phase = "review";
       published = false;
       // 새 초안이므로 앞선 초안의 카드뉴스·숏폼 결과를 화면에서 모두 지운다.
@@ -1797,7 +1739,6 @@ export function mountContentStudio(root: HTMLElement): void {
       const targets = Array.from(cutGrid.querySelectorAll<HTMLImageElement>(".cut__image"));
       await Promise.all(targets.map((target, index) => displayGeneratedImage(target, generated[index]?.url ?? "")));
       videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
-      void renderShortFormCrop();
       imageButton.textContent = "카드뉴스 다시 만들기";
       setStatus(cardnewsStatus, "카드뉴스 이미지가 완성되었습니다.", "success");
     } catch (error) {
@@ -1820,10 +1761,7 @@ export function mountContentStudio(root: HTMLElement): void {
       // Shotstack이 사진을 세로 규격에 맞춰 다시 자르므로(fit: cover), 같은 규격으로 미리 잘라 두어야
       // 출처가 잘려나가지 않는다. 규격은 숏폼 채널에 적힌 값을 그대로 쓴다.
       // 다만 렌더 서버가 밖에서 받아가야 하므로, 사본 주소가 https가 아닌 개발 환경에서는 원본을 그대로 넘긴다.
-      const copy = await attributedImage(
-        CHANNELS.find((item) => item.id === "shortform")?.size,
-        anchorFor("shortform"),
-      );
+      const copy = await attributedImage(CHANNELS.find((item) => item.id === "shortform")?.size);
       const renderImageUrl = copy?.sourceUrl.startsWith("https:") ? copy.sourceUrl : shotstackImageUrl;
       const queued = await queueVideo({
         title: titleInput.value.trim() || draft.title,
@@ -1853,8 +1791,6 @@ export function mountContentStudio(root: HTMLElement): void {
       setStatus(mediaStatus, errorMessage(error), "error");
     } finally {
       videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
-      // 영상이 나왔으면 크롭 미리보기를 접고, 실패해 남아 있으면 다시 고를 수 있게 둔다.
-      void renderShortFormCrop();
       busy = "";
       syncState();
     }
@@ -1930,7 +1866,6 @@ export function mountContentStudio(root: HTMLElement): void {
     scriptInput.value = "";
     renderCuts();
     renderTags();
-    void renderShortFormCrop();
     videoElement.removeAttribute("src");
     videoElement.load();
     videoElement.hidden = true;
@@ -2021,8 +1956,6 @@ export function mountContentStudio(root: HTMLElement): void {
       if (id && (value === "start" || value === "center" || value === "end")) {
         anchors.set(id, value);
         renderChannels();
-        // 숏폼 크롭은 배포 패널 밖에 따로 있어 renderChannels가 닿지 않는다.
-        if (id === "shortform") void renderShortFormCrop();
       }
       return;
     }

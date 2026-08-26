@@ -652,9 +652,6 @@ html.native-shell .shortform-panel .edit-block {
 
 /* 규격 미리보기. 선택한 채널만 열리고, 크롭이 없으면 위치 조정 UI 자체를 감춘다. */
 .crop { display: grid; justify-items: start; gap: 8px; border-top: 1px dashed var(--line); padding-top: 12px; }
-/* 숏폼 렌더 전 크롭. 배포 패널의 .crop과 같은 부품을 쓰되, 04단계 안에 홀로 놓인다. */
-.shortform-crop { display: grid; justify-items: start; gap: 8px; }
-.shortform-crop[hidden] { display: none; }
 .crop__label { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0.08em; }
 .crop__canvas, .crop__video { display: block; width: 100%; max-width: 240px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-soft); }
 .crop__note { margin: 0; color: var(--muted); font-size: var(--text-caption-size); word-break: keep-all; }
