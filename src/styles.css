@@ -2486,7 +2486,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   padding-top: 16px;
 }
 
-.demo-accounts__title { margin: 0 0 2px; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0.12em; }
+.demo-accounts__title { margin: 0 0 2px; color: var(--faint); font-family: var(--mono); font-size: var(--text-body-size); letter-spacing: 0.12em; }
 .demo-accounts__hint { margin: 2px 0 0; color: var(--faint); font-size: var(--text-caption-size); }
 
 .demo-account {
