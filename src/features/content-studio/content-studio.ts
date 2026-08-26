@@ -887,7 +887,7 @@ export function mountContentStudio(root: HTMLElement): void {
   let imageUrl: string | undefined;
   let shotstackImageUrl: string | undefined;
   /** 출처를 새긴 사본. 원본 주소와 규격이 같으면 다시 만들지 않도록 기억해 둔다. */
-  const attributedCopies = new Map<string, { url: string; sourceUrl: string }>();
+  const attributedCopies = new Map<string, { url: string }>();
   let video: RenderStatus | undefined;
   let copyProvider: ContentBrief["provider"] | undefined;
   let copyModel: string | undefined;
@@ -1160,41 +1160,47 @@ export function mountContentStudio(root: HTMLElement): void {
   };
 
   /**
-   * 관광 사진에 출처를 새긴 사본을 서버에 두고 그 주소를 돌려준다.
-   *
-   * 규격을 주면 그 규격으로 먼저 자른 뒤에 새긴다. 받는 쪽이 다시 자를 때
-   * 출처까지 함께 잘려나가지 않도록, 잘리고 남을 자리에 새겨 두는 것이다.
-   * 규격이 없으면 원본 화면 그대로 새겨 구도를 건드리지 않는다.
-   *
+   * 피드에 실을 사진에 출처를 새겨 서버에 둔다.
+   * 자르지 않고 원본 화면 그대로 새기므로 피드에 보이는 구도는 원본과 같다.
    * 새기지 못하면 undefined를 돌려주고 부르는 쪽이 원본 주소로 돌아간다.
-   * 출처 한 줄 때문에 저장이나 렌더를 막을 일은 아니다.
+   * 출처 한 줄 때문에 저장을 막을 일은 아니다.
    */
-  const attributedImage = async (
-    target?: { width: number; height: number },
-    placement: AttributionPlacement = "bottom",
-    anchor: CropAnchor = "center",
-  ): Promise<{ url: string; sourceUrl: string } | undefined> => {
+  const attributedImage = async (): Promise<{ url: string } | undefined> => {
     if (imageSource?.kind !== "tourism-api" || !imageUrl) return undefined;
-    const cacheKey = `${imageUrl}|${target ? `${target.width}x${target.height}@${anchor}` : "full"}|${placement}`;
-    const cached = attributedCopies.get(cacheKey);
+    const cached = attributedCopies.get(imageUrl);
     if (cached) return cached;
     try {
       const image = await loadCropSource();
       if (!image) return undefined;
       const canvas = document.createElement("canvas");
-      if (target) {
-        drawCrop(canvas, image, target, anchor, true, placement);
-      } else {
-        canvas.width = image.naturalWidth;
-        canvas.height = image.naturalHeight;
-        const context = canvas.getContext("2d");
-        if (!context) return undefined;
-        context.drawImage(image, 0, 0);
-        drawSourceAttribution(context, canvas, placement);
-      }
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d");
+      if (!context) return undefined;
+      context.drawImage(image, 0, 0);
+      drawSourceAttribution(context, canvas);
       const stored = await storeAttributedImage(canvas.toDataURL("image/jpeg", 0.92));
-      attributedCopies.set(cacheKey, stored);
+      attributedCopies.set(imageUrl, stored);
       return stored;
+    } catch {
+      return undefined;
+    }
+  };
+
+  /**
+   * 영상에 넣을 사진. 렌더 규격으로 미리 잘라 렌더 쪽이 다시 자르지 않게 하고,
+   * 관광 사진이면 출처를 위쪽에 새긴다. 아래는 자막이 덮는 자리다.
+   * 이 사진은 우리 서버에 두지 않고 요청에 실어 보내 렌더 쪽이 직접 받아 두게 한다.
+   */
+  const renderImageDataUrl = async (): Promise<string | undefined> => {
+    const size = CHANNELS.find((item) => item.id === "shortform")?.size;
+    if (!size || !cuts.length) return undefined;
+    try {
+      const image = await loadCropSource();
+      if (!image) return undefined;
+      const canvas = document.createElement("canvas");
+      drawCrop(canvas, image, size, "center", imageSource?.kind === "tourism-api", "top");
+      return canvas.toDataURL("image/jpeg", 0.92);
     } catch {
       return undefined;
     }
@@ -1766,17 +1772,14 @@ export function mountContentStudio(root: HTMLElement): void {
     syncState();
     setStatus(mediaStatus, "Shotstack 렌더를 요청하고 있습니다.");
     try {
-      // 영상은 밖으로 나가는 결과물이라, 관광 사진이면 출처를 새긴 사본을 넘긴다.
-      // Shotstack이 사진을 세로 규격에 맞춰 다시 자르므로(fit: cover), 같은 규격으로 미리 잘라 두어야
-      // 출처가 잘려나가지 않는다. 규격은 숏폼 채널에 적힌 값을 그대로 쓴다.
-      // 자막이 아래를 덮으므로 출처는 위에 새긴다. 내려받는 사진과 피드는 자막이 없어 그대로 아래에 둔다.
-      // 다만 렌더 서버가 밖에서 받아가야 하므로, 사본 주소가 https가 아닌 개발 환경에서는 원본을 그대로 넘긴다.
-      const copy = await attributedImage(CHANNELS.find((item) => item.id === "shortform")?.size, "top");
-      const renderImageUrl = copy?.sourceUrl.startsWith("https:") ? copy.sourceUrl : shotstackImageUrl;
+      // 자른 사진을 요청에 실어 보내면 서버가 렌더 쪽에 직접 올린다.
+      // 만들지 못했을 때만 주소로 넘어가는데, 그 경우 출처 없는 원본이 쓰인다.
+      const renderImage = await renderImageDataUrl();
       const queued = await queueVideo({
         title: titleInput.value.trim() || draft.title,
         script: draft.shortFormScript,
-        imageUrl: renderImageUrl,
+        imageUrl: shotstackImageUrl,
+        ...(renderImage ? { image: renderImage } : {}),
       }, videoApiKeyInput.value.trim() || undefined);
       let polls = 0;
       renderProgress(queued.status, 1);

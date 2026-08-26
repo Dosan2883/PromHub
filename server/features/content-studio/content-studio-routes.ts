@@ -8,6 +8,7 @@ import { generateCardNewsImages } from "./providers/pollinations-card-news.js";
 import { generateCardNewsImagesWithOpenAi } from "./providers/openai-card-news.js";
 import { generateCardNewsImagesWithGemini } from "./providers/gemini-card-news.js";
 import { getShortFormVideoStatus, queueShortFormVideo } from "./providers/shotstack-short-form.js";
+import { ingestRenderImage } from "./providers/shotstack-ingest.js";
 import { lookupCardNewsModels, lookupCopyModels } from "./providers/model-lookup.js";
 import type { CardNewsProvider, ContentBrief, CopyProvider } from "./types.js";
 import { readGeneratedImage, saveGeneratedImage } from "./generated-media-store.js";
@@ -190,9 +191,7 @@ export async function handleContentStudioRoute(
         dependencies.sendJson(response, 400, { message: "출처를 새긴 JPEG 사진이 필요합니다." });
         return true;
       }
-      // Shotstack은 밖에서 사진을 받아가므로 상대 주소로는 닿지 못한다. 생성 이미지와 같은 방식으로 절대 주소도 함께 준다.
-      const url = await saveGeneratedImage(image, "image/jpeg");
-      dependencies.sendJson(response, 201, { url, sourceUrl: `${allowedOrigin.replace(/\/$/, "")}${url}` });
+      dependencies.sendJson(response, 201, { url: await saveGeneratedImage(image, "image/jpeg") });
       return true;
     }
 
@@ -264,6 +263,11 @@ export async function handleContentStudioRoute(
     }
 
     if (request.method === "POST" && requestUrl.pathname === "/api/content-studio/short-form") {
+      // 사진을 실어 보낼 수 있는 경로라 본문을 담기 전에 길이부터 본다.
+      if (Number(request.headers["content-length"]) > maximumAttributedImageBytes) {
+        dependencies.sendJson(response, 413, { message: "사진이 너무 큽니다." });
+        return true;
+      }
       const input = await dependencies.readBody(request);
       if (!isVideoRequest(input)) {
         dependencies.sendJson(response, 400, { message: "제목, 대본, 카드뉴스 이미지가 필요합니다." });
@@ -271,9 +275,24 @@ export async function handleContentStudioRoute(
       }
       const candidate = input as Record<string, unknown>;
       const userApiKey = isNonEmptyString(candidate.apiKey) ? candidate.apiKey.trim() : undefined;
+      const apiKey = userApiKey || config.shotstack.apiKey;
+      // 사진을 함께 보냈으면 주소를 알려주는 대신 렌더 쪽에 직접 올린다.
+      // 그래야 우리 서버가 밖에서 닿지 않는 곳에 있어도 렌더가 사진을 받아볼 수 있다.
+      const image = readJpegDataUrl(candidate.image);
+      if (candidate.image !== undefined && !image) {
+        dependencies.sendJson(response, 400, { message: "영상에 넣을 JPEG 사진이 올바르지 않습니다." });
+        return true;
+      }
+      if (image && !apiKey) {
+        dependencies.sendJson(response, 503, { message: "SHOTSTACK_API_KEY가 설정되지 않았습니다." });
+        return true;
+      }
+      const imageUrl = image
+        ? await ingestRenderImage(image, "image/jpeg", apiKey as string, config.shotstack.environment)
+        : input.imageUrl;
       const render = await queueShortFormVideo(
-        input,
-        userApiKey || config.shotstack.apiKey,
+        { ...input, imageUrl },
+        apiKey,
         config.shotstack.environment,
         config.shotstack.output,
       );
