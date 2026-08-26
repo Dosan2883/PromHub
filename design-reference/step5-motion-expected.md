@@ -225,12 +225,61 @@ await page.addStyleTag({ content: '*,*::before,*::after{transition:none!importan
 
 ---
 
-## 묶음 5 — 호버는 있는데 전환이 없는 11곳 (예정)
+## 묶음 5 — 호버는 있는데 전환이 없는 11곳 ✅ 완료 (`3325a88`)
 
 ⚠️ **감싸는 대상과 붙이는 자리가 다르다.**
 `transition`은 `:hover`가 아니라 **기본 규칙**에 붙는다. 따라서 `@media (hover: hover)` 안에
 들어가지 않는다 — 감쌀 대상이 아니라 **위치만 맞추면 되는** 일이다.
 (묶음 3-2에서 `.region-picker__option` 등 셋에 한 것과 같은 처리다.)
+
+**오탐을 걸러낸 방법**: 정적 파서는 16개를 뱉었지만 **부모 규칙이 전환을 보유한 5개**가
+섞여 있었다. **같은 조상 클래스로 요소를 만들어 `getComputedStyle().transitionDuration`을
+직접 읽는 방법**으로 11곳을 확정했다 — 파서가 아니라 브라우저가 판정하게 했다.
+
+### 예상표와 실측 — **11/11 일치**
+
+| # | 선택자 | 호버가 바꾸는 것 | 붙인 선언 | 실측 |
+|---|---|---|---|---|
+| 1 | `.model-picker__check` | `border-color` · `color` | `border-color, color` | `0.15s, 0.15s` ✅ |
+| 2 | `.studio-steps__name--link` | `color` | `color` | `0.15s` ✅ |
+| 3 | `.app-menu__link` | `background` · `color` | `background-color, color` | `0.15s, 0.15s` ✅ |
+| 4 | `.app-nav__menu-toggle` | `background` | `background-color` | `0.15s` ✅ |
+| 5 | `.app-nav__withdraw` | `color` | `color` | `0.15s` ✅ |
+| 6 | `.confirm-dialog__cancel` | `background` | `background-color` | `0.15s` ✅ |
+| 7 | `.confirm-dialog__confirm` | `filter` | `filter` | `0.15s` ✅ |
+| 8 | `.leaderboard-refresh` | `border-color` · `background` | `border-color, background-color` | `0.15s, 0.15s` ✅ |
+| 9 | `.leaderboard-accounts__manage` | 〃 | 〃 | `0.15s, 0.15s` ✅ |
+| 10 | `.leaderboard-period select` | 〃 | 〃 | `0.15s, 0.15s` ✅ |
+| 11 | `.leaderboard-post-dialog__close` | `border-color` · `background` · `color` | `border-color, background-color, color` | `0.15s ×3` ✅ |
+
+**`all`은 쓰지 않았다** — 레이아웃 속성까지 전환 대상이 되어 예상 못 한 움직임이 생긴다.
+**비대칭 전환은 붙이지 않았다** — 11곳이 전부 버튼·링크·select다 (6-3절).
+
+### 검증 결과
+
+| 항목 | 결과 |
+|---|---|
+| 세로 18조합 | **전부 0** (`git stash` 같은 순간 비교) |
+| stash 반영 확인 | `.app-nav__withdraw` `transition-duration` = `0s` — **before가 진짜 before** |
+| `@media (hover: hover)` 밖 `:hover` | **0개** (안 77 / 블록 57 — 묶음 4에서 그대로) |
+| `pnpm verify` 4종 · `tsc --noEmit` | 통과 |
+
+### ⚠️ 확인 대화상자 `filter` 전환 — 열어서 깜빡임을 쟀다
+
+`.confirm-dialog__confirm`은 매번 `createElement`로 새로 만들어진다.
+**새로 삽입된 요소의 첫 스타일 계산에서는 전환이 발동하지 않는다.**
+
+`native-shell` + `promhub:toggle-app-menu`로 계정 메뉴를 열고 **탈퇴를 실제로 눌러**
+대화상자를 띄운 뒤, `MutationObserver`로 **삽입 시점부터** 610ms 동안 14표본:
+
+| | 값 | 변화 |
+|---|---|---|
+| `filter` | `none` | 0 |
+| 확인 배경 | `rgb(179, 38, 30)` | 0 |
+| 취소 배경 | `rgb(255, 255, 255)` | 0 |
+
+**서로 다른 상태 1개 → 깜빡임 없음. 전환을 그대로 둔다.**
+(확인 버튼은 누르지 않았다 — 매번 취소로 닫아 계정은 그대로다.)
 
 ---
 
