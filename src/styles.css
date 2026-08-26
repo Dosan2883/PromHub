@@ -270,6 +270,9 @@ img, video { max-width: 100%; }
   transition: border-color var(--duration-sm) ease, box-shadow var(--duration-sm) ease;
 }
 
+/* 스튜디오의 select 3개에는 호버 반응이 없었다. 성과의 .leaderboard-period select 와 같게 맞춘다. */
+.field select:hover { border-color: var(--accent-soft); background: var(--accent-tint); }
+
 .field textarea { resize: vertical; line-height: 1.55; }
 .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-halo); }
 .field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
@@ -455,6 +458,8 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
 
 .model-picker { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); }
 .model-picker__summary { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; list-style: none; color: var(--dim); font-size: var(--text-caption-size); font-weight: 700; }
+.model-picker__summary { transition: color var(--duration-sm) ease; }
+.model-picker__summary:hover { color: var(--accent); }
 .model-picker__summary::-webkit-details-marker { display: none; }
 .model-picker__current { color: var(--ink); }
 .model-picker__body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 14px; }
@@ -1050,7 +1055,10 @@ html.native-shell .shortform-panel .edit-block {
   padding: 0;
   background: transparent;
   color: var(--ink);
+  transition: color var(--duration-sm) ease;
 }
+
+.app-nav__brand:hover { color: var(--accent); }
 
 .app-nav__mark { flex: none; width: 20px; height: 20px; border-radius: var(--radius-sm); background: var(--accent); }
 .app-nav__name { font-size: var(--text-title-sm-size); font-weight: 700; letter-spacing: -0.03em; }
@@ -2057,7 +2065,13 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   color: inherit;
   font: inherit;
   cursor: pointer;
+  transition: background-color var(--duration-sm) ease;
 }
+
+/* 사진 위를 아주 옅게 밝힌다. 흰 10%는 밝은 사진에서 휘도 차 0.018,
+   어두운 사진에서 0.026 으로 양극단 모두 규칙(0.01~0.06) 안에 들어온다.
+   검정은 밝은 사진에서 0.171 로 튀어 쓸 수 없다. */
+.gallery-photo__hit:hover { background: rgba(255, 255, 255, 0.1); }
 
 /* 포커스 링은 버튼이 아니라 카드에 두른다. 버튼에 두르면 카드의 overflow: hidden에 잘린다. */
 .gallery-photo__hit:focus-visible { outline: 0; }
@@ -2747,7 +2761,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-platform__mark[data-platform="x"] { background: var(--sns-x-tint); color: var(--sns-x); }
 
 .leaderboard-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
-.leaderboard-summary__card { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--card-pad); background: var(--surface); }
+.leaderboard-summary__card { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--card-pad); background: var(--surface); transition: background-color var(--duration-sm) ease; }
+/* 면 호버는 미묘하게. --surface-soft 는 흰 배경 대비 휘도 차 0.0563 이다. */
+.leaderboard-summary__card:hover { background: var(--surface-soft); }
 .leaderboard-summary__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .leaderboard-summary__label { color: var(--muted); font-size: var(--text-caption-size); font-weight: 600; }
 .leaderboard-summary__change { border-radius: 999px; padding: 4px 8px; background: var(--surface-soft); color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
@@ -2769,8 +2785,10 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-section__head h2,
 .leaderboard-connect__head h2 { margin: 0; font-size: var(--text-title-sm-size); letter-spacing: -0.025em; }
 .leaderboard-chart__tabs { display: flex; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
-.leaderboard-chart__tab { min-height: 32px; border: 0; border-radius: 999px; padding: 0 14px; background: transparent; color: var(--faint); font-size: var(--text-caption-size); }
+.leaderboard-chart__tab { min-height: 32px; border: 0; border-radius: 999px; padding: 0 14px; background: transparent; color: var(--faint); font-size: var(--text-caption-size); transition: color var(--duration-sm) ease; }
 .leaderboard-chart__tab[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 600; }
+/* 선택된 탭은 --ink 배경이라 호버 색이 묻힌다. 안 고른 탭에만 건다. */
+.leaderboard-chart__tab:hover:not([aria-pressed="true"]) { color: var(--accent); }
 .leaderboard-chart__tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .leaderboard-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px; padding-inline: 4px; }
 .leaderboard-legend__item { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--text-eyebrow-size); }
