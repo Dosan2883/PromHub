@@ -714,6 +714,45 @@ CSS 원본의 `:hover` 기반 선택자 **63개**를 화면별 상호작용 요�
 
 ---
 
+### 6-7. 호버는 있는데 전환이 없는 요소 — 전환 신설
+
+#### 결정
+
+> **호버로 색이 바뀌는 요소는 전환을 가진다 — `--duration-sm`.**
+> `transition`은 `:hover`가 아니라 **기본 규칙**에 붙인다.
+> **바뀌는 속성만 적는다.** `all`은 쓰지 않는다 — 레이아웃 속성까지 전환 대상이 되어
+> 예상 못 한 움직임이 생긴다.
+
+#### 경위 — 세 번째 범주가 빠져 있었다
+
+6-1은 **전환 값의 종류**만 다뤘고, 6-4는 **호버가 아예 없는 요소**만 다뤘다.
+**"호버는 있는데 전환이 없는" 세 번째 범주**가 문서에 없었다.
+5단계에서 비대칭 전환의 *비적용* 대상을 확인하다 `.leaderboard-refresh`의
+`transition-duration`이 `0s`인 것을 보고 발견했다.
+
+#### 대상 11곳 (5단계 실측)
+
+정적 파서는 16개를 뱉었지만 **부모 규칙이 전환을 보유한 오탐 5개**가 섞여 있었다
+(`--danger` · `crop-chip[data-active]` · `--soon` · `--pink` · `.post-card:has()`).
+**같은 마크업을 만들어 계산값을 직접 재는 방법**으로 11곳을 확정했다.
+
+| 선택자 | 호버가 바꾸는 것 | 붙인 전환 |
+|---|---|---|
+| `.model-picker__check` | `border-color` · `color` | `border-color, color` |
+| `.studio-steps__name--link` | `color` | `color` |
+| `.app-menu__link` | `background` · `color` | `background-color, color` |
+| `.app-nav__menu-toggle` | `background` | `background-color` |
+| `.app-nav__withdraw` | `color` | `color` |
+| `.confirm-dialog__cancel` | `background` | `background-color` |
+| `.confirm-dialog__confirm` | `filter` | `filter` |
+| `.leaderboard-refresh` · `.leaderboard-accounts__manage` · `.leaderboard-period select` | `border-color` · `background` | `border-color, background-color` |
+| `.leaderboard-post-dialog__close` | `border-color` · `background` · `color` | `border-color, background-color, color` |
+
+#### 주의
+
+- **비대칭 전환(6-3)은 붙이지 않는다.** 11곳이 전부 버튼·링크·select다.
+- 색·테두리·필터만 전환 대상이라 **세로 변화가 0으로 보장된다.**
+
 ## 7. 호버 규칙 위반 3건
 
 ### 결정
