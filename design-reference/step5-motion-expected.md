@@ -124,6 +124,37 @@
 
 ---
 
+### 검증 결과
+
+**세로 0** — `git stash` 같은 순간 비교에서 16개 조합이 묶음1 측정과 완전히 동일.
+
+**호버 반응** (전환을 끄고 실측):
+
+| 대상 | before | after |
+|---|---|---|
+| `.post-card` 테두리 | `rgb(237,233,246)` | **`rgb(122,63,242)`** ✅ 색은 그대로 바뀐다 |
+| `.post-card` 이동 | `matrix(1,0,0,1,0,-3)` | **`none`** ✅ 제거됨 |
+| `.post-card` 그림자 | accent 1px 링 + `0 14px 28px -18px` | **`0 1px 3px` (정지 상태 그대로)** ✅ |
+| 성과 표 행 제목 | `rgb(37,32,74)` | `rgb(122,63,242)` — **색 호버는 유지** ✅ |
+| 성과 썸네일 그림자 | `0 8px 18px -10px` | **`none`** ✅ |
+| `.refresh-button` | — | 색만 바뀌고 그림자 `none` ✅ |
+
+`pnpm verify` 4종 통과.
+
+### ⚠️ 측정 방법 — 호버 검증에는 전환을 꺼야 한다
+
+headless Chrome에서 **CSS transition이 진행되지 않아 계산값이 시작값에 머문다.**
+호버 직후 `transform`이 `matrix(1,0,0,1,0,0)`(이동 0), `box-shadow`가 alpha 0으로 읽혀
+**"호버가 안 걸린다"고 오판했다.** 실제로는 `:hover`도 `:has()`도 정상 매칭 중이었다.
+
+```js
+await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' });
+```
+
+**이 한 줄을 넣고 재면 최종 상태가 바로 나온다.** 앞으로 호버·상태 변화를 잴 때는 항상 이렇게 한다.
+
+---
+
 ## 묶음 3 — 호버 신설 6종 + 비대칭 전환
 
 ### 3-1. 호버 신설 (6-4절)

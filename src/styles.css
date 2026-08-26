@@ -285,7 +285,7 @@ img, video { max-width: 100%; }
   transition: filter var(--duration-md) ease, box-shadow var(--duration-md) ease;
 }
 
-.primary-action:hover:not(:disabled), .save-action:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 12px 22px -14px var(--accent-shadow); }
+.primary-action:hover:not(:disabled), .save-action:hover:not(:disabled) { filter: brightness(1.06); }
 
 .studio-output { display: flex; flex-direction: column; gap: 20px; min-width: 0; padding: 26px 28px 28px; }
 .studio-output__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -879,7 +879,7 @@ html.native-shell .shortform-panel .edit-block {
   padding: var(--card-pad);
   background: var(--paper);
   box-shadow: 0 1px 3px var(--card-shadow-soft);
-  transition: transform var(--duration-md) ease, box-shadow var(--duration-md) ease, border-color var(--duration-md) ease;
+  transition: border-color var(--duration-md) ease;
 }
 
 .post-card__title { margin: 0; font-size: var(--text-body-size); font-weight: 700; letter-spacing: -0.02em; word-break: keep-all; }
@@ -895,12 +895,9 @@ html.native-shell .shortform-panel .edit-block {
 .post-card__image[data-post-id] { transition: filter var(--duration-md) ease, border-color var(--duration-md) ease; }
 .post-card__image[data-post-id]:hover { border-color: var(--accent-soft); filter: brightness(1.05); }
 
-/* 클릭 가능한 영역에 올리면 카드가 떠오르며 테두리가 굵어진다. */
-.post-card:has([data-post-id]:hover) {
-  transform: translateY(-3px);
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent), 0 14px 28px -18px var(--card-shadow);
-}
+/* 클릭 가능한 영역에 올리면 테두리 색만 바뀐다.
+   도구 화면 호버 규칙 — 들어올리지 않고 그림자를 새로 만들지 않는다 (결정문 6-2). */
+.post-card:has([data-post-id]:hover) { border-color: var(--accent); }
 
 .post-card:has([data-post-id]:hover) .post-card__open { border-color: var(--accent); color: var(--accent); }
 /* 강조 상태 자리. 지금은 아무도 data-highlight를 켜지 않는다. */
@@ -947,7 +944,7 @@ html.native-shell .shortform-panel .edit-block {
   transition: filter var(--duration-md) ease, box-shadow var(--duration-md) ease;
 }
 
-.feed-empty__cta:hover { filter: brightness(1.06); box-shadow: 0 12px 22px -14px var(--accent-shadow); }
+.feed-empty__cta:hover { filter: brightness(1.06); }
 
 /* ---------- 설정 (앱 전용) ---------- */
 .settings-page { width: min(var(--shell-max), 100%); margin: 0 auto; padding: 34px var(--gutter) 72px; display: grid; gap: 20px; }
@@ -970,10 +967,10 @@ html.native-shell .shortform-panel .edit-block {
   font-weight: 600;
   transition: filter var(--duration-md) ease, box-shadow var(--duration-md) ease;
 }
-.settings-card__cta:hover { filter: brightness(1.06); box-shadow: 0 12px 22px -14px var(--accent-shadow); }
+.settings-card__cta:hover { filter: brightness(1.06); }
 
 .settings-card__cta--soon { border-color: var(--line-strong); background: var(--paper); color: var(--faint); cursor: not-allowed; }
-.settings-card__cta--soon:hover { filter: none; box-shadow: none; }
+.settings-card__cta--soon:hover { filter: none; }
 
 .notice { display: grid; justify-items: start; gap: 8px; }
 .notice__label { margin: 0; color: var(--danger); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0.14em; }
@@ -2042,7 +2039,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   transition: background-color var(--duration-sm) ease, box-shadow var(--duration-sm) ease;
 }
 
-.photo-dialog__cta:hover { background: var(--accent-strong); box-shadow: 0 10px 24px -10px var(--accent-shadow); }
+.photo-dialog__cta:hover { background: var(--accent-strong); }
 .photo-dialog__cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .photo-dialog__esc { margin: 6px 26px 0 0; color: var(--faint-mark); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0.06em; text-align: right; }
 
@@ -2646,7 +2643,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   font-weight: 700;
   transition: filter var(--duration-md) ease, box-shadow var(--duration-md) ease;
 }
-.auth__submit:hover { filter: brightness(1.06); box-shadow: 0 12px 22px -14px var(--accent-shadow); }
+.auth__submit:hover { filter: brightness(1.06); }
 
 /* 잠긴 제출 버튼. 전역의 opacity 0.48을 되돌린다 — 반투명 보라는 여전히
    '주 버튼'으로 읽혀서, 아직 누를 수 없다는 게 전해지지 않는다.
@@ -2815,7 +2812,6 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-posts__table tr:last-child td { border-bottom: 0; }
 .leaderboard-post__open { display: flex; align-items: center; gap: 12px; min-width: 240px; max-width: 100%; border: 0; padding: 0; background: transparent; color: var(--ink); text-align: left; }
 .leaderboard-post__open:hover .leaderboard-post__title { color: var(--accent); }
-.leaderboard-post__open:hover .leaderboard-post__thumb { box-shadow: 0 8px 18px -10px var(--card-shadow); }
 .leaderboard-post__open:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; border-radius: var(--radius-sm); }
 .leaderboard-post__thumb { flex: none; width: 48px; height: 48px; border-radius: var(--radius-sm); object-fit: cover; background: var(--surface-soft); }
 .leaderboard-post__thumb--empty { display: grid; place-items: center; color: var(--faint-mark); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
@@ -2889,7 +2885,6 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 @media (prefers-reduced-motion: reduce) {
   .home-reveal, .home-reveal[data-revealed="true"] { opacity: 1; animation: none; }
   .post-card { transition: none; }
-  .post-card:has([data-post-id]:hover) { transform: none; }
   .render-progress__bar::after { animation: none; width: 100%; opacity: 0.5; }
   .gallery-photo--skeleton { animation: none; opacity: 0.75; }
   .photo-dialog__image { transition: none; }
