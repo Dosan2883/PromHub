@@ -2555,7 +2555,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   display: inline-flex;
   align-items: flex-start;
   justify-self: start;
-  gap: 10px;
+  gap: 8px;
   color: var(--dim);
   cursor: pointer;
 }
