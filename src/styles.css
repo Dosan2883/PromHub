@@ -846,6 +846,8 @@ html.native-shell .shortform-panel .edit-block {
 .generated-video { width: 232px; aspect-ratio: 9 / 16; }
 
 .studio-status, .media-status, .model-picker__status, .cardnews-status, .publish-status {
+  /* 상태 문구도 읽는 글이다 — 한글 45자 상한. */
+  max-width: 39em;
   margin: 0;
   border: 1px solid var(--line);
   border-left: 1px solid var(--faint);
@@ -918,7 +920,7 @@ html.native-shell .shortform-panel .edit-block {
 /* 숏폼/사진첩 탭(글 탭과 같은 데이터를 모드만 바꿔 보여줌)은 텍스트 없이 촘촘한 그리드로 본다. */
 .post-list[data-mode] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .post-card--compact { gap: 8px; padding: 8px; }
-.post-card--compact .post-card__title { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
+.post-card--compact .post-card__title { max-width: 39em; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
 
 .post-card {
   display: flex;
@@ -933,9 +935,9 @@ html.native-shell .shortform-panel .edit-block {
   transition: border-color var(--duration-md) ease;
 }
 
-.post-card__title { margin: 0; font-size: var(--text-body-size); line-height: var(--text-body-leading); font-weight: 700; letter-spacing: -0.02em; word-break: keep-all; }
+.post-card__title { max-width: 39em; margin: 0; font-size: var(--text-body-size); line-height: var(--text-body-leading); font-weight: 700; letter-spacing: -0.02em; word-break: keep-all; }
 .post-card__meta { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
-.post-card__content { margin: 0; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.post-card__content { max-width: 39em; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .post-card__open { align-self: flex-start; margin-top: auto; padding: 7px 13px; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 @media (hover: hover) {
   .post-card:hover { border-color: var(--accent-soft); }
@@ -987,7 +989,7 @@ html.native-shell .shortform-panel .edit-block {
 .feed-empty__slot--vertical { width: 62px; height: 110px; }
 .feed-empty__slot--text { width: 118px; height: 74px; }
 .feed-empty__title { margin: 0; color: var(--ink); font-size: var(--text-body-size); font-weight: 700; word-break: keep-all; }
-.feed-empty__hint { margin: 0; max-width: 44ch; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; word-break: keep-all; }
+.feed-empty__hint { margin: 0; max-width: 39em; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; word-break: keep-all; }
 
 .feed-empty__cta {
   margin-top: 8px;
@@ -1012,7 +1014,10 @@ html.native-shell .shortform-panel .edit-block {
 
 .settings-card { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--card-pad); background: var(--paper); box-shadow: 0 1px 3px var(--card-shadow-soft); }
 .settings-card__title { margin: 0; font-size: var(--text-body-size); font-weight: 700; letter-spacing: -0.01em; line-height: var(--text-body-leading); }
-.settings-card__desc { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; word-break: keep-all; }
+/* 읽는 본문의 상한 — 한글 45자.  한글 한 글자 폭은 font-size x 0.864 이므로 39em 이다.
+   ch 는 영문 '0' 의 폭이라 한글에 맞지 않는다 (44ch 가 한글로는 30자였다).
+   메타 정보(작성자·날짜·상태 표시)는 한 줄로 훑는 것이라 대상이 아니다. */
+.settings-card__desc { max-width: 39em; margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; word-break: keep-all; }
 
 .settings-card__cta {
   justify-self: start;
@@ -1067,7 +1072,7 @@ html.native-shell .shortform-panel .edit-block {
 @media (hover: hover) {
   .post-dialog__close:hover { border-color: var(--accent); color: var(--accent); }
 }
-.post-dialog__content { margin: 0; color: var(--muted); font-size: var(--text-body-size); line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.post-dialog__content { max-width: 39em; margin: 0; color: var(--muted); font-size: var(--text-body-size); line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 .post-dialog__image, .post-dialog__video { display: block; width: 100%; margin: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .post-dialog__image { max-height: 460px; object-fit: cover; }
 .post-dialog__video { max-height: 520px; background: var(--ink); }
@@ -3020,7 +3025,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-chart__line[data-platform="youtube"], .leaderboard-chart__dot[data-platform="youtube"] { stroke: var(--sns-youtube); }
 .leaderboard-chart__line[data-platform="facebook"], .leaderboard-chart__dot[data-platform="facebook"] { stroke: var(--sns-facebook); }
 .leaderboard-chart__line[data-platform="x"], .leaderboard-chart__dot[data-platform="x"] { stroke: var(--sns-x); }
-.leaderboard-chart__empty { display: grid; place-items: center; min-height: 260px; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); text-align: center; }
+.leaderboard-chart__empty { max-width: 39em; display: grid; place-items: center; min-height: 260px; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); text-align: center; }
 
 .leaderboard-posts { margin-top: 20px; padding: var(--card-pad); }
 .leaderboard-section__count { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
@@ -3087,7 +3092,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-post-dialog__copy-label { margin: 0 0 10px; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); font-weight: 600; letter-spacing: 0.08em; }
 .leaderboard-post-dialog__content { margin: 0; color: var(--dim); font-size: var(--text-body-size); line-height: 1.8; white-space: pre-wrap; word-break: keep-all; }
 .leaderboard-post-dialog__body[data-has-media="true"] .leaderboard-post-dialog__copy { grid-column: 2; grid-row: 1 / span 2; }
-.leaderboard-post-dialog__hint { margin: 20px 0 0; color: var(--faint-mark); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0.04em; text-align: right; }
+.leaderboard-post-dialog__hint { max-width: 39em; margin: 20px 0 0; color: var(--faint-mark); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0.04em; text-align: right; }
 
 .leaderboard-connect { width: min(520px, calc(100% - 32px)); border: 0; border-radius: var(--radius-lg); padding: 0; background: var(--paper); color: var(--ink); box-shadow: 0 24px 80px -24px var(--card-shadow); }
 .leaderboard-connect::backdrop { background: var(--dialog-scrim); }
