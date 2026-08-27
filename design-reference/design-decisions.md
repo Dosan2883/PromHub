@@ -376,6 +376,11 @@ font-size 치환과 섞으면 화면이 깨졌을 때 원인이 크기인지 행
 > `aria-hidden="true"`. **읽히는 글자가 아니라 표식**이다.
 > `.account-menu__avatar`(공용)도 같은 형태이므로 공용 차례에 함께 처리한다.
 >
+> **⚠️ 기준은 글자 수가 아니라 그 자리가 무엇인가다.**
+> **로고·번호·아이콘·닫기가 놓이는 표식 자리**면 예외다.
+> `IG`·`YT`는 2글자지만 **로고가 들어갈 자리에 놓인 대체 표식**이므로 예외이고,
+> `01`~`04`도 같다. 넘침 여부도 기준이 아니다.
+>
 > **⚠️ 단서: 도형 안에 있다고 예외가 아니다. 읽는 라벨이면 대상이다.**
 > `.studio-slot__box`는 dashed 사각형 안에 flex 중심 정렬이지만 내용이 **6글자 mono 라벨**이라
 > **예외가 아니다.** 가르는 것은 **상자가 아니라 내용**이다 — 표식(번호·이니셜·화살표·×)인가,
@@ -386,6 +391,18 @@ font-size 치환과 섞으면 화면이 깨졌을 때 원인이 크기인지 행
 
 > 이것은 **행간 규칙(2절)의 예외**다. radius의 형태 관용구(`999px` · `50%`)와는
 > **다른 규칙의 예외이므로 섞어서 세지 않는다.**
+
+### ⚠️ 행간 체계의 예외 (3) — 네이티브 위젯이 그리는 글자
+
+> **판별 기준: OS/브라우저가 그리는 위젯 안의 글자는 행간 체계의 대상이 아니다.**
+> `line-height`가 먹지 않는다.
+
+**`<select>` · `<datalist>` 안의 `<option>`** — 스튜디오에서만 **21개**다.
+어제 "16px 4개는 입력 계열로 보인다"고 적어 둔 것이 바로 `<datalist>`의 `<option>`이었다.
+**입력칸이 아니므로 글자 위치가 흔들릴 걱정도 없고, 3단계 iOS 확대 방지 6종과도 겹치지 않는다.**
+
+> 예외 (1)(2)와 **기준이 다르다.** (1)은 "표식 자리인가", (2)는 "닮게 하려고 조정한 값인가",
+> (3)은 **"우리가 그리는 글자인가"**다. 섞어서 세지 않는다.
 
 ### ⚠️ 행간 체계의 예외 (2) — 실제 화면을 흉내 낸 삽화
 
@@ -429,6 +446,15 @@ font-size 치환과 섞으면 화면이 깨졌을 때 원인이 크기인지 행
 
 **각 화면의 예상표를 만들 때 이런 자리를 먼저 찾아 표에 표시한다.**
 
+> **⚠️ 크기를 덮는 것은 미디어 쿼리만이 아니다 — 더 구체적인 선택자도 덮는다.**
+> 스튜디오에서 걸렸다. `.studio-slot__change`의 규칙에는 `title-sm`(17px)이 적혀 있는데
+> **`.studio-models__control .studio-slot__change`(구체성 0,2,0)가 `caption`(12px)으로 덮고 있었다.**
+> 규칙에 적힌 토큰만 보고 짝지으면 `12 × 1.412 = 16.9px`이 되어 격자를 벗어난다.
+> **규칙의 선언이 아니라 브라우저의 계산된 `font-size`를 보고 짝지어야 한다.**
+>
+> 확인 방법 — 9화면 × 3폭에서 `Math.round(계산 lineHeight) === lead(계산 fontSize)`를 훑는다.
+> 어긋나는 것은 **의도한 "유지" 판단이거나 예외**여야 한다.
+
 **(2) 행간은 텍스트 요소에만 준다. 컨테이너에 주지 않는다.**
 
 `line-height`는 **상속된다.** 폼 컨테이너에 주면 **입력칸이 물려받아 글자가 위아래로 흔들린다.**
@@ -471,7 +497,9 @@ font-size 치환과 섞으면 화면이 깨졌을 때 원인이 크기인지 행
 | **사진첩** | `.gallery-empty__hint, .gallery-error__message` | 1.6 | **유지** — 12px에서 19.2px, 제안 20px과 0.8px 차이 |
 | **사진첩** | `.photo-dialog__band-text` | `var(--text-caption-leading)` | **이미 적용됨** (팀원 커밋 `a75c0cd`) |
 | 사진첩 — **오디오 가이드 탭** | `.gallery-audio-card__title` `.gallery-audio-card__script p` | 1.35 · 1.7 | **미판단 — 6단계 미결.** 탭을 눌러도 **데이터가 없어 카드가 렌더되지 않는다**(빈 상태만 나온다). 실측할 수 없어 미룬다 |
-| 스튜디오 | `.brief-photo__meta` `.field textarea` `.prompt-details p` `.edit-block__hint` `.edit-block textarea` `.publish-summary__copy` `.crop__warning` `.studio-status` 외 | 1.45 · 1.55 · 1.6 · 1.55 · 1.6 · 1.65 · 1.55 · 1.55 | 미정 |
+| **스튜디오** | `.model-picker__status` | 1.55 (18.6) | **유지** — 제안 20px과 1.4px 차이 |
+| 스튜디오 (숨은 자리) | `.brief-photo__meta` `.field textarea` `.prompt-details p` `.edit-block__hint` `.edit-block textarea` `.publish-summary__copy` `.crop__warning` `.studio-status` 외 | 1.45 · 1.55 · 1.6 · 1.55 · 1.6 · 1.65 · 1.55 · 1.55 | **유지** — 전부 제안값과 1px 안팎이다. 뒤 단계라 실측 못 했다 |
+| — | `.studio-wizard-next/back` | 1 | **글리프 예외** |
 | 성과 | `.leaderboard-head h1` `.leaderboard-head__lead` `.leaderboard-demo` `.leaderboard-posts__caption` `.leaderboard-posts__empty span` `.leaderboard-post-dialog__head h2` `.leaderboard-post-dialog__content` `.leaderboard-connect__notice` | 1.14 · 1.6 · 1.5 · 1.5 · 1.6 · 1.3 · 1.8 · 1.55 | 미정 |
 | 피드 | `.post-card__content` `.post-provenance__badge` `.feed-empty__hint` `.post-dialog__content` | 1.65 · 1.35 · 1.65 · 1.75 | 미정 |
 | 공용 | `.app-notice` `.account-menu__province` `.account-menu__district` `.confirm-dialog__message` `.mobile-toolbar__status` | 1.6 · 1.2 · 1.25 · 1.6 · 1.4 | 미정 |
@@ -1475,7 +1503,8 @@ await page.evaluate(() => getComputedStyle(document.querySelector('.auth__rememb
 | 항목 | 왜 실측할 수 없나 | 처리 |
 |---|---|---|
 | **사진첩 — 오디오 가이드 탭** (`.gallery-audio-card__title` `__script p`) | 탭은 전환되지만 **데이터가 없어 카드가 렌더되지 않는다.** 빈 상태만 나온다 | 미판단. 그 화면을 실제로 보게 될 때 판단 |
-| **스튜디오 — 뒤 단계** (생성·검수·배포 패널, 모델 드롭다운, 크롭 컨트롤) | DOM 에는 있으나 **첫 단계 화면만 렌더된다.** 진행하려면 문구 생성 API 를 실제로 호출해야 한다 | **계산값으로 적용하고 "미실측"으로 표시.** 나중에 그 화면을 볼 때 대조할 근거로 남긴다 |
+| **스튜디오 — 뒤 단계** (생성·검수·배포 패널, 모델 드롭다운) | DOM 에는 있으나 **첫 단계 화면만 렌더된다.** 진행하려면 문구 생성 API 를 실제로 호출해야 한다 | ✅ **적용 완료 — 커밋 `d561b93` [계산값·미실측]** (규칙 11곳). 그 화면을 실제로 볼 때 대조할 것 |
+| **`.studio-steps__mark` 중심 어긋남** | `line-height: 1`(10px)과 `normal`(11.9px)의 half-leading 차이 | ⚠️ **before 0.00 → after −0.14px.** 서브픽셀이라 렌더·높이·`docH`는 불변이지만 "어긋남 0"에는 미달이다 |
 
 > **행간은 줄바꿈을 바꾸지 않으므로(20절) 숨은 요소의 변화는 계산으로 정확히 나온다.**
 > 숨은 요소는 화면 세로에 영향을 주지 않아 `docH` 대조 대상도 아니다.
