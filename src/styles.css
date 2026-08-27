@@ -211,6 +211,9 @@ img, video { max-width: 100%; }
   color: var(--faint);
   font-family: var(--mono);
   font-size: var(--text-eyebrow-size);
+  /* 24px 원 안의 단계 번호 01~04 다. 로고·번호가 놓이는 표식 자리라
+     행간 체계의 대상이 아니다 — 2절 예외 (1). */
+  line-height: 1;
 }
 
 .studio-steps__name { overflow: hidden; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); white-space: nowrap; text-overflow: ellipsis; }
