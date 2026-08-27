@@ -370,7 +370,9 @@ font-size 치환과 섞으면 화면이 깨졌을 때 원인이 크기인지 행
 | **`.feature-card__arrow`** ← 6단계 홈에서 추가 | 기능 카드 화살표 → |
 | **`.auth-signed__avatar`** ← 6단계 로그인에서 추가 | 이니셜 한 글자를 52px 원에 넣은 표식 (`aria-hidden`) |
 
-| **`.studio-steps__mark`** ← 6단계 스튜디오에서 추가 (승인, 적용 대기) | 24px 원 안의 단계 번호 `01`~`04` |
+| **`.studio-steps__mark`** ← 6단계 스튜디오 | 24px 원 안의 단계 번호 `01`~`04` |
+| **`.leaderboard-platform__mark`**(8) · **`.leaderboard-post__platform`**(16) ← 6단계 성과 | 로고 자리의 플랫폼 약어 `IG` `YT` `FB` `X` |
+| **`.account-menu__avatar`**(2) ← 6단계 공용 | 28px 원 안의 이니셜 한 글자 |
 
 > **판별에 쓴 근거** — 글자 수 **1**, 컨테이너 **원형 52×52**, 중심 정렬은 **flex(`align-items/justify-content: center`)**,
 > `aria-hidden="true"`. **읽히는 글자가 아니라 표식**이다.
@@ -583,7 +585,8 @@ font-size 치환과 섞으면 화면이 깨졌을 때 원인이 크기인지 행
 | **성과** | `.leaderboard-head h1`(1.14) `.leaderboard-head__lead`(1.6) `.leaderboard-demo`(1.5) `.leaderboard-posts__caption`(1.5) `.leaderboard-connect__notice`(1.55) **`.leaderboard-connect__identity span`(1.45 — 병합 신설)** | | **유지** — 전부 제안값과 1.6px 안쪽이다 |
 | 성과 (다이얼로그 안) | `.leaderboard-posts__empty span`(1.6) `.leaderboard-post-dialog__head h2`(1.3) `__content`(1.8) | | **유지** — 열지 않으면 렌더되지 않아 실측 못 했다 |
 | 피드 | `.post-card__content` `.post-provenance__badge` `.feed-empty__hint` `.post-dialog__content` | 1.65 · 1.35 · 1.65 · 1.75 | 미정 |
-| 공용 | `.app-notice` `.account-menu__province` `.account-menu__district` `.confirm-dialog__message` `.mobile-toolbar__status` | 1.6 · 1.2 · 1.25 · 1.6 · 1.4 | 미정 |
+| **공용** | `.account-menu__province`(1.2 → 12px) `.account-menu__district`(1.25 → 15px) | **유지 — 두 줄을 붙여 놓은 값이다.** 제안값과 +4·+5px으로 차이가 크지만 **1px 안팎이라 유지한 다른 것들과 사유가 다르다.** 계정 메뉴에서 지역 두 줄(`전북특별자치도` / `전주시`)을 한 덩어리로 읽게 하는 간격이고, 바로 옆 `.account-menu__id`의 `gap: 1px`(4격자 텍스트 스택 예외)과 **같은 자리**다. 격자로 벌리면 두 줄이 갈라진다 |
+| 공용 (숨은 자리) | `.app-notice`(1.6) `.confirm-dialog__message`(1.6) `.mobile-toolbar__status`(1.4) | **유지** — 토스트·모달·툴바라 기본 상태에서 안 보인다 |
 | — | **`line-height: 1` 4건** | 1 | **영구 예외** (위) |
 
 ### 적용 순서 — **확정** (19절 재측정 뒤)
@@ -636,7 +639,15 @@ font-size 치환과 섞으면 화면이 깨졌을 때 원인이 크기인지 행
 | **사진** | 14 / 21 / 19 | 사진첩과 함께 |
 | **공용** (`.app-nav`·다이얼로그) | — 전 화면 동시 영향 | **피드 직전** — 개별 화면이 안정된 뒤에 |
 
-**이 4개의 자리는 확인이 필요하다.** 확정된 6화면의 상대 순서는 그대로 둔다.
+> **✅ 확정 (6단계 진행 중 닫음).** 설정 → 로그인 → 홈 → 사진첩 → 스튜디오 → 성과 → **공용** → **피드**.
+> 숏폼·사진은 **피드와 선택자를 공유하므로 피드에서 함께 해결된다**(별도 자리를 두지 않는다).
+>
+> **공용을 피드 앞에 둔 근거 넷**
+>
+> 1. 뒤로 둔 사유(*"전 화면 동시 영향이라 개별 화면이 안정된 뒤에"*)가 **이미 충족됐다** — 7화면 중 6화면이 끝났다
+> 2. *"마지막에 하면 6화면이 한꺼번에 밀린다"*는 **반박됐다** — 헤더가 고정 높이 셸이라 흡수하고(77/69/61 불변) 나머지는 문서 흐름 밖이다
+> 3. **피드가 마지막이어야 한다.** 피드를 맨 뒤로 둔 이유가 셋인데, 공용을 그 뒤에 두면 피드가 마지막이 아니게 되어 취지가 깨진다
+> 4. 공용은 11종으로 작아 **보정값 방법(11절 (7))을 시험하기에 알맞다** — 실제로 여기서 처음 썼고 원값 = 보정값 = 실측 = 0으로 맞았다
 
 ### 원래 순서 표 (참고 — 위 확정 순서로 대체됐다)
 
@@ -1594,7 +1605,7 @@ await page.evaluate(() => getComputedStyle(document.querySelector('.auth__rememb
 | ~~성과~~ | ~~20종~~ | ✅ **완료** — 병합 뒤 23종(요소 96개)으로 다시 세어 적용했다 |
 | 피드 | 7종 (`.post-card__title`×12 등) | 남은 화면 |
 | **숏폼 · 사진** | `feed-head__*` `refresh-button` `post-card__title` | **피드와 선택자를 공유한다 — 피드를 하면 함께 해결된다** |
-| 공용 | `.app-nav__*` `.account-menu__*` `.app-menu__*` `.app-tabbar__*` 11종 | 맨 뒤 |
+| ~~공용~~ | ~~11종~~ | ✅ **완료** — 13종(요소 32개). 헤더·`docH` 불변 |
 
 **남은 화면 예상표에는 처음부터 이 자리들을 포함시킨다.**
 확인할 상태: **탭 뒤 · 다이얼로그 안 · 빈 상태 · 오류 상태 · 로그인/로그아웃 상태.**
