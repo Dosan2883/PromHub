@@ -181,6 +181,42 @@ export async function handleAuthRoute(
     return true;
   }
 
+  if (request.method === "POST" && requestUrl.pathname === "/api/auth/password") {
+    const users = await readUsers(runtimeConfig.dataDirectory);
+    const user = getAuthenticatedUser(request, users, runtimeConfig.sessionSecret);
+    if (!user) {
+      deps.sendJson(response, 401, { message: "로그인이 필요합니다." });
+      return true;
+    }
+
+    const body = await deps.readBody(request);
+    const candidate = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+    if (!isNonEmptyString(candidate.currentPassword) || !isNonEmptyString(candidate.newPassword)) {
+      deps.sendJson(response, 400, { message: "현재 비밀번호와 새 비밀번호를 모두 입력해 주세요." });
+      return true;
+    }
+    if (!isValidPassword(candidate.newPassword)) {
+      deps.sendJson(response, 400, { message: "새 비밀번호는 10~64자이면서 영어·숫자·특수문자를 각각 하나 이상 포함해야 합니다." });
+      return true;
+    }
+
+    // 세션만으로 바꾸게 두면 자리를 비운 사이 남이 비밀번호를 갈아치울 수 있다.
+    const stored = users.find((existing) => existing.id === user.id);
+    if (!stored || !await verifyPassword(candidate.currentPassword, stored.passwordHash)) {
+      deps.sendJson(response, 400, { message: "현재 비밀번호가 올바르지 않습니다." });
+      return true;
+    }
+    if (candidate.currentPassword === candidate.newPassword) {
+      deps.sendJson(response, 400, { message: "지금 쓰는 것과 다른 비밀번호를 정해 주세요." });
+      return true;
+    }
+
+    stored.passwordHash = await hashPassword(candidate.newPassword);
+    await saveUsers(runtimeConfig.dataDirectory, users);
+    deps.sendJson(response, 200, { ok: true });
+    return true;
+  }
+
   if (request.method === "POST" && requestUrl.pathname === "/api/auth/withdraw") {
     const users = await readUsers(runtimeConfig.dataDirectory);
     const user = getAuthenticatedUser(request, users, runtimeConfig.sessionSecret);

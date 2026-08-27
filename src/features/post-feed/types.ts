@@ -8,6 +8,11 @@ export type Post = {
   district?: string;
   createdAt: string;
   updatedAt?: string;
+  /** 배포한 적이 있으면 채널과 시각이 들어온다. 없으면 아직 초안이다. */
+  deployment?: {
+    channels: string[];
+    publishedAt: string;
+  };
   generation?: {
     provider: "gemini" | "openai" | "anthropic";
     model: string;

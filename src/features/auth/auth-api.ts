@@ -62,6 +62,13 @@ export function logoutOnPageExit(): void {
   }).catch(() => undefined);
 }
 
+export function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  return requestJson<{ ok: boolean }>("/api/auth/password", {
+    method: "POST",
+    body: JSON.stringify({ currentPassword, newPassword }),
+  }).then(() => undefined);
+}
+
 export function withdraw(): Promise<void> {
   return requestJson<{ ok: boolean }>("/api/auth/withdraw", { method: "POST" }).then(() => undefined);
 }
