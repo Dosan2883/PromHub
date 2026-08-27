@@ -9,6 +9,8 @@ export type ServerRuntimeConfig = {
   dataDirectory: string;
   webDirectory: string;
   sessionSecret: string;
+  publicApiOrigin: string;
+  socialTokenSecret?: string;
 };
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
@@ -37,13 +39,17 @@ let cachedConfig: ServerRuntimeConfig | undefined;
 export function loadServerRuntimeConfig(): ServerRuntimeConfig {
   if (cachedConfig) return cachedConfig;
 
+  const port = positivePort(process.env.PORT) ?? positivePort(process.env.PROMHUB_PORT) ?? 3000;
+
   cachedConfig = {
-    port: positivePort(process.env.PORT) ?? positivePort(process.env.PROMHUB_PORT) ?? 3000,
+    port,
     host: configuredValue(process.env.PROMHUB_HOST, "0.0.0.0"),
     allowedOrigin: configuredValue(process.env.PROMHUB_ALLOWED_ORIGIN, "http://127.0.0.1:5173"),
     dataDirectory: configuredValue(process.env.PROMHUB_DATA_DIR, join(projectDirectory, "data")),
     webDirectory: configuredValue(process.env.PROMHUB_WEB_DIR, join(projectDirectory, "dist")),
     sessionSecret: resolveSessionSecret(process.env.PROMHUB_SESSION_SECRET),
+    publicApiOrigin: configuredValue(process.env.PROMHUB_PUBLIC_API_ORIGIN, `http://127.0.0.1:${port}`),
+    socialTokenSecret: process.env.PROMHUB_SOCIAL_TOKEN_SECRET?.trim() || undefined,
   };
   return cachedConfig;
 }

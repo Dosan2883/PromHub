@@ -561,9 +561,26 @@ mountMobileApp();
 
 renderNavActions();
 syncNavVisibility();
-void initAuthState();
+const restoredAuth = initAuthState();
 
 // mountMobileApp()이 네이티브 앱일 때 <html>에 동기적으로 native-shell을 붙여둔다.
 // 앱에서는 "만든 걸 확인"하는 용도가 우선이라 피드로 시작하고, 웹은 지금처럼 홈으로 시작한다.
 const isNativeShell = document.documentElement.classList.contains("native-shell");
 showScreen(isNativeShell ? "feed" : "home", false);
+
+// 외부 SNS OAuth 콜백은 서버를 거쳐 이 주소로 돌아온다. 세션 복원이 끝난 뒤에만
+// 리더보드로 이동해야 일반 계정/비로그인 접근 제한과 충돌하지 않는다.
+void restoredAuth.then(() => {
+  const parameters = new URLSearchParams(window.location.search);
+  const socialResult = parameters.get("social");
+  if (socialResult !== "connected" && socialResult !== "error") return;
+  window.history.replaceState({}, "", `${window.location.pathname}${window.location.hash}`);
+  if (getCurrentUser()?.role === "creator") {
+    window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "dashboard" } }));
+  }
+  queueMicrotask(() => showNotice(
+    socialResult === "connected"
+      ? "SNS 계정 연결이 완료되었습니다. 실제 성과 데이터를 불러옵니다."
+      : parameters.get("message") ?? "SNS 계정을 연결하지 못했습니다.",
+  ));
+});

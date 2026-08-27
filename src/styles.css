@@ -2894,6 +2894,8 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   line-height: 1.5;
 }
 .leaderboard-demo__mark { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--paper); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
+.leaderboard-demo[data-source="live"] { border-color: var(--tone-mint-mark); background: var(--tone-mint-bg); }
+.leaderboard-demo[data-source="live"] .leaderboard-demo__mark { background: var(--tone-mint-mark); }
 
 .leaderboard-accounts {
   display: flex;
@@ -3064,9 +3066,10 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-connect__notice { margin: 18px 0; border-radius: var(--radius-sm); padding: 11px 12px; background: var(--accent-tint); color: var(--dim); font-size: var(--text-caption-size); line-height: 1.55; }
 .leaderboard-connect__list { display: grid; gap: 8px; }
 .leaderboard-connect__account { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px; }
+.leaderboard-connect__account[data-configured="false"] { background: var(--surface-soft); }
 .leaderboard-connect__identity { display: grid; gap: 4px; min-width: 0; }
 .leaderboard-connect__identity strong { font-size: var(--text-caption-size); }
-.leaderboard-connect__identity span { overflow: hidden; color: var(--faint); font-size: var(--text-eyebrow-size); text-overflow: ellipsis; white-space: nowrap; }
+.leaderboard-connect__identity span { overflow: hidden; color: var(--faint); font-size: var(--text-eyebrow-size); line-height: 1.45; text-overflow: ellipsis; }
 .leaderboard-connect__account button { border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 12px; background: var(--paper); color: var(--ink); font-size: var(--text-eyebrow-size); }
 .leaderboard-connect__account[data-connected="true"] button { border-color: var(--line); color: var(--faint); }
 

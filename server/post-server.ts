@@ -24,7 +24,7 @@ function sendJson(
   response.writeHead(statusCode, {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": runtimeConfig.allowedOrigin,
-    "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Allow-Credentials": "true",
     ...extraHeaders,
@@ -124,6 +124,10 @@ const server = createServer(async (request, response) => {
       ),
       readPosts: () => readPosts(runtimeConfig.dataDirectory),
       sendJson,
+      dataDirectory: runtimeConfig.dataDirectory,
+      frontendOrigin: runtimeConfig.allowedOrigin,
+      publicApiOrigin: runtimeConfig.publicApiOrigin,
+      socialTokenSecret: runtimeConfig.socialTokenSecret,
     });
     if (handledByLeaderboard) return;
 

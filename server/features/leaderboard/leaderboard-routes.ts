@@ -1,5 +1,23 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { DeployedPostMetric, LeaderboardPost, SocialPlatform, SocialTrend, TrendPoint } from "./types.js";
+import {
+  createAuthorizationRequest,
+  exchangeAuthorizationCode,
+  readSocialProviderConfigs,
+  refreshSocialConnection,
+  revokeSocialConnection,
+} from "./social-oauth.js";
+import { fetchLiveSocialMetric } from "./social-metrics.js";
+import {
+  consumePendingAuthorization,
+  deleteSocialConnection,
+  readSocialConnections,
+  readSocialSnapshots,
+  savePendingAuthorization,
+  upsertSocialConnection,
+  upsertSocialSnapshot,
+} from "./social-store.js";
+import type { DeployedPostMetric, LeaderboardPost, SocialAccount, SocialPlatform, SocialTrend } from "./types.js";
+import type { SocialMetricSnapshot } from "./social-store.js";
 
 type SendJson = (response: ServerResponse, statusCode: number, body: unknown) => void;
 
@@ -7,15 +25,19 @@ type LeaderboardRouteDependencies = {
   getAuthenticatedUser: () => Promise<{ id: string; role: "creator" | "viewer" } | undefined>;
   readPosts: () => Promise<LeaderboardPost[]>;
   sendJson: SendJson;
+  dataDirectory: string;
+  frontendOrigin: string;
+  publicApiOrigin: string;
+  socialTokenSecret?: string;
 };
 
 const PLATFORMS: SocialPlatform[] = ["instagram", "youtube", "facebook", "x"];
 
-const ACCOUNT_COPY: Record<SocialPlatform, { name: string; handle: string; connected: boolean }> = {
-  instagram: { name: "Instagram", handle: "@promhub_tour", connected: true },
-  youtube: { name: "YouTube", handle: "PromHub Tourism", connected: true },
-  facebook: { name: "Facebook", handle: "PromHub 여행", connected: false },
-  x: { name: "X", handle: "@promhub_tour", connected: false },
+const PLATFORM_NAMES: Record<SocialPlatform, string> = {
+  instagram: "Instagram",
+  youtube: "YouTube",
+  facebook: "Facebook",
+  x: "X",
 };
 
 function hash(value: string): number {
@@ -30,34 +52,6 @@ function hash(value: string): number {
 function readPeriodDays(requestUrl: URL): number {
   const value = Number(requestUrl.searchParams.get("days"));
   return value === 7 || value === 14 || value === 30 ? value : 14;
-}
-
-function isoDateOffset(daysAgo: number): string {
-  const date = new Date();
-  date.setUTCHours(0, 0, 0, 0);
-  date.setUTCDate(date.getUTCDate() - daysAgo);
-  return date.toISOString().slice(0, 10);
-}
-
-function trendFor(platform: SocialPlatform, periodDays: number, postCount: number): SocialTrend {
-  const seed = hash(platform);
-  const platformIndex = PLATFORMS.indexOf(platform);
-  const baselineFollowers = 2_800 + platformIndex * 1_350 + postCount * 37;
-  let followers = baselineFollowers;
-  const points: TrendPoint[] = [];
-
-  for (let index = 0; index < periodDays; index += 1) {
-    const daysAgo = periodDays - index - 1;
-    const wave = Math.sin((index + platformIndex * 1.7) / 2.4);
-    const activity = 1 + ((seed + index * 31) % 7);
-    const postLift = postCount * (18 + platformIndex * 4);
-    const views = Math.max(0, Math.round(640 + platformIndex * 310 + wave * 190 + activity * 42 + postLift));
-    const likes = Math.max(0, Math.round(views * (0.045 + platformIndex * 0.008)));
-    followers += 2 + ((seed + index * 13) % 8);
-    points.push({ date: isoDateOffset(daysAgo), views, likes, followers });
-  }
-
-  return { platform, points };
 }
 
 function platformsFor(post: LeaderboardPost): SocialPlatform[] {
@@ -104,6 +98,36 @@ function percentChange(current: number, previous: number): number {
   return Math.round(((current - previous) / previous) * 1_000) / 10;
 }
 
+function isSocialPlatform(value: string): value is SocialPlatform {
+  return value === "instagram" || value === "youtube" || value === "facebook" || value === "x";
+}
+
+function redirectToFrontend(response: ServerResponse, frontendOrigin: string, parameters: Record<string, string>): void {
+  const url = new URL(frontendOrigin);
+  for (const [name, value] of Object.entries(parameters)) url.searchParams.set(name, value);
+  response.writeHead(302, { Location: url.toString(), "Cache-Control": "no-store" });
+  response.end();
+}
+
+function applyFollowerSnapshots(trend: SocialTrend, snapshots: SocialMetricSnapshot[]): SocialTrend {
+  const platformSnapshots = snapshots
+    .filter((snapshot) => snapshot.platform === trend.platform)
+    .sort((left, right) => left.date.localeCompare(right.date));
+  if (platformSnapshots.length === 0) return trend;
+  let followers = platformSnapshots[0].followers;
+  let snapshotIndex = 0;
+  return {
+    ...trend,
+    points: trend.points.map((point) => {
+      while (platformSnapshots[snapshotIndex] && platformSnapshots[snapshotIndex].date <= point.date) {
+        followers = platformSnapshots[snapshotIndex].followers;
+        snapshotIndex += 1;
+      }
+      return { ...point, followers };
+    }),
+  };
+}
+
 export async function handleLeaderboardRoute(
   request: IncomingMessage,
   response: ServerResponse,
@@ -111,19 +135,99 @@ export async function handleLeaderboardRoute(
   dependencies: LeaderboardRouteDependencies,
 ): Promise<boolean> {
   const detailMatch = requestUrl.pathname.match(/^\/api\/leaderboard\/posts\/([^/]+)$/);
-  if (requestUrl.pathname !== "/api/leaderboard" && !detailMatch) return false;
-  if (request.method !== "GET") {
-    dependencies.sendJson(response, 405, { message: "지원하지 않는 요청입니다." });
-    return true;
-  }
+  const connectionMatch = requestUrl.pathname.match(
+    /^\/api\/leaderboard\/connections\/(instagram|youtube|facebook|x)(?:\/(authorize|callback))?$/,
+  );
+  if (requestUrl.pathname !== "/api/leaderboard" && !detailMatch && !connectionMatch) return false;
 
   const user = await dependencies.getAuthenticatedUser();
   if (!user) {
-    dependencies.sendJson(response, 401, { message: "리더보드를 보려면 로그인해야 합니다." });
+    if (connectionMatch?.[2] === "callback") {
+      redirectToFrontend(response, dependencies.frontendOrigin, { social: "error", message: "로그인 세션이 만료되었습니다." });
+    } else {
+      dependencies.sendJson(response, 401, { message: "리더보드를 보려면 로그인해야 합니다." });
+    }
     return true;
   }
   if (user.role !== "creator") {
     dependencies.sendJson(response, 403, { message: "성과 리더보드는 홍보물 제작 계정만 이용할 수 있습니다." });
+    return true;
+  }
+
+  const providerConfigs = readSocialProviderConfigs(dependencies.publicApiOrigin, dependencies.socialTokenSecret);
+  if (connectionMatch) {
+    const platformValue = connectionMatch[1];
+    const action = connectionMatch[2];
+    if (!isSocialPlatform(platformValue)) {
+      dependencies.sendJson(response, 404, { message: "지원하지 않는 SNS입니다." });
+      return true;
+    }
+    const config = providerConfigs[platformValue];
+
+    if (action === "authorize") {
+      if (request.method !== "GET") {
+        dependencies.sendJson(response, 405, { message: "지원하지 않는 요청입니다." });
+        return true;
+      }
+      try {
+        const authorization = createAuthorizationRequest(config, user.id);
+        await savePendingAuthorization(dependencies.dataDirectory, authorization.pending);
+        dependencies.sendJson(response, 200, { authorizationUrl: authorization.authorizationUrl });
+      } catch (error) {
+        dependencies.sendJson(response, 503, { message: error instanceof Error ? error.message : "SNS 연결을 시작하지 못했습니다." });
+      }
+      return true;
+    }
+
+    if (action === "callback") {
+      if (request.method !== "GET") {
+        dependencies.sendJson(response, 405, { message: "지원하지 않는 요청입니다." });
+        return true;
+      }
+      const stateValue = requestUrl.searchParams.get("state") ?? "";
+      const pending = stateValue ? await consumePendingAuthorization(dependencies.dataDirectory, stateValue) : undefined;
+      if (!pending || pending.userId !== user.id || pending.platform !== platformValue) {
+        redirectToFrontend(response, dependencies.frontendOrigin, { social: "error", message: "SNS 연결 요청이 만료되었거나 올바르지 않습니다." });
+        return true;
+      }
+      const providerError = requestUrl.searchParams.get("error");
+      const code = requestUrl.searchParams.get("code");
+      if (providerError || !code || !dependencies.socialTokenSecret) {
+        redirectToFrontend(response, dependencies.frontendOrigin, {
+          social: "error",
+          message: providerError ? "SNS 연결이 취소되었습니다." : "SNS 연결 설정을 확인해 주세요.",
+        });
+        return true;
+      }
+      try {
+        const connection = await exchangeAuthorizationCode(config, pending, code);
+        await upsertSocialConnection(dependencies.dataDirectory, dependencies.socialTokenSecret, connection);
+        redirectToFrontend(response, dependencies.frontendOrigin, { social: "connected", platform: platformValue });
+      } catch (error) {
+        redirectToFrontend(response, dependencies.frontendOrigin, {
+          social: "error",
+          message: error instanceof Error ? error.message : "SNS 계정을 연결하지 못했습니다.",
+        });
+      }
+      return true;
+    }
+
+    if (request.method !== "DELETE") {
+      dependencies.sendJson(response, 405, { message: "지원하지 않는 요청입니다." });
+      return true;
+    }
+    const connections = dependencies.socialTokenSecret
+      ? await readSocialConnections(dependencies.dataDirectory, dependencies.socialTokenSecret)
+      : [];
+    const connection = connections.find((item) => item.userId === user.id && item.platform === platformValue);
+    if (connection) await revokeSocialConnection(connection, config);
+    await deleteSocialConnection(dependencies.dataDirectory, user.id, platformValue);
+    dependencies.sendJson(response, 200, { ok: true });
+    return true;
+  }
+
+  if (request.method !== "GET") {
+    dependencies.sendJson(response, 405, { message: "지원하지 않는 요청입니다." });
     return true;
   }
 
@@ -145,8 +249,46 @@ export async function handleLeaderboardRoute(
     return true;
   }
 
-  const trends = PLATFORMS.map((platform) => trendFor(platform, periodDays, posts.length));
-  const connectedTrends = trends.filter((trend) => ACCOUNT_COPY[trend.platform].connected);
+  const storedConnections = dependencies.socialTokenSecret
+    ? (await readSocialConnections(dependencies.dataDirectory, dependencies.socialTokenSecret))
+      .filter((connection) => connection.userId === user.id)
+    : [];
+  const results = await Promise.all(storedConnections.map(async (storedConnection) => {
+    const config = providerConfigs[storedConnection.platform];
+    try {
+      const connection = await refreshSocialConnection(storedConnection, config);
+      const metric = await fetchLiveSocialMetric(connection, periodDays);
+      return { status: "fulfilled" as const, connection, metric };
+    } catch (error) {
+      return {
+        status: "rejected" as const,
+        connection: storedConnection,
+        message: error instanceof Error ? error.message : "SNS 성과를 불러오지 못했습니다.",
+      };
+    }
+  }));
+
+  const today = new Date().toISOString().slice(0, 10);
+  for (const result of results) {
+    if (result.status !== "fulfilled" || !dependencies.socialTokenSecret) continue;
+    if (result.connection.updatedAt !== storedConnections.find((item) => item.platform === result.connection.platform)?.updatedAt) {
+      await upsertSocialConnection(dependencies.dataDirectory, dependencies.socialTokenSecret, result.connection);
+    }
+    await upsertSocialSnapshot(dependencies.dataDirectory, {
+      userId: user.id,
+      platform: result.connection.platform,
+      date: today,
+      views: result.metric.observedViews,
+      likes: result.metric.observedLikes,
+      followers: result.metric.followers,
+    });
+  }
+
+  const snapshots = await readSocialSnapshots(dependencies.dataDirectory, user.id);
+  const trends: SocialTrend[] = results.flatMap((result) => result.status === "fulfilled"
+    ? [applyFollowerSnapshots(result.metric.trend, snapshots)]
+    : []);
+  const connectedTrends = trends;
   const totalViews = connectedTrends.reduce((total, trend) => total + trend.points.reduce((sum, point) => sum + point.views, 0), 0);
   const totalLikes = connectedTrends.reduce((total, trend) => total + trend.points.reduce((sum, point) => sum + point.likes, 0), 0);
   const totalFollowers = connectedTrends.reduce((total, trend) => total + (trend.points.at(-1)?.followers ?? 0), 0);
@@ -157,11 +299,29 @@ export async function handleLeaderboardRoute(
   const previousLikes = connectedTrends.reduce((total, trend) => total + trend.points.slice(0, midpoint).reduce((sum, point) => sum + point.likes, 0), 0);
   const firstFollowers = connectedTrends.reduce((total, trend) => total + (trend.points[0]?.followers ?? 0), 0);
 
+  const connectionByPlatform = new Map(storedConnections.map((connection) => [connection.platform, connection]));
+  const resultByPlatform = new Map(results.map((result) => [result.connection.platform, result]));
+  const accounts: SocialAccount[] = PLATFORMS.map((platform) => {
+    const config = providerConfigs[platform];
+    const connection = connectionByPlatform.get(platform);
+    const result = resultByPlatform.get(platform);
+    return {
+      platform,
+      name: PLATFORM_NAMES[platform],
+      handle: connection?.handle ?? "",
+      connected: Boolean(connection),
+      configured: config.configured,
+      ...(connection ? { connectedAt: connection.connectedAt } : {}),
+      ...(!config.configured && config.configurationMessage ? { statusMessage: config.configurationMessage } : {}),
+      ...(result?.status === "rejected" ? { statusMessage: result.message } : {}),
+    };
+  });
+
   dependencies.sendJson(response, 200, {
-    source: "demo",
+    source: "live",
     generatedAt: new Date().toISOString(),
     periodDays,
-    accounts: PLATFORMS.map((platform) => ({ platform, ...ACCOUNT_COPY[platform] })),
+    accounts,
     summary: {
       totalViews,
       totalLikes,

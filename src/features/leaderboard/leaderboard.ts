@@ -1,4 +1,9 @@
-import { fetchLeaderboard, fetchLeaderboardPost } from "./leaderboard-api";
+import {
+  beginSocialConnection,
+  disconnectSocialAccount,
+  fetchLeaderboard,
+  fetchLeaderboardPost,
+} from "./leaderboard-api";
 import type {
   DeployedPostMetric,
   LeaderboardData,
@@ -65,7 +70,9 @@ function accountStrip(accounts: SocialAccount[]): string {
             ${platformMark(account.platform)}
             <span class="leaderboard-account__copy">
               <span class="leaderboard-account__name">${escapeHtml(account.name)}</span>
-              <span class="leaderboard-account__state">${account.connected ? escapeHtml(account.handle) : "연결 안 됨"}</span>
+              <span class="leaderboard-account__state">${account.connected
+                ? escapeHtml(account.handle)
+                : account.configured ? "연결 안 됨" : "설정 필요"}</span>
             </span>
           </span>`).join("");
 }
@@ -95,7 +102,7 @@ function trendChange(trends: SocialTrend[], metric: LeaderboardMetric): number {
   return previous === 0 ? 0 : Math.round(((current - previous) / previous) * 1_000) / 10;
 }
 
-function summaryCards(trends: SocialTrend[]): string {
+function summaryCards(trends: SocialTrend[], source: LeaderboardData["source"]): string {
   const cards: { metric: LeaderboardMetric; label: string; note: string }[] = [
     { metric: "views", label: "총 조회수", note: "선택 기간 합계" },
     { metric: "likes", label: "총 좋아요", note: "선택 기간 합계" },
@@ -109,7 +116,7 @@ function summaryCards(trends: SocialTrend[]): string {
             <span class="leaderboard-summary__label">${card.label}</span>
             <span class="leaderboard-summary__change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${changeText(change)}</span>
           </div>
-          <strong class="leaderboard-summary__value">${numberFormatter.format(sumTrend(trends, card.metric))}<span class="leaderboard-summary__demo">예시</span></strong>
+          <strong class="leaderboard-summary__value">${numberFormatter.format(sumTrend(trends, card.metric))}${source === "demo" ? '<span class="leaderboard-summary__demo">예시</span>' : ""}</strong>
           <span class="leaderboard-summary__note">${card.note} · 이전 기간 대비</span>
         </article>`;
   }).join("");
@@ -120,7 +127,7 @@ function metricTabs(activeMetric: LeaderboardMetric): string {
           <button class="leaderboard-chart__tab" type="button" data-metric="${metric.id}" aria-pressed="${metric.id === activeMetric}">${metric.label}</button>`).join("");
 }
 
-function chart(trends: SocialTrend[], metric: LeaderboardMetric): string {
+function chart(trends: SocialTrend[], metric: LeaderboardMetric, source: LeaderboardData["source"]): string {
   const width = 920;
   const height = 300;
   const padding = { top: 24, right: 22, bottom: 38, left: 62 };
@@ -173,9 +180,11 @@ function chart(trends: SocialTrend[], metric: LeaderboardMetric): string {
   //   아래쪽 0.76 지점은 지표 세 탭 모두에서 겹침 0이다.
   //   선이 워터마크보다 나중에 그려져 데이터가 가려지지는 않지만, 글자가 선에 끊기면
   //   "예시"가 읽히지 않아 마찬가지로 목적을 잃는다.
-  const watermark = `<text class="leaderboard-chart__demo" x="${padding.left + plotWidth * 0.25}" y="${padding.top + plotHeight * 0.76}" text-anchor="middle" aria-hidden="true">예시 데이터</text>`;
+  const watermark = source === "demo"
+    ? `<text class="leaderboard-chart__demo" x="${padding.left + plotWidth * 0.25}" y="${padding.top + plotHeight * 0.76}" text-anchor="middle" aria-hidden="true">예시 데이터</text>`
+    : "";
   return `
-        <svg class="leaderboard-chart__svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="SNS별 일자별 ${escapeHtml(metricLabel)} 추이 (예시 데이터)">
+        <svg class="leaderboard-chart__svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="SNS별 일자별 ${escapeHtml(metricLabel)} 추이${source === "demo" ? " (예시 데이터)" : ""}">
           ${gridRows}${watermark}${dateLabels}${lines}
         </svg>`;
 }
@@ -283,6 +292,7 @@ function postsSection(posts: DeployedPostMetric[]): string {
 }
 
 function accountDialog(accounts: SocialAccount[]): string {
+  const configuredCount = accounts.filter((account) => account.configured).length;
   return `
     <dialog class="leaderboard-connect">
       <div class="leaderboard-connect__body">
@@ -290,15 +300,19 @@ function accountDialog(accounts: SocialAccount[]): string {
           <div><p class="leaderboard-eyebrow">SOCIAL ACCOUNTS</p><h2>SNS 계정 관리</h2></div>
           <button class="leaderboard-connect__close" type="button" data-action="close-accounts" aria-label="닫기">✕</button>
         </header>
-        <p class="leaderboard-connect__notice">현재는 공모전 시연용 계정 상태입니다. 실제 서비스에서는 각 SNS OAuth 로그인 화면으로 이동하고 토큰은 서버에서만 보관합니다.</p>
+        <p class="leaderboard-connect__notice">${configuredCount > 0
+          ? "연결을 누르면 각 SNS의 공식 로그인·동의 화면으로 이동합니다. 액세스 토큰은 암호화되어 서버에만 저장됩니다."
+          : "서버에 SNS OAuth 환경변수를 설정하면 실제 계정을 연결할 수 있습니다. 필요한 값은 프로젝트 README를 확인해 주세요."}</p>
         <div class="leaderboard-connect__list">${accounts.map((account) => `
-          <article class="leaderboard-connect__account" data-connected="${account.connected}">
+          <article class="leaderboard-connect__account" data-connected="${account.connected}" data-configured="${account.configured}">
             ${platformMark(account.platform)}
             <span class="leaderboard-connect__identity">
               <strong>${escapeHtml(account.name)}</strong>
-              <span>${account.connected ? escapeHtml(account.handle) : "연결된 계정 없음"}</span>
+              <span>${account.connected
+                ? escapeHtml(account.handle)
+                : escapeHtml(account.statusMessage ?? (account.configured ? "연결된 계정 없음" : "서버 설정 필요"))}</span>
             </span>
-            <button type="button" data-account-platform="${account.platform}">${account.connected ? "연결 해제" : "데모 연결"}</button>
+            <button type="button" data-account-platform="${account.platform}" data-account-action="${account.connected ? "disconnect" : "connect"}"${account.configured ? "" : " disabled"}>${account.connected ? "연결 해제" : account.configured ? "연결" : "설정 필요"}</button>
           </article>`).join("")}
         </div>
       </div>
@@ -324,9 +338,13 @@ function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: Leaderb
         </div>
       </header>
 
-      <aside class="leaderboard-demo" role="status">
-        <span class="leaderboard-demo__mark" aria-hidden="true">D</span>
-        <span><strong>예시 데이터로 보는 화면입니다.</strong> 실제 계정 연동 전에도 그래프와 게시물 성과 흐름을 확인할 수 있습니다.</span>
+      <aside class="leaderboard-demo" role="status" data-source="${data.source}">
+        <span class="leaderboard-demo__mark" aria-hidden="true">${data.source === "live" ? "L" : "D"}</span>
+        <span>${data.source === "live"
+          ? connected.size > 0
+            ? "<strong>실제 SNS 계정 데이터를 표시하고 있습니다.</strong> 새로고침하면 각 플랫폼에서 최신 성과를 다시 가져옵니다."
+            : "<strong>연결된 SNS 계정이 없습니다.</strong> 계정 관리에서 실제 계정을 연결하면 성과가 표시됩니다."
+          : "<strong>예시 데이터로 보는 화면입니다.</strong> 실제 계정 연동 전에도 그래프와 게시물 성과 흐름을 확인할 수 있습니다."}</span>
       </aside>
 
       <section class="leaderboard-accounts" aria-label="SNS 연결 계정">
@@ -334,7 +352,7 @@ function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: Leaderb
         <button class="leaderboard-accounts__manage" type="button" data-action="manage-accounts">계정 관리</button>
       </section>
 
-      <section class="leaderboard-summary" aria-label="성과 요약">${summaryCards(visibleTrends)}
+      <section class="leaderboard-summary" aria-label="성과 요약">${summaryCards(visibleTrends, data.source)}
       </section>
 
       <section class="leaderboard-chart" aria-labelledby="leaderboard-chart-title">
@@ -346,7 +364,7 @@ function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: Leaderb
           <div class="leaderboard-chart__tabs" role="group" aria-label="그래프 지표">${metricTabs(metric)}</div>
         </div>
         <div class="leaderboard-legend">${legend(visibleTrends)}</div>
-        <div class="leaderboard-chart__canvas">${chart(visibleTrends, metric)}</div>
+        <div class="leaderboard-chart__canvas">${chart(visibleTrends, metric, data.source)}</div>
       </section>
 
       ${postsSection(data.posts)}
@@ -384,7 +402,6 @@ export function mountLeaderboard(root: HTMLElement): void {
   let data: LeaderboardData | undefined;
   let controller: AbortController | undefined;
   let detailController: AbortController | undefined;
-  const connectionOverrides = new Map<SocialPlatform, boolean>();
 
   const load = async (): Promise<void> => {
     controller?.abort();
@@ -392,12 +409,7 @@ export function mountLeaderboard(root: HTMLElement): void {
     renderLoading(root);
     try {
       const fetched = await fetchLeaderboard(periodDays, controller.signal);
-      data = {
-        ...fetched,
-        accounts: fetched.accounts.map((account) => connectionOverrides.has(account.platform)
-          ? { ...account, connected: connectionOverrides.get(account.platform) ?? account.connected }
-          : account),
-      };
+      data = fetched;
       renderSuccess(root, data, metric);
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
@@ -475,14 +487,27 @@ export function mountLeaderboard(root: HTMLElement): void {
     const accountButton = target.closest<HTMLButtonElement>("[data-account-platform]");
     const platform = accountButton?.dataset.accountPlatform;
     if (data && (platform === "instagram" || platform === "youtube" || platform === "facebook" || platform === "x")) {
-      const nextConnected = !(data.accounts.find((account) => account.platform === platform)?.connected ?? false);
-      connectionOverrides.set(platform, nextConnected);
-      data = {
-        ...data,
-        accounts: data.accounts.map((account) => account.platform === platform ? { ...account, connected: nextConnected } : account),
-      };
-      renderSuccess(root, data, metric);
-      root.querySelector<HTMLDialogElement>(".leaderboard-connect")?.showModal();
+      const action = accountButton?.dataset.accountAction;
+      if (!accountButton || (action !== "connect" && action !== "disconnect")) return;
+      accountButton.disabled = true;
+      void (async () => {
+        try {
+          if (action === "disconnect") {
+            await disconnectSocialAccount(platform);
+            await load();
+            root.querySelector<HTMLDialogElement>(".leaderboard-connect")?.showModal();
+            return;
+          }
+          const authorizationUrl = new URL(await beginSocialConnection(platform));
+          if (authorizationUrl.protocol !== "https:") throw new Error("SNS 인증 주소가 안전하지 않습니다.");
+          window.location.assign(authorizationUrl.href);
+        } catch (error) {
+          window.dispatchEvent(new CustomEvent("promhub:notice", {
+            detail: { message: error instanceof Error ? error.message : "SNS 연결을 처리하지 못했습니다." },
+          }));
+          if (accountButton.isConnected) accountButton.disabled = false;
+        }
+      })();
       return;
     }
 
