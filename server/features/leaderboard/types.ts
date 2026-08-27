@@ -29,6 +29,16 @@ export type SocialTrend = {
   points: TrendPoint[];
 };
 
+export type SocialAccount = {
+  platform: SocialPlatform;
+  name: string;
+  handle: string;
+  connected: boolean;
+  configured: boolean;
+  connectedAt?: string;
+  statusMessage?: string;
+};
+
 export type DeployedPostMetric = {
   id: string;
   title: string;

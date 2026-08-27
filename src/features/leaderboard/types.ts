@@ -7,6 +7,9 @@ export type SocialAccount = {
   name: string;
   handle: string;
   connected: boolean;
+  configured: boolean;
+  connectedAt?: string;
+  statusMessage?: string;
 };
 
 export type TrendPoint = {

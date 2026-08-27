@@ -108,6 +108,21 @@ curl -X POST http://127.0.0.1:3000/api/posts \
 | `GET` | `/api/tourism-data/photos` | 관광사진 목록·지역·키워드 검색 및 페이지 조회 |
 | `GET` | `/api/tourism-data/audio-guides` | 오디오 가이드 목록·지역·키워드 검색 및 페이지 조회 |
 
+### 실제 SNS 계정 연결과 성과 리더보드
+
+- 홍보물 제작 계정은 Instagram 전문 계정, YouTube 채널, Facebook 페이지, X 계정을 공식 OAuth 화면에서 연결할 수 있습니다.
+- OAuth 액세스·갱신 토큰은 브라우저 응답에 포함하지 않고 `data/social-connections.json`에 AES-256-GCM으로 암호화해 저장합니다.
+- 계정 연결 후 리더보드는 각 플랫폼 API에서 조회수·좋아요·구독자(팔로워)를 가져옵니다. 일별 구독자 값은 API가 제공하는 값과 PromHub가 날짜별로 저장하는 스냅샷을 함께 사용합니다.
+- 연결 해제 시 공급자 토큰 철회를 시도한 뒤 로컬 토큰과 스냅샷을 삭제합니다.
+- Instagram은 전문(비즈니스 또는 크리에이터) 계정, Facebook은 관리 권한이 있는 페이지가 필요합니다. X API는 개발자 프로젝트의 사용 요금제와 엔드포인트 권한에 따라 성과 조회가 제한될 수 있습니다.
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| `GET` | `/api/leaderboard` | 연결 계정의 실제 성과와 계정 설정 상태 조회 |
+| `GET` | `/api/leaderboard/connections/:platform/authorize` | OAuth 인증 주소 생성 |
+| `GET` | `/api/leaderboard/connections/:platform/callback` | 공급자 OAuth 콜백 처리 |
+| `DELETE` | `/api/leaderboard/connections/:platform` | 토큰 철회 및 연결 정보 삭제 |
+
 ### 터미널 도구
 
 - `pnpm run posts`로 저장된 모든 게시물을 최신순으로 출력합니다.
@@ -156,6 +171,17 @@ API 키는 프런트엔드로 전달되지 않으며 Node.js 서버 프로세스
 | `PROMHUB_PORT` | Node.js API 서버 포트 | `3000` |
 | `PROMHUB_HOST` | Node.js 서버 바인딩 주소 | `0.0.0.0` |
 | `PROMHUB_ALLOWED_ORIGIN` | API 응답에 허용할 프런트엔드 Origin | `http://127.0.0.1:5173` |
+| `PROMHUB_PUBLIC_API_ORIGIN` | SNS 개발자 콘솔에 등록할 외부 API Origin | `http://127.0.0.1:3000` |
+| `PROMHUB_SOCIAL_TOKEN_SECRET` | 저장되는 SNS 토큰 암호화 키 | 실제 연결 시 필수 |
+| `PROMHUB_INSTAGRAM_CLIENT_ID` | Instagram Login 앱 ID | Instagram 연결 시 필수 |
+| `PROMHUB_INSTAGRAM_CLIENT_SECRET` | Instagram Login 앱 Secret | Instagram 연결 시 필수 |
+| `PROMHUB_YOUTUBE_CLIENT_ID` | Google OAuth 웹 클라이언트 ID | YouTube 연결 시 필수 |
+| `PROMHUB_YOUTUBE_CLIENT_SECRET` | Google OAuth 웹 클라이언트 Secret | YouTube 연결 시 필수 |
+| `PROMHUB_FACEBOOK_CLIENT_ID` | Meta 앱 ID | Facebook 연결 시 필수 |
+| `PROMHUB_FACEBOOK_CLIENT_SECRET` | Meta 앱 Secret | Facebook 연결 시 필수 |
+| `PROMHUB_X_CLIENT_ID` | X OAuth 2.0 Client ID | X 연결 시 필수 |
+| `PROMHUB_X_CLIENT_SECRET` | X OAuth 2.0 Client Secret | X 연결 시 필수 |
+| `PROMHUB_META_GRAPH_VERSION` | Instagram·Facebook Graph API 버전 | `v23.0` |
 | `PROMHUB_DATA_DIR` | 게시물과 생성 이미지 저장 디렉터리 | 프로젝트의 `data/` |
 | `PROMHUB_WEB_DIR` | Node.js 서버가 제공할 웹 빌드 디렉터리 | 프로젝트의 `dist/` |
 | `PROMHUB_API_TARGET` | Vite 개발 프록시 대상 | `http://localhost:3000` |
@@ -170,6 +196,17 @@ $env:SHOTSTACK_API_KEY = "..."
 $env:SHOTSTACK_ENVIRONMENT = "stage"
 $env:TOURISM_PHOTO_API_KEY = "관광사진_API_일반_인증키"
 $env:TOURISM_AUDIO_API_KEY = "오디오_가이드_API_일반_인증키"
+$env:PROMHUB_PUBLIC_API_ORIGIN = "http://127.0.0.1:3000"
+$env:PROMHUB_SOCIAL_TOKEN_SECRET = "충분히-긴-무작위-비밀값"
+```
+
+각 SNS 개발자 콘솔에는 아래 콜백 URL을 정확히 등록합니다. 배포 환경에서는 두 Origin 환경변수를 모두 실제 HTTPS 주소로 바꿔야 합니다.
+
+```text
+{PROMHUB_PUBLIC_API_ORIGIN}/api/leaderboard/connections/instagram/callback
+{PROMHUB_PUBLIC_API_ORIGIN}/api/leaderboard/connections/youtube/callback
+{PROMHUB_PUBLIC_API_ORIGIN}/api/leaderboard/connections/facebook/callback
+{PROMHUB_PUBLIC_API_ORIGIN}/api/leaderboard/connections/x/callback
 ```
 
 환경 변수는 서버가 시작될 때 읽습니다. 값을 추가하거나 변경했다면 실행 중인 서버를 종료한 후 같은 터미널에서 다시 시작해야 합니다. PowerShell의 `$env:`로 설정한 값은 해당 터미널을 닫으면 사라집니다.
