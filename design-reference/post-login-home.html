@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #f6f3fc; font-family: "Noto Sans KR", sans-serif; color: #25204a; -webkit-font-smoothing: antialiased; }
+  a { color: #7a3ff2; text-decoration: none; }
+  a:hover { color: #6430d6; }
+  @keyframes skel { 0%, 100% { opacity: 1 } 50% { opacity: 0.55 } }
+</style>
+</helmet>
+
+<section style="padding:64px;display:flex;flex-direction:column;gap:40px">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;letter-spacing:0.12em;line-height:16px;color:#767191">PROMHUB · POST-LOGIN HOME · 구현본 · 1440PX</div>
+    <div style="font-size:32px;font-weight:700;letter-spacing:-0.03em;line-height:36px">로그인 후 첫 화면 — 구현본</div>
+    <div style="font-size:14px;line-height:24px;color:#6e6a8f;max-width:39em">확정안(2b)에 상호작용·로딩·오류·계정 메뉴·오프라인·긴 데이터 상태를 채운 판이다. 아래 버튼으로 모든 상태를 전환해 볼 수 있고, 값은 프레임 밖 메모에 명시했다.</div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid #e2dbf0;border-radius:12px;padding:16px;background:#ffffff">
+    <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#767191;padding-right:8px">STATE</span>
+    <span onClick="{{ setEmpty }}" tabindex="0" style="font-size:12px;font-weight:600;line-height:20px;border-radius:8px;padding:4px 12px;cursor:pointer;transition:background-color 150ms,color 150ms;{{ tabEmpty }}" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">빈 상태</span>
+    <span onClick="{{ setFilled }}" tabindex="0" style="font-size:12px;font-weight:600;line-height:20px;border-radius:8px;padding:4px 12px;cursor:pointer;transition:background-color 150ms,color 150ms;{{ tabFilled }}" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">데이터 있음</span>
+    <span onClick="{{ setLoading }}" tabindex="0" style="font-size:12px;font-weight:600;line-height:20px;border-radius:8px;padding:4px 12px;cursor:pointer;transition:background-color 150ms,color 150ms;{{ tabLoading }}" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">로딩</span>
+    <span onClick="{{ setError }}" tabindex="0" style="font-size:12px;font-weight:600;line-height:20px;border-radius:8px;padding:4px 12px;cursor:pointer;transition:background-color 150ms,color 150ms;{{ tabError }}" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">오류</span>
+    <span style="width:1px;height:20px;background:#e2dbf0;display:block;margin:0 8px"></span>
+    <span onClick="{{ toggleDrawer }}" tabindex="0" style="font-size:12px;font-weight:600;line-height:20px;border:1px solid #e2dbf0;border-radius:8px;padding:4px 12px;color:#585279;cursor:pointer;transition:border-color 150ms,color 150ms" style-hover="border-color:#c6b0fb;color:#25204a" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">{{ drawerLabel }}</span>
+    <span onClick="{{ toggleAcct }}" tabindex="0" style="font-size:12px;font-weight:600;line-height:20px;border:1px solid #e2dbf0;border-radius:8px;padding:4px 12px;color:#585279;cursor:pointer;transition:border-color 150ms,color 150ms" style-hover="border-color:#c6b0fb;color:#25204a" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">{{ acctLabel }}</span>
+    <span onClick="{{ toggleOffline }}" tabindex="0" style="font-size:12px;font-weight:600;line-height:20px;border:1px solid #e2dbf0;border-radius:8px;padding:4px 12px;color:#585279;cursor:pointer;transition:border-color 150ms,color 150ms" style-hover="border-color:#c6b0fb;color:#25204a" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">{{ offlineLabel }}</span>
+    <span onClick="{{ toggleLong }}" tabindex="0" style="font-size:12px;font-weight:600;line-height:20px;border:1px solid #e2dbf0;border-radius:8px;padding:4px 12px;color:#585279;cursor:pointer;transition:border-color 150ms,color 150ms" style-hover="border-color:#c6b0fb;color:#25204a" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">{{ longLabel }}</span>
+  </div>
+
+  <div id="3a" style="position:relative;width:1440px;height:1080px;background:#ffffff;border:1px solid #e2dbf0;border-radius:16px;overflow:hidden;display:flex">
+
+    <div style="width:240px;flex:none;border-right:1px solid #ede9f6;display:flex;flex-direction:column;gap:32px;padding:20px 16px;position:relative">
+      <div style="display:flex;align-items:center;gap:8px;padding:0 8px;height:36px">
+        <span style="width:20px;height:20px;border-radius:50%;background:#7a3ff2;display:block"></span>
+        <span style="font-size:17px;font-weight:700;letter-spacing:-0.01em;line-height:24px">PromHub</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div tabindex="0" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;background:#f1e9ff;color:#7a3ff2;font-size:14px;font-weight:600;line-height:24px;cursor:pointer;transition:background-color 150ms,color 150ms" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">홈</div>
+        <div tabindex="0" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;color:#585279;font-size:14px;line-height:24px;cursor:pointer;transition:background-color 150ms,color 150ms" style-hover="background:rgba(246,243,252,0.6);color:#7a3ff2;transition:background-color 0s,color 0s" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">홍보물 만들기</div>
+        <div tabindex="0" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;color:#585279;font-size:14px;line-height:24px;cursor:pointer;transition:background-color 150ms,color 150ms" style-hover="background:rgba(246,243,252,0.6);color:#7a3ff2;transition:background-color 0s,color 0s" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">피드</div>
+        <div tabindex="0" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;color:#585279;font-size:14px;line-height:24px;cursor:pointer;transition:background-color 150ms,color 150ms" style-hover="background:rgba(246,243,252,0.6);color:#7a3ff2;transition:background-color 0s,color 0s" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">성과</div>
+        <div tabindex="0" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;color:#585279;font-size:14px;line-height:24px;cursor:pointer;transition:background-color 150ms,color 150ms" style-hover="background:rgba(246,243,252,0.6);color:#7a3ff2;transition:background-color 0s,color 0s" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">관광 데이터</div>
+      </div>
+
+      <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #ede9f6;border-radius:12px;background:rgba(246,243,252,0.6)">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#767191">SNS 연결</span>
+          <span style="font-size:14px;font-weight:600;line-height:24px">0 / 4 채널</span>
+          <span style="font-size:12px;line-height:20px;color:#767191">연결하면 성과가 채워집니다</span>
+          <span tabindex="0" style="font-size:12px;font-weight:600;line-height:20px;color:#7a3ff2;cursor:pointer;transition:color 150ms" style-hover="color:#6430d6" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">계정 관리 →</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isFilled }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #ede9f6;border-radius:12px;background:rgba(246,243,252,0.6)">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#767191">SNS 연결</span>
+          <span style="font-size:14px;font-weight:600;line-height:24px">4 / 4 채널</span>
+          <span style="display:flex;gap:4px">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#c21f74;background:#fde7f1;border-radius:999px;padding:0 4px">IG</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#b3261e;background:#fdecea;border-radius:999px;padding:0 4px">YT</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#2667c9;background:#e4effe;border-radius:999px;padding:0 4px">FB</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#25204a;background:#ede9f6;border-radius:999px;padding:0 4px">X</span>
+          </span>
+          <span style="font-size:12px;line-height:20px;color:#767191">마지막 동기화 12분 전</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #ede9f6;border-radius:12px;background:rgba(246,243,252,0.6)">
+          <span style="width:64px;height:16px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+          <span style="width:96px;height:24px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+          <span style="width:140px;height:20px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #fdecea;border-radius:12px;background:#fdecea">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#b3261e">SNS 연결 · 확인 불가</span>
+          <span style="font-size:12px;line-height:20px;color:#585279">연결 상태를 불러오지 못했습니다</span>
+          <span tabindex="0" style="font-size:12px;font-weight:600;line-height:20px;color:#b3261e;cursor:pointer;transition:color 150ms" style-hover="color:#7a3ff2" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">다시 시도</span>
+        </div>
+      </sc-if>
+
+      <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+        <sc-if value="{{ offlineOn }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;align-items:flex-start;gap:8px;padding:8px 12px;border-radius:8px;background:#fff3d6">
+            <span style="width:8px;height:8px;border-radius:50%;background:#f07a17;display:block;flex:none;margin-top:6px"></span>
+            <span style="font-size:12px;line-height:20px;color:#5c3a0b">오프라인 · 저장된 화면만 사용할 수 있습니다</span>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ acctOpen }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;flex-direction:column;gap:4px;padding:8px;border:1px solid #e2dbf0;border-radius:12px;background:#ffffff">
+            <span tabindex="0" style="font-size:14px;line-height:24px;color:#585279;padding:8px 12px;border-radius:8px;cursor:pointer;transition:background-color 150ms,color 150ms" style-hover="background:rgba(246,243,252,0.6);color:#7a3ff2;transition:background-color 0s,color 0s" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">계정 설정</span>
+            <span tabindex="0" style="font-size:14px;line-height:24px;color:#585279;padding:8px 12px;border-radius:8px;cursor:pointer;transition:background-color 150ms,color 150ms" style-hover="background:rgba(246,243,252,0.6);color:#7a3ff2;transition:background-color 0s,color 0s" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">로그아웃</span>
+            <span style="height:1px;background:#ede9f6;display:block;margin:4px 0"></span>
+            <span tabindex="0" style="font-size:14px;line-height:24px;color:#b3261e;padding:8px 12px;border-radius:8px;cursor:pointer;transition:background-color 150ms,color 150ms" style-hover="background:#fdecea;transition:background-color 0s" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">회원 탈퇴</span>
+          </div>
+        </sc-if>
+
+        <div onClick="{{ toggleAcct }}" tabindex="0" style="display:flex;align-items:center;gap:8px;padding:12px;border:1px solid #ede9f6;border-radius:12px;cursor:pointer;min-width:0;transition:background-color 150ms,border-color 150ms" style-hover="background:rgba(246,243,252,0.6);border-color:#e2dbf0;transition:background-color 0s,border-color 0s" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">
+          <span style="width:32px;height:32px;flex:none;border-radius:50%;background:#f1e9ff;color:#7a3ff2;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center">김</span>
+          <span style="min-width:0;display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:10px;line-height:16px;color:#767191;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ govTop }}</span>
+            <span style="font-size:14px;font-weight:600;line-height:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ govName }}</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:24px;padding:32px 40px">
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px">
+        <div style="min-width:0;display:flex;flex-direction:column;gap:4px">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;letter-spacing:0.12em;line-height:16px;color:#767191">TODAY · 2026. 8. 27. · 최근 14일</div>
+          <div style="font-size:32px;font-weight:700;letter-spacing:-0.03em;line-height:36px;max-width:39em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ govName }} 채널, 지금 이 상태입니다</div>
+        </div>
+        <div style="flex:none;display:flex;align-items:center;gap:8px">
+          <span tabindex="0" style="font-size:14px;line-height:24px;border:1px solid #e2dbf0;border-radius:8px;padding:8px 12px;color:#585279;cursor:pointer;transition:border-color 150ms,color 150ms" style-hover="border-color:#c6b0fb;color:#25204a" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">최근 14일 ▾</span>
+          <span onClick="{{ toggleDrawer }}" tabindex="0" style="font-size:14px;font-weight:600;line-height:24px;border-radius:8px;padding:8px 16px;background:#7a3ff2;color:#ffffff;cursor:pointer;transition:background-color 150ms" style-hover="background:#6430d6" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">사진첩</span>
+        </div>
+      </div>
+
+      <sc-if value="{{ hasData }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;gap:16px">
+          <div style="flex:1;min-width:0;border:1px solid #e2dbf0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <span style="font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">총 조회수</span>
+              <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ true }}"><span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#767191;background:#ede9f6;border-radius:999px;padding:4px 8px">NO DATA</span></sc-if>
+              <sc-if value="{{ isFilled }}" hint-placeholder-val="{{ false }}"><span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#2f6c60;background:#dff3ee;border-radius:999px;padding:4px 8px">+12.4%</span></sc-if>
+            </div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:700;letter-spacing:-0.03em;line-height:36px">{{ views }}</div>
+            <div style="font-size:12px;line-height:20px;color:#767191">선택 기간 합계 · 이전 기간 대비</div>
+          </div>
+          <div style="flex:1;min-width:0;border:1px solid #e2dbf0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <span style="font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">총 좋아요</span>
+              <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ true }}"><span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#767191;background:#ede9f6;border-radius:999px;padding:4px 8px">NO DATA</span></sc-if>
+              <sc-if value="{{ isFilled }}" hint-placeholder-val="{{ false }}"><span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#2f6c60;background:#dff3ee;border-radius:999px;padding:4px 8px">+8.1%</span></sc-if>
+            </div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:700;letter-spacing:-0.03em;line-height:36px">{{ likes }}</div>
+            <div style="font-size:12px;line-height:20px;color:#767191">선택 기간 합계 · 이전 기간 대비</div>
+          </div>
+          <div style="flex:1;min-width:0;border:1px solid #e2dbf0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <span style="font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">총 구독자</span>
+              <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ true }}"><span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#767191;background:#ede9f6;border-radius:999px;padding:4px 8px">NO DATA</span></sc-if>
+              <sc-if value="{{ isFilled }}" hint-placeholder-val="{{ false }}"><span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#2f6c60;background:#dff3ee;border-radius:999px;padding:4px 8px">+2.3%</span></sc-if>
+            </div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:700;letter-spacing:-0.03em;line-height:36px">{{ subs }}</div>
+            <div style="font-size:12px;line-height:20px;color:#767191">연결 계정 현재값 · 이전 기간 대비</div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;gap:16px">
+          <div style="flex:1;border:1px solid #e2dbf0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+            <span style="width:64px;height:20px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+            <span style="width:160px;height:36px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+            <span style="width:200px;height:20px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+          </div>
+          <div style="flex:1;border:1px solid #e2dbf0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+            <span style="width:64px;height:20px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+            <span style="width:120px;height:36px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+            <span style="width:200px;height:20px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+          </div>
+          <div style="flex:1;border:1px solid #e2dbf0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+            <span style="width:64px;height:20px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+            <span style="width:140px;height:36px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+            <span style="width:200px;height:20px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+        <div style="border:1px solid #fdecea;border-radius:16px;padding:20px;background:#fdecea;display:flex;align-items:center;justify-content:space-between;gap:24px">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#b3261e">ERROR · 성과 데이터</span>
+            <span style="font-size:17px;font-weight:600;letter-spacing:-0.01em;line-height:24px">성과를 불러오지 못했습니다</span>
+            <span style="font-size:14px;line-height:24px;color:#585279;max-width:39em">SNS 집계 서버가 응답하지 않습니다. 잠시 후 다시 시도해 주세요. 계속되면 계정 연결 상태를 확인하세요.</span>
+          </div>
+          <div style="flex:none;display:flex;align-items:center;gap:8px">
+            <span tabindex="0" style="font-size:14px;line-height:24px;border:1px solid #e2dbf0;border-radius:8px;padding:8px 12px;color:#585279;background:#ffffff;cursor:pointer;transition:border-color 150ms,color 150ms" style-hover="border-color:#c6b0fb;color:#25204a" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">오류 자세히</span>
+            <span tabindex="0" style="font-size:14px;font-weight:600;line-height:24px;border-radius:8px;padding:8px 16px;background:#7a3ff2;color:#ffffff;cursor:pointer;transition:background-color 150ms" style-hover="background:#6430d6" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">다시 시도</span>
+          </div>
+        </div>
+      </sc-if>
+
+      <div style="border:1px solid #e2dbf0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;letter-spacing:0.12em;line-height:16px;color:#767191">DAILY TREND</div>
+            <div style="font-size:17px;font-weight:600;letter-spacing:-0.01em;line-height:24px">날짜별 채널 추이</div>
+          </div>
+          <div style="display:flex;gap:4px;padding:4px;background:#ede9f6;border-radius:999px">
+            <span tabindex="0" style="font-size:12px;font-weight:600;line-height:20px;padding:4px 12px;border-radius:999px;background:#ffffff;color:#25204a;cursor:pointer;transition:background-color 150ms,color 150ms" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">조회수</span>
+            <span tabindex="0" style="font-size:12px;line-height:20px;padding:4px 12px;border-radius:999px;color:#6e6a8f;cursor:pointer;transition:background-color 150ms,color 150ms" style-hover="color:#7a3ff2" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">좋아요</span>
+            <span tabindex="0" style="font-size:12px;line-height:20px;padding:4px 12px;border-radius:999px;color:#6e6a8f;cursor:pointer;transition:background-color 150ms,color 150ms" style-hover="color:#7a3ff2" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">구독자</span>
+          </div>
+        </div>
+        <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ true }}">
+          <div style="height:160px;border:1px dashed #e2dbf0;border-radius:12px;background:rgba(246,243,252,0.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#b9b5cb">EMPTY STATE · 기본값</div>
+            <div style="font-size:14px;line-height:24px;color:#6e6a8f">연결된 SNS 계정이 없습니다. 계정을 연결하면 추이가 표시됩니다.</div>
+            <span tabindex="0" style="font-size:14px;font-weight:600;line-height:24px;color:#ffffff;background:#7a3ff2;border-radius:8px;padding:8px 16px;cursor:pointer;transition:background-color 150ms" style-hover="background:#6430d6" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">SNS 계정 연결</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isFilled }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="height:160px;border-radius:12px;background:rgba(246,243,252,0.6);overflow:hidden">
+              <svg viewBox="0 0 640 160" preserveAspectRatio="none" style="width:100%;height:160px;display:block">
+                <line x1="0" y1="40" x2="640" y2="40" stroke="#ede9f6" stroke-width="1"></line>
+                <line x1="0" y1="80" x2="640" y2="80" stroke="#ede9f6" stroke-width="1"></line>
+                <line x1="0" y1="120" x2="640" y2="120" stroke="#ede9f6" stroke-width="1"></line>
+                <polyline points="4,126 53,112 102,118 151,94 200,100 249,78 298,86 347,60 396,68 445,48 494,56 543,34 592,42 636,18" fill="none" stroke="#7a3ff2" stroke-width="2"></polyline>
+              </svg>
+            </div>
+            <div style="display:flex;justify-content:space-between">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#b9b5cb">08.14</span>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#b9b5cb">08.18</span>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#b9b5cb">08.22</span>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#b9b5cb">08.27</span>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+          <div style="height:160px;border-radius:12px;background:#ede9f6;animation:skel 1200ms ease-in-out infinite"></div>
+        </sc-if>
+        <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+          <div style="height:160px;border:1px dashed #e2dbf0;border-radius:12px;background:#fdecea;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#b3261e">ERROR · 추이</div>
+            <div style="font-size:14px;line-height:24px;color:#585279">추이를 불러오지 못했습니다</div>
+            <span tabindex="0" style="font-size:14px;font-weight:600;line-height:24px;color:#ffffff;background:#7a3ff2;border-radius:8px;padding:8px 16px;cursor:pointer;transition:background-color 150ms" style-hover="background:#6430d6" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">다시 시도</span>
+          </div>
+        </sc-if>
+      </div>
+
+      <div style="display:flex;gap:16px">
+        <div tabindex="0" style="flex:1;min-width:0;border:1px solid #e2dbf0;border-radius:16px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:background-color 150ms,border-color 150ms" style-hover="background:rgba(246,243,252,0.6);border-color:#c6b0fb;transition:background-color 0s,border-color 0s" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">
+          <span style="width:40px;height:40px;flex:none;border-radius:8px;background:#f1e9ff;color:#7a3ff2;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">Aa</span>
+          <span style="min-width:0;display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:14px;font-weight:600;line-height:24px">문구 만들기</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#767191;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Gemini · gemini-3.6-flash</span>
+          </span>
+        </div>
+        <div tabindex="0" style="flex:1;min-width:0;border:1px solid #e2dbf0;border-radius:16px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:background-color 150ms,border-color 150ms" style-hover="background:rgba(246,243,252,0.6);border-color:#c6b0fb;transition:background-color 0s,border-color 0s" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">
+          <span style="width:40px;height:40px;flex:none;border-radius:8px;background:#fde7f1;color:#c21f74;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">1:1</span>
+          <span style="min-width:0;display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:14px;font-weight:600;line-height:24px">카드뉴스 만들기</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#767191;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Pollinations.ai · flux</span>
+          </span>
+        </div>
+        <div tabindex="0" style="flex:1;min-width:0;border:1px solid #e2dbf0;border-radius:16px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:background-color 150ms,border-color 150ms" style-hover="background:rgba(246,243,252,0.6);border-color:#c6b0fb;transition:background-color 0s,border-color 0s" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">
+          <span style="width:40px;height:40px;flex:none;border-radius:8px;background:#dff3ee;color:#2f6c60;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">9:16</span>
+          <span style="min-width:0;display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:14px;font-weight:600;line-height:24px">숏폼 만들기</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#767191;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Shotstack · stage</span>
+          </span>
+        </div>
+      </div>
+
+      <div style="flex:none;border:1px solid #e2dbf0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+          <div style="display:flex;align-items:baseline;gap:12px">
+            <span style="font-size:17px;font-weight:600;letter-spacing:-0.01em;line-height:24px">배포한 글 성과</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:12px;line-height:20px;color:#767191">6건 중 상위 3건</span>
+          </div>
+          <span tabindex="0" style="font-size:12px;font-weight:600;line-height:20px;color:#7a3ff2;cursor:pointer;transition:color 150ms" style-hover="color:#6430d6" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">성과 → 표 전체 6행 4열</span>
+        </div>
+        <sc-if value="{{ hasData }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;gap:16px">
+            <div tabindex="0" style="flex:1;min-width:0;border:1px solid #ede9f6;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:background-color 150ms,border-color 150ms" style-hover="background:rgba(246,243,252,0.6);border-color:#c6b0fb;transition:background-color 0s,border-color 0s" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">
+              <span style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#7a3ff2">TOP 1</span>
+                <span style="font-size:10px;line-height:16px;color:#b9b5cb">2026. 8. 27.</span>
+              </span>
+              <span style="font-size:14px;font-weight:600;line-height:24px;height:48px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">{{ t1 }}</span>
+              <span style="display:flex;gap:4px">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#c21f74;background:#fde7f1;border-radius:999px;padding:0 4px">IG</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#b3261e;background:#fdecea;border-radius:999px;padding:0 4px">YT</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#2667c9;background:#e4effe;border-radius:999px;padding:0 4px">FB</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#25204a;background:#ede9f6;border-radius:999px;padding:0 4px">X</span>
+              </span>
+              <span style="display:flex;gap:16px;align-items:baseline;padding-top:8px;border-top:1px solid #ede9f6">
+                <span style="display:flex;flex-direction:column"><span style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:28px">{{ p1v }}</span><span style="font-size:10px;line-height:16px;color:#767191">조회수</span></span>
+                <span style="display:flex;flex-direction:column"><span style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:28px">{{ p1l }}</span><span style="font-size:10px;line-height:16px;color:#767191">좋아요</span></span>
+              </span>
+            </div>
+            <div tabindex="0" style="flex:1;min-width:0;border:1px solid #ede9f6;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:background-color 150ms,border-color 150ms" style-hover="background:rgba(246,243,252,0.6);border-color:#c6b0fb;transition:background-color 0s,border-color 0s" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">
+              <span style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#7a3ff2">TOP 2</span>
+                <span style="font-size:10px;line-height:16px;color:#b9b5cb">2026. 8. 26.</span>
+              </span>
+              <span style="font-size:14px;font-weight:600;line-height:24px;height:48px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">{{ t2 }}</span>
+              <span style="display:flex;gap:4px">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#c21f74;background:#fde7f1;border-radius:999px;padding:0 4px">IG</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#2667c9;background:#e4effe;border-radius:999px;padding:0 4px">FB</span>
+              </span>
+              <span style="display:flex;gap:16px;align-items:baseline;padding-top:8px;border-top:1px solid #ede9f6">
+                <span style="display:flex;flex-direction:column"><span style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:28px">{{ p2v }}</span><span style="font-size:10px;line-height:16px;color:#767191">조회수</span></span>
+                <span style="display:flex;flex-direction:column"><span style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:28px">{{ p2l }}</span><span style="font-size:10px;line-height:16px;color:#767191">좋아요</span></span>
+              </span>
+            </div>
+            <div tabindex="0" style="flex:1;min-width:0;border:1px solid #ede9f6;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:background-color 150ms,border-color 150ms" style-hover="background:rgba(246,243,252,0.6);border-color:#c6b0fb;transition:background-color 0s,border-color 0s" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">
+              <span style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#7a3ff2">TOP 3</span>
+                <span style="font-size:10px;line-height:16px;color:#b9b5cb">2026. 8. 27.</span>
+              </span>
+              <span style="font-size:14px;font-weight:600;line-height:24px;height:48px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">{{ t3 }}</span>
+              <span style="display:flex;gap:4px">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#c21f74;background:#fde7f1;border-radius:999px;padding:0 4px">IG</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#b3261e;background:#fdecea;border-radius:999px;padding:0 4px">YT</span>
+              </span>
+              <span style="display:flex;gap:16px;align-items:baseline;padding-top:8px;border-top:1px solid #ede9f6">
+                <span style="display:flex;flex-direction:column"><span style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:28px">{{ p3v }}</span><span style="font-size:10px;line-height:16px;color:#767191">조회수</span></span>
+                <span style="display:flex;flex-direction:column"><span style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:28px">{{ p3l }}</span><span style="font-size:10px;line-height:16px;color:#767191">좋아요</span></span>
+              </span>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:16px">
+            <div style="flex:1;border:1px solid #ede9f6;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px">
+              <span style="width:48px;height:16px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+              <span style="width:100%;height:48px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+              <span style="width:120px;height:28px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+            </div>
+            <div style="flex:1;border:1px solid #ede9f6;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px">
+              <span style="width:48px;height:16px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+              <span style="width:100%;height:48px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+              <span style="width:120px;height:28px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+            </div>
+            <div style="flex:1;border:1px solid #ede9f6;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px">
+              <span style="width:48px;height:16px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+              <span style="width:100%;height:48px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+              <span style="width:120px;height:28px;border-radius:8px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+          <div style="border:1px dashed #e2dbf0;border-radius:12px;padding:20px;background:#fdecea;display:flex;align-items:center;justify-content:space-between;gap:16px">
+            <span style="font-size:14px;line-height:24px;color:#585279">배포한 글 성과를 불러오지 못했습니다</span>
+            <span tabindex="0" style="font-size:14px;font-weight:600;line-height:24px;color:#ffffff;background:#7a3ff2;border-radius:8px;padding:8px 16px;cursor:pointer;transition:background-color 150ms" style-hover="background:#6430d6" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">다시 시도</span>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+
+    <sc-if value="{{ drawerOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="width:320px;flex:none"></div>
+    </sc-if>
+    <sc-if value="{{ drawerOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;top:0;bottom:0;right:0;width:320px;background:#ffffff;border-left:1px solid #e2dbf0;display:flex;flex-direction:column;gap:16px;padding:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span style="display:flex;flex-direction:column;gap:4px">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#767191">DRAWER · 사진첩</span>
+            <span style="font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:28px">소재 찾기</span>
+          </span>
+          <span onClick="{{ toggleDrawer }}" tabindex="0" style="width:32px;height:32px;flex:none;border-radius:8px;border:1px solid #e2dbf0;color:#585279;font-size:14px;line-height:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:border-color 150ms,color 150ms" style-hover="border-color:#c6b0fb;color:#7a3ff2" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">✕</span>
+        </div>
+        <div tabindex="0" style="border:1px solid #e2dbf0;border-radius:8px;padding:8px 12px;font-size:14px;line-height:24px;color:#b9b5cb;transition:border-color 150ms" style-hover="border-color:#c6b0fb" style-focus="outline:2px solid #7a3ff2;outline-offset:2px;border-color:#7a3ff2">관광지나 지역으로 검색</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px">
+          <span tabindex="0" style="font-size:12px;font-weight:600;line-height:20px;padding:4px 12px;border-radius:999px;background:#7a3ff2;color:#ffffff;cursor:pointer;transition:background-color 150ms" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">전체</span>
+          <span tabindex="0" style="font-size:12px;line-height:20px;padding:4px 12px;border-radius:999px;border:1px solid #e2dbf0;color:#585279;cursor:pointer;transition:border-color 150ms,color 150ms" style-hover="border-color:#c6b0fb;color:#7a3ff2" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">전라</span>
+          <span tabindex="0" style="font-size:12px;line-height:20px;padding:4px 12px;border-radius:999px;border:1px solid #e2dbf0;color:#585279;cursor:pointer;transition:border-color 150ms,color 150ms" style-hover="border-color:#c6b0fb;color:#7a3ff2" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">제주</span>
+        </div>
+        <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <span style="height:160px;border-radius:12px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <span style="height:112px;border-radius:12px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+              <span style="height:112px;border-radius:12px;background:#ede9f6;display:block;animation:skel 1200ms ease-in-out infinite"></span>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ notLoading }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div tabindex="0" style="position:relative;height:160px;border-radius:12px;overflow:hidden;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#e4effe 0 8px,#ffffff 8px 16px);cursor:pointer;transition:border-color 150ms,filter 200ms" style-hover="border-color:#7a3ff2;filter:brightness(0.97)" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">
+              <div style="position:absolute;left:0;right:0;bottom:0;padding:8px 12px;background:rgba(255,255,255,0.85);font-size:12px;font-weight:600;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ photo1 }}</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div tabindex="0" style="position:relative;height:112px;border-radius:12px;overflow:hidden;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#f1e9ff 0 8px,#ffffff 8px 16px);cursor:pointer;transition:border-color 150ms,filter 200ms" style-hover="border-color:#7a3ff2;filter:brightness(0.97)" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">
+                <div style="position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:rgba(255,255,255,0.85);font-size:10px;font-weight:600;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">고창 병바위 일원</div>
+              </div>
+              <div tabindex="0" style="position:relative;height:112px;border-radius:12px;overflow:hidden;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#dff3ee 0 8px,#ffffff 8px 16px);cursor:pointer;transition:border-color 150ms,filter 200ms" style-hover="border-color:#7a3ff2;filter:brightness(0.97)" style-focus="outline:2px solid #7a3ff2;outline-offset:2px">
+                <div style="position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:rgba(255,255,255,0.85);font-size:10px;font-weight:600;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">함덕 서우봉해변</div>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#b9b5cb">PLACEHOLDER · 사진 6,118장 · 선택 방식은 4a / 4b 참고</div>
+        <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+          <span tabindex="0" style="font-size:14px;font-weight:600;line-height:24px;text-align:center;color:#767191;background:#ede9f6;border-radius:8px;padding:8px 16px;cursor:not-allowed">사진을 먼저 고르세요</span>
+          <span style="font-size:12px;line-height:20px;color:#767191;text-align:center">비활성 = 선택 0장 · 채워진 상태는 4a / 4b</span>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showFold }}" hint-placeholder-val="{{ true }}">
+      <div style="position:absolute;left:0;right:0;top:900px;border-top:1px dashed #c6b0fb;pointer-events:none">
+        <span style="position:absolute;left:12px;top:4px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#7a3ff2;background:rgba(255,255,255,0.85);border-radius:999px;padding:0 8px">FOLD 900PX</span>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="display:flex;gap:16px;border:1px solid #e2dbf0;border-radius:12px;padding:20px;background:#ffffff">
+    <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#767191">오프라인 표시 — 이 재설계에서 정한 것</span>
+      <span style="font-size:14px;line-height:24px;color:#585279">현재 구현은 navigator.onLine 을 읽어 &lt;html data-offline="true"&gt; 를 붙이는 것이 전부이고, 오프라인 작업을 모아 두는 대기열은 없다. 그래서 문구도 대기 건수를 말하지 않는다 — "오프라인 · 저장된 화면만 사용할 수 있습니다" 한 줄이다.</span>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#767191">폭 조건 변경</span>
+      <span style="font-size:14px;line-height:24px;color:#585279">지금 이 띠는 @media (max-width: 520px) 안에서만 나타난다. 이 재설계에서는 <b>넓은 폭에도 띄우기로 한다</b> — 레일 하단 계정 카드 바로 위, 폭 제한 없이 상시. 온라인일 때는 띠를 아예 렌더하지 않는다(현재 동작과 같다).</span>
+    </div>
+  </div>
+</section>
+
+<section style="padding:0 64px 64px;display:flex;flex-direction:column;gap:24px">
+  <div style="display:flex;flex-direction:column;gap:4px">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;letter-spacing:0.12em;line-height:16px;color:#767191">INTERACTION SPEC</div>
+    <div style="font-size:25px;font-weight:700;letter-spacing:-0.025em;line-height:32px">상호작용 상태 — 값 명세</div>
+    <div style="font-size:14px;line-height:24px;color:#6e6a8f;max-width:39em">호버는 색만 바꾼다. 면은 미묘하게(휘도 차 0.02~0.04), 글자·아이콘은 --accent로 뚜렷하게. 카드·행만 진입 0s / 이탈 150ms 비대칭을 쓰고 버튼·탭은 양방향 150ms다.</div>
+  </div>
+
+  <div style="width:1440px;border:1px solid #e2dbf0;border-radius:16px;background:#ffffff;display:flex;flex-direction:column">
+    <div style="display:flex;gap:16px;padding:12px 20px;background:rgba(246,243,252,0.6);border-bottom:1px solid #ede9f6">
+      <span style="width:200px;flex:none;font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">대상</span>
+      <span style="width:220px;flex:none;font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">기본</span>
+      <span style="width:220px;flex:none;font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">호버</span>
+      <span style="width:220px;flex:none;font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">포커스</span>
+      <span style="flex:1;min-width:0;font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">선택 · 값</span>
+    </div>
+
+    <div style="display:flex;gap:16px;padding:16px 20px;border-bottom:1px solid #ede9f6;align-items:center">
+      <span style="width:200px;flex:none;font-size:14px;font-weight:600;line-height:24px">레일 메뉴 항목</span>
+      <span style="width:220px;flex:none;display:flex"><span style="padding:8px 12px;border-radius:8px;color:#585279;font-size:14px;line-height:24px">피드</span></span>
+      <span style="width:220px;flex:none;display:flex"><span style="padding:8px 12px;border-radius:8px;background:rgba(246,243,252,0.6);color:#7a3ff2;font-size:14px;line-height:24px">피드</span></span>
+      <span style="width:220px;flex:none;display:flex"><span style="padding:8px 12px;border-radius:8px;color:#585279;font-size:14px;line-height:24px;outline:2px solid #7a3ff2;outline-offset:2px">피드</span></span>
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+        <span style="display:flex"><span style="padding:8px 12px;border-radius:8px;background:#f1e9ff;color:#7a3ff2;font-size:14px;font-weight:600;line-height:24px">홈</span></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#767191">hover bg rgba(246,243,252,0.6) · text #585279→#7a3ff2 · 진입 0s / 이탈 150ms · 선택 bg #f1e9ff, weight 600</span>
+      </span>
+    </div>
+
+    <div style="display:flex;gap:16px;padding:16px 20px;border-bottom:1px solid #ede9f6;align-items:center">
+      <span style="width:200px;flex:none;font-size:14px;font-weight:600;line-height:24px">AI 도구 카드 · TOP 3 카드</span>
+      <span style="width:220px;flex:none;display:flex"><span style="border:1px solid #e2dbf0;border-radius:12px;padding:12px;font-size:12px;line-height:20px;color:#585279">문구 만들기</span></span>
+      <span style="width:220px;flex:none;display:flex"><span style="border:1px solid #c6b0fb;border-radius:12px;padding:12px;background:rgba(246,243,252,0.6);font-size:12px;line-height:20px;color:#25204a">문구 만들기</span></span>
+      <span style="width:220px;flex:none;display:flex"><span style="border:1px solid #e2dbf0;border-radius:12px;padding:12px;font-size:12px;line-height:20px;color:#585279;outline:2px solid #7a3ff2;outline-offset:2px">문구 만들기</span></span>
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+        <span style="display:flex"><span style="border:1px solid #7a3ff2;border-radius:12px;padding:12px;background:#f1e9ff;font-size:12px;font-weight:600;line-height:20px;color:#7a3ff2">문구 만들기 · 선택됨</span></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#767191">hover border #e2dbf0→#c6b0fb + bg rgba(246,243,252,0.6) · 그림자·이동 없음 · 선택 border #7a3ff2 + bg #f1e9ff</span>
+      </span>
+    </div>
+
+    <div style="display:flex;gap:16px;padding:16px 20px;border-bottom:1px solid #ede9f6;align-items:center">
+      <span style="width:200px;flex:none;font-size:14px;font-weight:600;line-height:24px">지역 칩 · 차트 탭</span>
+      <span style="width:220px;flex:none;display:flex;gap:4px"><span style="font-size:12px;line-height:20px;padding:4px 12px;border-radius:999px;border:1px solid #e2dbf0;color:#585279">제주</span></span>
+      <span style="width:220px;flex:none;display:flex;gap:4px"><span style="font-size:12px;line-height:20px;padding:4px 12px;border-radius:999px;border:1px solid #c6b0fb;color:#7a3ff2">제주</span></span>
+      <span style="width:220px;flex:none;display:flex;gap:4px"><span style="font-size:12px;line-height:20px;padding:4px 12px;border-radius:999px;border:1px solid #e2dbf0;color:#585279;outline:2px solid #7a3ff2;outline-offset:2px">제주</span></span>
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+        <span style="display:flex;gap:4px">
+          <span style="font-size:12px;font-weight:600;line-height:20px;padding:4px 12px;border-radius:999px;background:#7a3ff2;color:#ffffff">제주</span>
+          <span style="font-size:12px;font-weight:600;line-height:20px;padding:4px 12px;border-radius:999px;background:#ffffff;color:#25204a;border:1px solid #ede9f6">조회수(탭)</span>
+        </span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#767191">칩 선택 bg #7a3ff2 / text #ffffff · 탭 선택 bg #ffffff on #ede9f6 트랙 · 양방향 150ms</span>
+      </span>
+    </div>
+
+    <div style="display:flex;gap:16px;padding:16px 20px;border-bottom:1px solid #ede9f6;align-items:center">
+      <span style="width:200px;flex:none;font-size:14px;font-weight:600;line-height:24px">사진첩 썸네일</span>
+      <span style="width:220px;flex:none;display:flex"><span style="width:96px;height:64px;border-radius:12px;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#e4effe 0 8px,#ffffff 8px 16px);display:block"></span></span>
+      <span style="width:220px;flex:none;display:flex"><span style="width:96px;height:64px;border-radius:12px;border:1px solid #7a3ff2;background:repeating-linear-gradient(45deg,#e4effe 0 8px,#ffffff 8px 16px);filter:brightness(0.97);display:block"></span></span>
+      <span style="width:220px;flex:none;display:flex"><span style="width:96px;height:64px;border-radius:12px;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#e4effe 0 8px,#ffffff 8px 16px);outline:2px solid #7a3ff2;outline-offset:2px;display:block"></span></span>
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+        <span style="display:flex;gap:8px;align-items:center">
+          <span style="position:relative;width:96px;height:64px;border-radius:12px;border:1px solid #7a3ff2;background:repeating-linear-gradient(45deg,#e4effe 0 8px,#ffffff 8px 16px);display:block;overflow:hidden">
+            <span style="position:absolute;inset:0;background:rgba(122,63,242,0.14);display:block"></span>
+            <span style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;font-size:12px;font-weight:600;line-height:1;display:flex;align-items:center;justify-content:center">✓</span>
+          </span>
+          <span style="font-size:12px;line-height:20px;color:#585279">선택 = 1px #7a3ff2 + 오버레이 + 체크 24px</span>
+        </span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#767191">hover border #ede9f6→#7a3ff2 + filter brightness(0.97) 200ms · 선택 border 1px #7a3ff2 + 오버레이 rgba(122,63,242,0.14) + 배지 24px · 경계선 예외 없음</span>
+      </span>
+    </div>
+
+    <div style="display:flex;gap:16px;padding:16px 20px;align-items:center">
+      <span style="width:200px;flex:none;font-size:14px;font-weight:600;line-height:24px">버튼 · 기간 선택</span>
+      <span style="width:220px;flex:none;display:flex;gap:4px"><span style="font-size:14px;font-weight:600;line-height:24px;background:#7a3ff2;color:#ffffff;border-radius:8px;padding:8px 16px">사진첩</span></span>
+      <span style="width:220px;flex:none;display:flex;gap:4px"><span style="font-size:14px;font-weight:600;line-height:24px;background:#6430d6;color:#ffffff;border-radius:8px;padding:8px 16px">사진첩</span></span>
+      <span style="width:220px;flex:none;display:flex;gap:4px"><span style="font-size:14px;font-weight:600;line-height:24px;background:#7a3ff2;color:#ffffff;border-radius:8px;padding:8px 16px;outline:2px solid #7a3ff2;outline-offset:2px">사진첩</span></span>
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+        <span style="display:flex;gap:8px;align-items:center">
+          <span style="font-size:14px;font-weight:600;line-height:24px;background:#ede9f6;color:#767191;border-radius:8px;padding:8px 16px">비활성</span>
+          <span style="font-size:14px;line-height:24px;border:1px solid #c6b0fb;border-radius:8px;padding:8px 12px;color:#25204a">최근 14일 ▾</span>
+        </span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#767191">primary #7a3ff2→#6430d6 150ms · 비활성 bg #ede9f6 / text #767191 · 보조 버튼 border #e2dbf0→#c6b0fb</span>
+      </span>
+    </div>
+  </div>
+</section>
+
+<section style="padding:0 64px 64px;display:flex;flex-direction:column;gap:24px">
+  <div style="display:flex;flex-direction:column;gap:4px">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;letter-spacing:0.12em;line-height:16px;color:#767191">800PX</div>
+    <div style="font-size:25px;font-weight:700;letter-spacing:-0.025em;line-height:32px">800px — 사이드바 드로어와 사진첩 덮기</div>
+    <div style="font-size:14px;line-height:24px;color:#6e6a8f;max-width:39em">사이드바는 완전히 숨고 좌상단 메뉴 버튼으로 덮어 띄운다. 사진첩은 본문 폭을 유지한 채 우측 320px을 덮는다. 요약 카드는 3장 → 1+2 줄바꿈, TOP 3 카드는 1열 세로.</div>
+  </div>
+
+  <div style="display:flex;gap:40px;flex-wrap:wrap">
+    <div id="3b" style="display:flex;flex-direction:column;gap:12px;width:800px">
+      <div style="display:flex;align-items:baseline;gap:12px">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;line-height:20px;color:#7a3ff2;background:#f1e9ff;border-radius:999px;padding:4px 12px">3b</span>
+        <span style="font-size:17px;font-weight:600;letter-spacing:-0.01em;line-height:24px">사이드바 드로어 열림</span>
+      </div>
+      <div style="position:relative;width:800px;height:720px;background:#ffffff;border:1px solid #e2dbf0;border-radius:16px;overflow:hidden">
+        <div style="display:flex;flex-direction:column;gap:16px;padding:20px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span style="display:flex;align-items:center;gap:8px">
+              <span style="width:32px;height:32px;border-radius:8px;border:1px solid #e2dbf0;color:#585279;font-size:14px;line-height:24px;display:flex;align-items:center;justify-content:center">☰</span>
+              <span style="width:20px;height:20px;border-radius:50%;background:#7a3ff2;display:block"></span>
+              <span style="font-size:17px;font-weight:700;letter-spacing:-0.01em;line-height:24px">PromHub</span>
+            </span>
+            <span style="font-size:14px;font-weight:600;line-height:24px;background:#7a3ff2;color:#ffffff;border-radius:8px;padding:8px 16px">사진첩</span>
+          </div>
+          <div style="font-size:25px;font-weight:700;letter-spacing:-0.025em;line-height:32px">전주시 채널, 지금 이 상태입니다</div>
+          <div style="border:1px solid #e2dbf0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:8px">
+            <span style="font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">총 조회수</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:700;letter-spacing:-0.03em;line-height:36px">34,011</span>
+          </div>
+          <div style="display:flex;gap:16px">
+            <div style="flex:1;border:1px solid #e2dbf0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:8px">
+              <span style="font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">총 좋아요</span>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:25px;font-weight:700;letter-spacing:-0.025em;line-height:32px">1,901</span>
+            </div>
+            <div style="flex:1;border:1px solid #e2dbf0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:8px">
+              <span style="font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">총 구독자</span>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:25px;font-weight:700;letter-spacing:-0.025em;line-height:32px">12,480</span>
+            </div>
+          </div>
+          <div style="border:1px solid #e2dbf0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+            <span style="font-size:17px;font-weight:600;letter-spacing:-0.01em;line-height:24px">날짜별 채널 추이</span>
+            <div style="height:120px;border-radius:12px;background:rgba(246,243,252,0.6);overflow:hidden">
+              <svg viewBox="0 0 640 120" preserveAspectRatio="none" style="width:100%;height:120px;display:block">
+                <line x1="0" y1="40" x2="640" y2="40" stroke="#ede9f6" stroke-width="1"></line>
+                <line x1="0" y1="80" x2="640" y2="80" stroke="#ede9f6" stroke-width="1"></line>
+                <polyline points="4,96 60,86 120,90 180,70 240,74 300,58 360,64 420,44 480,50 540,30 600,36 636,16" fill="none" stroke="#7a3ff2" stroke-width="2"></polyline>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div style="position:absolute;inset:0;background:rgba(37,32,74,0.55)"></div>
+        <div style="position:absolute;top:0;bottom:0;left:0;width:280px;background:#ffffff;border-right:1px solid #e2dbf0;display:flex;flex-direction:column;gap:32px;padding:20px 16px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:36px">
+            <span style="display:flex;align-items:center;gap:8px;padding-left:8px">
+              <span style="width:20px;height:20px;border-radius:50%;background:#7a3ff2;display:block"></span>
+              <span style="font-size:17px;font-weight:700;letter-spacing:-0.01em;line-height:24px">PromHub</span>
+            </span>
+            <span style="width:32px;height:32px;border-radius:8px;border:1px solid #e2dbf0;color:#585279;font-size:14px;line-height:24px;display:flex;align-items:center;justify-content:center">✕</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="padding:8px 12px;border-radius:8px;background:#f1e9ff;color:#7a3ff2;font-size:14px;font-weight:600;line-height:24px">홈</div>
+            <div style="padding:8px 12px;border-radius:8px;color:#585279;font-size:14px;line-height:24px">홍보물 만들기</div>
+            <div style="padding:8px 12px;border-radius:8px;color:#585279;font-size:14px;line-height:24px">피드</div>
+            <div style="padding:8px 12px;border-radius:8px;color:#585279;font-size:14px;line-height:24px">성과</div>
+            <div style="padding:8px 12px;border-radius:8px;color:#585279;font-size:14px;line-height:24px">관광 데이터</div>
+          </div>
+          <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:flex-start;gap:8px;padding:8px 12px;border-radius:8px;background:#fff3d6">
+              <span style="width:8px;height:8px;border-radius:50%;background:#f07a17;display:block;flex:none;margin-top:6px"></span>
+              <span style="font-size:12px;line-height:20px;color:#5c3a0b">오프라인 · 저장된 화면만 사용할 수 있습니다</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:12px;border:1px solid #ede9f6;border-radius:12px;min-width:0">
+              <span style="width:32px;height:32px;flex:none;border-radius:50%;background:#f1e9ff;color:#7a3ff2;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center">김</span>
+              <span style="min-width:0;display:flex;flex-direction:column;gap:2px">
+                <span style="font-size:10px;line-height:16px;color:#767191;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">전북특별자치도</span>
+                <span style="font-size:14px;font-weight:600;line-height:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">완주군 삼례읍</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#767191">드로어 280px · 스크림 rgba(37,32,74,0.55) · 레이아웃 전환 280ms · 본문은 밀리지 않는다</div>
+    </div>
+
+    <div id="3c" style="display:flex;flex-direction:column;gap:12px;width:800px">
+      <div style="display:flex;align-items:baseline;gap:12px">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;line-height:20px;color:#7a3ff2;background:#f1e9ff;border-radius:999px;padding:4px 12px">3c</span>
+        <span style="font-size:17px;font-weight:600;letter-spacing:-0.01em;line-height:24px">사진첩 서랍이 덮은 모습</span>
+      </div>
+      <div style="position:relative;width:800px;height:720px;background:#ffffff;border:1px solid #e2dbf0;border-radius:16px;overflow:hidden">
+        <div style="display:flex;flex-direction:column;gap:16px;padding:20px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span style="display:flex;align-items:center;gap:8px">
+              <span style="width:32px;height:32px;border-radius:8px;border:1px solid #e2dbf0;color:#585279;font-size:14px;line-height:24px;display:flex;align-items:center;justify-content:center">☰</span>
+              <span style="width:20px;height:20px;border-radius:50%;background:#7a3ff2;display:block"></span>
+              <span style="font-size:17px;font-weight:700;letter-spacing:-0.01em;line-height:24px">PromHub</span>
+            </span>
+          </div>
+          <div style="font-size:25px;font-weight:700;letter-spacing:-0.025em;line-height:32px">전주시 채널, 지금 이 상태입니다</div>
+          <div style="border:1px solid #e2dbf0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:8px;width:440px">
+            <span style="font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">총 조회수</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:700;letter-spacing:-0.03em;line-height:36px">34,011</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;width:440px">
+            <div style="border:1px solid #ede9f6;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#7a3ff2">TOP 1</span>
+              <span style="font-size:14px;font-weight:600;line-height:24px">제주특별자치도 서귀포시 성산읍의 숨은 보석, 성산오조리해안</span>
+              <span style="display:flex;gap:16px">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:28px">8,968</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:28px">413</span>
+              </span>
+            </div>
+            <div style="border:1px solid #ede9f6;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#7a3ff2">TOP 2</span>
+              <span style="font-size:14px;font-weight:600;line-height:24px">제주특별자치도 제주시 구좌읍에서 만나는 에메랄드빛 힐링, 하도해수욕장</span>
+              <span style="display:flex;gap:16px">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:28px">7,319</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:28px">527</span>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div style="position:absolute;top:0;bottom:0;right:0;width:320px;background:#ffffff;border-left:1px solid #e2dbf0;display:flex;flex-direction:column;gap:16px;padding:20px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <span style="font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:28px">소재 찾기</span>
+            <span style="width:32px;height:32px;flex:none;border-radius:8px;border:1px solid #e2dbf0;color:#585279;font-size:14px;line-height:24px;display:flex;align-items:center;justify-content:center">✕</span>
+          </div>
+          <div style="border:1px solid #e2dbf0;border-radius:8px;padding:8px 12px;font-size:14px;line-height:24px;color:#b9b5cb">관광지나 지역으로 검색</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div style="position:relative;height:112px;border-radius:12px;overflow:hidden;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#e4effe 0 8px,#ffffff 8px 16px)">
+              <div style="position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:rgba(255,255,255,0.85);font-size:10px;font-weight:600;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">금오름</div>
+            </div>
+            <div style="position:relative;height:112px;border-radius:12px;overflow:hidden;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#f1e9ff 0 8px,#ffffff 8px 16px)">
+              <div style="position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:rgba(255,255,255,0.85);font-size:10px;font-weight:600;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">고창 병바위 일원</div>
+            </div>
+            <div style="position:relative;height:112px;border-radius:12px;overflow:hidden;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#dff3ee 0 8px,#ffffff 8px 16px)">
+              <div style="position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:rgba(255,255,255,0.85);font-size:10px;font-weight:600;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">함덕 서우봉해변</div>
+            </div>
+            <div style="position:relative;height:112px;border-radius:12px;overflow:hidden;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#fff3d6 0 8px,#ffffff 8px 16px)">
+              <div style="position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:rgba(255,255,255,0.85);font-size:10px;font-weight:600;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">하도해수욕장</div>
+            </div>
+          </div>
+          <div style="margin-top:auto;font-size:12px;line-height:20px;color:#767191">본문 폭은 그대로 800px. 서랍이 우측 320px을 덮는다.</div>
+        </div>
+      </div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#767191">서랍 320px 덮기 · 스크림 없음(본문 계속 읽힘) · TOP 3 카드는 1열이라 가려져도 열이 깨지지 않는다</div>
+    </div>
+  </div>
+</section>
+
+<section style="padding:0 64px 64px;display:flex;flex-direction:column;gap:24px">
+  <div style="display:flex;flex-direction:column;gap:4px">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;letter-spacing:0.12em;line-height:16px;color:#767191">DECISION NEEDED</div>
+    <div style="font-size:25px;font-weight:700;letter-spacing:-0.025em;line-height:32px">사진을 고른 다음 — 2안</div>
+    <div style="font-size:14px;line-height:24px;color:#6e6a8f;max-width:39em">선택 표시는 두 안 모두 2px #7a3ff2 테두리 + 우상단 체크로 같다. 갈리는 것은 몇 장을 고를 수 있는지와 고른 뒤 어디로 가는지다.</div>
+  </div>
+
+  <div style="display:flex;gap:40px;flex-wrap:wrap">
+    <div id="4a" style="display:flex;flex-direction:column;gap:12px;width:680px">
+      <div style="display:flex;align-items:baseline;gap:12px">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;line-height:20px;color:#7a3ff2;background:#f1e9ff;border-radius:999px;padding:4px 12px">4a</span>
+        <span style="font-size:17px;font-weight:600;letter-spacing:-0.01em;line-height:24px">한 장만 · 고르면 도구 선택으로</span>
+      </div>
+      <div style="width:680px;border:1px solid #e2dbf0;border-radius:16px;background:#ffffff;display:flex;gap:20px;padding:20px">
+        <div style="width:320px;flex:none;display:flex;flex-direction:column;gap:12px">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#767191">DRAWER · 선택 1장</span>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div style="position:relative;height:112px;border-radius:12px;overflow:hidden;border:1px solid #7a3ff2;background:repeating-linear-gradient(45deg,#e4effe 0 8px,#ffffff 8px 16px)">
+              <span style="position:absolute;inset:0;background:rgba(122,63,242,0.14);display:block"></span>
+              <span style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;font-size:12px;font-weight:600;line-height:1;display:flex;align-items:center;justify-content:center">✓</span>
+              <div style="position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:rgba(255,255,255,0.85);font-size:10px;font-weight:600;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">금오름</div>
+            </div>
+            <div style="position:relative;height:112px;border-radius:12px;overflow:hidden;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#f1e9ff 0 8px,#ffffff 8px 16px)">
+              <div style="position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:rgba(255,255,255,0.85);font-size:10px;font-weight:600;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">고창 병바위 일원</div>
+            </div>
+            <div style="position:relative;height:112px;border-radius:12px;overflow:hidden;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#dff3ee 0 8px,#ffffff 8px 16px)">
+              <div style="position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:rgba(255,255,255,0.85);font-size:10px;font-weight:600;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">함덕 서우봉해변</div>
+            </div>
+            <div style="position:relative;height:112px;border-radius:12px;overflow:hidden;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#fff3d6 0 8px,#ffffff 8px 16px)">
+              <div style="position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:rgba(255,255,255,0.85);font-size:10px;font-weight:600;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">하도해수욕장</div>
+            </div>
+          </div>
+          <span style="font-size:12px;line-height:20px;color:#767191">다른 사진을 누르면 선택이 옮겨간다(라디오)</span>
+        </div>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:12px">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#767191">다음 단계 · 도구 선택</span>
+          <div style="border:1px solid #e2dbf0;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px">
+            <span style="font-size:14px;font-weight:600;line-height:24px">금오름 사진으로 무엇을 만들까요</span>
+            <span style="display:flex;flex-direction:column;gap:8px">
+              <span style="border:1px solid #e2dbf0;border-radius:8px;padding:8px 12px;font-size:14px;line-height:24px;color:#585279">문구 만들기</span>
+              <span style="border:1px solid #7a3ff2;border-radius:8px;padding:8px 12px;font-size:14px;line-height:24px;color:#7a3ff2;background:#f1e9ff;font-weight:600">카드뉴스 만들기</span>
+              <span style="border:1px solid #e2dbf0;border-radius:8px;padding:8px 12px;font-size:14px;line-height:24px;color:#585279">숏폼 만들기</span>
+            </span>
+            <span style="font-size:14px;font-weight:600;line-height:24px;text-align:center;color:#ffffff;background:#7a3ff2;border-radius:8px;padding:8px 16px">스튜디오로 이동</span>
+          </div>
+          <span style="font-size:12px;line-height:20px;color:#585279">고른 뒤 서랍 안에서 도구를 고르고, 스튜디오 01단계로 이동한다. 사진은 주제 입력칸에 첨부된 상태로 넘어간다.</span>
+        </div>
+      </div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#767191">장점: 다음 행동이 명확. 단점: 카드뉴스 여러 장을 만들 때 반복 선택</div>
+    </div>
+
+    <div id="4b" style="display:flex;flex-direction:column;gap:12px;width:680px">
+      <div style="display:flex;align-items:baseline;gap:12px">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;line-height:20px;color:#7a3ff2;background:#f1e9ff;border-radius:999px;padding:4px 12px">4b</span>
+        <span style="font-size:17px;font-weight:600;letter-spacing:-0.01em;line-height:24px">여러 장 · 담아두고 한 번에</span>
+      </div>
+      <div style="width:680px;border:1px solid #e2dbf0;border-radius:16px;background:#ffffff;display:flex;gap:20px;padding:20px">
+        <div style="width:320px;flex:none;display:flex;flex-direction:column;gap:12px">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#767191">DRAWER · 선택 3장 / 최대 5장</span>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div style="position:relative;height:112px;border-radius:12px;overflow:hidden;border:1px solid #7a3ff2;background:repeating-linear-gradient(45deg,#e4effe 0 8px,#ffffff 8px 16px)">
+              <span style="position:absolute;inset:0;background:rgba(122,63,242,0.14);display:block"></span>
+              <span style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;line-height:1;display:flex;align-items:center;justify-content:center">1</span>
+              <div style="position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:rgba(255,255,255,0.85);font-size:10px;font-weight:600;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">금오름</div>
+            </div>
+            <div style="position:relative;height:112px;border-radius:12px;overflow:hidden;border:1px solid #7a3ff2;background:repeating-linear-gradient(45deg,#f1e9ff 0 8px,#ffffff 8px 16px)">
+              <span style="position:absolute;inset:0;background:rgba(122,63,242,0.14);display:block"></span>
+              <span style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;line-height:1;display:flex;align-items:center;justify-content:center">2</span>
+              <div style="position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:rgba(255,255,255,0.85);font-size:10px;font-weight:600;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">고창 병바위 일원</div>
+            </div>
+            <div style="position:relative;height:112px;border-radius:12px;overflow:hidden;border:1px solid #7a3ff2;background:repeating-linear-gradient(45deg,#dff3ee 0 8px,#ffffff 8px 16px)">
+              <span style="position:absolute;inset:0;background:rgba(122,63,242,0.14);display:block"></span>
+              <span style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#7a3ff2;color:#ffffff;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;line-height:1;display:flex;align-items:center;justify-content:center">3</span>
+              <div style="position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:rgba(255,255,255,0.85);font-size:10px;font-weight:600;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">함덕 서우봉해변</div>
+            </div>
+            <div style="position:relative;height:112px;border-radius:12px;overflow:hidden;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#fff3d6 0 8px,#ffffff 8px 16px)">
+              <div style="position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:rgba(255,255,255,0.85);font-size:10px;font-weight:600;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">하도해수욕장</div>
+            </div>
+          </div>
+          <span style="font-size:12px;line-height:20px;color:#767191">체크 대신 순번이 붙는다 — 카드뉴스 순서가 된다</span>
+        </div>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:12px">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;line-height:16px;color:#767191">다음 단계 · 담은 사진 트레이</span>
+          <div style="border:1px solid #e2dbf0;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px">
+            <span style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <span style="font-size:14px;font-weight:600;line-height:24px">담은 사진 3장</span>
+              <span style="font-size:12px;font-weight:600;line-height:20px;color:#7a3ff2">모두 비우기</span>
+            </span>
+            <span style="display:flex;gap:4px">
+              <span style="width:48px;height:32px;border-radius:8px;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#e4effe 0 6px,#ffffff 6px 12px);display:block"></span>
+              <span style="width:48px;height:32px;border-radius:8px;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#f1e9ff 0 6px,#ffffff 6px 12px);display:block"></span>
+              <span style="width:48px;height:32px;border-radius:8px;border:1px solid #ede9f6;background:repeating-linear-gradient(45deg,#dff3ee 0 6px,#ffffff 6px 12px);display:block"></span>
+            </span>
+            <span style="font-size:14px;font-weight:600;line-height:24px;text-align:center;color:#ffffff;background:#7a3ff2;border-radius:8px;padding:8px 16px">3장으로 카드뉴스 만들기</span>
+            <span style="font-size:14px;line-height:24px;text-align:center;border:1px solid #e2dbf0;border-radius:8px;padding:8px 16px;color:#585279">다른 도구 고르기</span>
+          </div>
+          <span style="font-size:12px;line-height:20px;color:#585279">트레이는 서랍을 닫아도 남는다. 기본 버튼은 카드뉴스(여러 장을 쓰는 유일한 도구)이고, 문구·숏폼은 첫 장만 쓴다고 안내한다.</span>
+        </div>
+      </div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;line-height:16px;color:#767191">장점: 카드뉴스 흐름에 맞음. 단점: 트레이라는 개념을 하나 더 배워야 한다</div>
+    </div>
+  </div>
+</section>
+
+<section style="padding:0 64px 64px;display:flex;flex-direction:column;gap:24px">
+  <div style="display:flex;flex-direction:column;gap:4px">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;letter-spacing:0.12em;line-height:16px;color:#767191">OVERFLOW RULES</div>
+    <div style="font-size:25px;font-weight:700;letter-spacing:-0.025em;line-height:32px">긴 데이터 처리 — 값 명시</div>
+    <div style="font-size:14px;line-height:24px;color:#6e6a8f;max-width:39em">위 프레임의 “긴 데이터” 버튼을 누르면 아래 규칙이 실제로 적용된 화면을 볼 수 있다. 한글 한 글자 = 글자 크기 × 0.864로 계산했다.</div>
+  </div>
+
+  <div style="width:1440px;border:1px solid #e2dbf0;border-radius:16px;background:#ffffff;display:flex;flex-direction:column">
+    <div style="display:flex;gap:16px;padding:12px 20px;background:rgba(246,243,252,0.6);border-bottom:1px solid #ede9f6">
+      <span style="width:220px;flex:none;font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">자리</span>
+      <span style="width:300px;flex:none;font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">긴 값 예시</span>
+      <span style="width:180px;flex:none;font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">쓸 수 있는 폭</span>
+      <span style="flex:1;min-width:0;font-size:12px;font-weight:600;line-height:20px;color:#6e6a8f">처리</span>
+    </div>
+    <div style="display:flex;gap:16px;padding:16px 20px;border-bottom:1px solid #ede9f6">
+      <span style="width:220px;flex:none;font-size:14px;font-weight:600;line-height:24px">TOP 3 카드 제목</span>
+      <span style="width:300px;flex:none;font-size:14px;line-height:24px;color:#585279">제주특별자치도 서귀포시 안덕면 사계리의 숨은 보석, 용머리해안 산책로 (48자)</span>
+      <span style="width:180px;flex:none;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:20px;color:#585279">카드 내부 314px<br>14px 기준 26자/줄</span>
+      <span style="flex:1;min-width:0;font-size:14px;line-height:24px;color:#585279">2줄 고정(height 48px) + line-clamp 2. 3줄째는 … 로 끊는다. 카드 3장 높이가 제목 길이에 흔들리지 않게 높이를 먼저 고정했다 — 40자든 60자든 카드 높이 272px.</span>
+    </div>
+    <div style="display:flex;gap:16px;padding:16px 20px;border-bottom:1px solid #ede9f6">
+      <span style="width:220px;flex:none;font-size:14px;font-weight:600;line-height:24px">화면 제목 · 지자체명</span>
+      <span style="width:300px;flex:none;font-size:14px;line-height:24px;color:#585279">전북특별자치도 완주군 삼례읍 채널, 지금 이 상태입니다</span>
+      <span style="width:180px;flex:none;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:20px;color:#585279">본문 1120px 중<br>우측 버튼 제외 약 800px</span>
+      <span style="flex:1;min-width:0;font-size:14px;line-height:24px;color:#585279">32px 제목은 한 줄 유지 + ellipsis, 상한 39em. 우측 기간·사진첩 버튼 묶음은 flex:none이라 제목이 길어져도 밀리지 않는다. 레일 계정 카드는 두 줄 각각 ellipsis(10px 지자체 / 14px 시군읍).</span>
+    </div>
+    <div style="display:flex;gap:16px;padding:16px 20px;border-bottom:1px solid #ede9f6">
+      <span style="width:220px;flex:none;font-size:14px;font-weight:600;line-height:24px">요약 카드 숫자</span>
+      <span style="width:300px;flex:none;font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;line-height:28px;color:#25204a">1,234,567</span>
+      <span style="width:180px;flex:none;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:20px;color:#585279">카드 내부 322px<br>32px mono 9자 ≈ 173px</span>
+      <span style="flex:1;min-width:0;font-size:14px;line-height:24px;color:#585279">7자리까지는 32px 유지(여유 149px). 8자리 이상(10,000,000)이면 25px로 한 단 내린다 — 카드 높이는 그대로. 증감 배지는 숫자 위 라벨 줄에 있어 숫자 폭에 영향을 주지 않는다.</span>
+    </div>
+    <div style="display:flex;gap:16px;padding:16px 20px">
+      <span style="width:220px;flex:none;font-size:14px;font-weight:600;line-height:24px">사진 제목 오버레이</span>
+      <span style="width:300px;flex:none;font-size:14px;line-height:24px;color:#585279">제주밭담테마공원 돌담길 산책로 전망대 일원</span>
+      <span style="width:180px;flex:none;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:20px;color:#585279">서랍 썸네일 132px<br>10px 기준 15자</span>
+      <span style="flex:1;min-width:0;font-size:14px;line-height:24px;color:#585279">한 줄 + ellipsis. 오버레이 높이를 사진 높이의 8.3%로 잡는 기존 규칙을 유지하려면 줄바꿈을 허용할 수 없다. 전체 제목은 hover 시 title 속성(브라우저 기본 툴팁)으로 노출한다.</span>
+    </div>
+  </div>
+</section>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;showFold&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;검토 보조&quot;}}">
+class Component extends DCLogic {
+  state = { mode: 'empty', drawer: false, acct: false, offline: false, long: false };
+  renderVals() {
+    const p = this.props;
+    const m = this.state.mode ?? 'empty';
+    const long = this.state.long;
+    const on = 'background:#7a3ff2;color:#ffffff';
+    const off = 'background:#ede9f6;color:#585279';
+    return {
+      showFold: p.showFold ?? true,
+      isEmpty: m === 'empty', isFilled: m === 'filled', isLoading: m === 'loading', isError: m === 'error',
+      hasData: m === 'empty' || m === 'filled', notLoading: m !== 'loading',
+      tabEmpty: m === 'empty' ? on : off,
+      tabFilled: m === 'filled' ? on : off,
+      tabLoading: m === 'loading' ? on : off,
+      tabError: m === 'error' ? on : off,
+      setEmpty: () => this.setState({ mode: 'empty' }),
+      setFilled: () => this.setState({ mode: 'filled' }),
+      setLoading: () => this.setState({ mode: 'loading' }),
+      setError: () => this.setState({ mode: 'error' }),
+      drawerOpen: this.state.drawer,
+      drawerLabel: this.state.drawer ? '서랍 닫기' : '서랍 열기',
+      toggleDrawer: () => this.setState({ drawer: !this.state.drawer }),
+      acctOpen: this.state.acct,
+      acctLabel: this.state.acct ? '계정 메뉴 닫기' : '계정 메뉴 열기',
+      toggleAcct: () => this.setState({ acct: !this.state.acct }),
+      offlineOn: this.state.offline, onlineOn: !this.state.offline,
+      offlineLabel: this.state.offline ? '온라인으로' : '오프라인으로',
+      toggleOffline: () => this.setState({ offline: !this.state.offline }),
+      longLabel: long ? '기본 데이터' : '긴 데이터',
+      toggleLong: () => this.setState({ long: !long }),
+      govTop: '전북특별자치도',
+      govName: long ? '완주군 삼례읍' : '전주시',
+      views: m === 'filled' ? (long ? '1,234,567' : '34,011') : '0',
+      likes: m === 'filled' ? (long ? '104,982' : '1,901') : '0',
+      subs: m === 'filled' ? (long ? '826,415' : '12,480') : '0',
+      t1: long ? '제주특별자치도 서귀포시 안덕면 사계리의 숨은 보석, 용머리해안 산책로에서 만나는 절경' : '제주특별자치도 서귀포시 성산읍의 숨은 보석, 성산오조리해안',
+      t2: long ? '충청북도 충주시 직동의 숨은 힐링 명소, 충주 석종사 템플스테이와 계곡 산책로 안내' : '제주특별자치도 제주시 구좌읍에서 만나는 에메랄드빛 힐링, 하도해수욕장',
+      t3: long ? '전북특별자치도 고창군 아산면에서 만나는 신비로운 전설, 고창 병바위 일원 야경 촬영지' : '제주특별자치도 제주시 한림읍의 보석, 아름다운 노을을 품은 금오름',
+      p1v: long ? '1,234,567' : '8,968', p1l: long ? '52,140' : '413',
+      p2v: long ? '987,204' : '7,319', p2l: long ? '41,806' : '527',
+      p3v: long ? '654,301' : '6,763', p3l: long ? '33,975' : '345',
+      photo1: long ? '제주밭담테마공원 돌담길 산책로 전망대 일원' : '금오름'
+    };
+  }
+}
+</script>
+</body>
+</html>
