@@ -941,7 +941,9 @@ html.native-shell .shortform-panel .edit-block {
 .post-card__title { max-width: 39em; margin: 0; font-size: var(--text-body-size); line-height: var(--text-body-leading); font-weight: 700; letter-spacing: -0.02em; word-break: keep-all; }
 .post-card__meta { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 .post-card__content { max-width: 39em; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
-.post-card__open { align-self: flex-start; margin-top: auto; padding: 7px 13px; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+/* 자세히 보기와 관심을 한 줄에 둔다. 카드 아래에 붙이는 일은 이 줄이 맡는다(예전에는 __open이 맡았다). */
+.post-card__actions { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+.post-card__open { align-self: flex-start; padding: 7px 13px; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 @media (hover: hover) {
   .post-card:hover { border-color: var(--accent-soft); }
 }
@@ -1043,6 +1045,188 @@ html.native-shell .shortform-panel .edit-block {
 @media (hover: hover) {
   .settings-card__cta--soon:hover { filter: none; }
 }
+
+/* 마이페이지. 설정 화면의 카드를 그대로 쓰고, 그 안에 놓일 입력 한 벌만 더한다. */
+/* 제목 자리를 탭이 대신하지만, 화면에 제목이 없으면 보조기기가 이 화면을 부를 이름을 잃는다. */
+.my-page-title--hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.my-page-head { padding-bottom: 0; border-bottom: 0; }
+.my-page-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.my-page-tab {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 10px 14px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+  font-weight: 600;
+  transition: color var(--duration-sm) ease, border-color var(--duration-sm) ease;
+}
+.my-page-tab[data-active="true"] { border-bottom-color: var(--accent); color: var(--ink); }
+.my-page-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (hover: hover) {
+  .my-page-tab[data-active="false"]:hover { color: var(--ink); }
+}
+.my-page-tab__count {
+  margin-left: 4px;
+  border-radius: 999px;
+  padding: 1px 7px;
+  background: var(--surface-soft);
+  color: var(--faint);
+  font-size: var(--text-eyebrow-size);
+}
+.my-page-tab[data-active="true"] .my-page-tab__count { background: var(--accent-tint); color: var(--accent-strong); }
+
+/* 내 게시물 목록. 썸네일 · 내용 · 자세히 보기 세 칸으로 고정한다. */
+.my-post-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.my-post {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  background: var(--paper);
+}
+.my-post__thumb { width: 56px; height: 56px; border-radius: var(--radius-sm); background: var(--surface-soft); object-fit: cover; }
+.my-post__thumb--empty { display: block; }
+.my-post__body { display: grid; gap: 3px; min-width: 0; }
+.my-post__state {
+  justify-self: start;
+  border-radius: 999px;
+  padding: 1px 8px;
+  background: var(--surface-soft);
+  color: var(--faint);
+  font-size: var(--text-eyebrow-size);
+  font-weight: 600;
+}
+.my-post__state[data-deployed="true"] { background: var(--accent-tint); color: var(--accent-strong); }
+.my-post__title {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.my-post__meta { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
+/* 자세히 보기와 관심 취소를 한 줄에 둔다. */
+.my-post__actions { display: flex; align-items: center; gap: 8px; }
+.my-post__open, .my-post__unbookmark {
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  white-space: nowrap;
+  transition: border-color var(--duration-sm) ease, color var(--duration-sm) ease;
+}
+.my-post__unbookmark:disabled { opacity: 0.6; }
+@media (hover: hover) {
+  .my-post__open:hover { border-color: var(--accent); color: var(--accent-strong); }
+  .my-post__unbookmark:hover { border-color: var(--danger); color: var(--danger); }
+}
+/* 좁은 화면에서는 버튼을 아래로 내린다. 세 칸을 나란히 두면 제목이 거의 남지 않는다. */
+@media (max-width: 520px) {
+  .my-post { grid-template-columns: 48px minmax(0, 1fr); }
+  .my-post__thumb { width: 48px; height: 48px; }
+  .my-post__actions { grid-column: 1 / -1; }
+}
+
+/* 관심 버튼. 모달 아래에 홀로 놓인다. */
+.post-dialog__actions { display: flex; justify-content: flex-end; }
+.post-bookmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  font-weight: 600;
+  transition: border-color var(--duration-sm) ease, color var(--duration-sm) ease, background var(--duration-sm) ease;
+}
+.post-bookmark--sm { padding: 7px 13px; }
+.post-bookmark__mark { font-size: var(--text-body-size); line-height: 1; }
+.post-bookmark[data-on="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
+.post-bookmark:disabled { opacity: 0.6; }
+@media (hover: hover) {
+  .post-bookmark[data-on="false"]:hover { border-color: var(--accent); color: var(--accent-strong); }
+}
+
+/* 비밀번호 변경 창. 확인 창 껍데기를 그대로 쓰고 입력이 들어갈 만큼만 넓힌다. */
+/* .confirm-dialog가 이 아래에 있어 한 클래스로는 폭이 밀린다. 두 클래스로 묶어 순서와 무관하게 이긴다. */
+.confirm-dialog.password-dialog { width: min(420px, calc(100% - 32px)); }
+.password-dialog__title { margin: 0; font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); font-weight: 700; letter-spacing: -0.01em; }
+.password-dialog__desc { margin: -8px 0 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
+.password-dialog .confirm-dialog__actions { margin-top: 4px; }
+
+.my-page-form { gap: 14px; }
+.my-page-field { display: grid; gap: 6px; }
+.my-page-field__label { color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 600; }
+.my-page-field__input {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  outline: 0;
+  padding: 10px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-body-size);
+  transition: border-color var(--duration-sm) ease, box-shadow var(--duration-sm) ease;
+}
+.my-page-field__input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-halo); }
+@media (hover: hover) {
+  .my-page-field__input:hover { border-color: var(--accent-soft); }
+}
+.my-page-field__value { margin: 0; color: var(--ink); font-size: var(--text-body-size); line-height: var(--text-body-leading); word-break: keep-all; }
+.my-page-field__hint { margin: 0; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
+.my-page-actions { margin-top: 4px; }
+.my-page-status {
+  margin: 0;
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  word-break: keep-all;
+}
+.my-page-status[data-kind="success"] { background: var(--accent-tint); color: var(--accent-strong); }
+.my-page-status[data-kind="error"] { background: var(--danger-tint); color: var(--danger); }
+.my-page-card--danger { border-color: var(--danger); }
+.my-page-danger {
+  justify-self: start;
+  border: 1px solid var(--danger);
+  border-radius: 999px;
+  padding: 10px 20px;
+  background: var(--paper);
+  color: var(--danger);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  font-weight: 600;
+  transition: background var(--duration-md) ease, color var(--duration-md) ease;
+}
+@media (hover: hover) {
+  .my-page-danger:hover { background: var(--danger); color: var(--paper); }
+}
+
 
 .notice { display: grid; justify-items: start; gap: 8px; }
 .notice__label { margin: 0; color: var(--danger); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0.14em; }
@@ -1243,8 +1427,7 @@ html.native-shell .feed-head .refresh-button { display: none; }
 .app-menu__auth .app-nav__user { max-width: none; }
 .app-menu__auth .app-nav__role-badge,
 .app-menu__auth .app-nav__login,
-.app-menu__auth .app-nav__logout,
-.app-menu__auth .app-nav__withdraw { margin-left: 0; }
+.app-menu__auth .app-nav__logout { margin-left: 0; }
 
 .app-tabbar {
   display: none;
@@ -2289,24 +2472,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
    드로어는 메뉴 안에 또 메뉴를 두지 않으려고 항목을 그대로 늘어놓는다. */
 .app-nav__user { display: flex; align-items: center; color: var(--dim); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); white-space: nowrap; }
 
-/* 되돌릴 수 없는 동작이라 눈에 덜 띄게: 테두리 없는 작은 글자 링크로만 둔다. */
-.app-nav__withdraw {
-  margin-left: 8px;
-  padding: 4px 2px;
-  border: 0;
-  background: transparent;
-  color: var(--faint);
-  font-size: var(--text-eyebrow-size);
-  line-height: var(--text-eyebrow-leading);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  white-space: nowrap;
-  transition: color var(--duration-sm) ease;
-}
 
-@media (hover: hover) {
-  .app-nav__withdraw:hover { color: var(--danger); }
-}
 
 /* 권한이 없으면 항목을 아예 뺀다(main.ts syncNavVisibility).
    app-nav__inner의 height가 76px로 못박혀 있어서 항목이 빠져도 머리글 높이는
@@ -2448,10 +2614,6 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .account-menu__item:hover { background: var(--surface-soft); }
 }
 .account-menu__item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.account-menu__item--danger { color: var(--faint); font-size: var(--text-caption-size); }
-@media (hover: hover) {
-  .account-menu__item--danger:hover { color: var(--danger); background: var(--danger-tint); }
-}
 
 .confirm-dialog {
   width: min(360px, calc(100% - 32px));

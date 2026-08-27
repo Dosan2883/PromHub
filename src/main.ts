@@ -10,8 +10,11 @@ import { mountLeaderboard } from "./features/leaderboard/leaderboard";
 import { mountMobileApp } from "./features/mobile-app/mobile-app";
 import { mountPostFeed } from "./features/post-feed/post-feed";
 import { mountSettings } from "./features/settings/settings";
+import { mountMyPage } from "./features/my-page/my-page";
 
-type Screen = "home" | "deck" | "studio" | "feed" | "gallery" | "dashboard" | "shortform" | "photos" | "settings" | "login";
+type Screen =
+  | "home" | "deck" | "studio" | "feed" | "gallery" | "dashboard"
+  | "shortform" | "photos" | "settings" | "my-page" | "login";
 
 type NavItem = {
   label: string;
@@ -45,6 +48,7 @@ const SCREEN_TITLES: Record<Screen, string> = {
   shortform: "숏폼 모아보기 | PromHub",
   photos: "사진첩 | PromHub",
   settings: "설정 | PromHub",
+  "my-page": "마이페이지 | PromHub",
   login: "로그인 | PromHub",
 };
 
@@ -158,6 +162,9 @@ application.innerHTML = `
   <div class="screen" id="settings-screen" tabindex="-1" hidden>
     <div id="settings-root"></div>
   </div>
+  <div class="screen" id="my-page-screen" tabindex="-1" hidden>
+    <div id="my-page-root"></div>
+  </div>
   <div class="screen" id="login-screen" tabindex="-1" hidden>
     <div id="auth-root"></div>
   </div>
@@ -173,6 +180,7 @@ const dashboardScreen = document.querySelector<HTMLElement>("#dashboard-screen")
 const shortformScreen = document.querySelector<HTMLElement>("#shortform-screen");
 const photosScreen = document.querySelector<HTMLElement>("#photos-screen");
 const settingsScreen = document.querySelector<HTMLElement>("#settings-screen");
+const myPageScreen = document.querySelector<HTMLElement>("#my-page-screen");
 const loginScreen = document.querySelector<HTMLElement>("#login-screen");
 const deckRoot = document.querySelector<HTMLElement>("#deck-root");
 const homeRoot = document.querySelector<HTMLElement>("#home-root");
@@ -183,6 +191,7 @@ const leaderboardRoot = document.querySelector<HTMLElement>("#leaderboard-root")
 const shortformRoot = document.querySelector<HTMLElement>("#shortform-root");
 const photosRoot = document.querySelector<HTMLElement>("#photos-root");
 const settingsRoot = document.querySelector<HTMLElement>("#settings-root");
+const myPageRoot = document.querySelector<HTMLElement>("#my-page-root");
 const authRoot = document.querySelector<HTMLElement>("#auth-root");
 const notice = document.querySelector<HTMLElement>(".app-notice");
 const appNav = document.querySelector<HTMLElement>(".app-nav");
@@ -194,8 +203,8 @@ const appMenu = document.querySelector<HTMLElement>(".app-menu");
 
 if (
   !deckScreen || !deckRoot ||
-  !homeScreen || !studioScreen || !feedScreen || !galleryScreen || !dashboardScreen || !shortformScreen || !photosScreen || !settingsScreen || !loginScreen ||
-  !homeRoot || !contentStudioRoot || !postFeedRoot || !galleryRoot || !leaderboardRoot || !shortformRoot || !photosRoot || !settingsRoot || !authRoot ||
+  !homeScreen || !studioScreen || !feedScreen || !galleryScreen || !dashboardScreen || !shortformScreen || !photosScreen || !settingsScreen || !myPageScreen || !loginScreen ||
+  !homeRoot || !contentStudioRoot || !postFeedRoot || !galleryRoot || !leaderboardRoot || !shortformRoot || !photosRoot || !settingsRoot || !myPageRoot || !authRoot ||
   !notice || !appNav || !navActions || !navAuth || !appMenuAuth || !menuToggle || !appMenu
 ) {
   throw new Error("Feature roots were not found.");
@@ -211,6 +220,7 @@ const screens: Record<Screen, HTMLElement> = {
   shortform: shortformScreen,
   photos: photosScreen,
   settings: settingsScreen,
+  "my-page": myPageScreen,
   login: loginScreen,
 };
 
@@ -238,8 +248,9 @@ function isNativeShell(): boolean {
 
 function isScreen(value: unknown): value is Screen {
   return (
-    value === "home" || value === "deck" || value === "studio" || value === "feed" || value === "gallery" ||
-    value === "dashboard" || value === "shortform" || value === "photos" || value === "settings" || value === "login"
+    value === "home" || value === "deck" || value === "studio" || value === "feed" ||
+    value === "gallery" || value === "dashboard" || value === "shortform" ||
+    value === "photos" || value === "settings" || value === "my-page" || value === "login"
   );
 }
 
@@ -282,15 +293,15 @@ function renderNavActions(): void {
           <span class="account-menu__head-name">${escapeHtml(user.name)}</span>
           <span class="app-nav__role-badge app-nav__role-badge--${user.role}">${escapeHtml(roleName)}</span>
         </p>
+        <button class="account-menu__item" type="button" role="menuitem" data-screen="my-page">마이페이지</button>
         <button class="account-menu__item" type="button" role="menuitem" data-account-action="logout">로그아웃</button>
-        <button class="account-menu__item account-menu__item--danger" type="button" role="menuitem" data-account-action="withdraw">회원 탈퇴</button>
       </div>
     </div>`;
 
   appMenuAuth!.innerHTML = `<span class="app-nav__user">${escapeHtml(user.name)}</span>`
     + `<span class="app-nav__role-badge app-nav__role-badge--${user.role}">${user.role === "creator" ? "제작" : "일반"}</span>`
-    + `<button class="app-nav__logout" type="button" data-account-action="logout">로그아웃</button>`
-    + `<button class="app-nav__withdraw" type="button" data-account-action="withdraw">탈퇴</button>`;
+    + `<button class="app-menu__link" type="button" data-screen="my-page">마이페이지</button>`
+    + `<button class="app-nav__logout" type="button" data-account-action="logout">로그아웃</button>`;
 }
 
 /**
@@ -571,7 +582,7 @@ application.addEventListener("click", (event) => {
     return;
   }
 
-  const trigger = target?.closest<HTMLElement>(".app-nav__brand, .app-nav__link, .app-tabbar__item, .app-menu__link");
+  const trigger = target?.closest<HTMLElement>(".app-nav__brand, .app-nav__link, .app-tabbar__item, .app-menu__link, .account-menu__item");
   if (!trigger) return;
 
   const screen = trigger.dataset.screen;
@@ -595,6 +606,7 @@ mountLeaderboard(leaderboardRoot);
 mountPostFeed(shortformRoot, { mode: "video" });
 mountPostFeed(photosRoot, { mode: "image" });
 mountSettings(settingsRoot);
+mountMyPage(myPageRoot);
 mountAuth(authRoot);
 mountDeck(deckRoot);
 mountMobileApp();

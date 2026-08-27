@@ -10,6 +10,43 @@ type ShotstackResponse = {
   };
 };
 
+/**
+ * 자막 글꼴. 기본 글꼴에는 한글 글자가 없어 자막이 대체 글꼴로 깨져 나온다.
+ * 렌더 쪽이 파일을 받아갈 수 있게 공개 주소로 준다.
+ *
+ * family는 파일명이 아니라 글꼴 파일 안에 적힌 이름이어야 한다 — 여기서는 NanumGothic.
+ * 틀리면 다시 조용히 대체 글꼴로 떨어진다.
+ */
+const CAPTION_FONT = {
+  src: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/nanumgothic/NanumGothic-Bold.ttf",
+  family: "NanumGothic",
+};
+
+/** 자막 상자. 글자 크기와 폭에서 높이를 계산하므로 한곳에서 함께 정한다. */
+const CAPTION = {
+  width: 920,
+  fontSize: 34,
+  lineHeight: 1.35,
+  padding: 24,
+  /** 대본이 유난히 길 때 화면을 다 덮지 않도록 둔 상한. */
+  maxHeight: 720,
+};
+
+/**
+ * 자막 상자 높이. 배경은 글자가 아니라 상자 전체를 채우므로,
+ * 높이를 고정해 두면 짧은 대본에서도 큰 검은 판이 남는다. 줄 수를 세어 맞춘다.
+ *
+ * 한글은 글자 폭이 글자 크기와 거의 같다. 영문·숫자는 그보다 좁아 실제보다
+ * 줄을 넉넉히 잡는데, 모자라 잘리는 것보다 남는 편이 낫다.
+ */
+function captionHeight(text: string): number {
+  const perLine = Math.max(1, Math.floor(CAPTION.width / CAPTION.fontSize));
+  const lines = text.split("\n")
+    .reduce((total, line) => total + Math.max(1, Math.ceil(line.length / perLine)), 0);
+  const needed = Math.round(lines * CAPTION.fontSize * CAPTION.lineHeight) + CAPTION.padding * 2;
+  return Math.min(needed, CAPTION.maxHeight);
+}
+
 function apiBase(environment: "stage" | "v1"): string {
   return `https://api.shotstack.io/edit/${environment}`;
 }
@@ -27,6 +64,7 @@ export async function queueShortFormVideo(
     throw new ProviderError("SHOTSTACK_API_KEY가 설정되지 않았습니다.", 503);
   }
 
+  const caption = `${input.title}\n\n${input.script}`;
   const response = await fetch(`${apiBase(environment)}/render`, {
     method: "POST",
     headers: {
@@ -35,24 +73,25 @@ export async function queueShortFormVideo(
     },
     body: JSON.stringify({
       timeline: {
+        fonts: [{ src: CAPTION_FONT.src }],
         background: "#111714",
         tracks: [
           {
             clips: [{
               asset: {
                 type: "text",
-                text: `${input.title}\n\n${input.script}`,
+                text: caption,
                 font: {
-                  family: "Roboto",
+                  family: CAPTION_FONT.family,
                   color: "#ffffff",
-                  size: 42,
-                  lineHeight: 1.35,
+                  size: CAPTION.fontSize,
+                  lineHeight: CAPTION.lineHeight,
                   weight: 700,
                 },
                 alignment: { horizontal: "center", vertical: "bottom" },
-                background: { color: "#111714", opacity: 0.72, padding: 28 },
-                width: 920,
-                height: 720,
+                background: { color: "#111714", opacity: 0.72, padding: CAPTION.padding },
+                width: CAPTION.width,
+                height: captionHeight(caption),
               },
               start: 0,
               length: 15,
