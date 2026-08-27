@@ -3088,9 +3088,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-connect__account { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px; }
 .leaderboard-connect__account[data-configured="false"] { background: var(--surface-soft); }
 .leaderboard-connect__identity { display: grid; gap: 4px; min-width: 0; }
-.leaderboard-connect__identity strong { font-size: var(--text-caption-size); }
+.leaderboard-connect__identity strong { font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 .leaderboard-connect__identity span { overflow: hidden; color: var(--faint); font-size: var(--text-eyebrow-size); line-height: 1.45; text-overflow: ellipsis; }
-.leaderboard-connect__account button { border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 12px; background: var(--paper); color: var(--ink); font-size: var(--text-eyebrow-size); }
+.leaderboard-connect__account button { border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 12px; background: var(--paper); color: var(--ink); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 .leaderboard-connect__account[data-connected="true"] button { border-color: var(--line); color: var(--faint); }
 
 .leaderboard--loading h1,
