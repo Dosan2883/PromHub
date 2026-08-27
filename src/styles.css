@@ -259,7 +259,9 @@ img, video { max-width: 100%; }
 .brief-photo__meta { color: var(--muted); font-size: var(--text-caption-size); line-height: 1.45; word-break: keep-all; }
 
 .field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.field > span { color: var(--ink); font-size: var(--text-caption-size); font-weight: 600; }
+.field > span { color: var(--ink); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 600; }
+/* 라벨 안의 부연. 부모 비율(1.667)을 물려받으면 10px 에서 16.67px 이 되어 격자를 벗어난다. */
+.field > span small { line-height: var(--text-eyebrow-leading); }
 .field input, .field textarea, .field select {
   width: 100%;
   border: 1px solid var(--line-strong);
@@ -407,9 +409,9 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
 .studio-models__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .studio-models__item { display: grid; align-self: start; gap: 8px; min-width: 0; }
 .studio-models__card { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--card-pad-sm); background: var(--surface-soft); }
-.studio-models__card > span { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0.1em; }
-.studio-models__card strong { color: var(--ink); font-size: var(--text-caption-size); }
-.studio-models__card small { color: var(--muted); font-size: var(--text-eyebrow-size); }
+.studio-models__card > span { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.1em; }
+.studio-models__card strong { color: var(--ink); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+.studio-models__card small { color: var(--muted); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 .studio-models__control { min-width: 0; }
 .studio-models__control .studio-slot__change { width: 100%; font-size: var(--text-caption-size); }
 .studio-models__control .model-dropdown__panel { position: static; width: 100%; box-shadow: none; }
@@ -458,7 +460,7 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
 .draft-panel .draft-title { font-size: var(--text-body-size); font-weight: 700; }
 
 .draft-panel details { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-soft); }
-.draft-panel summary { padding: 11px 14px; cursor: pointer; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0.1em; }
+.draft-panel summary { padding: 11px 14px; cursor: pointer; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.1em; }
 .prompt-details { padding: 0 14px 14px; }
 .prompt-details p { display: grid; gap: 4px; margin: 0 0 12px; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.6; }
 .prompt-details p:last-child { margin-bottom: 0; }
@@ -503,6 +505,7 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
   background: var(--paper);
   color: var(--ink);
   font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
   font-weight: 600;
   transition: border-color var(--duration-sm) ease, color var(--duration-sm) ease;
 }
