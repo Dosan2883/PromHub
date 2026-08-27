@@ -3120,6 +3120,169 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-error { display: grid; justify-items: start; max-width: 560px; gap: 12px; padding: 44px 0; }
 .leaderboard-error p:not(.leaderboard-eyebrow) { margin: 0; color: var(--muted); font-size: var(--text-caption-size); }
 
+/* ──────────────────────────────────────────────────────────────
+   로그인 후 첫 화면 (홍보 계정) — 3분할 셸
+
+   시안   design-reference/post-login-home.html
+   기준값 design-reference/post-login-home-baseline.md
+
+   이름을 home- 이 아니라 deck- 으로 둔 이유: 교체가 끝날 때까지
+   기존 홈(.home* 90규칙)과 함께 살아야 하고, 일반 계정은 계속
+   기존 홈을 쓴다. 겹치면 서로 샌다. 교체가 끝나면 옛 규칙을 지운다.
+   ────────────────────────────────────────────────────────────── */
+.deck { display: flex; min-height: 100vh; }
+
+/* 273 = 시안 원문 240 + 좌우 padding 16 + 경계선 1.
+   시안에는 box-sizing 리셋이 없어 240이 "콘텐츠 폭"이지만, 우리는
+   border-box라 같은 화면을 얻으려면 "차지하는 폭"을 적어야 한다.
+   240으로 적으면 안쪽 네 블록이 207로 줄어 화면이 달라진다.
+   ⚠️ 시안 원문 숫자와 다른 것은 이 때문이다 — 결정문 24절. */
+.deck__rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 32px;
+  width: 273px;
+  border-right: 1px solid var(--line);
+  padding: 20px 16px;
+}
+
+.deck__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  padding: 32px 40px;
+}
+
+/* 서랍은 320 그대로다. 시안 패널이 361로 그려진 것은 위와 같은
+   content-box 탓인데, 흐름을 미는 자리표시자가 320이라 시안 본문도
+   1440 − 273 − 320 = 847 로 잡혀 있다. 주석도 두 번 320이라 적었다.
+   여기서는 자리표시자와 패널을 나눌 이유가 없다 — 겹침이 없다. */
+.deck__drawer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 16px;
+  width: 320px;
+  border-left: 1px solid var(--line-strong);
+  padding: var(--card-pad);
+}
+.deck__drawer[hidden] { display: none; }
+
+.deck-rail__brand { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px; }
+.deck-rail__mark { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); }
+.deck-rail__name { font-size: var(--text-title-sm-size); font-weight: 700; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); }
+
+.deck-rail__nav { display: flex; flex-direction: column; gap: 4px; }
+.deck-rail__link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  background: none;
+  color: var(--dim);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+  text-align: left;
+  transition: background-color var(--duration-sm), color var(--duration-sm);
+}
+.deck-rail__link--active { background: var(--accent-tint); color: var(--accent); font-weight: 600; }
+
+.deck-rail__sns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--card-pad-sm);
+  background: var(--surface-soft);
+}
+.deck-rail__sns-label { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
+.deck-rail__sns-count { font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); }
+.deck-rail__sns-note { color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+
+/* 계정 카드는 margin-top:auto 로 바닥에 붙고, 오프라인 띠는 그 위에 끼어든다. */
+.deck-rail__foot { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+
+/* 오프라인 띠. 폭과 무관하게 오프라인일 때만 뜬다 — 결정문 24절.
+   좁은 폭의 .mobile-toolbar 와 겹치지 않는다: 그쪽은 .app-nav 안에 있고
+   이 화면에서는 .app-nav 가 display:none 이라 하위 전체가 렌더에서 빠진다. */
+.deck-rail__offline {
+  display: none;
+  align-items: flex-start;
+  gap: 8px;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  background: var(--tone-amber-bg);
+}
+html[data-offline="true"] .deck-rail__offline { display: flex; }
+.deck-rail__offline-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--tone-amber-icon); }
+.deck-rail__offline-text { color: var(--tone-amber-ink); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+
+.deck-rail__account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  background: none;
+  text-align: left;
+  transition: background-color var(--duration-sm), border-color var(--duration-sm);
+}
+/* 글리프 예외 — 결정문 2절 예외 (1). 32px 원 한가운데 놓인 표식이라
+   행간을 1로 못 박는다. 시안에는 비어 있던 자리다. */
+.deck-rail__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+  line-height: 1;
+}
+.deck-rail__identity { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.deck-rail__province { overflow: hidden; color: var(--faint); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); text-overflow: ellipsis; white-space: nowrap; }
+.deck-rail__district { overflow: hidden; font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); text-overflow: ellipsis; white-space: nowrap; }
+
+/* 아직 안 만든 자리. 1단계는 껍데기만이라 높이만 시안대로 잡아 두고,
+   무엇이 들어오는지 글자로만 적는다. 2~3단계에서 내용이 들어온다. */
+.deck__slot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  overflow: hidden;
+  height: var(--deck-slot-h, auto);
+  border: 1px dashed var(--line-dash);
+  border-radius: var(--radius-lg);
+  padding: 0 var(--card-pad);
+}
+.deck__slot--head { --deck-slot-h: 56px; }
+.deck__slot--summary { --deck-slot-h: 145px; }
+.deck__slot--chart { --deck-slot-h: 285px; }
+.deck__slot--tools { --deck-slot-h: 75px; }
+.deck__slot--top { --deck-slot-h: 272px; }
+.deck__slot--drawer { flex: 1; }
+.deck__slot-label { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
+.deck__slot-note { color: var(--faint-mark); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+
+@media (hover: hover) {
+  .deck-rail__link:hover { background: var(--surface-soft); color: var(--accent); }
+  .deck-rail__link--active:hover { background: var(--accent-tint); }
+  .deck-rail__account:hover { background: var(--surface-soft); border-color: var(--line-strong); }
+}
+
 /* ────────────────────────────────────────────────────────────────
    비대칭 전환 — 진입 0s / 이탈 --duration-sm.
 
@@ -3136,6 +3299,8 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .gallery-photo__hit:hover,
   .region-picker__option:hover,
   .account-menu__item:hover,
+  .deck-rail__link:hover,
+  .deck-rail__account:hover,
   .leaderboard-summary__card:hover { transition-duration: 0s; }
 }
 
@@ -3147,6 +3312,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .photo-dialog__band { transition: none; }
   .photo-dialog__image { transition: none; }
   .feature-card, .feature-card__arrow, .home-hero__cta, .home-hero__link, .app-nav__link { transition: none; }
+  .deck-rail__link, .deck-rail__account { transition: none; }
   .feature-card[data-status="ready"]:active { transform: none; }
   @media (hover: hover) {
     .feature-card[data-status="ready"]:hover,
