@@ -103,8 +103,11 @@
      화면을 하나씩 켜면서 넣기로 했으므로 지금 붙지 않아야 한다.
      ────────────────────────────────────────────────────────────── */
 
-  /* 크기 · 굵기 · 자간 — 2단계에서 사용 */
-  --text-eyebrow-size: 10px;        --text-eyebrow-weight: 500;        --text-eyebrow-tracking: 0.12em;
+  /* 크기 · 굵기 · 자간 — 2단계에서 사용
+     ⚠️ weight 9종은 아직 참조하는 규칙이 하나도 없다. 굵기는 규칙마다 직접 적고 있다.
+        선언값이 실제와 다른 채로 두면 나중에 이 토큰을 쓰기 시작할 때 화면이 바뀐다.
+        eyebrow는 그래서 400으로 맞춰 두었다 — 결정문 24절. 나머지 8종은 구현 6단계 뒤에 본다. */
+  --text-eyebrow-size: 10px;        --text-eyebrow-weight: 400;        --text-eyebrow-tracking: 0.12em;
   --text-caption-size: 12px;        --text-caption-weight: 400;        --text-caption-tracking: 0;
   --text-caption-strong-size: 12px; --text-caption-strong-weight: 600; --text-caption-strong-tracking: 0;
   --text-body-size: 14px;           --text-body-weight: 400;           --text-body-tracking: 0;
