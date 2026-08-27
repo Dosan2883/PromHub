@@ -580,7 +580,8 @@ font-size 치환과 섞으면 화면이 깨졌을 때 원인이 크기인지 행
 | **스튜디오** | `.model-picker__status` | 1.55 (18.6) | **유지** — 제안 20px과 1.4px 차이 |
 | 스튜디오 (숨은 자리) | `.brief-photo__meta` `.field textarea` `.prompt-details p` `.edit-block__hint` `.edit-block textarea` `.publish-summary__copy` `.crop__warning` `.studio-status` 외 | 1.45 · 1.55 · 1.6 · 1.55 · 1.6 · 1.65 · 1.55 · 1.55 | **유지** — 전부 제안값과 1px 안팎이다. 뒤 단계라 실측 못 했다 |
 | — | `.studio-wizard-next/back` | 1 | **글리프 예외** |
-| 성과 | `.leaderboard-head h1` `.leaderboard-head__lead` `.leaderboard-demo` `.leaderboard-posts__caption` `.leaderboard-posts__empty span` `.leaderboard-post-dialog__head h2` `.leaderboard-post-dialog__content` `.leaderboard-connect__notice` | 1.14 · 1.6 · 1.5 · 1.5 · 1.6 · 1.3 · 1.8 · 1.55 | 미정 |
+| **성과** | `.leaderboard-head h1`(1.14) `.leaderboard-head__lead`(1.6) `.leaderboard-demo`(1.5) `.leaderboard-posts__caption`(1.5) `.leaderboard-connect__notice`(1.55) **`.leaderboard-connect__identity span`(1.45 — 병합 신설)** | | **유지** — 전부 제안값과 1.6px 안쪽이다 |
+| 성과 (다이얼로그 안) | `.leaderboard-posts__empty span`(1.6) `.leaderboard-post-dialog__head h2`(1.3) `__content`(1.8) | | **유지** — 열지 않으면 렌더되지 않아 실측 못 했다 |
 | 피드 | `.post-card__content` `.post-provenance__badge` `.feed-empty__hint` `.post-dialog__content` | 1.65 · 1.35 · 1.65 · 1.75 | 미정 |
 | 공용 | `.app-notice` `.account-menu__province` `.account-menu__district` `.confirm-dialog__message` `.mobile-toolbar__status` | 1.6 · 1.2 · 1.25 · 1.6 · 1.4 | 미정 |
 | — | **`line-height: 1` 4건** | 1 | **영구 예외** (위) |
@@ -1567,7 +1568,7 @@ await page.evaluate(() => getComputedStyle(document.querySelector('.auth__rememb
 | **로그인** | `.auth-signed__*` **5개** | ⚠️ **로그인 상태에서만 보인다** — 로그아웃 기준선으로 작업해서 빠졌다 |
 | 사진첩 — 오디오 가이드 탭 | `.gallery-audio-card__*` | **렌더 불가** (데이터 없음) — 6단계 미결 |
 | 스튜디오 | 34종 | 남은 화면 |
-| 성과 | 20종 | 남은 화면 |
+| ~~성과~~ | ~~20종~~ | ✅ **완료** — 병합 뒤 23종(요소 96개)으로 다시 세어 적용했다 |
 | 피드 | 7종 (`.post-card__title`×12 등) | 남은 화면 |
 | **숏폼 · 사진** | `feed-head__*` `refresh-button` `post-card__title` | **피드와 선택자를 공유한다 — 피드를 하면 함께 해결된다** |
 | 공용 | `.app-nav__*` `.account-menu__*` `.app-menu__*` `.app-tabbar__*` 11종 | 맨 뒤 |
@@ -2152,7 +2153,8 @@ radius 8px이 짧은 변의 절반을 넘어 **렌더 결과가 알약(`999px`)�
 | **사진첩** ⚠️ | 1816 | 3504 | 6142 | 22216 | 34425 | 48351 |
 | **스튜디오** ⚠️ | 1211 | 2131 | 2483 | 13819 | 18275 | 20784 |
 | 피드 | 2572 | 3593 | 6456 | 22273 | 26737 | 38642 |
-| 성과 | 1446 | 1587 | 1700 | 10701 | 11428 | 12185 |
+| ~~성과 (옛 값)~~ | ~~1446~~ | ~~1587~~ | ~~1700~~ | ~~10701~~ | ~~11428~~ | ~~12185~~ |
+| **성과 ← 갱신** | **1663** | **1958** | **2056** | (요소 합 2877 / 2823 / 2877) | | |
 
 #### 목록에 없던 화면 3개 — 함께 쟀다
 
@@ -2165,6 +2167,13 @@ radius 8px이 짧은 변의 절반을 넘어 **렌더 결과가 알약(`999px`)�
 `docH` 900은 **화면이 뷰포트보다 짧다**는 뜻이다 (스크롤이 없다).
 설정은 카드 2장뿐이라 6단계 연습 대상으로 적합하다는 것이 수치로 확인된다.
 `.settings-card__desc`는 **520px에서 하나가 2줄**이 된다 — 6단계에서 3줄이 되는지 볼 것.
+
+> **⚠️ 성과 행은 갈아 끼웠다 — 옛 값과 비교할 수 없다.**
+> 병합 `55a380b`(social-oauth · social-metrics · social-store 신설, `leaderboard.ts` +87줄)로
+> **데이터와 UI가 함께 바뀌었다.** 게시물 표가 **1행 → 6행**으로 늘고 새 요소가 붙었다
+> (`<th>`×4 · `.leaderboard-post__number`×12 · `__platform`×16 · `.leaderboard-chart__empty`).
+> 대상도 **20종 → 23종(요소 96개)**이 됐다.
+> **행간 작업 때문이 아니므로** 6단계 이동량과 섞어 읽지 않는다. 옛 값은 취소선으로 남겨 둔다.
 
 ⚠️ **스튜디오·사진첩은 이번 병합으로 구조가 바뀌었다** (숏폼 렌더링 · 크롭 컨트롤 제거 · 갤러리 변경).
 **이전 수치와의 비교는 무의미하다.** 이 표의 값에서 새로 출발한다.
