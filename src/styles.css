@@ -3132,6 +3132,12 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
    ────────────────────────────────────────────────────────────── */
 .deck { display: flex; min-height: 100vh; }
 
+/* 이 화면에서는 레일이 상단 헤더의 역할을 한다. 둘을 함께 두면 같은 메뉴가
+   두 번 보인다. 화면 전환이 <html data-screen>을 갱신하므로 JS는 건드리지 않는다.
+   ⚠️ .mobile-toolbar 가 .app-nav__actions 안에 있어 함께 사라진다 — 의도한 것이다.
+      좁은 폭의 오프라인 안내는 레일의 .deck-rail__offline 가 대신한다. */
+html[data-screen="deck"] .app-nav { display: none; }
+
 /* 273 = 시안 원문 240 + 좌우 padding 16 + 경계선 1.
    시안에는 box-sizing 리셋이 없어 240이 "콘텐츠 폭"이지만, 우리는
    border-box라 같은 화면을 얻으려면 "차지하는 폭"을 적어야 한다.

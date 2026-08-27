@@ -3,6 +3,7 @@ import { mountAuth } from "./features/auth/auth";
 import { logout, withdraw } from "./features/auth/auth-api";
 import { getCurrentUser, initAuthState, setCurrentUser } from "./features/auth/auth-state";
 import { mountContentStudio } from "./features/content-studio/content-studio";
+import { mountDeck } from "./features/deck/deck";
 import { mountGallery } from "./features/gallery/gallery";
 import { mountHome } from "./features/home/home";
 import { mountLeaderboard } from "./features/leaderboard/leaderboard";
@@ -10,7 +11,7 @@ import { mountMobileApp } from "./features/mobile-app/mobile-app";
 import { mountPostFeed } from "./features/post-feed/post-feed";
 import { mountSettings } from "./features/settings/settings";
 
-type Screen = "home" | "studio" | "feed" | "gallery" | "dashboard" | "shortform" | "photos" | "settings" | "login";
+type Screen = "home" | "deck" | "studio" | "feed" | "gallery" | "dashboard" | "shortform" | "photos" | "settings" | "login";
 
 type NavItem = {
   label: string;
@@ -36,6 +37,7 @@ const APP_TAB_ITEMS: NavItem[] = [
 
 const SCREEN_TITLES: Record<Screen, string> = {
   home: "PromHub | 관광 홍보물 통합 스튜디오",
+  deck: "PromHub | 내 채널 현황",
   studio: "홍보물 만들기 | PromHub",
   feed: "홍보물 피드 | PromHub",
   gallery: "관광 데이터 사진첩 | PromHub",
@@ -129,6 +131,9 @@ application.innerHTML = `
     <button class="app-menu__link" type="button" data-screen="dashboard">성과</button>
     <button class="app-menu__link" type="button" data-screen="gallery">관광 데이터</button>
   </nav>
+  <div class="screen" id="deck-screen" tabindex="-1" hidden>
+    <div id="deck-root"></div>
+  </div>
   <div class="screen" id="home-screen" tabindex="-1">
     <div id="home-root"></div>
   </div>
@@ -159,6 +164,7 @@ application.innerHTML = `
   <nav class="app-tabbar" aria-label="주요 기능">${APP_TAB_ITEMS.map(tabBarItem).join("")}
   </nav>`;
 
+const deckScreen = document.querySelector<HTMLElement>("#deck-screen");
 const homeScreen = document.querySelector<HTMLElement>("#home-screen");
 const studioScreen = document.querySelector<HTMLElement>("#studio-screen");
 const feedScreen = document.querySelector<HTMLElement>("#feed-screen");
@@ -168,6 +174,7 @@ const shortformScreen = document.querySelector<HTMLElement>("#shortform-screen")
 const photosScreen = document.querySelector<HTMLElement>("#photos-screen");
 const settingsScreen = document.querySelector<HTMLElement>("#settings-screen");
 const loginScreen = document.querySelector<HTMLElement>("#login-screen");
+const deckRoot = document.querySelector<HTMLElement>("#deck-root");
 const homeRoot = document.querySelector<HTMLElement>("#home-root");
 const contentStudioRoot = document.querySelector<HTMLElement>("#content-studio-root");
 const postFeedRoot = document.querySelector<HTMLElement>("#post-feed-root");
@@ -186,6 +193,7 @@ const menuToggle = document.querySelector<HTMLButtonElement>(".app-nav__menu-tog
 const appMenu = document.querySelector<HTMLElement>(".app-menu");
 
 if (
+  !deckScreen || !deckRoot ||
   !homeScreen || !studioScreen || !feedScreen || !galleryScreen || !dashboardScreen || !shortformScreen || !photosScreen || !settingsScreen || !loginScreen ||
   !homeRoot || !contentStudioRoot || !postFeedRoot || !galleryRoot || !leaderboardRoot || !shortformRoot || !photosRoot || !settingsRoot || !authRoot ||
   !notice || !appNav || !navActions || !navAuth || !appMenuAuth || !menuToggle || !appMenu
@@ -195,6 +203,7 @@ if (
 
 const screens: Record<Screen, HTMLElement> = {
   home: homeScreen,
+  deck: deckScreen,
   studio: studioScreen,
   feed: feedScreen,
   gallery: galleryScreen,
@@ -219,10 +228,18 @@ const lockableLinks = Array.from(
   document.querySelectorAll<HTMLElement>(".app-nav__link, .app-menu__link"),
 );
 
+/**
+ * mountMobileApp()이 네이티브 앱일 때 <html>에 동기적으로 native-shell을 붙인다.
+ * 붙는 시점보다 이 파일이 먼저 읽히므로 값이 아니라 함수로 둔다.
+ */
+function isNativeShell(): boolean {
+  return document.documentElement.classList.contains("native-shell");
+}
+
 function isScreen(value: unknown): value is Screen {
   return (
-    value === "home" || value === "studio" || value === "feed" || value === "gallery" || value === "dashboard" ||
-    value === "shortform" || value === "photos" || value === "settings" || value === "login"
+    value === "home" || value === "deck" || value === "studio" || value === "feed" || value === "gallery" ||
+    value === "dashboard" || value === "shortform" || value === "photos" || value === "settings" || value === "login"
   );
 }
 
@@ -396,6 +413,21 @@ window.addEventListener("promhub:navigate", (event) => {
     pendingAuthenticatedScreen = undefined;
   }
 
+  // 홍보 계정의 첫 화면은 재설계한 deck이다. auth.ts는 로그인 뒤 두 계정 모두
+  // home을 발신하므로 여기서 갈라준다 — 일반 계정은 지금처럼 기존 홈으로 간다.
+  //
+  // 앱은 제외한다. 하단 탭바로 도는 앱에는 홈 자체가 없고, deck은 240px 레일을
+  // 가진 넓은 폭 화면이라 폰에 뜨면 안 된다. 앱은 당분간 이 화면을 쓰지 않는다.
+  if (screen === "home" && !isNativeShell() && getCurrentUser()?.role === "creator") {
+    screen = "deck";
+  }
+
+  // deck으로 직접 오는 길(레일·주소창)도 같은 자격을 요구한다.
+  if (screen === "deck" && getCurrentUser()?.role !== "creator") {
+    showScreen("home");
+    return;
+  }
+
   if (screen === "dashboard" && !getCurrentUser()) {
     pendingAuthenticatedScreen = "dashboard";
     showScreen("login");
@@ -443,6 +475,13 @@ window.addEventListener("promhub:auth-changed", () => {
   if (onDashboard && getCurrentUser()?.role !== "creator") {
     showScreen("home");
     showNotice("성과 리더보드는 홍보물 제작 계정만 이용할 수 있습니다.");
+  }
+
+  // deck도 같다. 로그아웃하면 레일의 계정 카드가 빈 채로 남고 메뉴 절반이
+  // 잠긴 화면이 되므로, 로그인하지 않은 사람이 있을 자리인 홈으로 물러난다.
+  const onDeck = document.documentElement.dataset.screen === "deck";
+  if (onDeck && getCurrentUser()?.role !== "creator") {
+    showScreen("home");
   }
 
   // 앱 시작 직후 세션 복원이 끝나기 전에 리더보드를 눌렀다면 로그인 화면에 머물지 않는다.
@@ -557,6 +596,7 @@ mountPostFeed(shortformRoot, { mode: "video" });
 mountPostFeed(photosRoot, { mode: "image" });
 mountSettings(settingsRoot);
 mountAuth(authRoot);
+mountDeck(deckRoot);
 mountMobileApp();
 
 renderNavActions();
@@ -565,8 +605,7 @@ const restoredAuth = initAuthState();
 
 // mountMobileApp()이 네이티브 앱일 때 <html>에 동기적으로 native-shell을 붙여둔다.
 // 앱에서는 "만든 걸 확인"하는 용도가 우선이라 피드로 시작하고, 웹은 지금처럼 홈으로 시작한다.
-const isNativeShell = document.documentElement.classList.contains("native-shell");
-showScreen(isNativeShell ? "feed" : "home", false);
+showScreen(isNativeShell() ? "feed" : "home", false);
 
 // 외부 SNS OAuth 콜백은 서버를 거쳐 이 주소로 돌아온다. 세션 복원이 끝난 뒤에만
 // 리더보드로 이동해야 일반 계정/비로그인 접근 제한과 충돌하지 않는다.
