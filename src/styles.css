@@ -2938,6 +2938,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   border-radius: var(--radius-md);
   font-family: var(--mono);
   font-size: var(--text-eyebrow-size);
+  /* 플랫폼 약어는 로고 자리에 놓인 표식이다. 읽는 글자가 아니라
+     행간 체계의 대상이 아니다 — 2절 예외 (1). */
+  line-height: 1;
   font-weight: 500;
 }
 .leaderboard-platform__mark[data-platform="instagram"] { background: var(--sns-instagram-tint); color: var(--sns-instagram); }
@@ -3029,7 +3032,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-post__title { display: block; max-width: 540px; overflow: hidden; font-size: var(--text-caption-size); text-overflow: ellipsis; white-space: nowrap; }
 .leaderboard-post__date { color: var(--faint); font-size: var(--text-eyebrow-size); }
 .leaderboard-post__platforms { display: flex; gap: 4px; min-width: 100px; }
-.leaderboard-post__platform { display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--radius-sm); background: var(--line); color: var(--ink); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
+.leaderboard-post__platform { display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--radius-sm); background: var(--line); color: var(--ink); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: 1; }
 .leaderboard-post__platform[data-platform="instagram"] { background: var(--sns-instagram-tint); color: var(--sns-instagram); }
 .leaderboard-post__platform[data-platform="youtube"] { background: var(--sns-youtube-tint); color: var(--sns-youtube); }
 .leaderboard-post__platform[data-platform="facebook"] { background: var(--sns-facebook-tint); color: var(--sns-facebook); }
