@@ -67,6 +67,7 @@ function railMarkup(): string {
       <span class="deck-rail__sns-label">SNS 연결</span>
       <span class="deck-rail__sns-count">0 / 4 채널</span>
       <span class="deck-rail__sns-note">연결하면 성과가 채워집니다</span>
+      <button class="deck-rail__sns-manage" type="button" data-screen="dashboard">계정 관리 →</button>
     </div>
     <div class="deck-rail__foot">
       <p class="deck-rail__offline" role="status">
@@ -110,7 +111,7 @@ export function mountDeck(root: HTMLElement): void {
 
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
-    const link = target?.closest<HTMLElement>(".deck-rail__link[data-screen]");
+    const link = target?.closest<HTMLElement>("[data-screen]");
     if (!link) return;
     const screen = link.dataset.screen;
     if (screen) window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));

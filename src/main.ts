@@ -623,3 +623,15 @@ void restoredAuth.then(() => {
       : parameters.get("message") ?? "SNS 계정을 연결하지 못했습니다.",
   ));
 });
+
+// 시작 화면은 navigate 이벤트를 거치지 않으므로 위의 deck 분기가 걸리지 않는다.
+// 그대로 두면 홍보 계정이 새로고침할 때마다 기존 홈으로 떨어진다 — 로그인 직후에만
+// deck 에 오는 셈이라, 세션이 살아 있으면 여기서 한 번 더 판단한다.
+//
+// 아직 home 에 있을 때만 옮긴다. 세션을 복원하는 동안 사용자가 다른 곳으로 갔거나
+// 위 OAuth 분기가 이미 성과로 보냈으면 그 판단이 우선이다.
+void restoredAuth.then(() => {
+  if (document.documentElement.dataset.screen !== "home") return;
+  if (isNativeShell() || getCurrentUser()?.role !== "creator") return;
+  showScreen("deck", false);
+});

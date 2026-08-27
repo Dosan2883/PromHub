@@ -3210,6 +3210,18 @@ html[data-screen="deck"] .app-nav { display: none; }
 .deck-rail__sns-label { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
 .deck-rail__sns-count { font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); }
 .deck-rail__sns-note { color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+/* 지금은 성과 화면의 계정 연결로 보낸다. 재설계가 그쪽까지 오면 갈 곳이 바뀔 수 있다. */
+.deck-rail__sns-manage {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  line-height: var(--text-caption-leading);
+  text-align: left;
+  transition: color var(--duration-sm);
+}
 
 /* 계정 카드는 margin-top:auto 로 바닥에 붙고, 오프라인 띠는 그 위에 끼어든다. */
 .deck-rail__foot { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
@@ -3221,6 +3233,7 @@ html[data-screen="deck"] .app-nav { display: none; }
   display: none;
   align-items: flex-start;
   gap: 8px;
+  margin: 0; /* <p> 기본 여백 1em 이 위아래로 32px 을 더한다 */
   border-radius: var(--radius-sm);
   padding: 8px 12px;
   background: var(--tone-amber-bg);
@@ -3285,6 +3298,7 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 
 @media (hover: hover) {
   .deck-rail__link:hover { background: var(--surface-soft); color: var(--accent); }
+  .deck-rail__sns-manage:hover { color: var(--accent-strong); }
   .deck-rail__link--active:hover { background: var(--accent-tint); }
   .deck-rail__account:hover { background: var(--surface-soft); border-color: var(--line-strong); }
 }
