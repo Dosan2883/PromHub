@@ -3270,7 +3270,6 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .studio-slot--wide { grid-column: span 2; }
   .studio-save, .studio-save__actions { flex-direction: column; align-items: stretch; }
   .draft-tags__input { width: 100%; }
-  .channel-card { padding: 14px; }
   .channel-card__head { grid-template-columns: 18px minmax(0, 1fr); row-gap: 8px; }
   .channel-card__spec { grid-column: 2; }
   .crop__canvas, .crop__video { max-width: 100%; }
@@ -3379,7 +3378,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .home-hero__lead { margin-top: 18px; font-size: var(--text-body-size); }
   .home-hero__actions { flex-wrap: wrap; gap: 8px; margin-bottom: 28px; padding-top: 24px; }
   .home-hero__cta, .home-hero__link { padding: 13px 18px; font-size: var(--text-body-size); }
-  .home-workflow { --step-col: 22px; padding: 14px 16px; }
+  .home-workflow { --step-col: 22px; padding: var(--card-pad-sm); }
   .home-workflow__step { gap: 8px; padding-bottom: 14px; }
   .home-workflow__description { font-size: var(--text-caption-size); }
 
@@ -3470,16 +3469,16 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .leaderboard-accounts__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .leaderboard-account__state { max-width: 100px; }
   .leaderboard-accounts__manage { width: 100%; }
-  .leaderboard-summary__card { padding: 18px; }
+  .leaderboard-summary__card { padding: var(--card-pad-sm); }
   .leaderboard-summary__value { font-size: 28px; line-height: var(--text-display-sm-leading); }
   .leaderboard-summary__note { max-width: 120px; }
-  .leaderboard-chart { padding: 20px 14px 8px; }
+  .leaderboard-chart { padding: 20px 16px 8px; }
   .leaderboard-chart__head { align-items: stretch; flex-direction: column; }
   .leaderboard-chart__tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .leaderboard-chart__tab { padding: 0 8px; }
   .leaderboard-chart__canvas { overflow-x: auto; }
   .leaderboard-chart__svg { width: 720px; max-width: none; }
-  .leaderboard-posts { padding: 20px 14px; }
+  .leaderboard-posts { padding: 20px 16px; }
   .leaderboard-posts__table th, .leaderboard-posts__table td { padding-inline: 8px; }
   .leaderboard-post-dialog { width: calc(100% - 20px); max-height: calc(100dvh - 20px); border-radius: var(--radius-lg); }
   .leaderboard-post-dialog__card { padding: 20px 16px; }
