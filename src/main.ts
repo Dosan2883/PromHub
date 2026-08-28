@@ -24,6 +24,7 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { label: "홈", screen: "home" },
+  { label: "작업 홈", screen: "deck" },
   { label: "홍보물 만들기", screen: "studio" },
   { label: "피드", screen: "feed" },
   { label: "성과", screen: "dashboard" },
@@ -246,6 +247,18 @@ function isNativeShell(): boolean {
   return document.documentElement.classList.contains("native-shell");
 }
 
+/**
+ * 로그인·세션 복원 뒤 착지할 화면.
+ *
+ * 오늘은 홍보 계정도 일반 계정도 홈이다 — 홈이 기능을 설명하는 화면이라
+ * 작업 화면보다 먼저 보이는 편이 낫다는 판단이다(결정문 27절).
+ *
+ * 착지 규칙을 여기 한곳에 모아 둔다. 오늘 home 인 값이 나중에 바뀌어도 한 줄만 고친다.
+ */
+function landingScreenFor(): Screen {
+  return "home";
+}
+
 function isScreen(value: unknown): value is Screen {
   return (
     value === "home" || value === "deck" || value === "studio" || value === "feed" ||
@@ -318,6 +331,7 @@ function renderNavActions(): void {
 function syncNavVisibility(): void {
   const role = getCurrentUser()?.role;
   for (const link of lockableLinks) {
+    if (link.dataset.screen === "deck") link.hidden = role !== "creator";
     if (link.dataset.screen === "studio") link.hidden = role !== "creator";
     if (link.dataset.screen === "dashboard") link.hidden = role !== "creator";
   }
@@ -424,16 +438,7 @@ window.addEventListener("promhub:navigate", (event) => {
     pendingAuthenticatedScreen = undefined;
   }
 
-  // 홍보 계정의 첫 화면은 재설계한 deck이다. auth.ts는 로그인 뒤 두 계정 모두
-  // home을 발신하므로 여기서 갈라준다 — 일반 계정은 지금처럼 기존 홈으로 간다.
-  //
-  // 앱은 제외한다. 하단 탭바로 도는 앱에는 홈 자체가 없고, deck은 240px 레일을
-  // 가진 넓은 폭 화면이라 폰에 뜨면 안 된다. 앱은 당분간 이 화면을 쓰지 않는다.
-  if (screen === "home" && !isNativeShell() && getCurrentUser()?.role === "creator") {
-    screen = "deck";
-  }
-
-  // deck으로 직접 오는 길(레일·주소창)도 같은 자격을 요구한다.
+  // deck으로 오는 길(레일·상단 메뉴·주소창)은 홍보 계정 자격을 요구한다.
   if (screen === "deck" && getCurrentUser()?.role !== "creator") {
     showScreen("home");
     return;
@@ -617,7 +622,7 @@ const restoredAuth = initAuthState();
 
 // mountMobileApp()이 네이티브 앱일 때 <html>에 동기적으로 native-shell을 붙여둔다.
 // 앱에서는 "만든 걸 확인"하는 용도가 우선이라 피드로 시작하고, 웹은 지금처럼 홈으로 시작한다.
-showScreen(isNativeShell() ? "feed" : "home", false);
+showScreen(isNativeShell() ? "feed" : landingScreenFor(), false);
 
 // 외부 SNS OAuth 콜백은 서버를 거쳐 이 주소로 돌아온다. 세션 복원이 끝난 뒤에만
 // 리더보드로 이동해야 일반 계정/비로그인 접근 제한과 충돌하지 않는다.
@@ -636,14 +641,18 @@ void restoredAuth.then(() => {
   ));
 });
 
-// 시작 화면은 navigate 이벤트를 거치지 않으므로 위의 deck 분기가 걸리지 않는다.
-// 그대로 두면 홍보 계정이 새로고침할 때마다 기존 홈으로 떨어진다 — 로그인 직후에만
-// deck 에 오는 셈이라, 세션이 살아 있으면 여기서 한 번 더 판단한다.
+// 시작 화면은 로그인 여부를 알기 전에 정해진다. 세션 복원이 끝나면 착지 규칙을
+// 다시 물어본다 — 역할에 따라 착지가 갈리게 되면 여기서 옮긴다.
 //
-// 아직 home 에 있을 때만 옮긴다. 세션을 복원하는 동안 사용자가 다른 곳으로 갔거나
+// 오늘은 landingScreenFor()가 home 하나라 아무 일도 하지 않는다. 그 값이 바뀌는 날
+// 이 자리가 따라간다. 앱은 피드로 시작하므로 제외한다.
+//
+// 시작 화면에 그대로 있을 때만 옮긴다. 복원하는 동안 사용자가 다른 곳으로 갔거나
 // 위 OAuth 분기가 이미 성과로 보냈으면 그 판단이 우선이다.
 void restoredAuth.then(() => {
-  if (document.documentElement.dataset.screen !== "home") return;
-  if (isNativeShell() || getCurrentUser()?.role !== "creator") return;
-  showScreen("deck", false);
+  if (isNativeShell()) return;
+  const landing = landingScreenFor();
+  const current = document.documentElement.dataset.screen;
+  if (current !== "home" || current === landing) return;
+  showScreen(landing, false);
 });
