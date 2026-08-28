@@ -651,7 +651,12 @@ export function mountDeck(root: HTMLElement): void {
       return;
     }
 
-    const link = target.closest<HTMLElement>("[data-screen]");
+    // ⚠️ 요소 종류로 먼저 좁힌다. main.ts 가 <html> 에도 data-screen 을 박으므로
+    // (showScreen), 속성만으로 훑으면 closest 가 거기까지 올라가 deck 안 아무 클릭이나
+    // 자기 화면 이동을 부른다 — 포커스를 뺏기고 화면이 맨 위로 튄다.
+    // deck 의 이동 단추는 레일 6칸 · 계정 관리 · SNS 연결 · AI 카드 3종 · 첫 홍보물 ·
+    // 표 전체 보기까지 전부 button 이다.
+    const link = target.closest<HTMLElement>("button[data-screen]");
     const screen = link?.dataset.screen;
     if (screen) window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));
   });
