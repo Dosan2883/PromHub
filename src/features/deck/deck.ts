@@ -486,7 +486,7 @@ function drawerMarkup(state: DrawerState, selected: Photo[], region: string, key
       </div>
       ${drawerBodyMarkup(state, selected, region, keyword)}
       <div class="deck-drawer__foot">
-        <button class="deck-drawer__submit" type="button"${count === 0 ? " disabled" : ""}>${
+        <button class="deck-drawer__submit" type="button" data-action="drawer-submit"${count === 0 ? " disabled" : ""}>${
           count === 0 ? "사진을 먼저 고르세요" : `${count}장으로 홍보물 만들기`}</button>
         <p class="deck-drawer__hint">${count === 0
           ? `한 번에 ${MAX_SELECTED}장까지 담을 수 있습니다.`
@@ -609,6 +609,24 @@ export function mountDeck(root: HTMLElement): void {
     }
     if (target.closest('[data-action="drawer-reload"]')) {
       void loadPhotos();
+      return;
+    }
+    if (target.closest('[data-action="drawer-submit"]')) {
+      if (selected.length === 0) return;
+      // gallery.ts 가 사진 상세에서 보내는 것과 같은 모양이다. provider 문구도 같게 둔다 —
+      // 스튜디오가 출처를 그대로 본문에 적으므로 두 경로가 다르면 글이 갈린다.
+      const photos = selected.map((photo) => ({
+        title: photo.title,
+        region: photo.region,
+        imageUrl: photo.imageUrl,
+        provider: "한국관광공사 관광사진 API",
+      }));
+      window.dispatchEvent(new CustomEvent("promhub:studio-photo-selected", { detail: { photos } }));
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "studio" } }));
+      // 넘겼으니 남길 이유가 없다. 서랍을 닫고 선택을 비운다.
+      drawerOpen = false;
+      selected = [];
+      render();
       return;
     }
 
