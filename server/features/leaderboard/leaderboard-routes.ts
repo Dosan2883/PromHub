@@ -90,6 +90,7 @@ function metricFor(post: LeaderboardPost): DeployedPostMetric {
     platforms,
     views,
     likes,
+    metricsSource: "estimated",
   };
 }
 

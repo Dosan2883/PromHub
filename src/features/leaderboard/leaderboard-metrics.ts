@@ -1,4 +1,4 @@
-import type { LeaderboardMetric, SocialPlatform, SocialTrend } from "./types";
+import type { DeployedPostMetric, LeaderboardMetric, SocialPlatform, SocialTrend } from "./types";
 
 /**
  * 성과 숫자를 만드는 계산·포맷·어휘.
@@ -56,6 +56,17 @@ export function sumTrend(trends: SocialTrend[], metric: LeaderboardMetric): numb
     return trends.reduce((sum, trend) => sum + (trend.points.at(-1)?.followers ?? 0), 0);
   }
   return trends.reduce((sum, trend) => sum + trend.points.reduce((subtotal, point) => subtotal + point[metric], 0), 0);
+}
+
+/**
+ * 「상위」의 정의. 조회수 내림차순이다 — 시안의 8,968 / 7,319 / 6,763 이 그 순서이고,
+ * 좋아요(413 / 527 / 345)는 순서가 아니다.
+ *
+ * 여기 두는 이유는 성과 화면과 deck 이 "상위"를 다르게 세면 안 되기 때문이다.
+ * 지금은 deck 만 쓰지만, 성과 화면 표가 정렬을 갖게 되면 같은 것을 써야 한다.
+ */
+export function topPosts(posts: DeployedPostMetric[], count = 3): DeployedPostMetric[] {
+  return [...posts].sort((left, right) => right.views - left.views).slice(0, count);
 }
 
 /** 기간을 반으로 갈라 뒤쪽이 앞쪽보다 얼마나 늘었는지. 구독자만 첫 점 대비 마지막 점이다. */
