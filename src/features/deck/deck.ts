@@ -4,14 +4,16 @@ import {
   METRICS,
   PERIOD_OPTIONS,
   PLATFORM_LABELS,
+  PLATFORM_MARKS,
   changeText,
   compactFormatter,
   formatDate,
   numberFormatter,
   sumTrend,
+  topPosts,
   trendChange,
 } from "../leaderboard/leaderboard-metrics";
-import type { LeaderboardData, LeaderboardMetric, SocialTrend } from "../leaderboard/types";
+import type { DeployedPostMetric, LeaderboardData, LeaderboardMetric, SocialTrend } from "../leaderboard/types";
 
 /**
  * 로그인 후 첫 화면(홍보 계정) — 3분할 셸.
@@ -50,11 +52,20 @@ const SUMMARY_CARDS: { metric: LeaderboardMetric; label: string; note: string }[
   { metric: "followers", label: "총 구독자", note: "연결 계정 현재값 · 이전 기간 대비" },
 ];
 
-/** 아직 안 만든 자리. 3단계에서 내용이 들어온다. */
-const PENDING_SLOTS: { modifier: string; label: string; note: string }[] = [
-  { modifier: "tools", label: "AI TOOLS", note: "문구 만들기 · 카드뉴스 만들기 · 숏폼 만들기" },
-  { modifier: "top", label: "TOP 3", note: "배포한 글 성과 상위 3건" },
+/**
+ * AI 도구 3종. 표식은 고정 상자 안에 놓인 글자라 행간을 1로 못 박는다 — 2절 예외 (1).
+ *
+ * 부제의 모델 이름은 content-studio 의 기본 제공자다. 사용자가 스튜디오에서 고른 값을
+ * 그대로 비추지는 못한다 — 그 값이 스튜디오 안에만 있다. 미결로 남긴다(26절).
+ */
+const AI_TOOLS: { tone: string; mark: string; label: string; note: string }[] = [
+  { tone: "violet", mark: "Aa", label: "문구 만들기", note: "Gemini · gemini-3.6-flash" },
+  { tone: "pink", mark: "1:1", label: "카드뉴스 만들기", note: "Pollinations.ai · flux" },
+  { tone: "mint", mark: "9:16", label: "숏폼 만들기", note: "Shotstack · stage" },
 ];
+
+/** 로딩 카드 안 막대 폭. 카드마다 달라야 같은 그림 세 장으로 안 보인다. */
+const TOP_SKELETON_WIDTHS = [200, 160, 180];
 
 const todayFormatter = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
 
@@ -74,8 +85,10 @@ function escapeHtml(value: string): string {
 
 /* ── 레일 ────────────────────────────────────────────────────── */
 
-function railMarkup(): string {
+function railMarkup(state: DeckState): string {
   const user = getCurrentUser();
+  const accounts = state.kind === "ready" ? state.data.accounts : [];
+  const connected = accounts.filter((account) => account.connected).length;
   const initial = user ? [...user.name][0] ?? "·" : "·";
   // 지역이 없는 계정(가입 때 고르지 않은 경우)은 이름을 대신 보여준다.
   const province = user?.province ?? "";
@@ -96,8 +109,12 @@ function railMarkup(): string {
     <nav class="deck-rail__nav" aria-label="주요 기능">${links}</nav>
     <div class="deck-rail__sns">
       <span class="deck-rail__sns-label">SNS 연결</span>
-      <span class="deck-rail__sns-count">0 / 4 채널</span>
-      <span class="deck-rail__sns-note">연결하면 성과가 채워집니다</span>
+      <span class="deck-rail__sns-count">${connected} / ${accounts.length || 4} 채널</span>
+      ${connected > 0
+        ? `<span class="deck-rail__sns-marks">${accounts.filter((account) => account.connected).map((account) => `
+            <span class="deck-rail__sns-mark" data-platform="${account.platform}">${escapeHtml(PLATFORM_MARKS[account.platform])}</span>`).join("")}
+        </span>`
+        : '<span class="deck-rail__sns-note">연결하면 성과가 채워집니다</span>'}
       <button class="deck-rail__sns-manage" type="button" data-screen="dashboard">계정 관리 →</button>
     </div>
     <div class="deck-rail__foot">
@@ -288,6 +305,91 @@ function chartMarkup(state: DeckState, metric: LeaderboardMetric): string {
       </section>`;
 }
 
+/* ── AI 도구 · TOP 3 ─────────────────────────────────────────── */
+
+function toolsMarkup(): string {
+  const cards = AI_TOOLS.map((tool) => `
+        <button class="deck-tool" type="button" data-screen="studio">
+          <span class="deck-tool__mark" data-tone="${tool.tone}" aria-hidden="true">${escapeHtml(tool.mark)}</span>
+          <span class="deck-tool__copy">
+            <span class="deck-tool__label">${escapeHtml(tool.label)}</span>
+            <span class="deck-tool__note">${escapeHtml(tool.note)}</span>
+          </span>
+        </button>`).join("");
+  return `<section class="deck-tools" aria-label="AI 도구">${cards}
+      </section>`;
+}
+
+function topCardMarkup(post: DeployedPostMetric, rank: number): string {
+  const marks = post.platforms.map((platform) => `
+              <span class="deck-top__platform" data-platform="${platform}" title="${escapeHtml(PLATFORM_LABELS[platform])}">${escapeHtml(PLATFORM_MARKS[platform])}</span>`).join("");
+  // 지어낸 값이면 칩을 붙인다. 서버가 "measured" 를 보내기 시작하면 저절로 빠진다.
+  const chip = post.metricsSource === "estimated"
+    ? '<span class="deck-top__estimated">예시</span>'
+    : "";
+  return `
+          <button class="deck-top__card" type="button" data-post-id="${escapeHtml(post.id)}">
+            <span class="deck-top__card-head">
+              <span class="deck-top__rank-group">
+                <span class="deck-top__rank">TOP ${rank}</span>
+                ${chip}
+              </span>
+              <span class="deck-top__date">${escapeHtml(formatDate(post.createdAt))}</span>
+            </span>
+            <span class="deck-top__card-title">${escapeHtml(post.title)}</span>
+            <span class="deck-top__platforms">${marks}
+            </span>
+            <span class="deck-top__metrics">
+              <span class="deck-top__metric"><strong>${escapeHtml(numberFormatter.format(post.views))}</strong><small>조회수</small></span>
+              <span class="deck-top__metric"><strong>${escapeHtml(numberFormatter.format(post.likes))}</strong><small>좋아요</small></span>
+            </span>
+          </button>`;
+}
+
+function topMarkup(state: DeckState): string {
+  const posts = state.kind === "ready" ? state.data.posts : [];
+  const count = state.kind === "ready"
+    ? `<span class="deck-top__count">${escapeHtml(numberFormatter.format(posts.length))}건 중 상위 3건</span>`
+    : "";
+
+  let body: string;
+  if (state.kind === "loading") {
+    body = `<div class="deck-top__row" aria-hidden="true">${TOP_SKELETON_WIDTHS.map((width) => `
+          <div class="deck-top__card deck-top__card--loading">
+            <span class="deck-top__bar" style="width: 72px; height: 16px"></span>
+            <span class="deck-top__bar" style="width: ${width}px; height: 24px"></span>
+            <span class="deck-top__bar" style="width: 96px; height: 16px"></span>
+          </div>`).join("")}
+        </div>`;
+  } else if (state.kind === "error") {
+    body = `
+        <div class="deck-top__notice" role="alert" data-kind="error">
+          <p class="deck-top__notice-text">배포한 글 성과를 불러오지 못했습니다</p>
+          <button class="deck-top__notice-action" type="button" data-action="reload">다시 시도</button>
+        </div>`;
+  } else if (posts.length === 0) {
+    body = `
+        <div class="deck-top__notice" role="status">
+          <p class="deck-top__notice-text">아직 배포한 홍보물이 없습니다. 만들고 채널을 골라 배포하면 여기에 성과가 쌓입니다.</p>
+          <button class="deck-top__notice-action" type="button" data-screen="studio">첫 홍보물 만들기</button>
+        </div>`;
+  } else {
+    body = `<div class="deck-top__row">${topPosts(posts).map((post, index) => topCardMarkup(post, index + 1)).join("")}
+        </div>`;
+  }
+
+  return `
+      <section class="deck-top" aria-labelledby="deck-top-title">
+        <div class="deck-top__head">
+          <div class="deck-top__copy">
+            <h2 class="deck-top__title" id="deck-top-title">배포한 글 성과</h2>
+            ${count}
+          </div>
+          <button class="deck-top__more" type="button" data-screen="dashboard">성과 → 표 전체 보기</button>
+        </div>${body}
+      </section>`;
+}
+
 function slotMarkup(modifier: string, label: string, note?: string): string {
   return `
       <div class="deck__slot deck__slot--${modifier}">
@@ -307,9 +409,8 @@ export function mountDeck(root: HTMLElement): void {
   const render = (): void => {
     root.innerHTML = `
       <div class="deck">
-        <aside class="deck__rail">${railMarkup()}</aside>
-        <div class="deck__body">${headMarkup(periodDays)}${summaryMarkup(state)}${chartMarkup(state, metric)}${
-          PENDING_SLOTS.map((slot) => slotMarkup(slot.modifier, slot.label, slot.note)).join("")}
+        <aside class="deck__rail">${railMarkup(state)}</aside>
+        <div class="deck__body">${headMarkup(periodDays)}${summaryMarkup(state)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
         </div>
         <aside class="deck__drawer" hidden>
           ${slotMarkup("drawer", "DRAWER · 사진첩", "소재 찾기 — 관광지 검색과 사진 고르기")}

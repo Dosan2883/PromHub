@@ -3372,6 +3372,20 @@ html[data-screen="deck"] .app-nav { display: none; }
 .deck-rail__sns-label { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
 .deck-rail__sns-count { font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); }
 .deck-rail__sns-note { color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+.deck-rail__sns-marks { display: flex; flex-wrap: wrap; gap: 4px; }
+.deck-rail__sns-mark {
+  border-radius: 999px;
+  padding: 0 4px;
+  background: var(--line);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: var(--text-eyebrow-size);
+  line-height: var(--text-eyebrow-leading);
+}
+.deck-rail__sns-mark[data-platform="instagram"] { background: var(--sns-instagram-tint); color: var(--sns-instagram); }
+.deck-rail__sns-mark[data-platform="youtube"] { background: var(--sns-youtube-tint); color: var(--sns-youtube); }
+.deck-rail__sns-mark[data-platform="facebook"] { background: var(--sns-facebook-tint); color: var(--sns-facebook); }
+.deck-rail__sns-mark[data-platform="x"] { background: var(--sns-x-tint); color: var(--sns-x); }
 /* 지금은 성과 화면의 계정 연결로 보낸다. 재설계가 그쪽까지 오면 갈 곳이 바뀔 수 있다. */
 .deck-rail__sns-manage {
   border: 0;
@@ -3618,8 +3632,148 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   transition: background-color var(--duration-sm);
 }
 
+/* ── 본문 — AI 도구 카드 ──────────────────────────────────── */
+.deck-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.deck-tool {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--card-pad-sm);
+  background: none;
+  text-align: left;
+  transition: background-color var(--duration-sm), border-color var(--duration-sm);
+}
+/* 글리프 예외 — 결정문 2절 예외 (1). 40px 상자 한가운데 놓인 표식이라 행간을 1로 못 박는다.
+   1단계에서 "3단계로 넘긴다"고 적어 둔 세 자리가 여기다. */
+.deck-tool__mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  font-family: var(--mono);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  line-height: 1;
+}
+.deck-tool__mark[data-tone="violet"] { background: var(--tone-violet-bg); color: var(--tone-violet-icon); }
+.deck-tool__mark[data-tone="pink"] { background: var(--sns-instagram-tint); color: var(--sns-instagram); }
+.deck-tool__mark[data-tone="mint"] { background: var(--tone-mint-bg); color: var(--tone-mint-mark); }
+.deck-tool__copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.deck-tool__label { font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); }
+.deck-tool__note { overflow: hidden; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── 본문 — TOP 3 ─────────────────────────────────────────── */
+.deck-top {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--card-pad);
+}
+.deck-top__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.deck-top__copy { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.deck-top__title { margin: 0; font-size: var(--text-title-sm-size); font-weight: 600; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); }
+.deck-top__count { color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+.deck-top__more {
+  flex: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  line-height: var(--text-caption-leading);
+  transition: color var(--duration-sm);
+}
+
+.deck-top__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.deck-top__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--card-pad-sm);
+  background: none;
+  text-align: left;
+  transition: background-color var(--duration-sm), border-color var(--duration-sm);
+}
+.deck-top__card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.deck-top__rank-group { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.deck-top__rank { color: var(--accent); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
+/* 지어낸 지표라는 표시. 성과 화면의 .leaderboard-summary__demo 와 같은 모양이다 —
+   같은 개념은 같은 모양이어야 한 번 배우면 계속 알아본다. */
+.deck-top__estimated {
+  flex: none;
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: var(--line-strong);
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: var(--text-eyebrow-size);
+  line-height: var(--text-eyebrow-leading);
+}
+.deck-top__date { flex: none; color: var(--faint-mark); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
+.deck-top__card-title { font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); }
+.deck-top__platforms { display: flex; flex-wrap: wrap; gap: 4px; min-height: 16px; }
+.deck-top__platform {
+  border-radius: var(--radius-sm);
+  padding: 0 4px;
+  background: var(--line);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: var(--text-eyebrow-size);
+  line-height: var(--text-eyebrow-leading);
+}
+.deck-top__platform[data-platform="instagram"] { background: var(--sns-instagram-tint); color: var(--sns-instagram); }
+.deck-top__platform[data-platform="youtube"] { background: var(--sns-youtube-tint); color: var(--sns-youtube); }
+.deck-top__platform[data-platform="facebook"] { background: var(--sns-facebook-tint); color: var(--sns-facebook); }
+.deck-top__platform[data-platform="x"] { background: var(--sns-x-tint); color: var(--sns-x); }
+.deck-top__metrics { display: flex; align-items: baseline; gap: 16px; border-top: 1px solid var(--line); padding-top: 8px; }
+.deck-top__metric { display: flex; flex-direction: column; }
+.deck-top__metric strong { font-family: var(--mono); font-size: var(--text-title-size); font-weight: 700; line-height: var(--text-title-leading); letter-spacing: var(--text-title-tracking); }
+.deck-top__metric small { color: var(--faint); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
+.deck-top__bar { border-radius: var(--radius-sm); background: var(--line); animation: gallery-pulse 1.2s ease-in-out infinite; }
+
+.deck-top__notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px dashed var(--line-dash);
+  border-radius: var(--radius-md);
+  padding: var(--card-pad);
+  background: var(--surface-soft);
+}
+.deck-top__notice[data-kind="error"] { background: var(--danger-tint); }
+.deck-top__notice-text { margin: 0; color: var(--dim); font-size: var(--text-body-size); line-height: var(--text-body-leading); }
+.deck-top__notice-action {
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 8px 16px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+  line-height: var(--text-body-leading);
+  transition: background-color var(--duration-sm);
+}
+
 @media (hover: hover) {
   .deck-rail__link:hover { background: var(--surface-soft); color: var(--accent); }
+  .deck-tool:hover,
+  .deck-top__card:hover { background: var(--surface-soft); border-color: var(--accent-soft); }
+  .deck-top__more:hover { color: var(--accent-strong); }
+  .deck-top__notice-action:hover { background: var(--accent-strong); }
   .deck-rail__sns-manage:hover { color: var(--accent-strong); }
   .deck-rail__link--active:hover { background: var(--accent-tint); }
   .deck-rail__account:hover { background: var(--surface-soft); border-color: var(--line-strong); }
@@ -3650,6 +3804,8 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   .deck-rail__link:hover,
   .deck-rail__account:hover,
   .deck-summary__card:hover,
+  .deck-tool:hover,
+  .deck-top__card:hover,
   .leaderboard-summary__card:hover { transition-duration: 0s; }
 }
 
@@ -3663,8 +3819,9 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   .feature-card, .feature-card__arrow, .home-hero__cta, .home-hero__link, .app-nav__link { transition: none; }
   .deck-rail__link, .deck-rail__account, .deck-summary__card,
   .deck-head__period, .deck-head__drawer-open, .deck-chart__tab,
-  .deck-block-error__retry, .deck-chart__notice-action { transition: none; }
-  .deck-summary__bar, .deck-chart__canvas--loading { animation: none; opacity: 0.75; }
+  .deck-block-error__retry, .deck-chart__notice-action,
+  .deck-tool, .deck-top__card, .deck-top__more, .deck-top__notice-action { transition: none; }
+  .deck-summary__bar, .deck-chart__canvas--loading, .deck-top__bar { animation: none; opacity: 0.75; }
   .feature-card[data-status="ready"]:active { transform: none; }
   @media (hover: hover) {
     .feature-card[data-status="ready"]:hover,
