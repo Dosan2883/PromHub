@@ -106,13 +106,15 @@
   /* 크기 · 굵기 · 자간 — 2단계에서 사용
      ⚠️ weight 9종은 아직 참조하는 규칙이 하나도 없다. 굵기는 규칙마다 직접 적고 있다.
         선언값이 실제와 다른 채로 두면 나중에 이 토큰을 쓰기 시작할 때 화면이 바뀐다.
-        eyebrow는 그래서 400으로 맞춰 두었다 — 결정문 24절. 나머지 8종은 구현 6단계 뒤에 본다. */
+        9종 전부 실제와 맞췄다 — eyebrow 500→400(24절), title-sm 600→700(33절).
+        ⚠️ 값을 맞춘 것이지 쓰게 만든 것이 아니다. 쓰게 만들면 움직이는 자리가
+        33절 (3) 에 표로 있다. body/caption 의 600 은 -strong 짝의 몫이다. */
   --text-eyebrow-size: 10px;        --text-eyebrow-weight: 400;        --text-eyebrow-tracking: 0.12em;
   --text-caption-size: 12px;        --text-caption-weight: 400;        --text-caption-tracking: 0;
   --text-caption-strong-size: 12px; --text-caption-strong-weight: 600; --text-caption-strong-tracking: 0;
   --text-body-size: 14px;           --text-body-weight: 400;           --text-body-tracking: 0;
   --text-body-strong-size: 14px;    --text-body-strong-weight: 600;    --text-body-strong-tracking: 0;
-  --text-title-sm-size: 17px;       --text-title-sm-weight: 600;       --text-title-sm-tracking: -0.01em;
+  --text-title-sm-size: 17px;       --text-title-sm-weight: 700;       --text-title-sm-tracking: -0.01em;
   --text-title-size: 20px;          --text-title-weight: 700;          --text-title-tracking: -0.02em;
   --text-display-sm-size: 25px;     --text-display-sm-weight: 700;     --text-display-sm-tracking: -0.025em;
   --text-display-size: 32px;        --text-display-weight: 700;        --text-display-tracking: -0.03em;
