@@ -4214,6 +4214,25 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 }
 
 @media (max-width: 520px) {
+  /* ── deck — 시안에 없는 폭이다. 3·6·7단계가 모두 520 을 기준으로 삼아 왔으므로
+     deck 만 빼면 여기서 혼자 깨진 채 남는다. 결정문 31절 ────────────── */
+  .deck__body { gap: 16px; padding: 16px; }
+  .deck-summary { grid-template-columns: minmax(0, 1fr); }
+  .deck-tools { grid-template-columns: minmax(0, 1fr); }
+
+  /* ⚠️ 서랍을 전폭으로 덮는다. 361 로 두면 오른쪽 194px 이 잘려 나가
+     「N장으로 홍보물 만들기」를 누를 수 없다 — #app 의 overflow 가 잘라내므로
+     가로 스크롤도 안 생긴다. 조용히 기능이 죽는 자리였다. */
+  .deck__drawer { width: 100%; border-left: 0; }
+
+  /* 전폭이라 본문이 통째로 가린다 — 800 의 「본문 계속 읽힘」이 성립하지 않는다.
+     사실상 별도 화면이므로 되돌아갈 길이 확실해야 한다. ✕ 를 48 정사각으로
+     키운다: button 최소 높이 48 이 세로만 늘려 33×48 이 되면 가로가 표적 미달이다.
+     스크림은 넣지 않는다 — 전폭이라 스크림 밖이 없어 누를 자리가 없다.
+     두 번째 길은 ESC 다(deck.ts). */
+  .deck-drawer__close,
+  .deck-topbar__menu { width: 48px; height: 48px; }
+
   body { min-height: var(--mobile-viewport-height, 100dvh); }
   .studio-models { padding: 20px; }
   .studio-models__head { align-items: flex-start; flex-direction: column; gap: 8px; }
