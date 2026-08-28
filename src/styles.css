@@ -4070,6 +4070,42 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   }
   .deck[data-rail-open="true"] .deck__scrim { visibility: visible; opacity: 1; }
 
+  /* 서랍도 덮는다 — 스크림은 없다. 본문이 계속 읽혀야 하기 때문이다(시안 3c).
+     ⚠️ 덮기라 본문을 좁히지 않는다. 좁히면 열 때마다 요약·TOP 이 다시 배치되어
+     읽던 자리를 잃고, 스크림을 없앤 목적이 사라진다 — 결정문 31절. */
+  .deck__drawer {
+    position: fixed;
+    z-index: 45;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    overflow-y: auto;
+  }
+
+  .deck__body { gap: 16px; padding: 20px; }
+  .deck-head__title {
+    font-size: var(--text-display-sm-size);
+    line-height: var(--text-display-sm-leading);
+    letter-spacing: var(--text-display-sm-tracking);
+  }
+
+  /* 요약 3장 → 1 + 2(시안 3b). 첫 장이 대표값이라 전폭에 32px 을 그대로 두고
+     아래 두 장만 25px 로 낮춘다 — 크기 차이가 곧 위계가 된다. */
+  .deck-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .deck-summary__card:first-child { grid-column: 1 / -1; }
+  .deck-summary__card:not(:first-child) .deck-summary__value {
+    font-size: var(--text-display-sm-size);
+    line-height: var(--text-display-sm-leading);
+    letter-spacing: var(--text-display-sm-tracking);
+  }
+
+  /* 시안 3b 는 그림을 120 으로 낮춘다. 안내 상자는 그대로 160 이다 —
+     글과 단추가 든 상자라 높이를 줄이면 넘친다. 시안 800판에 없는 상태다. */
+  .deck-chart__canvas { height: 120px; }
+
+  /* 시안 3c — 1열 세로. 서랍이 덮어도 열이 깨지지 않는다. */
+  .deck-top__row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
   .deck-topbar { display: flex; flex-direction: column; gap: 8px; }
   /* 오프라인 안내는 한 번만 보인다 — 여기서는 상단바 것만, 레일 것은 끈다.
      레일 것은 드로어가 닫히면 함께 사라지므로 이 폭에서는 쓸 수 없다. */
