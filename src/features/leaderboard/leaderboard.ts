@@ -12,31 +12,20 @@ import type {
   SocialPlatform,
   SocialTrend,
 } from "./types";
+import {
+  METRICS,
+  PERIOD_OPTIONS,
+  PLATFORM_LABELS,
+  PLATFORM_MARKS,
+  changeText,
+  compactFormatter,
+  dateFormatter,
+  formatDate,
+  numberFormatter,
+  sumTrend,
+  trendChange,
+} from "./leaderboard-metrics";
 
-const PERIOD_OPTIONS = [7, 14, 30] as const;
-const METRICS: { id: LeaderboardMetric; label: string }[] = [
-  { id: "views", label: "조회수" },
-  { id: "likes", label: "좋아요" },
-  { id: "followers", label: "구독자" },
-];
-
-const PLATFORM_LABELS: Record<SocialPlatform, string> = {
-  instagram: "Instagram",
-  youtube: "YouTube",
-  facebook: "Facebook",
-  x: "X",
-};
-
-const PLATFORM_MARKS: Record<SocialPlatform, string> = {
-  instagram: "IG",
-  youtube: "YT",
-  facebook: "FB",
-  x: "X",
-};
-
-const numberFormatter = new Intl.NumberFormat("ko-KR");
-const compactFormatter = new Intl.NumberFormat("ko-KR", { notation: "compact", maximumFractionDigits: 1 });
-const dateFormatter = new Intl.DateTimeFormat("ko-KR", { month: "short", day: "numeric" });
 const fullDateFormatter = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
 
 function escapeHtml(value: string): string {
@@ -55,11 +44,6 @@ function safeMediaUrl(value: string | undefined): string | undefined {
   }
 }
 
-function formatDate(value: string, formatter = dateFormatter): string {
-  const date = new Date(value);
-  return Number.isNaN(date.valueOf()) ? value : formatter.format(date);
-}
-
 function platformMark(platform: SocialPlatform): string {
   return `<span class="leaderboard-platform__mark" data-platform="${platform}" aria-hidden="true">${PLATFORM_MARKS[platform]}</span>`;
 }
@@ -75,31 +59,6 @@ function accountStrip(accounts: SocialAccount[]): string {
                 : account.configured ? "연결 안 됨" : "설정 필요"}</span>
             </span>
           </span>`).join("");
-}
-
-function changeText(value: number): string {
-  if (value === 0) return "변화 없음";
-  return `${value > 0 ? "+" : ""}${value.toLocaleString("ko-KR")}%`;
-}
-
-function sumTrend(trends: SocialTrend[], metric: LeaderboardMetric): number {
-  if (metric === "followers") {
-    return trends.reduce((sum, trend) => sum + (trend.points.at(-1)?.followers ?? 0), 0);
-  }
-  return trends.reduce((sum, trend) => sum + trend.points.reduce((subtotal, point) => subtotal + point[metric], 0), 0);
-}
-
-function trendChange(trends: SocialTrend[], metric: LeaderboardMetric): number {
-  if (trends.length === 0) return 0;
-  if (metric === "followers") {
-    const first = trends.reduce((sum, trend) => sum + (trend.points[0]?.followers ?? 0), 0);
-    const last = trends.reduce((sum, trend) => sum + (trend.points.at(-1)?.followers ?? 0), 0);
-    return first === 0 ? 0 : Math.round(((last - first) / first) * 1_000) / 10;
-  }
-  const midpoint = Math.max(1, Math.floor(trends[0]?.points.length / 2));
-  const previous = trends.reduce((sum, trend) => sum + trend.points.slice(0, midpoint).reduce((subtotal, point) => subtotal + point[metric], 0), 0);
-  const current = trends.reduce((sum, trend) => sum + trend.points.slice(midpoint).reduce((subtotal, point) => subtotal + point[metric], 0), 0);
-  return previous === 0 ? 0 : Math.round(((current - previous) / previous) * 1_000) / 10;
 }
 
 function summaryCards(trends: SocialTrend[], source: LeaderboardData["source"]): string {
