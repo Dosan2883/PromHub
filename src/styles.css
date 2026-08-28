@@ -338,6 +338,9 @@ html.native-shell .brief-ai-settings-slot:not(:empty) { margin-top: -6px; }
 
 /* 2·3단계에 남기는 읽기 전용 "지금 쓰는 모델" 한 줄. 웹은 AI 모델 섹션이 그대로 보이니 필요 없다. */
 .step-model-note { display: none; margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
+/* 여러 장을 담았을 때만 뜬다. 숏폼이 첫 장만 쓴다는 것을 버튼 누르기 전에 알린다. */
+.shortform-panel__source { margin: 0; color: var(--dim); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+.shortform-panel__source[hidden] { display: none; }
 html.native-shell .step-model-note:not(:empty) { display: block; }
 
 /* display:contents로 studio-body__stack을 지우고 4개 화면을 studio-body 직속으로 합치는 방법은

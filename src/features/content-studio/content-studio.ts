@@ -337,6 +337,21 @@ function setStatus(element: HTMLElement, message: string, kind: "info" | "succes
   element.hidden = false;
 }
 
+/** 「외 N장」. 한 장이면 붙이지 않아 기존 1장 경로의 문구가 그대로 남는다. */
+function withExtraCount(text: string, total: number): string {
+  return total > 1 ? `${text} 외 ${total - 1}장` : text;
+}
+
+/** 카드뉴스 상태줄 문구. 지역이 여럿이면 「외 N곳」으로 줄인다. */
+function photoSourceLabel(photos: StudioPhotoSelection[]): string {
+  const first = photos[0];
+  if (!first) return "";
+  const regions = new Set(photos.map((photo) => photo.region).filter(Boolean));
+  const region = regions.size > 1 ? `${first.region} 외 ${regions.size - 1}곳` : first.region;
+  const count = photos.length > 1 ? ` ${photos.length}장` : "";
+  return region ? `${first.provider} 원본 사진${count} · ${region}` : `${first.provider} 원본 사진${count}`;
+}
+
 function isCopyProvider(value: string): value is ContentBrief["provider"] {
   return value === "gemini" || value === "openai" || value === "anthropic";
 }
@@ -651,6 +666,7 @@ export function mountContentStudio(root: HTMLElement): void {
             <p class="studio-eyebrow">04 · 숏폼 결과물</p>
           </div>
           <p class="step-model-note" data-step-model-note="shortForm"></p>
+          <p class="shortform-panel__source" role="status" hidden></p>
           <div class="media-actions">
             <button type="button" data-action="video" disabled>숏폼 만들기</button>
           </div>
@@ -869,6 +885,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const wizardBackToCardnews = root.querySelector<HTMLButtonElement>('[data-action="wizard-back-to-cardnews"]');
   const cardnewsPanel = root.querySelector<HTMLElement>(".cardnews-panel");
   const shortformPanel = root.querySelector<HTMLElement>(".shortform-panel");
+  const shortformSource = root.querySelector<HTMLElement>(".shortform-panel__source");
   const completePanel = root.querySelector<HTMLElement>(".complete-panel");
   const completeNote = root.querySelector<HTMLElement>(".complete-panel__note");
   const completeThumbs = root.querySelector<HTMLElement>(".complete-panel__thumbs");
@@ -893,7 +910,7 @@ export function mountContentStudio(root: HTMLElement): void {
     || !imageButton || !imageCount || !cardApiKeyInput || !cardProviderLabel
     || !checkCardModelsButton || !cardModelSelect || !cardModelSelectWrap || !cardModelStatus
     || !videoProviderSelect || !videoApiKeyInput
-    || !videoButton || !saveButton || !feedLink || !tagList || !tagAdd
+    || !videoButton || !saveButton || !feedLink || !tagList || !tagAdd || !shortformSource
     || !tagInput || !renderPanel || !renderElapsed || !renderStages || !stepsList
     || !promptInput || !scriptInput || !cutGrid || !publishPanel || !publishCopy || !publishSource
     || !publishTags || !publishThumbs || !publishChannels || !publishNote || !publishActions
@@ -936,7 +953,11 @@ export function mountContentStudio(root: HTMLElement): void {
   /** 캔버스에 그릴 원본. 로드가 끝나야 비율을 알 수 있어 캐시해 둔다. */
   let cropSource: HTMLImageElement | undefined;
   /** 관광 데이터 화면에서 건네받아 홍보 글과 함께 저장할 원본 사진. */
-  let selectedPhoto: StudioPhotoSelection | undefined;
+  /**
+  * 사진첩에서 넘어온 원본 사진들. 서랍에서 여러 장을 담아 보낼 수 있다.
+  * 카드뉴스는 전부 컷으로 쓰고, 숏폼과 출처 표기는 첫 장만 쓴다 — 결정문 29절.
+  */
+  let selectedPhotos: StudioPhotoSelection[] = [];
   /** 피드와 배포 화면에서 API 원본과 AI 생성 이미지를 구분할 출처 정보. */
   let imageSource: PostImageSource | undefined;
 
@@ -1674,11 +1695,11 @@ export function mountContentStudio(root: HTMLElement): void {
       tone: fieldValue(data, "tone"),
       goal: fieldValue(data, "goal"),
       provider,
-      ...(selectedPhoto ? {
+      ...(selectedPhotos[0] ? {
         sourcePhoto: {
-          title: selectedPhoto.title,
-          location: selectedPhoto.region,
-          provider: selectedPhoto.provider,
+          title: selectedPhotos[0].title,
+          location: selectedPhotos[0].region,
+          provider: selectedPhotos[0].provider,
         },
       } : {}),
     };
@@ -1691,13 +1712,14 @@ export function mountContentStudio(root: HTMLElement): void {
     setStatus(formStatus, `${PROVIDER_LABELS[brief.provider]}에서 문구와 제작 대본을 작성하고 있습니다.`);
     try {
       draft = await generateCopy(brief, key || undefined, key ? copyModel : serverCopyModel);
-      imageUrl = selectedPhoto?.imageUrl;
-      shotstackImageUrl = selectedPhoto?.imageUrl;
-      imageSource = selectedPhoto ? {
+      // 숏폼은 사진 하나로 영상을 만든다. 여러 장을 담아도 첫 장만 쓴다.
+      imageUrl = selectedPhotos[0]?.imageUrl;
+      shotstackImageUrl = selectedPhotos[0]?.imageUrl;
+      imageSource = selectedPhotos[0] ? {
         kind: "tourism-api",
-        provider: selectedPhoto.provider,
-        title: selectedPhoto.title,
-        location: selectedPhoto.region,
+        provider: selectedPhotos[0].provider,
+        title: selectedPhotos[0].title,
+        location: selectedPhotos[0].region,
       } : undefined;
       video = undefined;
       titleInput.value = draft.title;
@@ -1708,17 +1730,18 @@ export function mountContentStudio(root: HTMLElement): void {
       tagInput.hidden = true;
       promptInput.value = draft.cardNewsPrompt;
       scriptInput.value = draft.shortFormScript;
-      cuts = selectedPhoto ? [selectedPhoto.imageUrl] : [];
+      // 담은 사진이 그대로 컷이 된다. renderCuts()가 두 장 이상이면 CUT 라벨을 붙인다.
+      cuts = selectedPhotos.map((photo) => photo.imageUrl);
       renderCuts();
       phase = "review";
       published = false;
       // 새 초안이므로 앞선 초안의 카드뉴스·숏폼 결과를 화면에서 모두 지운다.
-      mediaPreview.hidden = !selectedPhoto;
+      mediaPreview.hidden = selectedPhotos.length === 0;
       videoElement.removeAttribute("src");
       videoElement.load();
       videoElement.hidden = true;
-      if (selectedPhoto) {
-        setStatus(cardnewsStatus, `${selectedPhoto.provider} 원본 사진 · ${selectedPhoto.region}`, "success");
+      if (selectedPhotos.length > 0) {
+        setStatus(cardnewsStatus, photoSourceLabel(selectedPhotos), "success");
         imageButton.textContent = "AI 카드뉴스로 교체";
       } else {
         cardnewsStatus.hidden = true;
@@ -1761,7 +1784,7 @@ export function mountContentStudio(root: HTMLElement): void {
     try {
       const count = Number(imageCount.value);
       const generated = await generateImages(draft.cardNewsPrompt, count, provider, cardKey || undefined, cardKey ? cardModel : serverCardModel);
-      selectedPhoto = undefined;
+      selectedPhotos = [];
       imageSource = generated.length > 0 ? { kind: "ai-generated", provider: CARD_PROVIDER_LABELS[generated[0].provider] } : undefined;
       briefPhoto.hidden = true;
       briefPhotoImage.removeAttribute("src");
@@ -1878,7 +1901,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const resetStudio = (): void => {
     brief = undefined;
     draft = undefined;
-    selectedPhoto = undefined;
+    selectedPhotos = [];
     imageSource = undefined;
     imageUrl = undefined;
     shotstackImageUrl = undefined;
@@ -1912,6 +1935,8 @@ export function mountContentStudio(root: HTMLElement): void {
     briefPhotoImage.alt = "";
     briefPhotoTitle.textContent = "";
     briefPhotoMeta.textContent = "";
+    shortformSource.hidden = true;
+    shortformSource.textContent = "";
     feedLink.hidden = true;
     tagInput.hidden = true;
     videoButton.disabled = true;
@@ -1931,28 +1956,52 @@ export function mountContentStudio(root: HTMLElement): void {
     if (screen === "studio" && saved) resetStudio();
   });
 
+  /**
+   * 사진첩에서 넘어온다. 보내는 쪽이 둘이다.
+   *   사진 상세(gallery.ts) — 단수 필드 하나. 한 장이다
+   *   작업 홈 서랍(deck.ts)  — photos 배열. 최대 5장
+   * 단수 필드를 계속 읽으므로 gallery.ts 는 손대지 않았다.
+   */
   window.addEventListener("promhub:studio-photo-selected", (event) => {
-    const detail = (event as CustomEvent<Partial<StudioPhotoSelection>>).detail;
-    const title = typeof detail?.title === "string" ? detail.title.trim() : "";
-    const region = typeof detail?.region === "string" ? detail.region.trim() : "";
-    const provider = typeof detail?.provider === "string" && detail.provider.trim()
-      ? detail.provider.trim()
-      : "한국관광공사 관광사진 API";
-    const imageUrl = typeof detail?.imageUrl === "string" ? safeMediaUrl(detail.imageUrl) : undefined;
-    if (!title || !imageUrl) return;
+    const detail = (event as CustomEvent<Partial<StudioPhotoSelection> & { photos?: unknown }>).detail;
+    const raw = Array.isArray(detail?.photos) ? detail.photos : [detail];
+    const photos = raw.flatMap((item) => {
+      const value = item as Partial<StudioPhotoSelection> | undefined;
+      const title = typeof value?.title === "string" ? value.title.trim() : "";
+      const region = typeof value?.region === "string" ? value.region.trim() : "";
+      const provider = typeof value?.provider === "string" && value.provider.trim()
+        ? value.provider.trim()
+        : "한국관광공사 관광사진 API";
+      const imageUrl = typeof value?.imageUrl === "string" ? safeMediaUrl(value.imageUrl) : undefined;
+      return title && imageUrl ? [{ title, region, imageUrl, provider }] : [];
+    });
+    if (photos.length === 0) return;
 
     resetStudio();
-    selectedPhoto = { title, region, imageUrl, provider };
-    topicInput.value = title;
-    briefPhotoImage.src = imageUrl;
-    briefPhotoImage.alt = `${title} 선택 사진`;
-    briefPhotoTitle.textContent = title;
-    briefPhotoMeta.textContent = region
-      ? `${provider} 원본 · ${region}`
-      : `${provider} 원본`;
+    selectedPhotos = photos;
+    const [first] = photos;
+    const total = photos.length;
+    topicInput.value = first.title;
+    briefPhotoImage.src = first.imageUrl;
+    briefPhotoImage.alt = `${first.title} 선택 사진`;
+    briefPhotoTitle.textContent = withExtraCount(first.title, total);
+    // 「원본」 뒤 문구는 한 장일 때 예전 그대로다. 여러 장일 때만 개수·지역 수가 붙는다.
+    briefPhotoMeta.textContent = total > 1
+      ? photoSourceLabel(photos)
+      : (first.region ? `${first.provider} 원본 · ${first.region}` : `${first.provider} 원본`);
     briefPhoto.hidden = false;
-    headTopic.textContent = `${title} 사진으로 홍보물 만들기`;
-    setStatus(formStatus, "사진을 첨부했습니다. 글 주제를 확인한 뒤 문구를 만들어 주세요.", "success");
+    headTopic.textContent = total > 1
+      ? `${first.title} 외 ${total - 1}장으로 홍보물 만들기`
+      : `${first.title} 사진으로 홍보물 만들기`;
+    // 숏폼이 첫 장만 쓴다는 것을 미리 알린다. 5장을 골랐는데 영상이 한 장으로 나오면
+    // 결과가 예상과 달라진다.
+    shortformSource.textContent = total > 1
+      ? `숏폼은 첫 장(${first.title})만 사용합니다. 카드뉴스는 ${total}장을 모두 씁니다.`
+      : "";
+    shortformSource.hidden = total <= 1;
+    setStatus(formStatus, total > 1
+      ? `사진 ${total}장을 첨부했습니다. 글 주제를 확인한 뒤 문구를 만들어 주세요.`
+      : "사진을 첨부했습니다. 글 주제를 확인한 뒤 문구를 만들어 주세요.", "success");
   });
 
   window.addEventListener("scroll", () => {
