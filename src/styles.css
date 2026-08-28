@@ -3330,16 +3330,17 @@ html[data-screen="deck"] .app-nav { display: none; }
   padding: 32px 40px;
 }
 
-/* 서랍은 320 그대로다. 시안 패널이 361로 그려진 것은 위와 같은
-   content-box 탓인데, 흐름을 미는 자리표시자가 320이라 시안 본문도
-   1440 − 273 − 320 = 847 로 잡혀 있다. 주석도 두 번 320이라 적었다.
-   여기서는 자리표시자와 패널을 나눌 이유가 없다 — 겹침이 없다. */
+/* 361 = 시안 원문 320(안쪽) + 좌우 padding 20×2 + 경계선 1.
+   시안은 자리표시자(320)와 절대배치 패널(361)이 41px 어긋나 있었다.
+   361 로 가면 안쪽이 320 이 되어 썸네일 156×2 + gap 8 이 그대로 맞는다.
+   320 으로 두면 썸네일이 135.5 로 줄어 시안이 깨지는데, 그 대가로 얻는
+   본문 41px 이 TOP 3 카드 줄 수를 바꾸지 못한다 — 결정문 26절 (7). */
 .deck__drawer {
   display: flex;
   flex: none;
   flex-direction: column;
   gap: 16px;
-  width: 320px;
+  width: 361px;
   border-left: 1px solid var(--line-strong);
   padding: var(--card-pad);
 }
@@ -3774,12 +3775,174 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   transition: background-color var(--duration-sm);
 }
 
+/* ── 서랍 — 사진첩 ────────────────────────────────────────── */
+.deck-drawer__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.deck-drawer__copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.deck-drawer__eyebrow { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
+.deck-drawer__title { margin: 0; font-size: var(--text-title-size); font-weight: 700; line-height: var(--text-title-leading); letter-spacing: var(--text-title-tracking); }
+/* 글리프 예외 — 결정문 2절 예외 (1). 33px 상자 한가운데 놓인 닫기 표식이다. */
+.deck-drawer__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 33px;
+  height: 33px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--dim);
+  font-size: var(--text-body-size);
+  line-height: 1;
+  transition: border-color var(--duration-sm), color var(--duration-sm);
+}
+
+.deck-drawer__search {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+  transition: border-color var(--duration-sm);
+}
+.deck-drawer__search::placeholder { color: var(--faint-mark); }
+
+/* 지역 8개가 320px 에 안 들어가 두 줄이 된다. 사진첩 본 화면과 같은 목록이라
+   줄이지 않는다 — 같은 기능이 두 곳에서 다르게 걸리면 안 된다. */
+.deck-drawer__chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.deck-drawer__chip {
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 4px 12px;
+  background: none;
+  color: var(--dim);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  transition: background-color var(--duration-sm), border-color var(--duration-sm), color var(--duration-sm);
+}
+.deck-drawer__chip[data-active="true"] { border-color: var(--accent); background: var(--accent); color: var(--paper); font-weight: 600; }
+
+/* 156 × 2 + gap 8 = 320. 높이가 고정이라 순번 배지가 모든 칸에서 같은 자리에 온다.
+   정렬(justified) 배치는 행마다 높이가 달라져 배지가 흔들린다. */
+.deck-drawer__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  flex: 1;
+  align-content: start;
+}
+.deck-drawer__thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  height: 113px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 0;
+  background: var(--surface-soft);
+  transition: border-color var(--duration-sm);
+}
+.deck-drawer__thumb--loading { animation: gallery-pulse 1.2s ease-in-out infinite; }
+.deck-drawer__thumb[data-selected="true"] { border-color: var(--accent); }
+.deck-drawer__image { display: block; width: 100%; height: 100%; object-fit: cover; }
+.deck-drawer__veil { position: absolute; inset: 0; background: var(--accent-halo); }
+/* 글리프 예외 — 24px 원 안 순번 숫자. 시안 4b 가 12px/12px 로 그렸다. */
+.deck-drawer__order {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  line-height: 1;
+}
+.deck-drawer__name {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  padding: 4px 8px;
+  background: var(--chip-veil);
+  color: var(--ink);
+  font-size: var(--text-eyebrow-size);
+  font-weight: 600;
+  line-height: var(--text-eyebrow-leading);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 빈 상태와 오류가 같은 상자를 쓴다. 시안에는 둘 다 없어 사진첩 본 화면의 문구를 빌렸다. */
+.deck-drawer__notice {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px dashed var(--line-dash);
+  border-radius: var(--radius-md);
+  padding: var(--card-pad);
+  background: var(--surface-soft);
+  text-align: center;
+}
+.deck-drawer__notice[data-kind="error"] { background: var(--danger-tint); }
+.deck-drawer__notice-label { margin: 0; color: var(--faint-mark); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
+.deck-drawer__notice[data-kind="error"] .deck-drawer__notice-label { color: var(--danger); }
+.deck-drawer__notice-text { margin: 0; font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); }
+.deck-drawer__notice-hint { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+.deck-drawer__notice-action {
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 8px 16px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+  line-height: var(--text-body-leading);
+  transition: background-color var(--duration-sm);
+}
+
+.deck-drawer__foot { display: flex; flex: none; flex-direction: column; gap: 8px; }
+.deck-drawer__submit {
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 8px 16px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+  line-height: var(--text-body-leading);
+  transition: background-color var(--duration-sm);
+}
+.deck-drawer__submit:disabled { background: var(--line); color: var(--faint); }
+.deck-drawer__hint { margin: 0; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+
 @media (hover: hover) {
   .deck-rail__link:hover { background: var(--surface-soft); color: var(--accent); }
   .deck-tool:hover,
   .deck-top__card:hover { background: var(--surface-soft); border-color: var(--accent-soft); }
   .deck-top__more:hover { color: var(--accent-strong); }
-  .deck-top__notice-action:hover { background: var(--accent-strong); }
+  .deck-top__notice-action:hover,
+  .deck-drawer__notice-action:hover,
+  .deck-drawer__submit:not(:disabled):hover { background: var(--accent-strong); }
+  .deck-drawer__thumb:not([data-selected="true"]):hover { border-color: var(--accent-soft); }
+  .deck-drawer__chip:not([data-active="true"]):hover { border-color: var(--accent-soft); color: var(--accent); }
+  .deck-drawer__close:hover { border-color: var(--accent-soft); color: var(--accent); }
+  .deck-drawer__search:hover { border-color: var(--accent-soft); }
   .deck-rail__sns-manage:hover { color: var(--accent-strong); }
   .deck-rail__link--active:hover { background: var(--accent-tint); }
   .deck-rail__account:hover { background: var(--surface-soft); border-color: var(--line-strong); }
@@ -3812,6 +3975,7 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   .deck-summary__card:hover,
   .deck-tool:hover,
   .deck-top__card:hover,
+  .deck-drawer__thumb:hover,
   .leaderboard-summary__card:hover { transition-duration: 0s; }
 }
 
@@ -3827,7 +3991,10 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   .deck-head__period, .deck-head__drawer-open, .deck-chart__tab,
   .deck-block-error__retry, .deck-chart__notice-action,
   .deck-tool, .deck-top__card, .deck-top__more, .deck-top__notice-action { transition: none; }
-  .deck-summary__bar, .deck-chart__canvas--loading, .deck-top__bar { animation: none; opacity: 0.75; }
+  .deck-drawer__thumb, .deck-drawer__chip, .deck-drawer__close,
+  .deck-drawer__search, .deck-drawer__submit, .deck-drawer__notice-action { transition: none; }
+  .deck-summary__bar, .deck-chart__canvas--loading, .deck-top__bar,
+  .deck-drawer__thumb--loading { animation: none; opacity: 0.75; }
   .feature-card[data-status="ready"]:active { transform: none; }
   @media (hover: hover) {
     .feature-card[data-status="ready"]:hover,

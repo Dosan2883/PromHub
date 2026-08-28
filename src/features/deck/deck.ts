@@ -1,4 +1,6 @@
 import { getCurrentUser } from "../auth/auth-state";
+import { fetchPhotos } from "../gallery/gallery-api";
+import type { Photo } from "../gallery/types";
 import { fetchLeaderboard } from "../leaderboard/leaderboard-api";
 import {
   METRICS,
@@ -72,6 +74,20 @@ const AI_TOOLS: { tone: string; mark: string; label: string; note: string }[] = 
 /** 로딩 카드 안 막대 폭. 카드마다 달라야 같은 그림 세 장으로 안 보인다. */
 const TOP_SKELETON_WIDTHS = [200, 160, 180];
 
+/**
+ * 서랍 지역 칩. 사진첩 본 화면(gallery.ts)의 REGIONS 와 같은 목록이다 —
+ * 같은 기능이 두 곳에서 다르게 걸리면 안 된다. 320px 폭에서 두 줄이 되는 것은 감수한다.
+ * 시안이 3개만 그린 것은 자리표시자다(패널에 PLACEHOLDER 라고 적혀 있다).
+ */
+const DRAWER_REGIONS = ["전체", "서울", "부산", "강원", "충청", "전라", "경상", "제주"];
+const ALL_REGIONS = DRAWER_REGIONS[0];
+
+/** 한 번에 담을 수 있는 사진 수. 시안 4b 의 「최대 5장」이다. */
+const MAX_SELECTED = 5;
+
+/** 서랍 격자 스켈레톤 칸 수. 한 화면에 들어오는 6칸을 채운다. */
+const DRAWER_SKELETON = 6;
+
 const todayFormatter = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
 
 /** 로딩 막대 폭. 카드마다 조금씩 달라야 같은 그림 세 장으로 안 보인다. */
@@ -81,6 +97,12 @@ type DeckState =
   | { kind: "loading" }
   | { kind: "error"; message: string }
   | { kind: "ready"; data: LeaderboardData };
+
+/** 서랍은 자기 데이터를 따로 든다 — 성과 데이터와 섞지 않는다. */
+type DrawerState =
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: "ready"; photos: Photo[] };
 
 function escapeHtml(value: string): string {
   const element = document.createElement("span");
@@ -154,8 +176,7 @@ function headMarkup(periodDays: number): string {
         </div>
         <div class="deck-head__actions">
           <select class="deck-head__period" data-period aria-label="조회 기간">${periods}</select>
-          <!-- 서랍은 3단계다. 지금은 자리만 있고 눌러도 아무 일도 없다. -->
-          <button class="deck-head__drawer-open" type="button" disabled>사진첩</button>
+          <button class="deck-head__drawer-open" type="button" data-action="drawer-open">사진첩</button>
         </div>
       </header>`;
 }
@@ -395,6 +416,84 @@ function topMarkup(state: DeckState): string {
       </section>`;
 }
 
+/* ── 서랍 ────────────────────────────────────────────────────── */
+
+/**
+ * 썸네일 한 칸. 156×113 고정이라 순번 배지가 모든 칸에서 같은 자리에 온다 —
+ * 정렬(justified) 배치는 행마다 높이가 달라져 배지가 흔들린다.
+ */
+function thumbMarkup(photo: Photo, order: number): string {
+  const selected = order > 0;
+  return `
+          <button class="deck-drawer__thumb" type="button" data-photo-id="${escapeHtml(photo.id)}"
+            data-selected="${selected}" aria-pressed="${selected}"
+            title="${escapeHtml(photo.title)}">
+            <img class="deck-drawer__image" src="${escapeHtml(photo.imageUrl)}" alt="" loading="lazy" />
+            ${selected ? `<span class="deck-drawer__veil" aria-hidden="true"></span>
+            <span class="deck-drawer__order" aria-hidden="true">${order}</span>` : ""}
+            <span class="deck-drawer__name">${escapeHtml(photo.title)}</span>
+          </button>`;
+}
+
+function drawerBodyMarkup(state: DrawerState, selected: Photo[], region: string, keyword: string): string {
+  if (state.kind === "loading") {
+    return `<div class="deck-drawer__grid" aria-hidden="true">${Array.from({ length: DRAWER_SKELETON }, () => `
+          <span class="deck-drawer__thumb deck-drawer__thumb--loading"></span>`).join("")}
+        </div>`;
+  }
+  if (state.kind === "error") {
+    return `
+        <div class="deck-drawer__notice" role="alert" data-kind="error">
+          <p class="deck-drawer__notice-label">CONNECTION ERROR</p>
+          <p class="deck-drawer__notice-text">사진을 불러올 수 없습니다</p>
+          <p class="deck-drawer__notice-hint">${escapeHtml(state.message)}</p>
+          <button class="deck-drawer__notice-action" type="button" data-action="drawer-reload">다시 시도</button>
+        </div>`;
+  }
+  if (state.photos.length === 0) {
+    // 문구는 사진첩 본 화면의 빈 상태와 같은 규칙으로 만든다 — 조건을 되짚어 준다.
+    const conditions = [region === ALL_REGIONS ? "" : `'${region}'`, keyword ? `'${keyword}'` : ""].filter(Boolean);
+    const hint = conditions.length > 0
+      ? `${conditions.join(" · ")} 조건에 맞는 사진을 찾지 못했습니다.`
+      : "조건을 바꿔 다시 찾아보세요.";
+    return `
+        <div class="deck-drawer__notice" role="status">
+          <p class="deck-drawer__notice-label">EMPTY STATE</p>
+          <p class="deck-drawer__notice-text">검색 결과가 없습니다</p>
+          <p class="deck-drawer__notice-hint">${escapeHtml(hint)}</p>
+        </div>`;
+  }
+  const order = new Map(selected.map((photo, index) => [photo.id, index + 1]));
+  return `<div class="deck-drawer__grid">${state.photos.map((photo) => thumbMarkup(photo, order.get(photo.id) ?? 0)).join("")}
+        </div>`;
+}
+
+function drawerMarkup(state: DrawerState, selected: Photo[], region: string, keyword: string): string {
+  const chips = DRAWER_REGIONS.map((item) => `
+            <button class="deck-drawer__chip" type="button" data-region="${escapeHtml(item)}" data-active="${item === region}" aria-pressed="${item === region}">${escapeHtml(item)}</button>`).join("");
+  const count = selected.length;
+  return `
+      <div class="deck-drawer__head">
+        <div class="deck-drawer__copy">
+          <p class="deck-drawer__eyebrow">DRAWER · 사진첩${count > 0 ? ` · 선택 ${count}장 / 최대 ${MAX_SELECTED}장` : ""}</p>
+          <h2 class="deck-drawer__title">소재 찾기</h2>
+        </div>
+        <button class="deck-drawer__close" type="button" data-action="drawer-close" aria-label="사진첩 닫기">✕</button>
+      </div>
+      <input class="deck-drawer__search" type="search" data-drawer-search
+        placeholder="관광지나 지역으로 검색" aria-label="사진 검색" value="${escapeHtml(keyword)}" />
+      <div class="deck-drawer__chips" role="group" aria-label="지역 선택">${chips}
+      </div>
+      ${drawerBodyMarkup(state, selected, region, keyword)}
+      <div class="deck-drawer__foot">
+        <button class="deck-drawer__submit" type="button"${count === 0 ? " disabled" : ""}>${
+          count === 0 ? "사진을 먼저 고르세요" : `${count}장으로 홍보물 만들기`}</button>
+        <p class="deck-drawer__hint">${count === 0
+          ? `한 번에 ${MAX_SELECTED}장까지 담을 수 있습니다.`
+          : `다시 누르면 담기가 풀립니다. 최대 ${MAX_SELECTED}장.`}</p>
+      </div>`;
+}
+
 function slotMarkup(modifier: string, label: string, note?: string): string {
   return `
       <div class="deck__slot deck__slot--${modifier}">
@@ -411,14 +510,23 @@ export function mountDeck(root: HTMLElement): void {
   let state: DeckState = { kind: "loading" };
   let pending: AbortController | undefined;
 
+  // 서랍 — 열림 여부·데이터·필터·선택을 deck 안에 들고 있는다.
+  // 서랍을 닫아도 선택은 남는다. 실수로 닫았을 때 다시 고르는 수고를 없앤다.
+  let drawerOpen = false;
+  let drawer: DrawerState = { kind: "loading" };
+  let drawerRegion = ALL_REGIONS;
+  let drawerKeyword = "";
+  let selected: Photo[] = [];
+  let drawerPending: AbortController | undefined;
+
   const render = (): void => {
     root.innerHTML = `
       <div class="deck">
         <aside class="deck__rail">${railMarkup(state)}</aside>
         <div class="deck__body">${headMarkup(periodDays)}${summaryMarkup(state)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
         </div>
-        <aside class="deck__drawer" hidden>
-          ${slotMarkup("drawer", "DRAWER · 사진첩", "소재 찾기 — 관광지 검색과 사진 고르기")}
+        <aside class="deck__drawer"${drawerOpen ? "" : " hidden"} aria-label="사진첩">${
+          drawerOpen ? drawerMarkup(drawer, selected, drawerRegion, drawerKeyword) : ""}
         </aside>
       </div>`;
   };
@@ -440,6 +548,38 @@ export function mountDeck(root: HTMLElement): void {
     render();
   };
 
+  const loadPhotos = async (): Promise<void> => {
+    drawerPending?.abort();
+    const controller = new AbortController();
+    drawerPending = controller;
+    drawer = { kind: "loading" };
+    render();
+    try {
+      const page = await fetchPhotos(1, {
+        ...(drawerRegion === ALL_REGIONS ? {} : { region: drawerRegion }),
+        ...(drawerKeyword ? { keyword: drawerKeyword } : {}),
+      }, controller.signal);
+      if (controller.signal.aborted) return;
+      drawer = { kind: "ready", photos: page.photos };
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      drawer = { kind: "error", message: error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다." };
+    }
+    render();
+  };
+
+  /** 다시 누르면 풀린다. 순번은 담은 차례라 중간을 빼면 뒤가 앞으로 당겨진다. */
+  const toggleSelected = (photoId: string): void => {
+    if (drawer.kind !== "ready") return;
+    const photo = drawer.photos.find((item) => item.id === photoId);
+    if (!photo) return;
+    const at = selected.findIndex((item) => item.id === photoId);
+    if (at >= 0) selected = selected.filter((item) => item.id !== photoId);
+    else if (selected.length < MAX_SELECTED) selected = [...selected, photo];
+    else return; // 가득 찼다. 무엇도 바꾸지 않는다.
+    render();
+  };
+
   render();
   void load();
 
@@ -452,6 +592,36 @@ export function mountDeck(root: HTMLElement): void {
 
     if (target.closest('[data-action="reload"]')) {
       void load();
+      return;
+    }
+
+    if (target.closest('[data-action="drawer-open"]')) {
+      drawerOpen = true;
+      render();
+      // 처음 열 때만 불러온다. 다시 열면 앞서 본 목록과 선택이 그대로 남는다.
+      if (drawer.kind === "loading") void loadPhotos();
+      return;
+    }
+    if (target.closest('[data-action="drawer-close"]')) {
+      drawerOpen = false;
+      render();
+      return;
+    }
+    if (target.closest('[data-action="drawer-reload"]')) {
+      void loadPhotos();
+      return;
+    }
+
+    const chip = target.closest<HTMLElement>(".deck-drawer__chip[data-region]");
+    if (chip) {
+      drawerRegion = chip.dataset.region ?? ALL_REGIONS;
+      void loadPhotos();
+      return;
+    }
+
+    const thumb = target.closest<HTMLElement>(".deck-drawer__thumb[data-photo-id]");
+    if (thumb?.dataset.photoId) {
+      toggleSelected(thumb.dataset.photoId);
       return;
     }
 
@@ -473,5 +643,15 @@ export function mountDeck(root: HTMLElement): void {
     if (!(target instanceof HTMLSelectElement) || !target.matches("[data-period]")) return;
     periodDays = Number(target.value);
     void load();
+  });
+
+  // 검색은 엔터로만 건다. 글자마다 부르면 12장을 받아 오는 요청이 줄줄이 쌓인다.
+  root.addEventListener("keydown", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || !target.matches("[data-drawer-search]")) return;
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    drawerKeyword = target.value.trim();
+    void loadPhotos();
   });
 }
