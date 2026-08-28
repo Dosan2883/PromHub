@@ -3449,20 +3449,186 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   border-radius: var(--radius-lg);
   padding: 0 var(--card-pad);
 }
-.deck__slot--head { --deck-slot-h: 56px; }
-.deck__slot--summary { --deck-slot-h: 145px; }
-.deck__slot--chart { --deck-slot-h: 285px; }
 .deck__slot--tools { --deck-slot-h: 75px; }
 .deck__slot--top { --deck-slot-h: 272px; }
 .deck__slot--drawer { flex: 1; }
 .deck__slot-label { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
 .deck__slot-note { color: var(--faint-mark); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 
+/* ── 본문 — 제목 줄 ───────────────────────────────────────── */
+.deck-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.deck-head__copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.deck-head__eyebrow { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); font-weight: 500; line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
+.deck-head__title { margin: 0; font-size: var(--text-display-size); font-weight: 700; line-height: var(--text-display-leading); letter-spacing: var(--text-display-tracking); }
+.deck-head__actions { display: flex; align-items: center; flex: none; gap: 8px; }
+
+/* 기간 선택은 <select> 라 브라우저·OS 가 그리는 네이티브 위젯이다.
+   line-height 선언이 무시되므로 행간 체계의 대상이 아니다 — 결정문 2절 예외 (3). */
+.deck-head__period {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  background: var(--paper);
+  color: var(--dim);
+  font-size: var(--text-body-size);
+  transition: border-color var(--duration-sm);
+}
+.deck-head__drawer-open {
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 8px 16px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+  line-height: var(--text-body-leading);
+  transition: background-color var(--duration-sm);
+}
+
+/* ── 본문 — 요약 카드 ─────────────────────────────────────── */
+.deck-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.deck-summary__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--card-pad);
+  transition: background-color var(--duration-sm);
+}
+.deck-summary__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.deck-summary__label { color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+/* padding 4px 이 배지를 24px 로 만들고, 그 높이가 곧 head 높이다.
+   2px 로 두면 카드 전체가 145 가 아니라 141 이 된다. */
+.deck-summary__change {
+  flex: none;
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: var(--line);
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--text-eyebrow-size);
+  line-height: var(--text-eyebrow-leading);
+}
+.deck-summary__change[data-direction="up"] { background: var(--tone-mint-bg); color: var(--tone-mint-mark); }
+.deck-summary__change[data-direction="down"] { background: var(--danger-tint); color: var(--danger); }
+.deck-summary__value { font-family: var(--mono); font-size: var(--text-display-size); font-weight: 700; line-height: var(--text-display-leading); letter-spacing: var(--text-display-tracking); }
+.deck-summary__note { color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+/* 로딩 막대. 폭·높이는 카드마다 달라 인라인으로 준다 — 같은 그림 세 장으로 안 보이게. */
+.deck-summary__bar { border-radius: var(--radius-sm); background: var(--line); animation: gallery-pulse 1.2s ease-in-out infinite; }
+
+/* ── 본문 — 블록 오류 ─────────────────────────────────────── */
+/* 화면을 통째로 갈아 끼우지 않는다. 이 화면에는 성과 말고도 AI 도구와 TOP 3 가
+   있어서, 성과를 못 불러왔다고 그것들까지 사라지면 안 된다 — 결정문 25절. */
+.deck-block-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  border-radius: var(--radius-lg);
+  padding: var(--card-pad);
+  background: var(--danger-tint);
+}
+.deck-block-error__copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.deck-block-error__label { margin: 0; color: var(--danger); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
+.deck-block-error__title { margin: 0; font-size: var(--text-title-sm-size); font-weight: 600; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); }
+.deck-block-error__message { margin: 0; color: var(--dim); font-size: var(--text-body-size); line-height: var(--text-body-leading); }
+.deck-block-error__actions { display: flex; flex: none; align-items: center; gap: 8px; }
+.deck-block-error__retry {
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 8px 16px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+  line-height: var(--text-body-leading);
+  transition: background-color var(--duration-sm);
+}
+
+/* ── 본문 — 차트 ──────────────────────────────────────────── */
+.deck-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--card-pad);
+}
+.deck-chart__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.deck-chart__copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.deck-chart__eyebrow { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
+.deck-chart__title { margin: 0; font-size: var(--text-title-sm-size); font-weight: 600; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); }
+.deck-chart__tabs { display: flex; flex: none; gap: 4px; border-radius: 999px; padding: 4px; background: var(--line); }
+.deck-chart__tab {
+  border: 0;
+  border-radius: 999px;
+  padding: 2px 12px;
+  background: none;
+  color: var(--dim);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  line-height: var(--text-caption-leading);
+  transition: background-color var(--duration-sm), color var(--duration-sm);
+}
+.deck-chart__tab[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+
+.deck-chart__plot { display: flex; flex-direction: column; gap: 8px; }
+.deck-chart__canvas { overflow: hidden; height: 160px; border-radius: var(--radius-md); background: var(--surface-soft); }
+.deck-chart__canvas--loading { animation: gallery-pulse 1.2s ease-in-out infinite; }
+.deck-chart__svg { display: block; width: 100%; height: 100%; }
+.deck-chart__grid line { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 4; }
+.deck-chart__grid text { fill: var(--faint-mark); font-family: var(--mono); font-size: 9px; }
+/* fill 은 여기서만 정한다. 아래 플랫폼 규칙이 stroke 만 갈아 끼우므로
+   더 구체적인 선택자가 fill 을 덮어 꺾은선 안쪽이 칠해지는 일이 없다. */
+.deck-chart__line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.deck-chart__dot { fill: var(--paper); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.deck-chart__line[data-platform="instagram"], .deck-chart__dot[data-platform="instagram"] { stroke: var(--sns-instagram); }
+.deck-chart__line[data-platform="youtube"], .deck-chart__dot[data-platform="youtube"] { stroke: var(--sns-youtube); }
+.deck-chart__line[data-platform="facebook"], .deck-chart__dot[data-platform="facebook"] { stroke: var(--sns-facebook); }
+.deck-chart__line[data-platform="x"], .deck-chart__dot[data-platform="x"] { stroke: var(--sns-x); }
+.deck-chart__dates { display: flex; justify-content: space-between; color: var(--faint-mark); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
+
+/* 빈 상태와 오류가 같은 상자를 쓴다 — 자리가 비어 보이지 않게 높이를 지킨다. */
+.deck-chart__notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 160px;
+  border: 1px dashed var(--line-dash);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  text-align: center;
+}
+.deck-chart__notice-label { margin: 0; color: var(--faint-mark); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
+.deck-chart__notice-label[data-kind="error"] { color: var(--danger); }
+.deck-chart__notice-text { margin: 0; max-width: 39em; color: var(--muted); font-size: var(--text-body-size); line-height: var(--text-body-leading); }
+.deck-chart__notice-action {
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 8px 16px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+  line-height: var(--text-body-leading);
+  transition: background-color var(--duration-sm);
+}
+
 @media (hover: hover) {
   .deck-rail__link:hover { background: var(--surface-soft); color: var(--accent); }
   .deck-rail__sns-manage:hover { color: var(--accent-strong); }
   .deck-rail__link--active:hover { background: var(--accent-tint); }
   .deck-rail__account:hover { background: var(--surface-soft); border-color: var(--line-strong); }
+  .deck-summary__card:hover { background: var(--surface-soft); }
+  .deck-head__period:hover { border-color: var(--accent-soft); }
+  .deck-chart__tab:not([aria-pressed="true"]):hover { color: var(--accent); }
+  .deck-head__drawer-open:not(:disabled):hover,
+  .deck-block-error__retry:hover,
+  .deck-chart__notice-action:hover { background: var(--accent-strong); }
 }
 
 /* ────────────────────────────────────────────────────────────────
@@ -3483,6 +3649,7 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   .account-menu__item:hover,
   .deck-rail__link:hover,
   .deck-rail__account:hover,
+  .deck-summary__card:hover,
   .leaderboard-summary__card:hover { transition-duration: 0s; }
 }
 
@@ -3494,7 +3661,10 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   .photo-dialog__band { transition: none; }
   .photo-dialog__image { transition: none; }
   .feature-card, .feature-card__arrow, .home-hero__cta, .home-hero__link, .app-nav__link { transition: none; }
-  .deck-rail__link, .deck-rail__account { transition: none; }
+  .deck-rail__link, .deck-rail__account, .deck-summary__card,
+  .deck-head__period, .deck-head__drawer-open, .deck-chart__tab,
+  .deck-block-error__retry, .deck-chart__notice-action { transition: none; }
+  .deck-summary__bar, .deck-chart__canvas--loading { animation: none; opacity: 0.75; }
   .feature-card[data-status="ready"]:active { transform: none; }
   @media (hover: hover) {
     .feature-card[data-status="ready"]:hover,
