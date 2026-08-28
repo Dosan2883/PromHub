@@ -4217,6 +4217,11 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   /* ── deck — 시안에 없는 폭이다. 3·6·7단계가 모두 520 을 기준으로 삼아 왔으므로
      deck 만 빼면 여기서 혼자 깨진 채 남는다. 결정문 31절 ────────────── */
   .deck__body { gap: 16px; padding: 16px; }
+  /* 머리를 세로로 쌓는다. 한 줄로 두면 기간 select·사진첩 버튼이 230 을 먹어
+     제목에 219 만 남고 25px 제목이 2줄이 된다. 성과 화면이 같은 폭에서 이미
+     이렇게 한다(.leaderboard-head) — 같은 상황에서 두 화면이 다르게 움직이면
+     그것이 어긋남이다. gap 은 본문 리듬에 맞춰 16. */
+  .deck-head { align-items: flex-start; flex-direction: column; gap: 16px; }
   .deck-summary { grid-template-columns: minmax(0, 1fr); }
   .deck-tools { grid-template-columns: minmax(0, 1fr); }
 
