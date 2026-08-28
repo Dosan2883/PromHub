@@ -3349,6 +3349,39 @@ html[data-screen="deck"] .app-nav { display: none; }
 }
 .deck__drawer[hidden] { display: none; }
 
+/* 상단바와 스크림은 800px 이하 전용이다. 넓은 폭에서는 레일이 늘 보이므로
+   여는 단추도 덮개도 필요 없다. 기본을 none 으로 두어 1440 을 건드리지 않는다. */
+.deck-topbar { display: none; }
+.deck__scrim { display: none; }
+.deck-topbar__row { display: flex; align-items: center; gap: 8px; }
+/* 글리프 예외 — 결정문 2절 예외 (1). 32px 정사각 한가운데 놓인 표식이다. */
+.deck-topbar__menu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 33px;
+  height: 33px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--dim);
+  font-size: var(--text-body-size);
+  line-height: 1;
+  transition: border-color var(--duration-sm), color var(--duration-sm);
+}
+.deck-topbar__mark { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); }
+.deck-topbar__name { font-size: var(--text-title-sm-size); font-weight: 700; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); }
+.deck-topbar__offline {
+  display: none;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  background: var(--tone-amber-bg);
+}
+
 .deck-rail__brand { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px; }
 .deck-rail__mark { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); }
 .deck-rail__name { font-size: var(--text-title-sm-size); font-weight: 700; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); }
@@ -3944,7 +3977,8 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   .deck-drawer__submit:not(:disabled):hover { background: var(--accent-strong); }
   .deck-drawer__thumb:not([data-selected="true"]):hover { border-color: var(--accent-soft); }
   .deck-drawer__chip:not([data-active="true"]):hover { border-color: var(--accent-soft); color: var(--accent); }
-  .deck-drawer__close:hover { border-color: var(--accent-soft); color: var(--accent); }
+  .deck-drawer__close:hover,
+  .deck-topbar__menu:hover { border-color: var(--accent-soft); color: var(--accent); }
   .deck-drawer__search:hover { border-color: var(--accent-soft); }
   .deck-rail__sns-manage:hover { color: var(--accent-strong); }
   .deck-rail__link--active:hover { background: var(--accent-tint); }
@@ -4007,6 +4041,41 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 }
 
 @media (max-width: 800px) {
+  /* ── deck — 레일을 걷고 본문이 화면을 다 쓴다. 결정문 31절 ──────────
+     313 = 시안 원문 280(콘텐츠) + 좌우 16 + 경계 1. 레일 273 과 같은 보정이다
+     (24절). 280 으로 적으면 안쪽이 248 로 줄어 시안과 다른 화면이 된다.
+     ⚠️ position: fixed 라 흐름에서 빠진다 — 본문은 밀리지 않는다(시안 3b). */
+  .deck__rail {
+    position: fixed;
+    z-index: 40;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    overflow-y: auto;
+    width: min(313px, 88vw);
+    transform: translateX(-100%);
+    transition: transform var(--duration-lg) ease;
+  }
+  .deck[data-rail-open="true"] .deck__rail { transform: translateX(0); }
+
+  .deck__scrim {
+    position: fixed;
+    z-index: 30;
+    inset: 0;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    background: var(--dialog-scrim);
+    transition: opacity var(--duration-lg) ease, visibility var(--duration-lg);
+  }
+  .deck[data-rail-open="true"] .deck__scrim { visibility: visible; opacity: 1; }
+
+  .deck-topbar { display: flex; flex-direction: column; gap: 8px; }
+  /* 오프라인 안내는 한 번만 보인다 — 여기서는 상단바 것만, 레일 것은 끈다.
+     레일 것은 드로어가 닫히면 함께 사라지므로 이 폭에서는 쓸 수 없다. */
+  html[data-offline="true"] .deck-topbar__offline { display: flex; }
+  html[data-offline="true"] .deck__rail .deck-rail__offline { display: none; }
+
   body { padding-bottom: env(safe-area-inset-bottom); }
   .studio-models__grid { grid-template-columns: minmax(0, 1fr); }
   .studio-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }

@@ -162,6 +162,29 @@ function railMarkup(state: DeckState): string {
 
 /* ── 제목 줄 ─────────────────────────────────────────────────── */
 
+/**
+ * 800px 이하에서만 보이는 상단바. 레일이 드로어로 숨으므로 여는 단추가 필요하다.
+ * ⚠️ 오프라인 띠를 여기 한 벌 더 둔다 — 레일 안의 띠는 드로어를 닫으면 함께 사라져
+ * 오프라인인 줄 모르게 된다. `position: fixed` 로 빼내는 길은 막혀 있다:
+ * 드로어를 transform 으로 밀면 transform 이 fixed 자손의 컨테이닝 블록이 되어
+ * 띠가 함께 딸려 나간다. 규칙은 두 벌이지만 화면에 보이는 것은 항상 하나다 —
+ * 801 이상은 레일 것만, 800 이하는 상단바 것만. 결정문 31절.
+ */
+function topbarMarkup(): string {
+  return `
+      <div class="deck-topbar">
+        <div class="deck-topbar__row">
+          <button class="deck-topbar__menu" type="button" data-action="rail-open" aria-label="메뉴 열기">☰</button>
+          <span class="deck-topbar__mark" aria-hidden="true"></span>
+          <span class="deck-topbar__name">PromHub</span>
+        </div>
+        <p class="deck-topbar__offline" role="status">
+          <span class="deck-rail__offline-dot" aria-hidden="true"></span>
+          <span class="deck-rail__offline-text">오프라인 · 저장된 화면만 사용할 수 있습니다</span>
+        </p>
+      </div>`;
+}
+
 function headMarkup(periodDays: number): string {
   const user = getCurrentUser();
   const region = user?.district ?? user?.name ?? "내";
@@ -513,6 +536,9 @@ export function mountDeck(root: HTMLElement): void {
   // 서랍 — 열림 여부·데이터·필터·선택을 deck 안에 들고 있는다.
   // 서랍을 닫아도 선택은 남는다. 실수로 닫았을 때 다시 고르는 수고를 없앤다.
   let drawerOpen = false;
+  // 800px 이하에서만 뜻이 있다. 넓은 폭에서는 레일이 늘 보이므로 이 값이 무엇이든
+  // 화면이 같다 — CSS 가 미디어 쿼리 안에서만 이 상태를 읽는다.
+  let railOpen = false;
   let drawer: DrawerState = { kind: "loading" };
   let drawerRegion = ALL_REGIONS;
   let drawerKeyword = "";
@@ -528,9 +554,10 @@ export function mountDeck(root: HTMLElement): void {
     const caret = keepSearch ? live.selectionStart : null;
 
     root.innerHTML = `
-      <div class="deck">
+      <div class="deck" data-rail-open="${railOpen}">
         <aside class="deck__rail">${railMarkup(state)}</aside>
-        <div class="deck__body">${headMarkup(periodDays)}${summaryMarkup(state)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
+        <div class="deck__scrim" data-action="rail-close" aria-hidden="true"></div>
+        <div class="deck__body">${topbarMarkup()}${headMarkup(periodDays)}${summaryMarkup(state)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
         </div>
         <aside class="deck__drawer"${drawerOpen ? "" : " hidden"} aria-label="사진첩">${
           drawerOpen ? drawerMarkup(drawer, selected, drawerRegion, drawerKeyword) : ""}
@@ -608,6 +635,17 @@ export function mountDeck(root: HTMLElement): void {
       return;
     }
 
+    if (target.closest('[data-action="rail-open"]')) {
+      railOpen = true;
+      render();
+      return;
+    }
+    if (target.closest('[data-action="rail-close"]')) {
+      railOpen = false;
+      render();
+      return;
+    }
+
     if (target.closest('[data-action="drawer-open"]')) {
       drawerOpen = true;
       render();
@@ -671,7 +709,24 @@ export function mountDeck(root: HTMLElement): void {
     // 표 전체 보기까지 전부 button 이다.
     const link = target.closest<HTMLElement>("button[data-screen]");
     const screen = link?.dataset.screen;
-    if (screen) window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));
+    if (screen) {
+      // 좁은 폭에서 레일은 덮개다. 눌러서 화면을 옮겼으면 덮개는 걷혀야 한다 —
+      // 안 그러면 돌아왔을 때 열린 채로 맞는다.
+      railOpen = false;
+      render();
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));
+    }
+  });
+
+  // 좁은 폭에서 서랍은 화면을 통째로 덮는다. 되돌아갈 길이 ✕ 하나뿐이면 부족하다.
+  // 덮고 있는 쪽부터 걷는다 — 서랍이 레일 위에 온다.
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (document.documentElement.dataset.screen !== "deck") return;
+    if (drawerOpen) drawerOpen = false;
+    else if (railOpen) railOpen = false;
+    else return;
+    render();
   });
 
   root.addEventListener("change", (event) => {
