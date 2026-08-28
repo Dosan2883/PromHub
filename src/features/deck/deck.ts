@@ -520,6 +520,13 @@ export function mountDeck(root: HTMLElement): void {
   let drawerPending: AbortController | undefined;
 
   const render = (): void => {
+    // 서랍은 상태가 바뀔 때마다 통째로 다시 그린다. 검색칸도 새 요소가 되므로
+    // 엔터로 검색하면 커서가 빠진다. 치던 자리까지 되살린다.
+    // 서랍을 닫는 render 는 검색칸이 사라지므로 next 가 없어 저절로 건너뛴다.
+    const live = document.activeElement;
+    const keepSearch = live instanceof HTMLInputElement && live.matches("[data-drawer-search]");
+    const caret = keepSearch ? live.selectionStart : null;
+
     root.innerHTML = `
       <div class="deck">
         <aside class="deck__rail">${railMarkup(state)}</aside>
@@ -529,6 +536,12 @@ export function mountDeck(root: HTMLElement): void {
           drawerOpen ? drawerMarkup(drawer, selected, drawerRegion, drawerKeyword) : ""}
         </aside>
       </div>`;
+
+    if (!keepSearch) return;
+    const next = root.querySelector<HTMLInputElement>("[data-drawer-search]");
+    if (!next) return;
+    next.focus();
+    if (caret !== null) next.setSelectionRange(caret, caret);
   };
 
   const load = async (): Promise<void> => {
