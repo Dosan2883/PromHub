@@ -61,6 +61,18 @@ function accountStrip(accounts: SocialAccount[]): string {
           </span>`).join("");
 }
 
+/*
+ * ⚠️ source === "demo" 에 걸린 표시 3종은 현재 화면에 뜨지 않는다.
+ *    서버가 source 를 항상 "live" 로 보내기 때문이다
+ *    (server/features/leaderboard/leaderboard-routes.ts — "demo" 를 보내는 코드가 없다).
+ *    실측: 「예시」 칩 0개, 워터마크 0개.
+ *
+ *    지어낸 지표를 알리는 **실제 표시**는 다른 곳에 있다.
+ *      성과 화면 — 표 위 <caption>
+ *      deck     — TOP 3 카드의 .deck-top__estimated 칩 (metricsSource 로 판별)
+ *
+ *    지우지 않고 두는 이유와 되살리는 법은 결정문 26절에 있다.
+ */
 function summaryCards(trends: SocialTrend[], source: LeaderboardData["source"]): string {
   const cards: { metric: LeaderboardMetric; label: string; note: string }[] = [
     { metric: "views", label: "총 조회수", note: "선택 기간 합계" },

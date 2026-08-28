@@ -3147,6 +3147,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 
 /* 카드 한 장만 캡처돼도 숫자 옆에 붙어 간다. 아래 note 한 줄로는 잘려 나간다.
    모양은 같은 줄의 증감 칩(__change)을 그대로 따라 두 표시가 한 세트로 읽히게 한다. */
+/* ⚠️ 이 둘은 source === "demo" 에 걸려 있어 현재 뜨지 않는다 — 서버가 "live" 만 보낸다.
+   실측 0개. 실제 표시는 .leaderboard-posts__caption(성과)과 .deck-top__estimated(deck)다.
+   결정문 26절. */
 .leaderboard-summary__demo { flex: none; border-radius: 999px; padding: 4px 8px; background: var(--line-strong); color: var(--dim); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0; }
 .leaderboard-summary__note { display: block; margin-top: 9px; color: var(--faint); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 
@@ -3198,7 +3201,10 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-posts__table { width: 100%; border-collapse: collapse; }
 
 /* 표만 잘라 캡처해도 남고, 화면을 읽어 주는 순서에서도 표 내용보다 먼저 나온다. */
-.leaderboard-posts__caption { padding: 0 12px 12px; color: var(--faint); font-size: var(--text-eyebrow-size); line-height: 1.5; text-align: left; word-break: keep-all; }
+/* 이 문장이 지어낸 지표를 알리는 실제 표시다. 10px --faint 로는 숫자만 읽고 넘어가서
+   읽는 문장에 맞는 크기(caption)와 대비(--dim, 8.0:1)로 올렸다. 문구는 그대로다 —
+   코드 경계(채널·시각은 실제, 조회수·좋아요는 지어낸 값)와 이미 정확히 맞는다. */
+.leaderboard-posts__caption { padding: 0 12px 12px; color: var(--dim); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); text-align: left; word-break: keep-all; }
 .leaderboard-posts__table th { border-bottom: 1px solid var(--line); padding: 10px 12px; color: var(--faint); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); font-weight: 500; text-align: left; white-space: nowrap; }
 .leaderboard-posts__table th:nth-child(3),
 .leaderboard-posts__table th:nth-child(4) { text-align: right; }
