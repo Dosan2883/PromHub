@@ -621,10 +621,27 @@ export function mountDeck(root: HTMLElement): void {
   };
 
   render();
-  void load();
+
+  // ⚠️ 마운트 시점에는 부르지 않는다. 모든 화면이 부팅 때 함께 마운트되는데
+  // 그때는 로그인 전이라 /api/leaderboard 가 401 을 받는다.
+  // 같은 API·같은 자격을 쓰는 성과 화면(leaderboard.ts)이 이미 「화면에 들어올 때」
+  // 부르고 있어 그 방법을 그대로 가져왔다.
+  //
+  // queueMicrotask 로 미룬 뒤 실제로 착지한 화면을 다시 보는 것이 핵심이다 —
+  // navigate 는 「요청」이고, 홍보 계정이 아니면 main.ts 가 홈으로 되돌린다.
+  const loadIfOnDeck = (): void => {
+    if (document.documentElement.dataset.screen === "deck") void load();
+  };
+  window.addEventListener("promhub:navigate", (event) => {
+    const { screen } = (event as CustomEvent<{ screen?: unknown }>).detail ?? {};
+    if (screen !== "deck") return;
+    queueMicrotask(loadIfOnDeck);
+  });
 
   // 로그인·로그아웃으로 계정 카드와 성과 데이터가 함께 달라진다.
-  window.addEventListener("promhub:auth-changed", () => { void load(); });
+  // ⚠️ deck 에 있을 때만이다. 로그아웃은 홈으로 물러나므로 조건 없이 부르면
+  // deck 에 있지도 않은데 두 번째 401 이 난다.
+  window.addEventListener("promhub:auth-changed", () => { queueMicrotask(loadIfOnDeck); });
 
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
