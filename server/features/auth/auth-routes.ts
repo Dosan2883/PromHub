@@ -229,6 +229,21 @@ export async function handleAuthRoute(
       return true;
     }
 
+    // 세션만으로 지우게 두면 자리를 비운 사이 남이 계정을 없앨 수 있다.
+    // 되돌릴 수 없는 일이라 아이디까지 함께 받아, 어느 계정을 지우는지 알고 누르게 한다.
+    const body = await deps.readBody(request);
+    const candidate = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+    if (!isNonEmptyString(candidate.username) || !isNonEmptyString(candidate.password)) {
+      deps.sendJson(response, 400, { message: "탈퇴하려면 아이디와 비밀번호를 입력해 주세요." });
+      return true;
+    }
+    const matches = candidate.username.trim() === user.username
+      && await verifyPassword(candidate.password, user.passwordHash);
+    if (!matches) {
+      deps.sendJson(response, 400, { message: "아이디 또는 비밀번호가 올바르지 않습니다." });
+      return true;
+    }
+
     await saveUsers(runtimeConfig.dataDirectory, users.filter((existing) => existing.id !== user.id));
 
     const posts = await readPosts(runtimeConfig.dataDirectory);
