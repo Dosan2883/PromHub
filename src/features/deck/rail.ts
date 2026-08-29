@@ -43,14 +43,9 @@ function railLinksMarkup(activeScreen: string | undefined): string {
   }).join("");
 }
 
-function railMarkup(accounts: AccountsState, activeScreen: string | undefined): string {
-  const user = getCurrentUser();
+function railMarkup(accounts: AccountsState, activeScreen: string | undefined, menuOpen: boolean): string {
   const list = accounts.kind === "ready" ? accounts.accounts : [];
   const connected = list.filter((account) => account.connected).length;
-  const initial = user ? [...user.name][0] ?? "·" : "·";
-  // 지역이 없는 계정(가입 때 고르지 않은 경우)은 이름을 대신 보여준다.
-  const province = user?.province ?? "";
-  const district = user?.district ?? user?.name ?? "";
 
   return `
     <button class="deck-rail__brand" type="button" data-screen="home" aria-label="홈으로">
@@ -73,15 +68,50 @@ function railMarkup(accounts: AccountsState, activeScreen: string | undefined): 
         <span class="deck-rail__offline-dot" aria-hidden="true"></span>
         <span class="deck-rail__offline-text">오프라인 · 저장된 화면만 사용할 수 있습니다</span>
       </p>
-      <!-- 계정 메뉴(마이페이지·로그아웃)는 아직 안 붙였다. 눌러도 아무 일도 없다 — deck.ts에서 옮긴 그대로. -->
-      <button class="deck-rail__account" type="button">
-        <span class="deck-rail__avatar" aria-hidden="true">${escapeHtml(initial)}</span>
-        <span class="deck-rail__identity">
-          ${province ? `<span class="deck-rail__province">${escapeHtml(province)}</span>` : ""}
-          <span class="deck-rail__district">${escapeHtml(district)}</span>
-        </span>
-      </button>
+      ${accountMenuMarkup(menuOpen)}
     </div>`;
+}
+
+/**
+ * 계정 카드와 그 위로 열리는 메뉴.
+ *
+ * 헤더 계정 메뉴(main.ts)의 .account-menu__head · __head-name · __item 과
+ * .app-nav__role-badge 를 그대로 쓴다 — 내용이 같으니 같게 보여야 한다.
+ * 배지는 알약이지만 읽는 글자라 역할 행간을 쓴다(34절 (1)) — 그 클래스가 이미 그렇다.
+ *
+ * 배선은 둘 다 이미 있는 것에 얹는다:
+ *   마이페이지 — 아래 root 클릭 위임의 button[data-screen]
+ *   로그아웃   — main.ts 가 #app 에서 위임 처리하는 [data-account-action]
+ *
+ * ⚠️ 「회원 탈퇴」는 넣지 않는다. 팀원이 상단에서 빼고 마이페이지 안으로 옮겼다.
+ *    「계정 설정」도 넣지 않는다. settings 화면에 실제 설정 기능이 없다. 결정문 41절.
+ */
+function accountMenuMarkup(open: boolean): string {
+  const user = getCurrentUser();
+  if (!user) return "";
+  const initial = [...user.name][0] ?? "·";
+  const province = user.province ?? "";
+  const district = user.district ?? user.name;
+  const roleName = user.role === "creator" ? "제작 계정" : "일반 계정";
+  return `
+      <div class="deck-rail__account-wrap" data-open="${open}">
+        <div class="deck-rail__menu" role="menu"${open ? "" : " hidden"}>
+          <p class="account-menu__head">
+            <span class="account-menu__head-name">${escapeHtml(user.name)}</span>
+            <span class="app-nav__role-badge app-nav__role-badge--${user.role}">${escapeHtml(roleName)}</span>
+          </p>
+          <button class="account-menu__item" type="button" role="menuitem" data-screen="my-page">마이페이지</button>
+          <button class="account-menu__item" type="button" role="menuitem" data-account-action="logout">로그아웃</button>
+        </div>
+        <button class="deck-rail__account" type="button" data-action="account-menu"
+          aria-haspopup="menu" aria-expanded="${open}">
+          <span class="deck-rail__avatar" aria-hidden="true">${escapeHtml(initial)}</span>
+          <span class="deck-rail__identity">
+            ${province ? `<span class="deck-rail__province">${escapeHtml(province)}</span>` : ""}
+            <span class="deck-rail__district">${escapeHtml(district)}</span>
+          </span>
+        </button>
+      </div>`;
 }
 
 /**
@@ -108,6 +138,8 @@ function topbarMarkup(): string {
 export function mountRail(root: HTMLElement): void {
   let accounts: AccountsState = { kind: "idle" };
   let railOpen = false;
+  // 계정 메뉴는 render() 가 통째로 다시 그려도 살아남아야 해서 여기 둔다.
+  let accountMenuOpen = false;
   let pending: AbortController | undefined;
 
   const currentScreen = (): string | undefined => document.documentElement.dataset.screen;
@@ -120,8 +152,29 @@ export function mountRail(root: HTMLElement): void {
     root.innerHTML = `
       ${topbarMarkup()}
       <div class="deck__scrim" data-action="rail-close" aria-hidden="true"></div>
-      <aside class="deck__rail">${railMarkup(accounts, currentScreen())}</aside>`;
+      <aside class="deck__rail">${railMarkup(accounts, currentScreen(), accountMenuOpen)}</aside>`;
     document.documentElement.dataset.railOpen = String(railOpen);
+  };
+
+  /**
+   * ⚠️ 여닫기는 render() 를 부르지 않는다. render() 는 root.innerHTML 을 통째로 갈아
+   * 끼우므로, 토글할 때 다시 그리면 방금 누른 요소가 DOM 에서 떨어져 나가 아래
+   * 바깥 클릭 판정(closest)이 떨어진 가지를 훑게 된다. 헤더 계정 메뉴(main.ts)와
+   * 같이 속성만 손대고, 상태는 accountMenuOpen 에 둬 render() 가 다시 반영한다.
+   */
+  const applyAccountMenu = (): void => {
+    const wrap = root.querySelector<HTMLElement>(".deck-rail__account-wrap");
+    if (!wrap) return;
+    wrap.dataset.open = String(accountMenuOpen);
+    wrap.querySelector(".deck-rail__account")?.setAttribute("aria-expanded", String(accountMenuOpen));
+    const panel = wrap.querySelector<HTMLElement>(".deck-rail__menu");
+    if (panel) panel.hidden = !accountMenuOpen;
+  };
+
+  const closeAccountMenu = (): void => {
+    if (!accountMenuOpen) return;
+    accountMenuOpen = false;
+    applyAccountMenu();
   };
 
   // ⚠️ 마운트 시점에는 부르지 않는다 — 부팅 때는 로그인 전이라 /api/leaderboard가
@@ -148,6 +201,9 @@ export function mountRail(root: HTMLElement): void {
   render();
 
   window.addEventListener("promhub:navigate", () => {
+    // 메뉴 항목이 화면을 옮기는 것이라 옮긴 뒤에도 떠 있으면 안 된다. 레일은 공용이라
+    // 화면이 바뀌어도 남는다 — 헤더 메뉴도 showScreen() 에서 같이 닫는다.
+    accountMenuOpen = false;
     queueMicrotask(() => {
       render();
       void loadIfNeeded();
@@ -167,6 +223,13 @@ export function mountRail(root: HTMLElement): void {
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
     if (!target) return;
+
+    if (target.closest('[data-action="account-menu"]')) {
+      accountMenuOpen = !accountMenuOpen;
+      applyAccountMenu();
+      if (accountMenuOpen) root.querySelector<HTMLElement>(".account-menu__item")?.focus();
+      return;
+    }
 
     if (target.closest('[data-action="rail-open"]')) {
       railOpen = true;
@@ -189,8 +252,19 @@ export function mountRail(root: HTMLElement): void {
     }
   });
 
+  // 바깥을 누르면 닫는다 — 헤더 계정 메뉴와 같은 방식이다.
+  // 감싸개 안(카드·항목)은 위 위임이 이미 처리했으므로 여기서 건드리지 않는다.
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof HTMLElement ? event.target : undefined;
+    if (target?.closest(".deck-rail__account-wrap")) return;
+    closeAccountMenu();
+  });
+
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !railOpen) return;
+    if (event.key !== "Escape") return;
+    // 덮고 있는 쪽부터 걷는다 — 계정 메뉴가 레일 위에 뜬다(31절 서랍·레일 순서와 같다).
+    if (accountMenuOpen) { closeAccountMenu(); return; }
+    if (!railOpen) return;
     railOpen = false;
     document.documentElement.dataset.railOpen = "false";
   });

@@ -3551,6 +3551,25 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 .deck-rail__offline-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--tone-amber-icon); }
 .deck-rail__offline-text { color: var(--tone-amber-ink); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 
+/* 계정 메뉴. 계정 카드가 레일 맨 아래라 위로 연다.
+   ⚠️ absolute 라 흐름에서 빠진다 — 닫혔든 열렸든 레일·foot·카드 높이가 안 바뀐다.
+   안쪽은 헤더 계정 메뉴(.account-menu__head · __item)를 그대로 쓴다 — 결정문 41절. */
+.deck-rail__account-wrap { position: relative; display: grid; }
+.deck-rail__menu {
+  position: absolute;
+  z-index: 40;
+  right: 0;
+  bottom: calc(100% + 8px);
+  left: 0;
+  display: grid;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 6px;
+  background: var(--paper);
+  box-shadow: 0 14px 34px -18px var(--card-shadow);
+}
+
 .deck-rail__account {
   display: flex;
   align-items: center;
