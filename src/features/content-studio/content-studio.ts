@@ -1959,7 +1959,7 @@ export function mountContentStudio(root: HTMLElement): void {
   /**
    * 사진첩에서 넘어온다. 보내는 쪽이 둘이다.
    *   사진 상세(gallery.ts) — 단수 필드 하나. 한 장이다
-   *   작업 홈 서랍(deck.ts)  — photos 배열. 최대 5장
+   *   워크스페이스 서랍(deck.ts)  — photos 배열. 최대 5장
    * 단수 필드를 계속 읽으므로 gallery.ts 는 손대지 않았다.
    */
   window.addEventListener("promhub:studio-photo-selected", (event) => {

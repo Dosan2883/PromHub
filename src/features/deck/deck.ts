@@ -30,28 +30,11 @@ import type { DeployedPostMetric, LeaderboardData, LeaderboardMetric, SocialTren
  * 이 화면에는 성과 말고도 AI 도구와 TOP 3 가 있어 그 방식이면 함께 사라진다.
  */
 
-type RailItem = {
-  label: string;
-  /** 이 화면 자신이면 screen을 비운다 — 눌러도 갈 곳이 없다. */
-  screen?: string;
-};
-
 /**
- * 여섯 항목이 언제나 다 보인다. 이 화면 자체가 홍보 계정 전용이라
- * .app-nav 처럼 "홍보물 만들기·성과를 숨기는" 처리가 필요 없다.
- *
- * 「작업 홈」이 맨 위인 이유: 레일이 있는 화면은 이 화면뿐이다. 레일을 보는 사람은
- * 이미 작업 홈에 들어와 있으므로 현재 위치가 먼저고, 밖으로 나가는 문(홈)이 그다음이다.
- * 상단 헤더는 반대로 「홈」이 먼저다 — 헤더는 홈의 것이고 레일은 이 화면의 것이다.
+ * 레일(왼쪽 메뉴)과 그 안의 "워크스페이스" 이름은 rail.ts로 옮겼다 — 작업요청
+ * "레일 고정 셸" 1단계로 studio 화면에도 같은 레일이 걸쳐 있어야 해서, deck 전용
+ * 화면 밖(main.ts가 마운트)으로 뺐다. 이 파일은 이제 본문(레일 오른쪽)만 그린다.
  */
-const RAIL_ITEMS: RailItem[] = [
-  { label: "작업 홈" },
-  { label: "홈", screen: "home" },
-  { label: "홍보물 만들기", screen: "studio" },
-  { label: "피드", screen: "feed" },
-  { label: "성과", screen: "dashboard" },
-  { label: "관광 데이터", screen: "gallery" },
-];
 
 const SUMMARY_CARDS: { metric: LeaderboardMetric; label: string; note: string }[] = [
   { metric: "views", label: "총 조회수", note: "선택 기간 합계 · 이전 기간 대비" },
@@ -122,80 +105,7 @@ function escapeHtml(value: string): string {
   return element.innerHTML;
 }
 
-/* ── 레일 ────────────────────────────────────────────────────── */
-
-function railMarkup(state: DeckState): string {
-  const user = getCurrentUser();
-  const accounts = state.kind === "ready" ? state.data.accounts : [];
-  const connected = accounts.filter((account) => account.connected).length;
-  const initial = user ? [...user.name][0] ?? "·" : "·";
-  // 지역이 없는 계정(가입 때 고르지 않은 경우)은 이름을 대신 보여준다.
-  const province = user?.province ?? "";
-  const district = user?.district ?? user?.name ?? "";
-
-  const links = RAIL_ITEMS.map((item) => {
-    const active = item.screen ? "" : " deck-rail__link--active";
-    const current = item.screen ? "" : ' aria-current="page"';
-    const target = item.screen ? ` data-screen="${escapeHtml(item.screen)}"` : "";
-    return `<button class="deck-rail__link${active}" type="button"${target}${current}>${escapeHtml(item.label)}</button>`;
-  }).join("");
-
-  return `
-    <div class="deck-rail__brand">
-      <span class="deck-rail__mark" aria-hidden="true"></span>
-      <span class="deck-rail__name">PromHub</span>
-    </div>
-    <nav class="deck-rail__nav" aria-label="주요 기능">${links}</nav>
-    <div class="deck-rail__sns">
-      <span class="deck-rail__sns-label">SNS 연결</span>
-      <span class="deck-rail__sns-count">${connected} / ${accounts.length || 4} 채널</span>
-      ${connected > 0
-        ? `<span class="deck-rail__sns-marks">${accounts.filter((account) => account.connected).map((account) => `
-            <span class="deck-rail__sns-mark" data-platform="${account.platform}">${escapeHtml(PLATFORM_MARKS[account.platform])}</span>`).join("")}
-        </span>`
-        : '<span class="deck-rail__sns-note">연결하면 성과가 채워집니다</span>'}
-      <button class="deck-rail__sns-manage" type="button" data-screen="dashboard">계정 관리 →</button>
-    </div>
-    <div class="deck-rail__foot">
-      <p class="deck-rail__offline" role="status">
-        <span class="deck-rail__offline-dot" aria-hidden="true"></span>
-        <span class="deck-rail__offline-text">오프라인 · 저장된 화면만 사용할 수 있습니다</span>
-      </p>
-      <!-- 계정 메뉴(마이페이지·로그아웃)는 아직 안 붙였다. 눌러도 아무 일도 없다 — 결정문 24절 (8). -->
-      <button class="deck-rail__account" type="button">
-        <span class="deck-rail__avatar" aria-hidden="true">${escapeHtml(initial)}</span>
-        <span class="deck-rail__identity">
-          ${province ? `<span class="deck-rail__province">${escapeHtml(province)}</span>` : ""}
-          <span class="deck-rail__district">${escapeHtml(district)}</span>
-        </span>
-      </button>
-    </div>`;
-}
-
 /* ── 제목 줄 ─────────────────────────────────────────────────── */
-
-/**
- * 800px 이하에서만 보이는 상단바. 레일이 드로어로 숨으므로 여는 단추가 필요하다.
- * ⚠️ 오프라인 띠를 여기 한 벌 더 둔다 — 레일 안의 띠는 드로어를 닫으면 함께 사라져
- * 오프라인인 줄 모르게 된다. `position: fixed` 로 빼내는 길은 막혀 있다:
- * 드로어를 transform 으로 밀면 transform 이 fixed 자손의 컨테이닝 블록이 되어
- * 띠가 함께 딸려 나간다. 규칙은 두 벌이지만 화면에 보이는 것은 항상 하나다 —
- * 801 이상은 레일 것만, 800 이하는 상단바 것만. 결정문 31절.
- */
-function topbarMarkup(): string {
-  return `
-      <div class="deck-topbar">
-        <div class="deck-topbar__row">
-          <button class="deck-topbar__menu" type="button" data-action="rail-open" aria-label="메뉴 열기">☰</button>
-          <span class="deck-topbar__mark" aria-hidden="true"></span>
-          <span class="deck-topbar__name">PromHub</span>
-        </div>
-        <p class="deck-topbar__offline" role="status">
-          <span class="deck-rail__offline-dot" aria-hidden="true"></span>
-          <span class="deck-rail__offline-text">오프라인 · 저장된 화면만 사용할 수 있습니다</span>
-        </p>
-      </div>`;
-}
 
 function headMarkup(periodDays: number): string {
   const user = getCurrentUser();
@@ -548,9 +458,6 @@ export function mountDeck(root: HTMLElement): void {
   // 서랍 — 열림 여부·데이터·필터·선택을 deck 안에 들고 있는다.
   // 서랍을 닫아도 선택은 남는다. 실수로 닫았을 때 다시 고르는 수고를 없앤다.
   let drawerOpen = false;
-  // 800px 이하에서만 뜻이 있다. 넓은 폭에서는 레일이 늘 보이므로 이 값이 무엇이든
-  // 화면이 같다 — CSS 가 미디어 쿼리 안에서만 이 상태를 읽는다.
-  let railOpen = false;
   let drawer: DrawerState = { kind: "loading" };
   let drawerRegion = ALL_REGIONS;
   let drawerKeyword = "";
@@ -566,10 +473,8 @@ export function mountDeck(root: HTMLElement): void {
     const caret = keepSearch ? live.selectionStart : null;
 
     root.innerHTML = `
-      <div class="deck" data-rail-open="${railOpen}">
-        <aside class="deck__rail">${railMarkup(state)}</aside>
-        <div class="deck__scrim" data-action="rail-close" aria-hidden="true"></div>
-        <div class="deck__body">${topbarMarkup()}${headMarkup(periodDays)}${summaryMarkup(state)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
+      <div class="deck">
+        <div class="deck__body">${headMarkup(periodDays)}${summaryMarkup(state)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
         </div>
         <aside class="deck__drawer"${drawerOpen ? "" : " hidden"} aria-label="사진첩">${
           drawerOpen ? drawerMarkup(drawer, selected, drawerRegion, drawerKeyword) : ""}
@@ -664,17 +569,6 @@ export function mountDeck(root: HTMLElement): void {
       return;
     }
 
-    if (target.closest('[data-action="rail-open"]')) {
-      railOpen = true;
-      render();
-      return;
-    }
-    if (target.closest('[data-action="rail-close"]')) {
-      railOpen = false;
-      render();
-      return;
-    }
-
     if (target.closest('[data-action="drawer-open"]')) {
       drawerOpen = true;
       render();
@@ -734,27 +628,19 @@ export function mountDeck(root: HTMLElement): void {
     // ⚠️ 요소 종류로 먼저 좁힌다. main.ts 가 <html> 에도 data-screen 을 박으므로
     // (showScreen), 속성만으로 훑으면 closest 가 거기까지 올라가 deck 안 아무 클릭이나
     // 자기 화면 이동을 부른다 — 포커스를 뺏기고 화면이 맨 위로 튄다.
-    // deck 의 이동 단추는 레일 6칸 · 계정 관리 · SNS 연결 · AI 카드 3종 · 첫 홍보물 ·
-    // 표 전체 보기까지 전부 button 이다.
+    // 레일은 이제 rail.ts 몫이라, 여기 남은 이동 단추는 deck 본문 안의 것뿐이다 —
+    // 계정 관리 · SNS 연결 · AI 카드 3종 · 첫 홍보물 만들기 · 표 전체 보기.
     const link = target.closest<HTMLElement>("button[data-screen]");
     const screen = link?.dataset.screen;
-    if (screen) {
-      // 좁은 폭에서 레일은 덮개다. 눌러서 화면을 옮겼으면 덮개는 걷혀야 한다 —
-      // 안 그러면 돌아왔을 때 열린 채로 맞는다.
-      railOpen = false;
-      render();
-      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));
-    }
+    if (screen) window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));
   });
 
-  // 좁은 폭에서 서랍은 화면을 통째로 덮는다. 되돌아갈 길이 ✕ 하나뿐이면 부족하다.
-  // 덮고 있는 쪽부터 걷는다 — 서랍이 레일 위에 온다.
+  // 좁은 폭에서 서랍은 화면을 통째로 덮는다. 레일 열림/닫힘은 이제 rail.ts가 맡는다.
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     if (document.documentElement.dataset.screen !== "deck") return;
-    if (drawerOpen) drawerOpen = false;
-    else if (railOpen) railOpen = false;
-    else return;
+    if (!drawerOpen) return;
+    drawerOpen = false;
     render();
   });
 

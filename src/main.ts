@@ -4,6 +4,7 @@ import { logout, withdraw } from "./features/auth/auth-api";
 import { getCurrentUser, initAuthState, setCurrentUser } from "./features/auth/auth-state";
 import { mountContentStudio } from "./features/content-studio/content-studio";
 import { mountDeck } from "./features/deck/deck";
+import { mountRail } from "./features/deck/rail";
 import { mountGallery } from "./features/gallery/gallery";
 import { mountHome } from "./features/home/home";
 import { mountLeaderboard } from "./features/leaderboard/leaderboard";
@@ -24,7 +25,7 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { label: "홈", screen: "home" },
-  { label: "작업 홈", screen: "deck" },
+  { label: "워크스페이스", screen: "deck" },
   { label: "홍보물 만들기", screen: "studio" },
   { label: "피드", screen: "feed" },
   { label: "성과", screen: "dashboard" },
@@ -136,6 +137,7 @@ application.innerHTML = `
     <button class="app-menu__link" type="button" data-screen="dashboard">성과</button>
     <button class="app-menu__link" type="button" data-screen="gallery">관광 데이터</button>
   </nav>
+  <div id="app-rail-root"></div>
   <div class="screen" id="deck-screen" tabindex="-1" hidden>
     <div id="deck-root"></div>
   </div>
@@ -184,6 +186,7 @@ const settingsScreen = document.querySelector<HTMLElement>("#settings-screen");
 const myPageScreen = document.querySelector<HTMLElement>("#my-page-screen");
 const loginScreen = document.querySelector<HTMLElement>("#login-screen");
 const deckRoot = document.querySelector<HTMLElement>("#deck-root");
+const appRailRoot = document.querySelector<HTMLElement>("#app-rail-root");
 const homeRoot = document.querySelector<HTMLElement>("#home-root");
 const contentStudioRoot = document.querySelector<HTMLElement>("#content-studio-root");
 const postFeedRoot = document.querySelector<HTMLElement>("#post-feed-root");
@@ -203,7 +206,7 @@ const menuToggle = document.querySelector<HTMLButtonElement>(".app-nav__menu-tog
 const appMenu = document.querySelector<HTMLElement>(".app-menu");
 
 if (
-  !deckScreen || !deckRoot ||
+  !deckScreen || !deckRoot || !appRailRoot ||
   !homeScreen || !studioScreen || !feedScreen || !galleryScreen || !dashboardScreen || !shortformScreen || !photosScreen || !settingsScreen || !myPageScreen || !loginScreen ||
   !homeRoot || !contentStudioRoot || !postFeedRoot || !galleryRoot || !leaderboardRoot || !shortformRoot || !photosRoot || !settingsRoot || !myPageRoot || !authRoot ||
   !notice || !appNav || !navActions || !navAuth || !appMenuAuth || !menuToggle || !appMenu
@@ -614,6 +617,7 @@ mountSettings(settingsRoot);
 mountMyPage(myPageRoot);
 mountAuth(authRoot);
 mountDeck(deckRoot);
+mountRail(appRailRoot);
 mountMobileApp();
 
 renderNavActions();

@@ -3318,26 +3318,56 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
    ────────────────────────────────────────────────────────────── */
 .deck { display: flex; min-height: 100vh; }
 
-/* 이 화면에서는 레일이 상단 헤더의 역할을 한다. 둘을 함께 두면 같은 메뉴가
+/* 이 화면들에서는 레일이 상단 헤더의 역할을 한다. 둘을 함께 두면 같은 메뉴가
    두 번 보인다. 화면 전환이 <html data-screen>을 갱신하므로 JS는 건드리지 않는다.
    ⚠️ .mobile-toolbar 가 .app-nav__actions 안에 있어 함께 사라진다 — 의도한 것이다.
-      좁은 폭의 오프라인 안내는 레일의 .deck-rail__offline 가 대신한다. */
-html[data-screen="deck"] .app-nav { display: none; }
+      좁은 폭의 오프라인 안내는 레일의 .deck-rail__offline 가 대신한다.
+   작업요청 "레일 고정 셸" — studio(1단계)에 이어 feed·dashboard·gallery(2단계)도
+   같은 레일을 쓰게 되어 함께 숨긴다. 목록은 rail.ts의 RAIL_SCREENS와 같아야 한다. */
+html[data-screen="deck"] .app-nav,
+html[data-screen="studio"] .app-nav,
+html[data-screen="feed"] .app-nav,
+html[data-screen="dashboard"] .app-nav,
+html[data-screen="gallery"] .app-nav { display: none; }
 
 /* 273 = 시안 원문 240 + 좌우 padding 16 + 경계선 1.
    시안에는 box-sizing 리셋이 없어 240이 "콘텐츠 폭"이지만, 우리는
    border-box라 같은 화면을 얻으려면 "차지하는 폭"을 적어야 한다.
    240으로 적으면 안쪽 네 블록이 207로 줄어 화면이 달라진다.
-   ⚠️ 시안 원문 숫자와 다른 것은 이 때문이다 — 결정문 24절. */
+   ⚠️ 시안 원문 숫자와 다른 것은 이 때문이다 — 결정문 24절.
+   ⚠️ rail.ts(main.ts가 마운트)로 옮기며 position:fixed로 바꿨다 — 예전엔 .deck의
+   flex 자식이라 자리를 차지했지만, 이제 studio 화면에도 걸쳐야 해서 화면 밖(main.ts
+   수준)에서 한 번만 그린다. 대신 studio·deck 각 화면 컨테이너에 margin-left: 273px를
+   준다(아래 html[data-screen] 규칙). */
 .deck__rail {
-  display: flex;
-  flex: none;
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 30;
   flex-direction: column;
   gap: 32px;
   width: 273px;
+  overflow-y: auto;
   border-right: 1px solid var(--line);
   padding: 20px 16px;
+  background: var(--paper);
 }
+html[data-screen="deck"] .deck__rail,
+html[data-screen="studio"] .deck__rail,
+html[data-screen="feed"] .deck__rail,
+html[data-screen="dashboard"] .deck__rail,
+html[data-screen="gallery"] .deck__rail { display: flex; }
+
+/* 레일이 화면 밖으로 빠져 고정되므로, 레일이 걸린 화면은 그만큼 오른쪽으로 밀어야
+   겹치지 않는다. 800px 이하는 레일이 드로어(overlay)로 바뀌어 자리를 안 차지하므로
+   아래 미디어 쿼리에서 0으로 되돌린다. */
+html[data-screen="deck"] #deck-screen,
+html[data-screen="studio"] #studio-screen,
+html[data-screen="feed"] #feed-screen,
+html[data-screen="dashboard"] #dashboard-screen,
+html[data-screen="gallery"] #gallery-screen { margin-left: 273px; }
 
 .deck__body {
   display: flex;
@@ -3385,8 +3415,24 @@ html[data-screen="deck"] .app-nav { display: none; }
   line-height: 1;
   transition: border-color var(--duration-sm), color var(--duration-sm);
 }
+.deck-topbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 33px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .deck-topbar__brand:hover .deck-topbar__name { color: var(--accent); }
+}
+.deck-topbar__brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .deck-topbar__mark { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); }
-.deck-topbar__name { font-size: var(--text-title-sm-size); font-weight: 700; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); }
+.deck-topbar__name { font-size: var(--text-title-sm-size); font-weight: 700; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); transition: color var(--duration-sm); }
 .deck-topbar__offline {
   display: none;
   align-items: flex-start;
@@ -3397,9 +3443,26 @@ html[data-screen="deck"] .app-nav { display: none; }
   background: var(--tone-amber-bg);
 }
 
-.deck-rail__brand { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px; }
+/* 로고를 누르면 홈으로 나간다 — 레일 항목이었던 「홈」을 없앤 자리를 대신한다. */
+.deck-rail__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .deck-rail__brand:hover .deck-rail__name { color: var(--accent); }
+}
+.deck-rail__brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .deck-rail__mark { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); }
-.deck-rail__name { font-size: var(--text-title-sm-size); font-weight: 700; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); }
+.deck-rail__name { font-size: var(--text-title-sm-size); font-weight: 700; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); transition: color var(--duration-sm); }
 
 .deck-rail__nav { display: flex; flex-direction: column; gap: 4px; }
 .deck-rail__link {
@@ -4059,19 +4122,28 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   /* ── deck — 레일을 걷고 본문이 화면을 다 쓴다. 결정문 31절 ──────────
      313 = 시안 원문 280(콘텐츠) + 좌우 16 + 경계 1. 레일 273 과 같은 보정이다
      (24절). 280 으로 적으면 안쪽이 248 로 줄어 시안과 다른 화면이 된다.
-     ⚠️ position: fixed 라 흐름에서 빠진다 — 본문은 밀리지 않는다(시안 3b). */
-  .deck__rail {
-    position: fixed;
+     ⚠️ position: fixed 는 이제 기본 규칙에 있다(위 3332행 부근) — 여기서는
+     좁은 폭 전용 값(폭·닫힌 위치·전환)만 얹는다. 본문은 밀리지 않는다(시안 3b).
+     studio·feed·dashboard·gallery 는 아직 좁은 폭 대응 전이라(작업요청 6-2단계)
+     레일 자체를 끈다 — 남겨두면 열 방법이 없는 채로 화면 밖에 걸려 있게 된다. */
+  html[data-screen="deck"] .deck__rail {
     z-index: 40;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    overflow-y: auto;
     width: min(313px, 88vw);
     transform: translateX(-100%);
     transition: transform var(--duration-lg) ease;
   }
-  .deck[data-rail-open="true"] .deck__rail { transform: translateX(0); }
+  html[data-screen="studio"] .deck__rail,
+  html[data-screen="feed"] .deck__rail,
+  html[data-screen="dashboard"] .deck__rail,
+  html[data-screen="gallery"] .deck__rail { display: none; }
+  html[data-rail-open="true"] .deck__rail { transform: translateX(0); }
+
+  /* 레일이 드로어로 바뀌어 자리를 안 차지하는 폭이라 본문 밀기도 되돌린다. */
+  html[data-screen="deck"] #deck-screen,
+  html[data-screen="studio"] #studio-screen,
+  html[data-screen="feed"] #feed-screen,
+  html[data-screen="dashboard"] #dashboard-screen,
+  html[data-screen="gallery"] #gallery-screen { margin-left: 0; }
 
   .deck__scrim {
     position: fixed;
@@ -4083,7 +4155,7 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
     background: var(--dialog-scrim);
     transition: opacity var(--duration-lg) ease, visibility var(--duration-lg);
   }
-  .deck[data-rail-open="true"] .deck__scrim { visibility: visible; opacity: 1; }
+  html[data-rail-open="true"] .deck__scrim { visibility: visible; opacity: 1; }
 
   /* 서랍도 덮는다 — 스크림은 없다. 본문이 계속 읽혀야 하기 때문이다(시안 3c).
      ⚠️ 덮기라 본문을 좁히지 않는다. 좁히면 열 때마다 요약·TOP 이 다시 배치되어
@@ -4121,7 +4193,20 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   /* 시안 3c — 1열 세로. 서랍이 덮어도 열이 깨지지 않는다. */
   .deck-top__row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 
-  .deck-topbar { display: flex; flex-direction: column; gap: 8px; }
+  /* studio·feed·dashboard·gallery 는 아직 이 상단바도 레일도 안 쓴다 —
+     좁은 폭 대응은 6-2단계로 미룬다. 대신 이 폭에서 나갈 방법이 아예 없어지지
+     않도록, 기존 .app-nav(햄버거·로고)를 되살린다. wide(273px 레일) 쪽에서만
+     이 화면들이 .app-nav를 밀어냈던 것이었다.
+     ⚠️ 네이티브 앱(:not(.native-shell) 없이 적었다면)에서는 얘기가 다르다 — 앱은
+     .app-nav를 통째로 숨기고(1365행 부근) RN 쪽 자체 헤더를 쓰는데, 이 규칙과
+     specificity가 같아 나중에 오는 이 규칙이 이겨 웹 헤더가 도로 나타난다.
+     feed 화면은 앱의 글/숏폼/사진첩 탭이 실제로 쓰는 화면이라 실사용 중 매번
+     겪는 버그였다 — :not(.native-shell)로 앱에서는 애초에 안 걸리게 막는다. */
+  html:not(.native-shell)[data-screen="studio"] .app-nav,
+  html:not(.native-shell)[data-screen="feed"] .app-nav,
+  html:not(.native-shell)[data-screen="dashboard"] .app-nav,
+  html:not(.native-shell)[data-screen="gallery"] .app-nav { display: block; }
+  html[data-screen="deck"] .deck-topbar { display: flex; flex-direction: column; gap: 8px; }
   /* 오프라인 안내는 한 번만 보인다 — 여기서는 상단바 것만, 레일 것은 끈다.
      레일 것은 드로어가 닫히면 함께 사라지므로 이 폭에서는 쓸 수 없다. */
   html[data-offline="true"] .deck-topbar__offline { display: flex; }
