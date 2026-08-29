@@ -104,12 +104,17 @@ function isImageRequest(value: unknown): value is { prompt: string; count: numbe
     && Number(candidate.count) <= 10;
 }
 
-function isVideoRequest(value: unknown): value is { title: string; script: string; imageUrl: string } {
+/**
+ * https 검사는 서버가 아무 주소나 대신 받아오지 않게 막으려는 것이라,
+ * 주소로만 넘길 때에만 뜻이 있다. 사진을 데이터로 함께 보냈으면 그 주소는
+ * 렌더 쪽에 올린 주소로 갈아끼워져 쓰이지 않으므로, 형식을 따질 이유가 없다.
+ * (따지면 우리 서버가 만든 http 주소 — AI 그림 — 가 쓰지도 않을 검사에 걸린다.)
+ */
+function isVideoRequest(value: unknown): value is { title: string; script: string; imageUrl?: string } {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
-  return isSizedString(candidate.title, 300)
-    && isSizedString(candidate.script, 4_000)
-    && isHttpsUrl(candidate.imageUrl);
+  if (!isSizedString(candidate.title, 300) || !isSizedString(candidate.script, 4_000)) return false;
+  return candidate.image !== undefined || isHttpsUrl(candidate.imageUrl);
 }
 
 export async function handleContentStudioRoute(
@@ -257,7 +262,7 @@ export async function handleContentStudioRoute(
         ? await generateCardNewsImagesWithOpenAi(input.prompt, userApiKey || config.openaiImage.apiKey, requestedModel || config.openaiImage.model, input.count)
         : provider === "gemini"
           ? await generateCardNewsImagesWithGemini(input.prompt, userApiKey || config.geminiImage.apiKey, requestedModel || config.geminiImage.model, input.count)
-          : await generateCardNewsImages(input.prompt, userApiKey || config.pollinations.apiKey, requestedModel || config.pollinations.model, input.count);
+          : await generateCardNewsImages(input.prompt, userApiKey || config.pollinations.apiKey, requestedModel || config.pollinations.model, input.count, Boolean(userApiKey));
       dependencies.sendJson(response, 200, generated);
       return true;
     }
@@ -297,9 +302,17 @@ export async function handleContentStudioRoute(
         dependencies.sendJson(response, 503, { message: "SHOTSTACK_API_KEY가 설정되지 않았습니다." });
         return true;
       }
-      const imageUrl = image
-        ? await ingestRenderImage(image, "image/jpeg", apiKey as string, config.shotstack.environment)
-        : input.imageUrl;
+      // 사진을 실어 보냈으면 그걸 올린 주소를 쓰고, 아니면 받은 주소를 그대로 쓴다.
+      // 둘 다 없는 요청은 isVideoRequest에서 걸리지만, 여기서도 값을 확정해 둔다.
+      let imageUrl: string;
+      if (image) {
+        imageUrl = await ingestRenderImage(image, "image/jpeg", apiKey as string, config.shotstack.environment);
+      } else if (input.imageUrl) {
+        imageUrl = input.imageUrl;
+      } else {
+        dependencies.sendJson(response, 400, { message: "영상에 넣을 사진이 필요합니다." });
+        return true;
+      }
       const render = await queueShortFormVideo(
         { ...input, imageUrl },
         apiKey,
