@@ -1482,8 +1482,10 @@ export function mountContentStudio(root: HTMLElement): void {
 
     if (!apiKeyInput.value.trim()) showServerCopyOptions();
     if (!cardApiKeyInput.value.trim()) showServerCardOptions();
+    // environment("stage"/"v1")는 렌더 계정의 환경 이름이라 이용자가 알 이유가 없다.
+    // 모델을 고르는 자리가 아니므로 무엇을 받는지를 적는다.
     videoSlotModelDetail.textContent = serverVideoReady
-      ? `${config.shortForm.provider} · ${config.shortForm.environment}`
+      ? `${config.shortForm.provider} · MP4`
       : "서버 API 키 설정 필요";
     videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
   };
