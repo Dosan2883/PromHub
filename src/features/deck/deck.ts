@@ -9,9 +9,12 @@ import {
   PLATFORM_MARKS,
   changeText,
   compactFormatter,
+  dailyTotals,
   formatDate,
   numberFormatter,
+  sumPlatform,
   sumTrend,
+  syncedAtText,
   topPosts,
   trendChange,
 } from "../leaderboard/leaderboard-metrics";
@@ -110,19 +113,41 @@ function escapeHtml(value: string): string {
 
 /* ── 제목 줄 ─────────────────────────────────────────────────── */
 
-function headMarkup(periodDays: number): string {
+/**
+ * ⚠️ 그래픽 예외 — SVG 선 굵기는 「경계선 1px 한 종」과 다른 것이다.
+ *
+ * 그 규칙은 면을 가르는 `border` 의 것이고, 여기 `stroke-width` 는 그림의 획이다.
+ * 아이콘 1.5 · 스파크라인 2 · 꺾은선 2(대표 채널 3) · 격자 1 을 쓴다. 46절.
+ */
+const REFRESH_ICON = `<svg class="deck-head__refresh-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M16.5 8.5A6.5 6.5 0 1 0 15 13.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.5 4.5v4h-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/**
+ * 알약은 "지금 보고 있는 기간"을 알리는 표시이고 옆 select 는 그것을 바꾸는 도구다.
+ * 같은 글자가 두 번 나오지만 역할이 달라 시안대로 둔다 — 46절.
+ */
+function headMarkup(periodDays: number, state: DeckState): string {
   const user = getCurrentUser();
   const region = user?.district ?? user?.name ?? "내";
   const periods = PERIOD_OPTIONS
     .map((days) => `<option value="${days}"${days === periodDays ? " selected" : ""}>최근 ${days}일</option>`)
     .join("");
+  const busy = state.kind === "loading";
+  // 받기 전에는 기준 시각이 없다. 자리를 비우면 제목이 위로 튀므로 오늘 날짜만 둔다.
+  const synced = state.kind === "ready"
+    ? syncedAtText(state.data.generatedAt)
+    : `${todayFormatter.format(new Date())} · 불러오는 중`;
   return `
       <header class="deck-head">
         <div class="deck-head__copy">
-          <p class="deck-head__eyebrow">TODAY · ${escapeHtml(todayFormatter.format(new Date()))} · 최근 ${periodDays}일</p>
+          <p class="deck-head__eyebrow">
+            <span class="deck-head__pill">최근 ${periodDays}일</span>
+            <span class="deck-head__synced">${escapeHtml(synced)}</span>
+          </p>
           <h1 class="deck-head__title">${escapeHtml(region)} 채널, 지금 이 상태입니다</h1>
         </div>
         <div class="deck-head__actions">
+          <button class="deck-head__refresh" type="button" data-action="reload"
+            aria-label="성과 다시 불러오기" aria-busy="${busy}">${REFRESH_ICON}</button>
           <select class="deck-head__period" data-period aria-label="조회 기간">${periods}</select>
           <button class="deck-head__drawer-open" type="button" data-action="drawer-open">사진첩</button>
         </div>
@@ -150,9 +175,11 @@ function summaryMarkup(state: DeckState): string {
     return blockErrorMarkup("ERROR · 성과 데이터", "성과를 불러오지 못했습니다", state.message);
   }
   if (state.kind === "loading") {
+    // ⚠️ 막대 높이 28 / 36 / 20 은 실제 카드의 머리 28 · 값 36 · 설명 20 과 같다.
+    // 자리표시자가 실제보다 낮으면 값이 도착할 때 블록이 튄다 — spec 5절 「같은 높이」.
     const cards = SKELETON_VALUE_WIDTHS.map((width) => `
         <article class="deck-summary__card deck-summary__card--loading" aria-hidden="true">
-          <span class="deck-summary__bar" style="width: 64px; height: 20px"></span>
+          <span class="deck-summary__bar" style="width: 64px; height: 28px"></span>
           <span class="deck-summary__bar" style="width: ${width}px; height: 36px"></span>
           <span class="deck-summary__bar" style="width: 200px; height: 20px"></span>
         </article>`).join("");
@@ -161,6 +188,21 @@ function summaryMarkup(state: DeckState): string {
   }
 
   const trends = connectedTrends(state.data);
+  /**
+   * 값 오른쪽 96×32. 같은 기간 일별 합계라 카드 숫자와 같은 데이터를 그린다.
+   * 점이 하나뿐이면 선이 안 그려지므로 자리를 아예 비운다 — 빈 상자를 남기지 않는다.
+   */
+  const sparklineSvg = (list: SocialTrend[], metric: LeaderboardMetric): string => {
+    const totals = dailyTotals(list, metric);
+    if (totals.length < 2) return "";
+    const lowest = Math.min(...totals);
+    const span = Math.max(1, Math.max(...totals) - lowest);
+    // 선 굵기 2 가 잘리지 않게 위아래로 2씩 물린다.
+    const points = totals
+      .map((value, index) => `${(2 + (index / (totals.length - 1)) * 92).toFixed(1)},${(30 - ((value - lowest) / span) * 28).toFixed(1)}`)
+      .join(" ");
+    return `<svg class="deck-summary__spark" viewBox="0 0 96 32" aria-hidden="true" focusable="false"><polyline points="${points}" /></svg>`;
+  };
   const cards = SUMMARY_CARDS.map((card) => {
     const change = trendChange(trends, card.metric);
     // 연결 계정이 없으면 변화율이 0이라 "변화 없음"으로 나오는데, 잴 것이 없는 것과
@@ -174,7 +216,10 @@ function summaryMarkup(state: DeckState): string {
             <span class="deck-summary__label">${escapeHtml(card.label)}</span>
             ${badge}
           </div>
-          <strong class="deck-summary__value">${escapeHtml(numberFormatter.format(sumTrend(trends, card.metric)))}</strong>
+          <div class="deck-summary__figure">
+            <strong class="deck-summary__value">${escapeHtml(numberFormatter.format(sumTrend(trends, card.metric)))}</strong>
+            ${sparklineSvg(trends, card.metric)}
+          </div>
           <span class="deck-summary__note">${escapeHtml(card.note)}</span>
         </article>`;
   }).join("");
@@ -195,7 +240,9 @@ function connectedTrends(data: LeaderboardData): SocialTrend[] {
  */
 function chartSvg(trends: SocialTrend[], metric: LeaderboardMetric): string {
   const width = 1046;
-  const height = 160;
+  // 시안 플롯 140. CSS 의 .deck-chart__canvas 높이와 반드시 같아야 한다 —
+  // 어긋나면 viewBox 가 맞춰 줄면서 위아래에 빈 띠가 생긴다.
+  const height = 140;
   const padding = { top: 16, right: 16, bottom: 16, left: 56 };
   const plotWidth = width - padding.left - padding.right;
   const plotHeight = height - padding.top - padding.bottom;
@@ -258,11 +305,21 @@ function chartMarkup(state: DeckState, metric: LeaderboardMetric): string {
         const show = index === 0 || index === points.length - 1 || index === Math.floor((points.length - 1) / 2);
         return show ? `<span>${escapeHtml(formatDate(point.date))}</span>` : "";
       }).join("");
+      // 채널 순서는 응답 순서를 그대로 따른다. 값 크기로 재정렬하지 않는다 —
+      // 자리가 매번 바뀌면 같은 채널을 눈으로 좇을 수 없다.
+      const legend = trends.map((trend) => `
+            <li class="deck-chart__legend-item">
+              <span class="deck-chart__legend-mark" data-platform="${trend.platform}" aria-hidden="true"></span>
+              <span class="deck-chart__legend-name">${escapeHtml(PLATFORM_LABELS[trend.platform] ?? trend.platform)}</span>
+              <span class="deck-chart__legend-value">${escapeHtml(numberFormatter.format(sumPlatform(trend, metric)))}</span>
+            </li>`).join("");
       body = `
           <div class="deck-chart__plot">
             <div class="deck-chart__canvas">${chartSvg(trends, metric)}</div>
             <div class="deck-chart__dates" aria-hidden="true">${dates}</div>
-          </div>`;
+          </div>
+          <ul class="deck-chart__legend">${legend}
+          </ul>`;
     }
   }
 
@@ -270,7 +327,6 @@ function chartMarkup(state: DeckState, metric: LeaderboardMetric): string {
       <section class="deck-chart" aria-labelledby="deck-chart-title">
         <div class="deck-chart__head">
           <div class="deck-chart__copy">
-            <p class="deck-chart__eyebrow">DAILY TREND</p>
             <h2 class="deck-chart__title" id="deck-chart-title">날짜별 채널 추이</h2>
           </div>
           <div class="deck-chart__tabs" role="group" aria-label="그래프 지표">${tabs}
@@ -477,7 +533,7 @@ export function mountDeck(root: HTMLElement): void {
 
     root.innerHTML = `
       <div class="deck">
-        <div class="deck__body">${headMarkup(periodDays)}${summaryMarkup(state)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
+        <div class="deck__body">${headMarkup(periodDays, state)}${summaryMarkup(state)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
         </div>
         <aside class="deck__drawer"${drawerOpen ? "" : " hidden"} aria-label="사진첩">${
           drawerOpen ? drawerMarkup(drawer, selected, drawerRegion, drawerKeyword) : ""}

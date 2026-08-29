@@ -15,14 +15,37 @@ import type { SocialAccount } from "../leaderboard/types";
  * 다섯 화면 전부 미룬 상태다(styles.css의 6-2단계 주석 참고).
  */
 
-type RailItem = { label: string; screen: string };
+type RailItem = { label: string; screen: string; icon: string };
+
+/**
+ * 메뉴 아이콘 — 직접 그린 인라인 SVG다. 아이콘 라이브러리를 들이지 않았다.
+ * 다섯 개뿐이고, 코드 안 인라인 SVG 선례가 이미 있다(deck.ts 차트 · leaderboard.ts 차트).
+ *
+ * ⚠️ 그래픽 예외 — `stroke-width: 1.5` 는 「경계선 1px 한 종」과 다른 것이다.
+ *    그 규칙은 면을 가르는 `border` 의 것이고 이것은 그림의 획이다. 46절.
+ *
+ * `currentColor` 라 활성/비활성 색을 CSS 한 곳에서 정한다.
+ */
+const icon = (paths: string): string =>
+  `<svg class="deck-rail__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"`
+  + ` stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 
 const RAIL_ITEMS: RailItem[] = [
-  { label: "워크스페이스", screen: "deck" },
-  { label: "홍보물 만들기", screen: "studio" },
-  { label: "피드", screen: "feed" },
-  { label: "성과", screen: "dashboard" },
-  { label: "관광 데이터", screen: "gallery" },
+  // 격자 4칸 — 여러 블록이 한 화면에 모인 곳
+  { label: "워크스페이스", screen: "deck",
+    icon: icon('<rect x="2.75" y="2.75" width="6" height="6" rx="1.5"/><rect x="11.25" y="2.75" width="6" height="6" rx="1.5"/><rect x="2.75" y="11.25" width="6" height="6" rx="1.5"/><rect x="11.25" y="11.25" width="6" height="6" rx="1.5"/>') },
+  // 네모 안 십자 — 새로 만드는 곳
+  { label: "홍보물 만들기", screen: "studio",
+    icon: icon('<rect x="2.75" y="2.75" width="14.5" height="14.5" rx="3.5"/><path d="M10 6.75v6.5M6.75 10h6.5"/>') },
+  // 길이가 다른 가로 줄 — 흘러가는 목록
+  { label: "피드", screen: "feed",
+    icon: icon('<path d="M3.25 5.25h13.5M3.25 10h9.5M3.25 14.75h6.5"/>') },
+  // 막대 그래프
+  { label: "성과", screen: "dashboard",
+    icon: icon('<path d="M4.25 16v-4.5M10 16V4.5M15.75 16v-7.5"/>') },
+  // 지구 — 지역 데이터
+  { label: "관광 데이터", screen: "gallery",
+    icon: icon('<circle cx="10" cy="10" r="7.25"/><path d="M2.9 10h14.2"/><ellipse cx="10" cy="10" rx="3.1" ry="7.25"/>') },
 ];
 
 /** 레일이 실제로 화면에 걸쳐 있는 곳. main.ts의 CSS(`html[data-screen="…"] #app-rail`)와 같은 목록이어야 한다. */
@@ -39,7 +62,7 @@ function escapeHtml(value: string): string {
 function railLinksMarkup(activeScreen: string | undefined): string {
   return RAIL_ITEMS.map((item) => {
     const active = item.screen === activeScreen;
-    return `<button class="deck-rail__link${active ? " deck-rail__link--active" : ""}" type="button" data-screen="${escapeHtml(item.screen)}"${active ? ' aria-current="page"' : ""}>${escapeHtml(item.label)}</button>`;
+    return `<button class="deck-rail__link${active ? " deck-rail__link--active" : ""}" type="button" data-screen="${escapeHtml(item.screen)}"${active ? ' aria-current="page"' : ""}>${item.icon}<span class="deck-rail__link-label">${escapeHtml(item.label)}</span></button>`;
   }).join("");
 }
 

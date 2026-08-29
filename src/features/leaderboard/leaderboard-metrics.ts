@@ -82,3 +82,53 @@ export function trendChange(trends: SocialTrend[], metric: LeaderboardMetric): n
   const current = trends.reduce((sum, trend) => sum + trend.points.slice(midpoint).reduce((subtotal, point) => subtotal + point[metric], 0), 0);
   return previous === 0 ? 0 : Math.round(((current - previous) / previous) * 1_000) / 10;
 }
+
+/**
+ * 한 채널의 기간 합계. sumTrend 와 같은 규칙을 한 줄에만 적용한다 —
+ * 범례 합계가 요약 카드 값과 어긋나면 안 되므로 규칙을 나눠 쓰지 않는다.
+ */
+export function sumPlatform(trend: SocialTrend, metric: LeaderboardMetric): number {
+  if (metric === "followers") return trend.points.at(-1)?.followers ?? 0;
+  return trend.points.reduce((sum, point) => sum + point[metric], 0);
+}
+
+/**
+ * 날짜별 전 채널 합계. 스파크라인이 쓴다 — 요약 카드가 보이는 값과 같은 계산이라야
+ * 선 끝과 카드 숫자가 따로 놀지 않는다.
+ *
+ * ⚠️ 구독자는 흐르는 값이 아니라 현재값이라 sumTrend 가 마지막 점만 더한다.
+ *    날짜별로는 그날의 전 채널 현재값을 더하면 되므로 여기서는 세 지표가 같다.
+ */
+export function dailyTotals(trends: SocialTrend[], metric: LeaderboardMetric): number[] {
+  const length = trends.reduce((max, trend) => Math.max(max, trend.points.length), 0);
+  return Array.from({ length }, (_, index) =>
+    trends.reduce((sum, trend) => sum + (trend.points[index]?.[metric] ?? 0), 0));
+}
+
+/**
+ * 「2026. 8. 30. 15:04 기준 · 3분 전 동기화」.
+ *
+ * 절대와 상대를 함께 보인다 — 상대만이면 언제 받은 값인지 남지 않고, 절대만이면
+ * 얼마나 묵었는지 바로 안 읽힌다. 46절.
+ *
+ * ⚠️ 상대 표기는 그릴 때 계산한다. 저절로 흐르지 않으므로 다시 그리기 전까지는
+ *    「3분 전」에 멈춰 있다. 값 자체는 정직하다 — 그때 받은 데이터가 맞다.
+ */
+export function syncedAtText(iso: string, now: Date = new Date()): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return "";
+  const stamp = at.toLocaleString("ko-KR", {
+    year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit",
+  });
+  return `${stamp} 기준 · ${relativeText(at, now)} 동기화`;
+}
+
+function relativeText(at: Date, now: Date): string {
+  const seconds = Math.max(0, Math.round((now.getTime() - at.getTime()) / 1000));
+  if (seconds < 60) return "방금";
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes}분 전`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}시간 전`;
+  return `${Math.round(hours / 24)}일 전`;
+}

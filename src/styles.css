@@ -3486,7 +3486,7 @@ html[data-screen="gallery"] #gallery-screen { margin-left: 273px; }
 .deck-rail__link {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   border: 0;
   border-radius: var(--radius-md);
   padding: 8px 12px;
@@ -3497,8 +3497,18 @@ html[data-screen="gallery"] #gallery-screen { margin-left: 273px; }
   text-align: left;
   transition: background-color var(--duration-sm), color var(--duration-sm);
 }
+/* 아이콘 20 이 라벨 행간 24 보다 작아 칸 높이(40)를 밀지 않는다 — 46절 예상표.
+   색은 currentColor 라 활성/비활성이 링크 규칙 하나로 따라온다. 비활성만 --dim 으로
+   한 단 낮춰 라벨(--ink)보다 뒤로 물린다. */
+/* ⚠️ pointer-events: none 은 꾸밈이 아니라 동작에 필요하다.
+   클릭 위임이 `event.target instanceof HTMLElement` 로 거르는데 SVG 는 HTMLElement 가
+   아니라서, 아이콘을 누르면 이벤트가 통째로 버려진다(rail.ts·deck.ts·main.ts 다섯 곳).
+   아이콘은 aria-hidden 인 꾸밈이므로 클릭 표적에서 빼는 것이 맞다 — 11절 함정 (16). */
+.deck-rail__icon { display: block; flex: none; width: 20px; height: 20px; color: var(--dim); pointer-events: none; }
+.deck-rail__link-label { min-width: 0; }
 /* 보라 바탕에서 활성은 흰 면으로 떠오른다. 정지 그림자는 .settings-card 와 같은 값이고
    호버 그림자가 아니라 2절 규칙 대상이 아니다 — 결정문 44절 (3). */
+.deck-rail__link--active .deck-rail__icon { color: inherit; }
 .deck-rail__link--active {
   background: var(--paper);
   color: var(--accent-strong);
@@ -3655,7 +3665,20 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 /* ⚠️ --faint 는 흰 바탕에서 4.62 라 통과했지만 띠가 --accent-tint 가 되면서 3.93 으로
    떨어진다(10px 작은 글자, AA 4.5). --dim 은 같은 면에서 6.16 이다 — 결정문 46절.
    이 선택자는 워크스페이스 전용이라 다른 화면에 번지지 않는다. */
-.deck-head__eyebrow { margin: 0; color: var(--dim); font-family: var(--mono); font-size: var(--text-eyebrow-size); font-weight: 500; line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
+.deck-head__eyebrow { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--dim); font-family: var(--mono); font-size: var(--text-eyebrow-size); font-weight: 500; line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
+/* 알약은 "지금 보고 있는 기간" 표시다. 알약 안 글자도 역할 행간(10/16)을 지킨다 —
+   고정 상자 표식이 아니라 읽는 글자다. 결정문 34절 (1). */
+.deck-head__pill {
+  flex: none;
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: var(--accent);
+  color: var(--paper);
+  font-weight: 600;
+}
+/* 「2026. 8. 30. 15:04 기준 · 3분 전 동기화」. 12/20 이 이 줄의 높이를 24 로 만든다
+   (알약 24 와 같다) — 46절 예상표. 한글이 섞이므로 고정폭 서체를 벗는다. */
+.deck-head__synced { min-width: 0; font-family: inherit; font-size: var(--text-caption-size); font-weight: 400; line-height: var(--text-caption-leading); letter-spacing: normal; }
 .deck-head__title { margin: 0; font-size: var(--text-display-size); font-weight: 700; line-height: var(--text-display-leading); letter-spacing: var(--text-display-tracking); }
 .deck-head__actions { display: flex; align-items: center; flex: none; gap: 8px; }
 
@@ -3670,6 +3693,27 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   font-size: var(--text-body-size);
   transition: border-color var(--duration-sm);
 }
+/* 새로고침. 누르면 load() 가 다시 돈다 — 세 블록이 자리표시자로 바뀌므로 눌린 것이
+   화면 전체에서 보인다. 연타는 load() 안 pending?.abort() 가 이미 막는다(앞 요청을
+   끊고 마지막 것만 착지한다). disabled 를 걸지 않는 이유는 키보드로 누른 사람이
+   포커스를 잃기 때문이다 — 46절. */
+.deck-head__refresh {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: 0;
+  background: var(--paper);
+  color: var(--dim);
+  transition: color var(--duration-sm), border-color var(--duration-sm);
+}
+.deck-head__refresh[aria-busy="true"] { color: var(--faint); }
+/* ⚠️ pointer-events: none — .deck-rail__icon 과 같은 이유다. 11절 함정 (16). */
+.deck-head__refresh-icon { display: block; width: 20px; height: 20px; pointer-events: none; }
 .deck-head__drawer-open {
   border: 0;
   border-radius: var(--radius-sm);
@@ -3699,9 +3743,9 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   transition: background-color var(--duration-sm);
 }
 .deck-summary__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.deck-summary__label { color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
-/* padding 4px 이 배지를 24px 로 만들고, 그 높이가 곧 head 높이다.
-   2px 로 두면 카드 전체가 145 가 아니라 141 이 된다. */
+.deck-summary__label { color: var(--ink); font-size: var(--text-body-size); font-weight: 700; line-height: var(--text-body-leading); }
+/* padding 4px 이 배지 높이를 정하고, 그 높이가 곧 head 높이다.
+   12/20 + 4/4 = 28 — 라벨 24 보다 크므로 head 는 28 이 된다(46절 예상표). */
 .deck-summary__change {
   flex: none;
   border-radius: 999px;
@@ -3709,13 +3753,21 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   background: var(--line);
   color: var(--faint);
   font-family: var(--mono);
-  font-size: var(--text-eyebrow-size);
-  line-height: var(--text-eyebrow-leading);
+  font-size: var(--text-caption-size);
+  font-weight: 700;
+  line-height: var(--text-caption-leading);
 }
-.deck-summary__change[data-direction="up"] { background: var(--tone-mint-bg); color: var(--tone-mint-mark); }
-.deck-summary__change[data-direction="down"] { background: var(--danger-tint); color: var(--danger); }
-.deck-summary__value { font-family: var(--mono); font-size: var(--text-display-size); font-weight: 700; line-height: var(--text-display-leading); letter-spacing: var(--text-display-tracking); }
-.deck-summary__note { color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+/* ⚠️ 상승만 --accent 채움이다. 하락까지 보라로 칠하면 나쁜 소식이 좋은 소식처럼
+   보인다 — 시안 데이터가 전부 상승이라 그려진 적이 없는 자리다. 하락은
+   「NO DATA」와 같은 방식(tint 면 + accent-strong 글자)으로 간다. 새 색이 아니다. */
+.deck-summary__change[data-direction="up"] { background: var(--accent); color: var(--paper); }
+.deck-summary__change[data-direction="down"] { background: var(--accent-tint); color: var(--accent-strong); }
+.deck-summary__figure { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; }
+.deck-summary__value { font-family: var(--mono); font-size: var(--text-display-size); font-weight: 700; line-height: var(--text-display-leading); letter-spacing: var(--text-display-tracking); color: var(--accent-strong); }
+/* 96×32. 값 줄 높이(36)를 넘지 않아 카드가 안 자란다 — 46절 예상표. */
+.deck-summary__spark { display: block; flex: none; width: 96px; height: 32px; }
+.deck-summary__spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.deck-summary__note { color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 /* 로딩 막대. 폭·높이는 카드마다 달라 인라인으로 준다 — 같은 그림 세 장으로 안 보이게. */
 .deck-summary__bar { border-radius: var(--radius-sm); background: var(--line); animation: gallery-pulse 1.2s ease-in-out infinite; }
 
@@ -3759,39 +3811,78 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   background: var(--paper);
   box-shadow: 0 1px 3px var(--card-shadow-soft);
 }
-.deck-chart__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.deck-chart__copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.deck-chart__eyebrow { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
+/* 아래 1px --accent 로 블록 머리를 본문과 가른다. 카드 테두리(--line-card)와
+   역할이 달라 같은 값을 쓰지 않는다 — 이쪽은 가르는 선이 아니라 강조다. */
+.deck-chart__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--accent);
+  padding-bottom: 12px;
+}
+/* 제목과 힌트가 한 줄로 나란히 선다(시안 1c). 힌트 문구는 툴팁이 생기는 ③ 에서
+   넣는다 — 없는 기능을 먼저 안내하지 않는다. */
+.deck-chart__copy { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .deck-chart__title { margin: 0; font-size: var(--text-title-sm-size); font-weight: 600; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); }
-.deck-chart__tabs { display: flex; flex: none; gap: 4px; border-radius: 999px; padding: 4px; background: var(--line); }
+.deck-chart__tabs { display: flex; flex: none; gap: 4px; }
+/* 흰 글자 on --accent 는 5.50 이라 12px 에서 AA(4.5)를 넘는다. 비활성 --dim on
+   흰 면은 7.25 다 — 46절. */
 .deck-chart__tab {
-  border: 0;
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
-  padding: 2px 12px;
-  background: none;
+  padding: 4px 12px;
+  background: var(--paper);
   color: var(--dim);
   font-size: var(--text-caption-size);
   font-weight: 600;
   line-height: var(--text-caption-leading);
-  transition: background-color var(--duration-sm), color var(--duration-sm);
+  transition: background-color var(--duration-sm), color var(--duration-sm), border-color var(--duration-sm);
 }
-.deck-chart__tab[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+.deck-chart__tab[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--paper); }
 
 .deck-chart__plot { display: flex; flex-direction: column; gap: 8px; }
-.deck-chart__canvas { overflow: hidden; height: 160px; border-radius: var(--radius-md); background: var(--surface-soft); }
+/* ⚠️ 흰 면이라야 한다. y축 라벨(--faint)이 흰 바탕에서 4.62 로 겨우 통과하고,
+   --accent-tint 위로 바꾸면 3.93 이 되어 바로 깨진다 — 11절 함정 (15).
+   ⚠️ 높이 140 은 deck.ts chartSvg 의 viewBox 높이와 같아야 한다. */
+.deck-chart__canvas { overflow: hidden; height: 140px; border-radius: var(--radius-md); background: var(--paper); }
 .deck-chart__canvas--loading { animation: gallery-pulse 1.2s ease-in-out infinite; }
 .deck-chart__svg { display: block; width: 100%; height: 100%; }
 .deck-chart__grid line { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 4; }
-.deck-chart__grid text { fill: var(--faint-mark); font-family: var(--mono); font-size: 9px; }
+/* 10px 은 머리글·라벨 자리의 크기다. --faint-mark(#b9b5cb)는 흰 면에서 1.98 로
+   글자로 읽기에 모자라 --faint(4.62)로 올린다 — 46절. */
+.deck-chart__grid text { fill: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
 /* fill 은 여기서만 정한다. 아래 플랫폼 규칙이 stroke 만 갈아 끼우므로
    더 구체적인 선택자가 fill 을 덮어 꺾은선 안쪽이 칠해지는 일이 없다. */
 .deck-chart__line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .deck-chart__dot { fill: var(--paper); stroke-width: 2; vector-effect: non-scaling-stroke; }
+/* ⚠️ 그래픽 예외 — stroke-width 는 「경계선 1px 한 종」과 다른 것이다(46절).
+   대표 채널만 3 으로 굵혀 눈이 먼저 닿을 곳을 만든다. */
+.deck-chart__line[data-platform="instagram"] { stroke-width: 3; }
 .deck-chart__line[data-platform="instagram"], .deck-chart__dot[data-platform="instagram"] { stroke: var(--sns-instagram); }
 .deck-chart__line[data-platform="youtube"], .deck-chart__dot[data-platform="youtube"] { stroke: var(--sns-youtube); }
 .deck-chart__line[data-platform="facebook"], .deck-chart__dot[data-platform="facebook"] { stroke: var(--sns-facebook); }
 .deck-chart__line[data-platform="x"], .deck-chart__dot[data-platform="x"] { stroke: var(--sns-x); }
-.deck-chart__dates { display: flex; justify-content: space-between; color: var(--faint-mark); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
+.deck-chart__dates { display: flex; justify-content: space-between; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
+/* 채널 색은 성과 화면과 같은 브랜드 색이다. 두 화면이 같은 채널을 다른 색으로
+   그리면 안 된다 — 시안이 보라 4단계를 제안했으나 그 쪽을 따르지 않은 이유다. 46절. */
+.deck-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  border-top: 1px solid var(--line-faint);
+  padding: 12px 0 0;
+  list-style: none;
+}
+.deck-chart__legend-item { display: flex; align-items: center; gap: 8px; }
+.deck-chart__legend-mark { flex: none; width: 12px; height: 4px; border-radius: var(--radius-sm); }
+.deck-chart__legend-mark[data-platform="instagram"] { background: var(--sns-instagram); }
+.deck-chart__legend-mark[data-platform="youtube"] { background: var(--sns-youtube); }
+.deck-chart__legend-mark[data-platform="facebook"] { background: var(--sns-facebook); }
+.deck-chart__legend-mark[data-platform="x"] { background: var(--sns-x); }
+.deck-chart__legend-name { color: var(--dim); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+.deck-chart__legend-value { color: var(--ink); font-family: var(--mono); font-size: var(--text-caption-size); font-weight: 700; line-height: var(--text-caption-leading); }
 
 /* 빈 상태와 오류가 같은 상자를 쓴다 — 자리가 비어 보이지 않게 높이를 지킨다. */
 .deck-chart__notice {
