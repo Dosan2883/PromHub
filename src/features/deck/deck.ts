@@ -170,7 +170,7 @@ function blockErrorMarkup(label: string, title: string, message: string): string
       </section>`;
 }
 
-function summaryMarkup(state: DeckState): string {
+function summaryMarkup(state: DeckState, metric: LeaderboardMetric): string {
   if (state.kind === "error") {
     return blockErrorMarkup("ERROR · 성과 데이터", "성과를 불러오지 못했습니다", state.message);
   }
@@ -210,8 +210,12 @@ function summaryMarkup(state: DeckState): string {
     const badge = trends.length === 0
       ? '<span class="deck-summary__change" data-direction="none">NO DATA</span>'
       : `<span class="deck-summary__change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${escapeHtml(changeText(change))}</span>`;
+    // ⚠️ <article> 이 아니라 <button> 이다. 눌러서 차트 지표를 바꾸는 자리라
+    //    키보드로도 닿아야 한다. 차트 탭과 같은 metric 하나를 본다.
+    const chosen = card.metric === metric;
     return `
-        <article class="deck-summary__card" data-metric="${card.metric}">
+        <button class="deck-summary__card" type="button" data-metric="${card.metric}"
+          aria-pressed="${chosen}">
           <div class="deck-summary__head">
             <span class="deck-summary__label">${escapeHtml(card.label)}</span>
             ${badge}
@@ -221,9 +225,9 @@ function summaryMarkup(state: DeckState): string {
             ${sparklineSvg(trends, card.metric)}
           </div>
           <span class="deck-summary__note">${escapeHtml(card.note)}</span>
-        </article>`;
+        </button>`;
   }).join("");
-  return `<section class="deck-summary" aria-label="성과 요약">${cards}
+  return `<section class="deck-summary" role="group" aria-label="성과 요약 · 누르면 그래프 지표가 바뀝니다">${cards}
       </section>`;
 }
 
@@ -272,8 +276,21 @@ function chartSvg(trends: SocialTrend[], metric: LeaderboardMetric): string {
       + (last ? `<circle class="deck-chart__dot" data-platform="${trend.platform}" cx="${xFor(lastIndex, trend.points.length)}" cy="${yFor(last[metric])}" r="3.5" />` : "");
   }).join("");
 
+  /**
+   * 기준선과 점을 SVG 안에 둔다 — 꺾은선과 같은 좌표계라 점이 선 위에 정확히 앉는다.
+   * HTML 로 띄우면 좁은 폭에서 viewBox 가 letterbox 되며 어긋난다.
+   *
+   * ⚠️ 미리 그려 두고 좌표만 옮긴다. 열 때마다 만들면 render() 를 부르게 되고,
+   *    그러면 마우스가 움직일 때마다 본문이 통째로 다시 그려진다 — 30절·41절.
+   * ⚠️ SVG 에는 HTML 의 hidden 이 안 먹는다. data-open 으로 여닫는다.
+   */
+  const cursor = `<g class="deck-chart__cursor" data-cursor>`
+    + `<line class="deck-chart__cursor-line" x1="0" x2="0" y1="${padding.top}" y2="${padding.top + plotHeight}" />`
+    + trends.map((trend) => `<circle class="deck-chart__cursor-dot" data-platform="${trend.platform}" cx="0" cy="0" r="4" />`).join("")
+    + `</g>`;
+
   const label = METRICS.find((item) => item.id === metric)?.label ?? metric;
-  return `<svg class="deck-chart__svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="SNS별 일자별 ${escapeHtml(label)} 추이">${grid}${lines}</svg>`;
+  return `<svg class="deck-chart__svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="SNS별 일자별 ${escapeHtml(label)} 추이">${grid}${lines}${cursor}</svg>`;
 }
 
 function chartMarkup(state: DeckState, metric: LeaderboardMetric): string {
@@ -313,9 +330,22 @@ function chartMarkup(state: DeckState, metric: LeaderboardMetric): string {
               <span class="deck-chart__legend-name">${escapeHtml(PLATFORM_LABELS[trend.platform] ?? trend.platform)}</span>
               <span class="deck-chart__legend-value">${escapeHtml(numberFormatter.format(sumPlatform(trend, metric)))}</span>
             </li>`).join("");
+      // 툴팁 줄은 채널 수만큼 미리 만들어 둔다. 열 때마다 만들면 render() 를 부르게 되고,
+      // 그러면 마우스가 움직일 때마다 본문이 통째로 다시 그려진다 — 30절·41절과 같은 자리.
+      const tipRows = trends.map((trend) => `
+              <li class="deck-chart__tip-row" data-platform="${trend.platform}">
+                <span class="deck-chart__tip-mark" data-platform="${trend.platform}" aria-hidden="true"></span>
+                <span class="deck-chart__tip-name">${escapeHtml(PLATFORM_LABELS[trend.platform] ?? trend.platform)}</span>
+                <span class="deck-chart__tip-value" data-value>-</span>
+              </li>`).join("");
       body = `
-          <div class="deck-chart__plot">
+          <div class="deck-chart__plot" data-plot>
             <div class="deck-chart__canvas">${chartSvg(trends, metric)}</div>
+            <div class="deck-chart__tip" data-tip hidden role="status">
+              <p class="deck-chart__tip-date" data-date></p>
+              <ul class="deck-chart__tip-list">${tipRows}
+              </ul>
+            </div>
             <div class="deck-chart__dates" aria-hidden="true">${dates}</div>
           </div>
           <ul class="deck-chart__legend">${legend}
@@ -328,6 +358,7 @@ function chartMarkup(state: DeckState, metric: LeaderboardMetric): string {
         <div class="deck-chart__head">
           <div class="deck-chart__copy">
             <h2 class="deck-chart__title" id="deck-chart-title">날짜별 채널 추이</h2>
+            <p class="deck-chart__hint">선 위에서 날짜별 값을 봅니다</p>
           </div>
           <div class="deck-chart__tabs" role="group" aria-label="그래프 지표">${tabs}
           </div>
@@ -533,7 +564,7 @@ export function mountDeck(root: HTMLElement): void {
 
     root.innerHTML = `
       <div class="deck">
-        <div class="deck__body">${headMarkup(periodDays, state)}${summaryMarkup(state)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
+        <div class="deck__body">${headMarkup(periodDays, state)}${summaryMarkup(state, metric)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
         </div>
         <aside class="deck__drawer"${drawerOpen ? "" : " hidden"} aria-label="사진첩">${
           drawerOpen ? drawerMarkup(drawer, selected, drawerRegion, drawerKeyword) : ""}
@@ -619,6 +650,105 @@ export function mountDeck(root: HTMLElement): void {
   // deck 에 있지도 않은데 두 번째 401 이 난다.
   window.addEventListener("promhub:auth-changed", () => { queueMicrotask(loadIfOnDeck); });
 
+  /* ── 차트 커서 · 툴팁 ────────────────────────────────────────
+   * ⚠️ 여기서는 render() 를 부르지 않는다. 마우스가 움직일 때마다 본문 innerHTML 을
+   *    갈아 끼우면 초당 수십 번 DOM 이 새로 만들어진다 — 30절·41절과 같은 자리다.
+   *    미리 그려 둔 요소의 좌표와 글자만 손댄다.
+   */
+  const cursorParts = (): { svg: SVGSVGElement; group: SVGGElement; tip: HTMLElement; plot: HTMLElement } | undefined => {
+    const plot = root.querySelector<HTMLElement>("[data-plot]");
+    const svg = plot?.querySelector<SVGSVGElement>(".deck-chart__svg");
+    const group = svg?.querySelector<SVGGElement>("[data-cursor]");
+    const tip = plot?.querySelector<HTMLElement>("[data-tip]");
+    return plot && svg && group && tip ? { plot, svg, group, tip } : undefined;
+  };
+
+  const hideCursor = (): void => {
+    const parts = cursorParts();
+    if (!parts) return;
+    parts.group.removeAttribute("data-open");
+    parts.tip.hidden = true;
+  };
+
+  const moveCursor = (clientX: number): void => {
+    const parts = cursorParts();
+    if (!parts || state.kind !== "ready") return;
+    const trends = connectedTrends(state.data);
+    const lines = [...parts.svg.querySelectorAll<SVGPolylineElement>(".deck-chart__line")];
+    const first = lines[0];
+    const ctm = parts.svg.getScreenCTM();
+    if (!first || !ctm || first.points.numberOfItems === 0) return;
+
+    // ⚠️ 화면 좌표 → SVG 좌표는 getScreenCTM 으로 뒤집는다. 좁은 폭에서 viewBox 가
+    //    letterbox 되어도 행렬이 그것까지 흡수한다 — 폭을 직접 나누면 어긋난다.
+    const probe = parts.svg.createSVGPoint();
+    probe.x = clientX;
+    probe.y = 0;
+    const userX = probe.matrixTransform(ctm.inverse()).x;
+
+    let index = 0;
+    let best = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < first.points.numberOfItems; i += 1) {
+      const gap = Math.abs(first.points.getItem(i).x - userX);
+      if (gap < best) { best = gap; index = i; }
+    }
+    const anchorX = first.points.getItem(index).x;
+
+    parts.group.querySelector("line")?.setAttribute("x1", String(anchorX));
+    parts.group.querySelector("line")?.setAttribute("x2", String(anchorX));
+    lines.forEach((line, order) => {
+      const dot = parts.group.querySelectorAll<SVGCircleElement>("circle")[order];
+      const point = line.points.getItem(Math.min(index, line.points.numberOfItems - 1));
+      if (!dot || !point) return;
+      dot.setAttribute("cx", String(anchorX));
+      dot.setAttribute("cy", String(point.y));
+    });
+    parts.group.setAttribute("data-open", "true");
+
+    // 툴팁 글자. 채널 순서는 범례와 같게 고정이다 — 값 크기로 재정렬하지 않는다.
+    const date = trends[0]?.points[index]?.date;
+    const dateNode = parts.tip.querySelector<HTMLElement>("[data-date]");
+    if (dateNode && date) dateNode.textContent = formatDate(date);
+    trends.forEach((trend, order) => {
+      const value = parts.tip.querySelectorAll<HTMLElement>("[data-value]")[order];
+      const point = trend.points[Math.min(index, trend.points.length - 1)];
+      if (value && point) value.textContent = numberFormatter.format(point[metric]);
+    });
+
+    // 자리 — 기준선 x 에 가운데를 맞추되 플롯 밖으로 나가지 않게 물린다.
+    const plotRect = parts.plot.getBoundingClientRect();
+    const anchor = parts.svg.createSVGPoint();
+    anchor.x = anchorX;
+    anchor.y = 0;
+    const screenX = anchor.matrixTransform(ctm).x - plotRect.left;
+    parts.tip.hidden = false;
+    const half = parts.tip.getBoundingClientRect().width / 2;
+    const clamped = Math.min(Math.max(screenX, half), Math.max(half, plotRect.width - half));
+    parts.tip.style.left = `${clamped}px`;
+  };
+
+  const onPointer = (event: PointerEvent): void => {
+    const plot = (event.target instanceof Element ? event.target : undefined)?.closest("[data-plot]");
+    if (!plot) return;
+    // 터치는 움직임이 아니라 탭으로 연다 — 손가락은 「올려 두기」가 없다.
+    if (event.type === "pointermove" && event.pointerType === "touch") return;
+    moveCursor(event.clientX);
+  };
+  root.addEventListener("pointermove", onPointer);
+  root.addEventListener("pointerdown", onPointer);
+  // 플롯을 벗어나면 사라진다.
+  // ⚠️ 터치는 여기서 닫으면 안 된다. 손을 떼는 순간 브라우저가 pointerleave 를 쏘므로
+  //    탭으로 연 툴팁이 그 자리에서 다시 닫힌다 — 실측으로 잡았다. 터치는 아래
+  //    「플롯 밖 탭」으로만 닫는다.
+  root.addEventListener("pointerleave", (event) => {
+    if (event.pointerType === "touch") return;
+    if ((event.target instanceof Element ? event.target : undefined)?.closest("[data-plot]")) hideCursor();
+  }, true);
+  document.addEventListener("pointerdown", (event) => {
+    const inside = (event.target instanceof Element ? event.target : undefined)?.closest("[data-plot]");
+    if (!inside) hideCursor();
+  });
+
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
     if (!target) return;
@@ -676,11 +806,21 @@ export function mountDeck(root: HTMLElement): void {
       return;
     }
 
-    const tab = target.closest<HTMLElement>(".deck-chart__tab[data-metric]");
-    if (tab) {
+    // 탭과 요약 카드가 같은 metric 하나를 바꾼다 — 두 벌의 컨트롤, 한 상태.
+    const picker = target.closest<HTMLElement>(".deck-chart__tab[data-metric], .deck-summary__card[data-metric]");
+    if (picker) {
       // 지표만 바꾸는 것이라 다시 불러오지 않는다 — 세 지표가 한 응답에 다 들어 있다.
-      metric = (tab.dataset.metric ?? "views") as LeaderboardMetric;
+      metric = (picker.dataset.metric ?? "views") as LeaderboardMetric;
+      // ⚠️ render() 가 방금 누른 버튼을 DOM 에서 갈아 끼워 포커스가 <body> 로 날아간다.
+      //    키보드로 지표를 고른 사람이 자리를 잃는다 — 30절 (2) 와 같은 자리다.
+      //    누른 것이 무엇이었는지 적어 두고 다시 그린 뒤 같은 자리를 찾아 되돌린다.
+      const restore = picker.classList.contains("deck-summary__card")
+        ? `.deck-summary__card[data-metric="${metric}"]`
+        : `.deck-chart__tab[data-metric="${metric}"]`;
+      const hadFocus = document.activeElement === picker;
+      hideCursor();
       render();
+      if (hadFocus) root.querySelector<HTMLElement>(restore)?.focus();
       return;
     }
 

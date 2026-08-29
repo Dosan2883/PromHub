@@ -3194,7 +3194,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-section__head { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .leaderboard-chart__head h2,
 .leaderboard-section__head h2,
-.leaderboard-connect__head h2 { margin: 0; font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); letter-spacing: -0.025em; }
+/* ⚠️ deck 과 같은 값이라야 한다. 「날짜별 채널 추이」는 두 화면에 있는 같은 이름의
+   같은 블록이다 — 화면마다 크기가 다르면 같은 데이터가 다르게 보이는 것과 같다. 46절 ③. */
+.leaderboard-connect__head h2 { margin: 0; font-size: var(--text-title-size); line-height: var(--text-title-leading); letter-spacing: -0.025em; }
 .leaderboard-chart__tabs { display: flex; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
 .leaderboard-chart__tab { min-height: 32px; border: 0; border-radius: 999px; padding: 0 14px; background: transparent; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); transition: color var(--duration-sm) ease; }
 .leaderboard-chart__tab[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 600; }
@@ -3735,6 +3737,7 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  text-align: left;
   background: var(--paper);
   box-shadow: 0 1px 3px var(--card-shadow-soft);
   border: 1px solid var(--line-card);
@@ -3742,6 +3745,8 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   padding: var(--card-pad);
   transition: background-color var(--duration-sm);
 }
+/* 고른 카드만 테두리 색이 바뀐다. 굵기는 1px 그대로다 — 두께를 바꾸면 자리가 밀린다. */
+.deck-summary__card[aria-pressed="true"] { border-color: var(--accent); }
 .deck-summary__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .deck-summary__label { color: var(--ink); font-size: var(--text-body-size); font-weight: 700; line-height: var(--text-body-leading); }
 /* padding 4px 이 배지 높이를 정하고, 그 높이가 곧 head 높이다.
@@ -3824,7 +3829,11 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 /* 제목과 힌트가 한 줄로 나란히 선다(시안 1c). 힌트 문구는 툴팁이 생기는 ③ 에서
    넣는다 — 없는 기능을 먼저 안내하지 않는다. */
 .deck-chart__copy { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.deck-chart__title { margin: 0; font-size: var(--text-title-sm-size); font-weight: 600; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); }
+/* 블록 제목 20/28. 카드 제목(14/24)과 화면 제목(32/36) 사이에 층을 하나 만든다 —
+   진단 「위계가 약하다」(가장 큰 글자와 작은 글자 3.2:1)를 푸는 자리다. 46절 ③. */
+.deck-chart__title { margin: 0; font-size: var(--text-title-size); font-weight: 700; line-height: var(--text-title-leading); letter-spacing: var(--text-title-tracking); }
+/* ⚠️ 입력 방식을 적지 않는다. 「마우스를 올리면」은 터치 기기에 틀린 안내다 — 46절 ③. */
+.deck-chart__hint { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 .deck-chart__tabs { display: flex; flex: none; gap: 4px; }
 /* 흰 글자 on --accent 는 5.50 이라 12px 에서 AA(4.5)를 넘는다. 비활성 --dim on
    흰 면은 7.25 다 — 46절. */
@@ -3841,7 +3850,48 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 }
 .deck-chart__tab[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--paper); }
 
-.deck-chart__plot { display: flex; flex-direction: column; gap: 8px; }
+/* 툴팁이 이 안에 절대 배치로 뜬다 — 흐름 밖이라 블록 높이를 밀지 않는다. */
+.deck-chart__plot { position: relative; display: flex; flex-direction: column; gap: 8px; }
+
+/* ⚠️ SVG 에는 HTML 의 hidden 이 안 먹는다. data-open 으로 여닫는다. */
+.deck-chart__cursor:not([data-open]) { display: none; }
+.deck-chart__cursor-line { stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+/* 점은 흰 채움 + 채널색 3px 테두리다. 아래 플랫폼 규칙이 stroke 를 갈아 끼운다. */
+.deck-chart__cursor-dot { fill: var(--paper); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.deck-chart__cursor-dot[data-platform="instagram"] { stroke: var(--sns-instagram); }
+.deck-chart__cursor-dot[data-platform="youtube"] { stroke: var(--sns-youtube); }
+.deck-chart__cursor-dot[data-platform="facebook"] { stroke: var(--sns-facebook); }
+.deck-chart__cursor-dot[data-platform="x"] { stroke: var(--sns-x); }
+
+/* 툴팁. pointer-events: none 이라 툴팁 자신이 커서를 가로채지 않는다 —
+   가로채면 툴팁 아래에서 기준선이 멈춘다. */
+.deck-chart__tip {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 160px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  background: var(--paper);
+  box-shadow: 0 1px 3px var(--card-shadow-soft);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.deck-chart__tip-date { margin: 0; color: var(--ink); font-size: var(--text-caption-size); font-weight: 700; line-height: var(--text-caption-leading); }
+.deck-chart__tip-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.deck-chart__tip-row { display: flex; align-items: center; gap: 8px; }
+.deck-chart__tip-mark { flex: none; width: 12px; height: 4px; border-radius: var(--radius-sm); }
+.deck-chart__tip-mark[data-platform="instagram"] { background: var(--sns-instagram); }
+.deck-chart__tip-mark[data-platform="youtube"] { background: var(--sns-youtube); }
+.deck-chart__tip-mark[data-platform="facebook"] { background: var(--sns-facebook); }
+.deck-chart__tip-mark[data-platform="x"] { background: var(--sns-x); }
+/* 이름 블록이 늘어나 값이 오른쪽 끝에 선다. */
+.deck-chart__tip-name { flex: 1; color: var(--dim); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+.deck-chart__tip-value { color: var(--ink); font-family: var(--mono); font-size: var(--text-caption-size); font-weight: 700; line-height: var(--text-caption-leading); text-align: right; }
 /* ⚠️ 흰 면이라야 한다. y축 라벨(--faint)이 흰 바탕에서 4.62 로 겨우 통과하고,
    --accent-tint 위로 바꾸면 3.93 이 되어 바로 깨진다 — 11절 함정 (15).
    ⚠️ 높이 140 은 deck.ts chartSvg 의 viewBox 높이와 같아야 한다. */
@@ -3960,7 +4010,7 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 }
 .deck-top__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .deck-top__copy { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
-.deck-top__title { margin: 0; font-size: var(--text-title-sm-size); font-weight: 600; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); }
+.deck-top__title { margin: 0; font-size: var(--text-title-size); font-weight: 700; line-height: var(--text-title-leading); letter-spacing: var(--text-title-tracking); }
 .deck-top__count { color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 .deck-top__more {
   flex: none;
