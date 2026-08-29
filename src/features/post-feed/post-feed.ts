@@ -243,6 +243,12 @@ function renderError(root: HTMLElement, error: unknown): void {
 export function openPostDialog(post: Post): void {
   const imageUrl = safeMediaUrl(post.media?.cardNewsImageUrl);
   const videoUrl = safeMediaUrl(post.media?.shortFormVideoUrl);
+  // 대표 이미지는 첫 컷에 출처를 새겨 넣은 것이므로 첫 컷은 건너뛴다.
+  // 그러지 않으면 같은 사진이 출처 있는 것과 없는 것으로 두 번 나온다.
+  const extraCuts = (post.media?.cardNewsImageUrls ?? [])
+    .slice(imageUrl ? 1 : 0)
+    .map((url) => safeMediaUrl(url))
+    .filter((url): url is string => Boolean(url));
   const hashtags = post.generation?.hashtags ?? [];
   const dialog = document.createElement("dialog");
   dialog.className = "post-dialog";
@@ -258,6 +264,9 @@ export function openPostDialog(post: Post): void {
         <button class="post-dialog__close" type="button" aria-label="닫기">×</button>
       </header>
       ${imageUrl ? `<img class="post-dialog__image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(post.title)} 카드뉴스" />` : ""}
+      ${extraCuts.length ? `<div class="post-dialog__cuts">${extraCuts
+        .map((url, index) => `<img class="post-dialog__cut" src="${escapeHtml(url)}" alt="${escapeHtml(post.title)} 카드뉴스 ${index + 2}번째 컷" loading="lazy" />`)
+        .join("")}</div>` : ""}
       <p class="post-dialog__content">${escapeHtml(post.content)}</p>
       ${hashtags.length ? `<div class="post-dialog__tags">${hashtags
         .map((tag) => `<span class="post-dialog__tag">${escapeHtml(tag)}</span>`)

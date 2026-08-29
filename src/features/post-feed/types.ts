@@ -23,6 +23,8 @@ export type Post = {
   };
   media?: {
     cardNewsImageUrl?: string;
+    /** 만들 때 담은 컷 전부. 첫 컷이 cardNewsImageUrl의 원본이다. */
+    cardNewsImageUrls?: string[];
     shortFormVideoUrl?: string;
     shotstackRenderId?: string;
     imageSource?: {

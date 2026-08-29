@@ -947,8 +947,11 @@ export function mountContentStudio(root: HTMLElement): void {
   let savedPostId: string | undefined;
   /** 편집 가능한 해시태그. 초안 생성 시 AI 원본으로 초기화하고 저장 시 이 값을 보낸다. */
   let tags: string[] = [];
-  /** 카드뉴스 컷. 서버가 여러 장을 주면 그대로 늘어난다. */
-  let cuts: string[] = [];
+  /**
+   * 카드뉴스 컷. 관광 사진과 AI 그림이 한 자리에 섞이므로 컷마다 출처를 함께 든다.
+   * 출처를 전체에 하나만 두면 관광 사진이 표기를 잃거나 AI 그림에 관광공사 표기가 붙는다.
+   */
+  let cuts: { url: string; source: PostImageSource }[] = [];
   let phase: Phase = "empty";
   let published = false;
   const selected = new Set(CHANNELS.filter((channel) => channel.defaultSelected).map((channel) => channel.id));
@@ -989,13 +992,13 @@ export function mountContentStudio(root: HTMLElement): void {
 
   /** 컷 단위 반복 렌더. 응답이 1건이면 1개만 그리고 CUT 라벨도 생략한다. */
   const renderCuts = (applySrc = true): void => {
-    cutGrid.innerHTML = cuts.map((url, index) => {
+    cutGrid.innerHTML = cuts.map(({ url, source }, index) => {
       const safeUrl = safeMediaUrl(url);
       return `
       <figure class="cut">
         <img class="cut__image" alt="카드뉴스 ${index + 1}번째 컷"${applySrc && safeUrl ? ` src="${escapeHtml(safeUrl)}"` : ""} />
         <figcaption class="cut__meta">
-          ${cuts.length > 1 ? `<span class="cut__label">CUT ${String(index + 1).padStart(2, "0")}</span>` : ""}
+          <span class="cut__label">${cuts.length > 1 ? `CUT ${String(index + 1).padStart(2, "0")} · ` : ""}${escapeHtml(source.kind === "tourism-api" ? "관광사진" : "AI 생성")}</span>
           <span class="cut__actions">
             <button class="cut__action" type="button" data-cut-action="regenerate" data-cut-index="${index}">재생성</button>
             <button class="cut__action" type="button" data-cut-action="upload" data-cut-index="${index}">업로드</button>
@@ -1026,7 +1029,7 @@ export function mountContentStudio(root: HTMLElement): void {
   };
 
   const loadCropSource = async (): Promise<HTMLImageElement | undefined> => {
-    const original = safeMediaUrl(cuts[0]);
+    const original = safeMediaUrl(cuts[0]?.url);
     if (!original) return undefined;
     // 외부 호스트 이미지는 CORS 헤더가 없어 캔버스가 읽지 못하므로 서버 프록시를 거친다.
     const url = new URL(original, window.location.origin).origin === window.location.origin
@@ -1183,7 +1186,7 @@ export function mountContentStudio(root: HTMLElement): void {
       if (videoUrl) triggerDownload(videoUrl, `${channel.id}.mp4`);
       return;
     }
-    const original = safeMediaUrl(cuts[0]);
+    const original = safeMediaUrl(cuts[0]?.url);
     if (!original || !channel.size) return;
     try {
       const image = await loadCropSource();
@@ -1263,7 +1266,7 @@ export function mountContentStudio(root: HTMLElement): void {
     publishCopy.textContent = contentInput.value.trim() || draft?.content || "";
     publishTags.innerHTML = tags.map((tag) => `<span class="draft-tags__chip draft-tags__chip--plain">${escapeHtml(tag)}</span>`).join("");
     publishThumbs.innerHTML = [
-      ...cuts.map((url, index) => {
+      ...cuts.map(({ url }, index) => {
         const safeUrl = safeMediaUrl(url);
         return safeUrl ? `<span class="publish-thumb"><img src="${escapeHtml(safeUrl)}" alt="카드뉴스 ${index + 1}번째 컷" /></span>` : "";
       }),
@@ -1721,12 +1724,13 @@ export function mountContentStudio(root: HTMLElement): void {
       // 숏폼은 사진 하나로 영상을 만든다. 여러 장을 담아도 첫 장만 쓴다.
       imageUrl = selectedPhotos[0]?.imageUrl;
       shotstackImageUrl = selectedPhotos[0]?.imageUrl;
-      imageSource = selectedPhotos[0] ? {
-        kind: "tourism-api",
-        provider: selectedPhotos[0].provider,
-        title: selectedPhotos[0].title,
-        location: selectedPhotos[0].region,
-      } : undefined;
+      // 담은 사진이 그대로 컷이 된다. renderCuts()가 두 장 이상이면 CUT 라벨을 붙인다.
+      cuts = selectedPhotos.map((photo) => ({
+        url: photo.imageUrl,
+        source: { kind: "tourism-api" as const, provider: photo.provider, title: photo.title, location: photo.region },
+      }));
+      // 내려받기·영상·피드가 모두 첫 컷을 쓰므로 출처 표시도 그 컷을 따른다.
+      imageSource = cuts[0]?.source;
       video = undefined;
       titleInput.value = draft.title;
       contentInput.value = withSourceAttribution(draft.content, imageSource);
@@ -1736,8 +1740,6 @@ export function mountContentStudio(root: HTMLElement): void {
       tagInput.hidden = true;
       promptInput.value = draft.cardNewsPrompt;
       scriptInput.value = draft.shortFormScript;
-      // 담은 사진이 그대로 컷이 된다. renderCuts()가 두 장 이상이면 CUT 라벨을 붙인다.
-      cuts = selectedPhotos.map((photo) => photo.imageUrl);
       renderCuts();
       phase = "review";
       published = false;
@@ -1748,7 +1750,7 @@ export function mountContentStudio(root: HTMLElement): void {
       videoElement.hidden = true;
       if (selectedPhotos.length > 0) {
         setStatus(cardnewsStatus, photoSourceLabel(selectedPhotos), "success");
-        imageButton.textContent = "AI 카드뉴스로 교체";
+        imageButton.textContent = "AI 카드뉴스 추가";
       } else {
         cardnewsStatus.hidden = true;
         imageButton.textContent = "카드뉴스 만들기";
@@ -1790,20 +1792,37 @@ export function mountContentStudio(root: HTMLElement): void {
     try {
       const count = Number(imageCount.value);
       const generated = await generateImages(draft.cardNewsPrompt, count, provider, cardKey || undefined, cardKey ? cardModel : serverCardModel);
-      selectedPhotos = [];
-      imageSource = generated.length > 0 ? { kind: "ai-generated", provider: CARD_PROVIDER_LABELS[generated[0].provider] } : undefined;
-      briefPhoto.hidden = true;
-      briefPhotoImage.removeAttribute("src");
-      imageUrl = generated[0]?.url;
-      shotstackImageUrl = generated[0]?.sourceUrl;
+      // AI 그림은 담아 둔 관광 사진을 밀어내지 않고 뒤에 붙는다. 카드뉴스는 원래 여러 장이고,
+      // 고른 사진이 사라지면 무엇을 골랐는지 확인할 길이 없어진다.
+      const kept = cuts.filter((cut) => cut.source.kind === "tourism-api");
+      const added = generated.map((image) => ({
+        url: image.url,
+        source: { kind: "ai-generated" as const, provider: CARD_PROVIDER_LABELS[image.provider] },
+      }));
+      cuts = [...kept, ...added];
+      // 첫 컷이 내려받기·영상·피드에 쓰이므로, 출처 표시도 그 컷을 따른다.
+      imageSource = cuts[0]?.source;
+      imageUrl = cuts[0]?.url;
+      shotstackImageUrl = kept.length > 0 ? kept[0].url : generated[0]?.sourceUrl;
       mediaPreview.hidden = false;
-      cuts = generated.map((image) => image.url);
       renderCuts(false);
       const targets = Array.from(cutGrid.querySelectorAll<HTMLImageElement>(".cut__image"));
-      await Promise.all(targets.map((target, index) => displayGeneratedImage(target, generated[index]?.url ?? "")));
+      await Promise.all(targets.map((target, index) => {
+        const cut = cuts[index];
+        if (!cut) return Promise.resolve();
+        // 관광 사진은 주소를 그대로 쓰고, AI 그림만 서버에서 받아 넣는다.
+        if (cut.source.kind === "tourism-api") {
+          const safeUrl = safeMediaUrl(cut.url);
+          if (safeUrl) target.src = safeUrl;
+          return Promise.resolve();
+        }
+        return displayGeneratedImage(target, cut.url);
+      }));
       videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
       imageButton.textContent = "카드뉴스 다시 만들기";
-      setStatus(cardnewsStatus, "카드뉴스 이미지가 완성되었습니다.", "success");
+      setStatus(cardnewsStatus, kept.length > 0
+        ? `AI 이미지 ${added.length}장을 더했습니다. 관광사진 ${kept.length}장과 함께 ${cuts.length}장입니다.`
+        : "카드뉴스 이미지가 완성되었습니다.", "success");
     } catch (error) {
       setStatus(cardnewsStatus, errorMessage(error), "error");
     } finally {
@@ -1883,7 +1902,7 @@ export function mountContentStudio(root: HTMLElement): void {
         },
         media: {
           ...(feedImageUrl ? { cardNewsImageUrl: feedImageUrl } : {}),
-          ...(cuts.length ? { cardNewsImageUrls: cuts } : {}),
+          ...(cuts.length ? { cardNewsImageUrls: cuts.map((cut) => cut.url) } : {}),
           ...(video?.url ? { shortFormVideoUrl: video.url } : {}),
           ...(video?.id ? { shotstackRenderId: video.id } : {}),
           ...(imageSource ? { imageSource } : {}),
