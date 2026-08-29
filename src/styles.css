@@ -1286,8 +1286,12 @@ html.native-shell .shortform-panel .edit-block {
 }
 .post-dialog__content { max-width: 39em; margin: 0; color: var(--muted); font-size: var(--text-body-size); line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 .post-dialog__image, .post-dialog__video { display: block; width: 100%; margin: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); }
-.post-dialog__image { max-height: 460px; object-fit: cover; }
+/* 자르지 않는다. 아래가 잘리면 오른쪽 아래에 새긴 출처 표기가 함께 사라진다. */
+.post-dialog__image { height: auto; }
 .post-dialog__video { max-height: 520px; background: var(--ink); }
+/* 대표 컷 아래에 나머지 컷을 잇는다. 카드뉴스는 원래 여러 장이라 한 장만 보이면 절반만 본 셈이 된다. */
+.post-dialog__cuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.post-dialog__cut { display: block; width: 100%; aspect-ratio: 1; margin: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); object-fit: cover; }
 .post-dialog__tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .post-dialog__tag { border-radius: 999px; padding: 5px 11px; background: var(--accent-tint); color: var(--accent-strong); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 600; }
 

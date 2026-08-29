@@ -13,6 +13,14 @@ function isGeminiApiKey(apiKey: string): boolean {
   return apiKey.startsWith("AIza") || apiKey.startsWith("AQ.");
 }
 
+/**
+ * Pollinations 키는 sk_(비밀) 또는 pk_(공개) 로 시작한다.
+ * OpenAI 의 sk- 와 구분자가 하이픈/밑줄로 갈리므로, 밑줄 쪽을 먼저 본다.
+ */
+function isPollinationsApiKey(apiKey: string): boolean {
+  return apiKey.startsWith("sk_") || apiKey.startsWith("pk_");
+}
+
 function detectCopyProvider(apiKey: string): CopyProvider | undefined {
   if (apiKey.startsWith("sk-ant-")) return "anthropic";
   if (apiKey.startsWith("sk-")) return "openai";
@@ -20,13 +28,24 @@ function detectCopyProvider(apiKey: string): CopyProvider | undefined {
   return undefined;
 }
 
+/**
+ * 모르는 키를 Pollinations 로 떨어뜨리면 안 된다.
+ * Pollinations 는 아무 키나 받아 주므로 「확인됨」이 뜨는데, 그러는 동안
+ * 남의 서비스 키가 엉뚱한 사업자에게 그대로 전송된다.
+ * 알아본 것만 받고 나머지는 돌려보낸다 — 문구 쪽(detectCopyProvider)과 같은 규칙이다.
+ */
 function detectCardNewsProvider(apiKey: string): CardNewsProvider {
   if (isGeminiApiKey(apiKey)) return "gemini";
+  if (isPollinationsApiKey(apiKey)) return "pollinations";
   if (apiKey.startsWith("sk-ant-")) {
     throw new ProviderError("Anthropic 키로는 이미지를 만들 수 없습니다. Gemini·OpenAI·Pollinations 키를 넣어 주세요.", 400);
   }
   if (apiKey.startsWith("sk-")) return "openai";
-  return "pollinations";
+  throw new ProviderError(
+    "인식할 수 없는 API 키 형식입니다. "
+    + "Gemini(AQ.… 또는 AIza…), OpenAI(sk-…), Pollinations(sk_… 또는 pk_…) 키인지 확인해 주세요.",
+    400,
+  );
 }
 
 async function listOpenAiModels(apiKey: string, filter: (id: string) => boolean): Promise<DetectedModel[]> {
@@ -157,6 +176,10 @@ async function listGeminiImageModels(apiKey: string): Promise<DetectedModel[]> {
   );
 }
 
+/**
+ * 이 목록은 키를 넣었을 때만 부른다 — 키가 없으면 무료 창구의 flux 하나로 고정이라 고를 것이 없다.
+ * 그래서 여기 있는 모델은 전부 pollen을 소모한다. 잔액이 없으면 생성 단계에서 걸러진다.
+ */
 async function listPollinationsImageModels(): Promise<DetectedModel[]> {
   const response = await fetch("https://gen.pollinations.ai/v1/models", { signal: AbortSignal.timeout(30_000) });
   if (!response.ok) throw new ProviderError(await providerErrorMessage(response, "Pollinations.ai"));

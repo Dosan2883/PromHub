@@ -77,7 +77,8 @@ export function publicContentStudioConfig(config: ContentStudioConfig): object {
       { id: "anthropic", provider: "Anthropic", model: config.anthropic.model, ready: Boolean(config.anthropic.apiKey) },
     ],
     cardNews: [
-      { id: "pollinations", provider: "Pollinations.ai", model: config.pollinations.model, ready: Boolean(config.pollinations.apiKey) },
+      // 무료 창구(image.pollinations.ai)를 쓰므로 키가 없어도 언제나 쓸 수 있다.
+      { id: "pollinations", provider: "Pollinations.ai", model: config.pollinations.model, ready: true },
       { id: "openai", provider: "OpenAI", model: config.openaiImage.model, ready: Boolean(config.openaiImage.apiKey) },
       { id: "gemini", provider: "Gemini", model: config.geminiImage.model, ready: Boolean(config.geminiImage.apiKey) },
     ],
