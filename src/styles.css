@@ -1080,6 +1080,9 @@ html.native-shell .shortform-panel .edit-block {
 @media (hover: hover) {
   .my-page-tab[data-active="false"]:hover { color: var(--ink); }
 }
+/* 부모 .my-page-tab 의 비율(1.714)을 물려받으면 10px 에서 17.14px 이 되어 격자를
+   벗어난다. `normal` 이 빠진 것이 아니라 물려받은 값이 어긋난 자리다 —
+   .field > span small 과 같은 상황이다. 결정문 34절. */
 .my-page-tab__count {
   margin-left: 4px;
   border-radius: 999px;
@@ -1087,6 +1090,7 @@ html.native-shell .shortform-panel .edit-block {
   background: var(--surface-soft);
   color: var(--faint);
   font-size: var(--text-eyebrow-size);
+  line-height: var(--text-eyebrow-leading);
 }
 .my-page-tab[data-active="true"] .my-page-tab__count { background: var(--accent-tint); color: var(--accent-strong); }
 
@@ -1105,6 +1109,9 @@ html.native-shell .shortform-panel .edit-block {
 .my-post__thumb { width: 56px; height: 56px; border-radius: var(--radius-sm); background: var(--surface-soft); object-fit: cover; }
 .my-post__thumb--empty { display: block; }
 .my-post__body { display: grid; gap: 3px; min-width: 0; }
+/* 알약이지만 글리프 예외가 아니다. 판별 기준은 상자가 아니라 내용이고
+   「배포됨」·「초안」은 읽는 글자다(2절 예외 (1)). 999px 배지의 선례도 전부
+   역할 행간을 쓴다 — .studio-badge · .edit-block__action · .deck-drawer__chip. */
 .my-post__state {
   justify-self: start;
   border-radius: 999px;
@@ -1112,6 +1119,7 @@ html.native-shell .shortform-panel .edit-block {
   background: var(--surface-soft);
   color: var(--faint);
   font-size: var(--text-eyebrow-size);
+  line-height: var(--text-eyebrow-leading);
   font-weight: 600;
 }
 .my-post__state[data-deployed="true"] { background: var(--accent-tint); color: var(--accent-strong); }
