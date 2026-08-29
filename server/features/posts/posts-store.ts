@@ -7,7 +7,8 @@ export type StoredPost = {
   title: string;
   content: string;
   author: string;
-  creatorId: string;
+  /** 탈퇴하면 지운다. 지운 뒤에는 이 글이 누구 것인지 알 수 없다. */
+  creatorId?: string;
   creatorName: string;
   province: string;
   district: string;

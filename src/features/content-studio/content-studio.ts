@@ -509,6 +509,10 @@ export function mountContentStudio(root: HTMLElement): void {
             <span>글 주제</span>
             <textarea name="topic" rows="3" required placeholder="예: 여름 밤바다 야시장 축제 홍보"></textarea>
           </label>
+          <p class="brief-form__notice">
+            여기 적은 내용은 문구를 만들기 위해 AI 제공자에게 그대로 전달됩니다.
+            이름·연락처처럼 개인을 알아볼 수 있는 내용은 넣지 마세요.
+          </p>
           <figure class="brief-photo" hidden>
             <img class="brief-photo__image" alt="" />
             <figcaption class="brief-photo__body">
@@ -1482,8 +1486,10 @@ export function mountContentStudio(root: HTMLElement): void {
 
     if (!apiKeyInput.value.trim()) showServerCopyOptions();
     if (!cardApiKeyInput.value.trim()) showServerCardOptions();
+    // environment("stage"/"v1")는 렌더 계정의 환경 이름이라 이용자가 알 이유가 없다.
+    // 모델을 고르는 자리가 아니므로 무엇을 받는지를 적는다.
     videoSlotModelDetail.textContent = serverVideoReady
-      ? `${config.shortForm.provider} · ${config.shortForm.environment}`
+      ? `${config.shortForm.provider} · MP4`
       : "서버 API 키 설정 필요";
     videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
   };

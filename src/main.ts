@@ -64,25 +64,64 @@ function escapeHtml(value: string): string {
  * window.confirm()은 이 앱이 내장 브라우저 안에서 열릴 때 자동으로 취소 처리되어
  * 버튼이 아예 안 눌리는 것처럼 보인다. 화면 안에 직접 그리는 확인창으로 대신한다.
  */
-function confirmDialog(message: string, confirmLabel: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    const dialog = document.createElement("dialog");
-    dialog.className = "confirm-dialog";
-    dialog.innerHTML = `
-      <form method="dialog" class="confirm-dialog__body">
-        <p class="confirm-dialog__message">${escapeHtml(message)}</p>
+/**
+ * 탈퇴 확인 창. 세션만으로 지우게 두면 자리를 비운 사이 남이 계정을 없앨 수 있어
+ * 비밀번호를 다시 받는다. 비밀번호를 바꾸는 것보다 무거운 일이다.
+ *
+ * 틀렸을 때 창을 닫아 버리면 처음부터 다시 열어야 하므로, 창 안에서 다시 받는다.
+ */
+function withdrawDialog(onConfirm: (username: string, password: string) => Promise<void>): void {
+  const dialog = document.createElement("dialog");
+  dialog.className = "confirm-dialog";
+  dialog.innerHTML = `
+      <form class="confirm-dialog__body">
+        <p class="confirm-dialog__message">정말 회원탈퇴 하시겠어요? 계정은 삭제되고 되돌릴 수 없습니다. 그동안 만든 홍보물은 지워지지 않고, 제작자를 알아볼 수 없도록 처리한 뒤 남습니다.</p>
+        <label class="my-page-field">
+          <span class="my-page-field__label">아이디</span>
+          <input class="my-page-field__input" type="text" name="username" autocomplete="username" required />
+        </label>
+        <label class="my-page-field">
+          <span class="my-page-field__label">비밀번호</span>
+          <input class="my-page-field__input" type="password" name="password" autocomplete="current-password" required />
+        </label>
+        <p class="my-page-status" data-status="withdraw" hidden role="status"></p>
         <div class="confirm-dialog__actions">
-          <button type="submit" value="cancel" class="confirm-dialog__cancel">취소</button>
-          <button type="submit" value="confirm" class="confirm-dialog__confirm">${escapeHtml(confirmLabel)}</button>
+          <button type="button" class="confirm-dialog__cancel" data-action="close">취소</button>
+          <button type="submit" class="confirm-dialog__confirm">탈퇴하기</button>
         </div>
       </form>`;
-    dialog.addEventListener("close", () => {
-      resolve(dialog.returnValue === "confirm");
-      dialog.remove();
-    });
-    document.body.append(dialog);
-    dialog.showModal();
+
+  const form = dialog.querySelector<HTMLFormElement>("form")!;
+  const submit = dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const status = dialog.querySelector<HTMLElement>('[data-status="withdraw"]')!;
+
+  dialog.querySelector('[data-action="close"]')?.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
   });
+  dialog.addEventListener("close", () => dialog.remove());
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const username = String(data.get("username") ?? "");
+    const password = String(data.get("password") ?? "");
+    submit.disabled = true;
+    status.hidden = true;
+    try {
+      await onConfirm(username, password);
+      dialog.close();
+    } catch (error) {
+      status.textContent = error instanceof Error && error.message ? error.message : "탈퇴하지 못했습니다.";
+      status.dataset.kind = "error";
+      status.hidden = false;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 function navItem(item: NavItem): string {
@@ -574,18 +613,15 @@ application.addEventListener("click", (event) => {
   }
 
   if (accountAction === "withdraw") {
-    void confirmDialog(
-      "정말 회원탈퇴 하시겠어요? 계정은 삭제되고 되돌릴 수 없습니다. 그동안 만든 홍보물은 지워지지 않고, 제작자 표시만 \"탈퇴한 회원\"으로 바뀝니다.",
-      "탈퇴하기",
-    ).then((confirmed) => {
-      if (!confirmed) return;
-      void withdraw().finally(() => {
-        setCurrentUser(null);
-        window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "home" } }));
-        showNotice("회원탈퇴가 완료되었습니다.");
-        // 탈퇴 전 피드 화면이 이미 열려 있었다면 옛 제작자 이름을 그대로 들고 있으므로 다시 불러온다.
-        window.dispatchEvent(new CustomEvent("promhub:post-saved"));
-      });
+    // finally 로 두면 비밀번호가 틀려 실패해도 "완료"라고 알리고 로그아웃시킨다.
+    // 성공했을 때만 뒷정리한다.
+    withdrawDialog(async (username, password) => {
+      await withdraw(username, password);
+      setCurrentUser(null);
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "home" } }));
+      showNotice("회원탈퇴가 완료되었습니다.");
+      // 탈퇴 전 피드 화면이 이미 열려 있었다면 옛 제작자 이름을 그대로 들고 있으므로 다시 불러온다.
+      window.dispatchEvent(new CustomEvent("promhub:post-saved"));
     });
     return;
   }

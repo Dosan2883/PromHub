@@ -63,7 +63,10 @@ const SUMMARY_CARDS: { metric: LeaderboardMetric; label: string; note: string }[
 const AI_TOOLS: { tone: string; mark: string; label: string; note: string }[] = [
   { tone: "violet", mark: "Aa", label: "문구 만들기", note: "Gemini · gemini-3.6-flash" },
   { tone: "pink", mark: "1:1", label: "카드뉴스 만들기", note: "Pollinations.ai · flux" },
-  { tone: "mint", mark: "9:16", label: "숏폼 만들기", note: "Shotstack · stage" },
+  // 앞 두 줄은 「제공자 · 모델」인데 Shotstack 에는 고를 모델이 없다. 그 자리에 있던
+  // "stage" 는 샌드박스 환경 이름이라 이용자가 알 이유가 없고 「아직 시험 중」으로 읽힌다.
+  // 대신 무엇을 받는지를 적는다.
+  { tone: "mint", mark: "9:16", label: "숏폼 만들기", note: "Shotstack · MP4" },
 ];
 
 /** 로딩 카드 안 막대 폭. 카드마다 달라야 같은 그림 세 장으로 안 보인다. */

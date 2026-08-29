@@ -247,6 +247,18 @@ img, video { max-width: 100%; }
 
 .brief-form { flex: 0 0 376px; display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 26px 28px 28px; border-right: 1px solid var(--line); }
 .brief-form__divider { margin: 2px 0 0; border-top: 1px dashed var(--line); }
+/* 입력한 글이 외부 AI로 그대로 나간다는 안내. 경고가 아니라 사실을 알리는 자리라
+   --danger 계열을 쓰지 않는다. 입력칸 바로 아래에 두어야 적기 전에 읽힌다. */
+.brief-form__notice {
+  margin: -4px 0 0;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  word-break: keep-all;
+}
 .brief-form__hint { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.06em; text-align: center; }
 
 .brief-photo {

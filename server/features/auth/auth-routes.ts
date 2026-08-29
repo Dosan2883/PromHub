@@ -9,7 +9,11 @@ import { toPublicUser, type StoredUser, type UserRole } from "./types.js";
 import { readPosts, savePosts } from "../posts/posts-store.js";
 
 const runtimeConfig = loadServerRuntimeConfig();
-/** 탈퇴한 계정이 만든 홍보물은 삭제하지 않고, 제작자 표시만 이 이름으로 바꿔 남긴다. */
+/**
+ * 탈퇴한 계정이 만든 홍보물은 삭제하지 않는다. 지자체 홍보 자료는 만든 사람이 그만두었다고
+ * 없앨 것이 아니기 때문이다. 대신 누가 만들었는지 알아볼 수 없게 지운다 —
+ * 그래야 개인정보가 아니게 되어 기간 제한 없이 보존할 수 있다.
+ */
 const WITHDRAWN_CREATOR_NAME = "탈퇴한 회원";
 
 type RouteDependencies = {
@@ -225,15 +229,34 @@ export async function handleAuthRoute(
       return true;
     }
 
+    // 세션만으로 지우게 두면 자리를 비운 사이 남이 계정을 없앨 수 있다.
+    // 되돌릴 수 없는 일이라 아이디까지 함께 받아, 어느 계정을 지우는지 알고 누르게 한다.
+    const body = await deps.readBody(request);
+    const candidate = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+    if (!isNonEmptyString(candidate.username) || !isNonEmptyString(candidate.password)) {
+      deps.sendJson(response, 400, { message: "탈퇴하려면 아이디와 비밀번호를 입력해 주세요." });
+      return true;
+    }
+    const matches = candidate.username.trim() === user.username
+      && await verifyPassword(candidate.password, user.passwordHash);
+    if (!matches) {
+      deps.sendJson(response, 400, { message: "아이디 또는 비밀번호가 올바르지 않습니다." });
+      return true;
+    }
+
     await saveUsers(runtimeConfig.dataDirectory, users.filter((existing) => existing.id !== user.id));
 
     const posts = await readPosts(runtimeConfig.dataDirectory);
     let postsChanged = false;
     for (const post of posts) {
-      if (post.creatorId === user.id) {
-        post.creatorName = WITHDRAWN_CREATOR_NAME;
-        postsChanged = true;
-      }
+      if (post.creatorId !== user.id) continue;
+      post.creatorName = WITHDRAWN_CREATOR_NAME;
+      // 계정을 지워도 이 값이 남으면 같은 사람이 만든 글끼리 묶을 수 있다.
+      delete post.creatorId;
+      // 작성자 자리에 본인 이름을 적어 둔 경우가 있어 함께 지운다.
+      // "PromHub AI" 처럼 사람 이름이 아닌 표기는 글의 일부이므로 그대로 둔다.
+      if (post.author === user.name) post.author = WITHDRAWN_CREATOR_NAME;
+      postsChanged = true;
     }
     if (postsChanged) await savePosts(runtimeConfig.dataDirectory, posts);
 

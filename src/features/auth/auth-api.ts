@@ -69,6 +69,13 @@ export function changePassword(currentPassword: string, newPassword: string): Pr
   }).then(() => undefined);
 }
 
-export function withdraw(): Promise<void> {
-  return requestJson<{ ok: boolean }>("/api/auth/withdraw", { method: "POST" }).then(() => undefined);
+/**
+ * 되돌릴 수 없는 일이라 세션만으로는 받지 않는다.
+ * 아이디까지 받는 것은 어느 계정을 지우는지 알고 누르게 하려는 것이다.
+ */
+export function withdraw(username: string, password: string): Promise<void> {
+  return requestJson<{ ok: boolean }>("/api/auth/withdraw", {
+    method: "POST",
+    body: JSON.stringify({ username, password }),
+  }).then(() => undefined);
 }

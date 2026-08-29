@@ -273,7 +273,12 @@ export function mountMyPage(root: HTMLElement): void {
     root.innerHTML = `
     <section class="settings-page" aria-labelledby="my-page-title">
       <h1 class="my-page-title--hidden" id="my-page-title">마이페이지</h1>
-      ${head(user, tab, { posts: lists.posts.posts?.length, bookmarks: lists.bookmarks.posts?.length })}
+      ${head(user, tab, {
+        posts: lists.posts.posts?.length,
+        // 목록을 받기 전에도 개수는 로그인 정보에 들어 있다. 받은 뒤에는 그쪽이 더 정확하다 —
+        // 지워진 글을 가리키는 id가 남아 있으면 목록에서는 빠지기 때문이다.
+        bookmarks: lists.bookmarks.posts?.length ?? user.bookmarks?.length ?? 0,
+      })}
       ${tab === "profile" ? profilePanel(user) : listPanel(tab, lists[tab])}
     </section>`;
   };
@@ -293,6 +298,9 @@ export function mountMyPage(root: HTMLElement): void {
   };
 
   render();
+  // 탭을 열기 전에도 개수가 보이도록 내 게시물은 미리 받아 둔다.
+  // 관심 개수는 로그인 정보에 있어 따로 받지 않는다.
+  if (getCurrentUser()?.role === "creator") loadList("posts");
 
   root.addEventListener("click", async (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
@@ -366,16 +374,32 @@ export function mountMyPage(root: HTMLElement): void {
     lists.bookmarks = { loading: false };
     tab = "profile";
     render();
+    if (getCurrentUser()?.role === "creator") loadList("posts");
+  });
+
+  /** 목록을 비우고 지금 필요한 것만 다시 받는다. */
+  const refresh = (kinds: ("posts" | "bookmarks")[]): void => {
+    for (const kind of kinds) lists[kind] = { loading: false };
+    render();
+    if (kinds.includes("posts") && getCurrentUser()?.role === "creator") loadList("posts");
+    if (kinds.includes("bookmarks") && tab === "bookmarks") loadList("bookmarks");
+  };
+
+  /**
+   * 홍보물을 새로 저장하면 목록이 한 건 늘어난다. 한 번 받은 뒤로 다시 받지 않으면
+   * 스튜디오에서 만들고 와도 옛 개수가 그대로 남는다. 피드도 같은 신호로 다시 불러온다.
+   */
+  window.addEventListener("promhub:post-saved", () => refresh(["posts"]));
+
+  /**
+   * 화면을 열 때도 다시 받는다. 신호 하나를 놓치면 옛 목록이 그대로 남는데,
+   * 요청이 가벼워 그 위험을 안고 갈 이유가 없다.
+   */
+  window.addEventListener("promhub:navigate", (event) => {
+    const screen = (event as CustomEvent<{ screen?: string }>).detail?.screen;
+    if (screen === "my-page") refresh(["posts", "bookmarks"]);
   });
 
   /** 관심을 끄면 관심목록에 남아 있으면 안 되므로, 다음에 열 때 다시 받도록 비운다. */
-  window.addEventListener("promhub:bookmark-changed", () => {
-    lists.bookmarks = { loading: false };
-    if (tab === "bookmarks") {
-      render();
-      loadList("bookmarks");
-    } else {
-      render();
-    }
-  });
+  window.addEventListener("promhub:bookmark-changed", () => refresh(["bookmarks"]));
 }
