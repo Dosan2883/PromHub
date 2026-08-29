@@ -4935,6 +4935,87 @@ Linear 는 0.0076 → 0.0170 으로 어두운 테마다.
 
 ---
 
+## 45. 조사 — SNS 좋아요 수집 현황 · 글별 추이 가능성 (백엔드 전달용)
+
+**조사만 했다. 코드는 안 건드렸다.** 26절·42절의 결론이 지금도 맞는지 확인하고
+플랫폼별로 더 잘게 갈랐다.
+
+---
+
+### (1) ⚠️ 채널 전체 좋아요는 **실제로 받고 있다** — 네 플랫폼 전부
+
+`server/features/leaderboard/social-metrics.ts`(245줄)가 **날짜별로** 실제 API 를 호출한다.
+**지어내는 코드가 없다.**
+
+| 플랫폼 | 조회수 | 좋아요 | 구독자 | 어디서 |
+|---|---|---|---|---|
+| **YouTube** | ✅ 일별 `views` | ✅ 일별 `likes` | ✅ `subscriberCount` + 일별 증감 | **YouTube Analytics** `reports` — `metrics=views,likes,subscribersGained,subscribersLost` `dimensions=day` |
+| **Instagram** | ✅ 일별 `views` | ✅ **게시물 `like_count` 를 날짜별로 합산** | ✅ `followers_count` | `/insights?metric=views` + `/media?fields=id,timestamp,like_count` |
+| **Facebook** | ✅ 일별 `page_impressions` | ✅ **글 `reactions.summary.total_count` 를 날짜별로 합산** | ✅ `fan_count` | `/insights` + `/posts?fields=created_time,reactions...` |
+| **X** | ✅ `impression_count` 합산 | ✅ `like_count` 합산 | ✅ `public_metrics.followers_count` | `/2/users/{id}/tweets?tweet.fields=created_at,public_metrics` |
+
+> **네 플랫폼 모두 좋아요가 구현돼 있다.** 「기억이 안 난다」는 것에 대한 답은 **「돼 있다」**다.
+> 다만 **YouTube 만 플랫폼이 집계한 일별 좋아요를 그대로 받고**,
+> **나머지 셋은 게시물을 100개까지 긁어 날짜별로 더한다**(`limit: 100` · `max_results: 100`).
+
+**⚠️ 100개 상한이 있다.** 기간에 게시물이 100개를 넘으면 **뒤가 잘린다.** 페이지 넘김이 없다.
+
+### (2) ⚠️ 게시물별은 **여전히 지어낸 값이다** — 26절이 지금도 맞다
+
+| | |
+|---|---|
+| **채널 전체** | 위 (1) — **실제 API** |
+| **게시물별 조회수·좋아요** | `leaderboard-routes.ts` 의 `metricFor()` 가 **글 id 를 해시**해서 만든다 |
+
+성과 표 7행과 deck TOP 3 카드가 그 값이다. **「예시」 칩과 표 캡션이 그것을 표시한다**(41절 (8)).
+
+**⚠️ 역설**: Instagram·Facebook·X 는 **게시물별 좋아요를 이미 받아 온다.** 그런데
+**날짜별로 더해서 버리고**, 화면의 게시물별 숫자는 **따로 지어낸다.**
+**우리 글과 그 게시물을 잇지 못하기 때문**이다 — 아래 (3).
+
+### (3) ⚠️ 글별 SNS 추이 — 지금 구조로는 **불가능하다**. 이유가 하나다
+
+```ts
+deployment?: { channels: string[]; publishedAt: string }   // posts-store.ts · leaderboard/types.ts
+```
+
+**플랫폼별 글 id 가 없다.** 「인스타에 올렸다」는 것만 알고 **어느 게시물인지 모른다.**
+
+**더 근본적인 것**: `publishGeneratedPost(postId, channels)` 가 서버에 보내는 것은
+**채널 이름 배열뿐**이다. 그리고 **서버 어디에도 SNS 에 실제로 글을 올리는 호출이 없다**
+(검색 결과 게시 API 호출 0건 — `social-metrics.ts` 의 **읽기** 호출만 있다).
+
+> **즉 「배포」는 SNS 에 올리는 것이 아니라 「어디에 올렸다고 표시하는 것」이다.**
+> 실제 게시는 사람이 직접 한다. **그래서 돌려받을 글 id 자체가 없다.**
+
+### (4) 백엔드에 전달할 것 — 팀장 요청을 하려면 무엇이 필요한가
+
+**순서대로다. 앞이 없으면 뒤가 불가능하다.**
+
+| 단계 | 무엇 | 누가 |
+|---|---|---|
+| **1** | **글 id 를 확보한다.** 두 길 중 하나 — ⒜ PromHub 가 **실제로 게시**하고 플랫폼이 돌려주는 id 를 받는다, ⒝ 사람이 올린 뒤 **글 주소·id 를 붙여넣게** 한다 | 서버 (+⒝면 프론트 입력칸) |
+| **2** | `deployment` 에 **`postIds: { platform, id }[]`** 를 저장한다. 지금 `channels`·`publishedAt` 만 있다 | 서버 |
+| **3** | **게시물 단위 인사이트 API** 를 부른다 — YouTube `videos?part=statistics` · IG `/{media-id}/insights` · FB `/{post-id}/insights` · X `/2/tweets/{id}` | 서버 |
+| **4** | **날짜별로 저장한다.** 인사이트는 대개 **누적값**이라 추이를 그리려면 우리가 매일 찍어 두어야 한다. 스케줄러 + 저장소가 필요하다 | 서버 |
+| **5** | `metricFor()` 의 해시 값을 **실제 값으로 갈아 끼우고** `metricsSource: "measured"` 를 보낸다 | 서버 |
+
+> **⑤ 만 되면 화면은 저절로 맞는다.** `metricsSource` 가 `"measured"` 가 되면
+> **「예시」 칩과 캡션이 코드 수정 없이 사라진다**(26절에서 그렇게 설계했다).
+
+**⚠️ 4번이 가장 무겁다.** 「글별 추이」는 **시간에 따른 변화**라 한 번 부르는 것으로 안 되고,
+**매일 찍어 쌓는 구조**가 필요하다. 지금 채널 추이가 되는 것은 **플랫폼이 일별 API 를
+제공하기 때문**이지 우리가 쌓아서가 아니다.
+
+### (5) 프론트에서 지금 할 수 있는 것 — **없다**
+
+**표시만으로 해결되지 않는다.** 데이터가 없으니 화면을 아무리 만들어도 채울 것이 없다.
+
+다만 **①이 ⒝(사람이 주소를 붙여넣는 길)로 정해지면** 프론트가 할 일이 생긴다 —
+배포 패널에 **채널별 글 주소 입력칸**을 넣는 것. **그 결정이 먼저다.**
+
+---
+
 ## 부록 A — 숨김 처리 점검 (결함 후보 3건)
 
 **이번 토큰 작업에 포함하지 않는다.** 세 건 모두
