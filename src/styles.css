@@ -3366,9 +3366,11 @@ html[data-screen="gallery"] .app-nav { display: none; }
   gap: 32px;
   width: 273px;
   overflow-y: auto;
-  border-right: 1px solid var(--line);
-  padding: 20px 16px;
-  background: var(--paper);
+  border-right: 1px solid var(--line-strong);
+  padding: 24px 16px;
+  /* 골격을 물들여 본문 흰 지면과 가른다 — 리디자인 1c 1단계, 결정문 46절.
+     본문·카드는 흰색 그대로다. 지면 정체성은 바꾸지 않는다. */
+  background: var(--accent-tint);
 }
 html[data-screen="deck"] .deck__rail,
 html[data-screen="studio"] .deck__rail,
@@ -3486,25 +3488,35 @@ html[data-screen="gallery"] #gallery-screen { margin-left: 273px; }
   align-items: center;
   gap: 8px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   padding: 8px 12px;
   background: none;
-  color: var(--dim);
+  color: var(--ink);
   font-size: var(--text-body-size);
   line-height: var(--text-body-leading);
   text-align: left;
   transition: background-color var(--duration-sm), color var(--duration-sm);
 }
-.deck-rail__link--active { background: var(--accent-tint); color: var(--accent); font-weight: 600; }
+/* 보라 바탕에서 활성은 흰 면으로 떠오른다. 정지 그림자는 .settings-card 와 같은 값이고
+   호버 그림자가 아니라 2절 규칙 대상이 아니다 — 결정문 44절 (3). */
+.deck-rail__link--active {
+  background: var(--paper);
+  color: var(--accent-strong);
+  font-weight: 600;
+  box-shadow: 0 1px 3px var(--card-shadow-soft);
+}
 
 .deck-rail__sns {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  /* ⚠️ --surface-soft 는 호버 전용이다(흰 바탕 대비 휘도 차 0.0563). 정지 면으로 쓰면
+     호버와 구별이 안 된다 — 44절 (4). 우리 코드가 이미 어기고 있던 자리다. */
+  border: 1px solid var(--line-card);
+  border-radius: var(--radius-lg);
   padding: var(--card-pad-sm);
-  background: var(--surface-soft);
+  background: var(--paper);
+  box-shadow: 0 1px 3px var(--card-shadow-soft);
 }
 .deck-rail__sns-label { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
 .deck-rail__sns-count { font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); }
@@ -3579,10 +3591,11 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   align-items: center;
   gap: 8px;
   min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--line-card);
+  border-radius: var(--radius-lg);
   padding: 12px;
-  background: none;
+  background: var(--paper);
+  box-shadow: 0 1px 3px var(--card-shadow-soft);
   text-align: left;
   transition: background-color var(--duration-sm), border-color var(--duration-sm);
 }
@@ -3626,9 +3639,23 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 .deck__slot-note { color: var(--faint-mark); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 
 /* ── 본문 — 제목 줄 ───────────────────────────────────────── */
-.deck-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+/* 머리 띠. 본문 좌우 padding(40)을 음수 margin 으로 뚫어 전폭으로 깐다 —
+   블록 순서·개수는 그대로다. 좁은 폭에서 padding 이 24·20 으로 바뀌므로
+   음수 margin 도 따라간다(4단계). 결정문 46절. */
+.deck-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin: -32px -40px 0;
+  padding: 24px 40px;
+  background: var(--accent-tint);
+}
 .deck-head__copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.deck-head__eyebrow { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); font-weight: 500; line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
+/* ⚠️ --faint 는 흰 바탕에서 4.62 라 통과했지만 띠가 --accent-tint 가 되면서 3.93 으로
+   떨어진다(10px 작은 글자, AA 4.5). --dim 은 같은 면에서 6.16 이다 — 결정문 46절.
+   이 선택자는 워크스페이스 전용이라 다른 화면에 번지지 않는다. */
+.deck-head__eyebrow { margin: 0; color: var(--dim); font-family: var(--mono); font-size: var(--text-eyebrow-size); font-weight: 500; line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
 .deck-head__title { margin: 0; font-size: var(--text-display-size); font-weight: 700; line-height: var(--text-display-leading); letter-spacing: var(--text-display-tracking); }
 .deck-head__actions { display: flex; align-items: center; flex: none; gap: 8px; }
 
@@ -3657,12 +3684,16 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 
 /* ── 본문 — 요약 카드 ─────────────────────────────────────── */
 .deck-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+/* 흰 면 + 정지 그림자로 지면 위에 세운다. 진단 ①(카드/바탕 대비 1.00)을 푸는 자리다
+   — 결정문 44절 (1)·46절. 그림자 값은 .settings-card 선례와 같다. */
 .deck-summary__card {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  box-shadow: 0 1px 3px var(--card-shadow-soft);
+  border: 1px solid var(--line-card);
   border-radius: var(--radius-lg);
   padding: var(--card-pad);
   transition: background-color var(--duration-sm);
@@ -3722,9 +3753,11 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   display: flex;
   flex-direction: column;
   gap: 16px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line-card);
   border-radius: var(--radius-lg);
   padding: var(--card-pad);
+  background: var(--paper);
+  box-shadow: 0 1px 3px var(--card-shadow-soft);
 }
 .deck-chart__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .deck-chart__copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -3795,10 +3828,11 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   align-items: center;
   gap: 12px;
   min-width: 0;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line-card);
   border-radius: var(--radius-lg);
   padding: var(--card-pad-sm);
-  background: none;
+  background: var(--paper);
+  box-shadow: 0 1px 3px var(--card-shadow-soft);
   text-align: left;
   transition: background-color var(--duration-sm), border-color var(--duration-sm);
 }
@@ -3855,10 +3889,11 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-card);
   border-radius: var(--radius-md);
   padding: var(--card-pad-sm);
-  background: none;
+  background: var(--paper);
+  box-shadow: 0 1px 3px var(--card-shadow-soft);
   text-align: left;
   transition: background-color var(--duration-sm), border-color var(--duration-sm);
 }
