@@ -65,6 +65,18 @@ const SUMMARY_CARDS: { metric: LeaderboardMetric; label: string; note: string }[
  * 부제의 모델 이름은 content-studio 의 기본 제공자다. 사용자가 스튜디오에서 고른 값을
  * 그대로 비추지는 못한다 — 그 값이 스튜디오 안에만 있다. 미결로 남긴다(26절).
  */
+/**
+ * ⚠️ 부제(note)는 하드코딩이다. 고치는 사람은 **서버와 스튜디오 양쪽에 맞춰야** 한다.
+ *
+ * 제공자 이름 — `content-studio.ts` 의 `PROVIDER_LABELS` · `CARD_PROVIDER_LABELS`
+ * 모델 이름   — `server/features/content-studio/config.ts` 의 기본값
+ *               (`GEMINI_MODEL` · `POLLINATIONS_IMAGE_MODEL` 환경변수로 덮인다)
+ *
+ * 모으지 않은 이유: 기능 간 직접 import 를 하지 않는 규칙이 있고(content-studio ↔
+ * post-feed 의 같은 라벨도 각자 둔다), 모델 이름은 클라이언트 상수가 아니라
+ * 서버 응답(`/api/content-studio/config`)이라 상수로는 절반만 모인다.
+ * 부제 세 줄 때문에 요청을 하나 더 만들 일이 아니다 — 결정문 38절.
+ */
 const AI_TOOLS: { tone: string; mark: string; label: string; note: string }[] = [
   { tone: "violet", mark: "Aa", label: "문구 만들기", note: "Gemini · gemini-3.6-flash" },
   { tone: "pink", mark: "1:1", label: "카드뉴스 만들기", note: "Pollinations.ai · flux" },
