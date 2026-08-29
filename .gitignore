@@ -3,6 +3,9 @@ dist/
 server-dist/
 cli-dist/
 data/
+
+# 문서를 PDF 로 만들 때 받아 쓰는 한글 글꼴. 4MB 이고 언제든 다시 받을 수 있다.
+.fonts/
 .expo/
 .env*.local
 mobile/android/

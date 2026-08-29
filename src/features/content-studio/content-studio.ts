@@ -509,6 +509,10 @@ export function mountContentStudio(root: HTMLElement): void {
             <span>글 주제</span>
             <textarea name="topic" rows="3" required placeholder="예: 여름 밤바다 야시장 축제 홍보"></textarea>
           </label>
+          <p class="brief-form__notice">
+            여기 적은 내용은 문구를 만들기 위해 AI 제공자에게 그대로 전달됩니다.
+            이름·연락처처럼 개인을 알아볼 수 있는 내용은 넣지 마세요.
+          </p>
           <figure class="brief-photo" hidden>
             <img class="brief-photo__image" alt="" />
             <figcaption class="brief-photo__body">
