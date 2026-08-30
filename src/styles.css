@@ -442,7 +442,9 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
 .studio-models__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .studio-models__item { display: grid; align-self: start; gap: 8px; min-width: 0; }
 .studio-models__card { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--card-pad-sm); background: var(--surface-soft); }
-.studio-models__card > span { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.1em; }
+/* ⚠️ --muted 다. 이 라벨은 .studio-models__card 의 --surface-soft(α0.6) 면 위라
+   --faint 로는 4.38 로 미달이고 --muted 는 4.83 이다 — 결정문 48절. */
+.studio-models__card > span { color: var(--muted); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.1em; }
 .studio-models__card strong { color: var(--ink); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 .studio-models__card small { color: var(--muted); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 .studio-models__control { min-width: 0; }
@@ -607,7 +609,10 @@ html.native-shell .shortform-panel .edit-block {
 .cut { display: grid; gap: 8px; margin: 0; min-width: 0; }
 .cut__image { display: block; width: 100%; aspect-ratio: 1 / 1; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-soft); object-fit: cover; }
 .cut__meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-.cut__label { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0.06em; }
+/* ⚠️ 행간을 명시한다. 10px 의 normal 이 마침 16px 이라 값은 안 바뀌지만, 6단계가
+   normal 을 0개로 만든 것은 「지금 값이 틀려서」가 아니라 「글꼴·브라우저에 맡기지
+   않겠다」는 것이었다 — 결정문 49절. */
+.cut__label { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.06em; }
 .cut__actions { display: flex; gap: 4px; }
 
 /* 배포 패널 */
@@ -3188,7 +3193,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 }
 .leaderboard-summary__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .leaderboard-summary__label { color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 600; }
-.leaderboard-summary__change { border-radius: 999px; padding: 4px 8px; background: var(--surface-soft); color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
+/* ⚠️ --muted 다. --surface-soft 면 위라 --faint 는 4.38 로 미달이다(4.83). up·down 은
+   아래에서 각자 면과 색을 덮으므로 이 값이 실제로 보이는 것은 「변화 없음」이다. */
+.leaderboard-summary__change { border-radius: 999px; padding: 4px 8px; background: var(--surface-soft); color: var(--muted); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 .leaderboard-summary__change[data-direction="up"] { background: var(--tone-mint-bg); color: var(--tone-mint-mark); }
 .leaderboard-summary__change[data-direction="down"] { background: var(--danger-tint); color: var(--danger); }
 .leaderboard-summary__value { display: flex; align-items: baseline; gap: 16px; margin-top: 18px; font-family: var(--mono); font-size: clamp(28px, 3vw, 42px); line-height: var(--text-display-leading); font-weight: 500; letter-spacing: -0.045em; }
@@ -3772,7 +3779,11 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   border-radius: 999px;
   padding: 4px 8px;
   background: var(--line);
-  color: var(--faint);
+  /* ⚠️ --dim 이다. 여기는 --line 면이라 --surface-soft 보다 진해 --muted 로도 4.27 로
+     모자란다(--dim 6.07). 12px·700 은 큰 글자 기준(14px+700)에 못 미쳐 4.5 가 기준이다.
+     up·down·none·stale 은 아래에서 각자 덮으므로 이 값이 보이는 것은 「변화 없음」이다.
+     결정문 48절. */
+  color: var(--dim);
   font-family: var(--mono);
   font-size: var(--text-caption-size);
   font-weight: 700;
