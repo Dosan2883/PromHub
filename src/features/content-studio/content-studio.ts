@@ -152,10 +152,15 @@ const CROP_LABELS: Record<CropAxis, string> = {
   vertical: "CROP · 위아래 잘림",
 };
 
+/**
+ * 「세로 규격이라」처럼 틀 모양으로 설명하면 잘리는 방향을 반대로 읽는다 —
+ * 세로로 긴 틀에서 잘려 나가는 것은 좌우인데, 읽는 사람은 위아래로 받아들인다.
+ * 무슨 일이 일어나는지만 적고, 바로 아래 단추(좌·가운데·우)와 같은 방향을 가리키게 한다.
+ */
 const CROP_NOTES: Record<CropAxis, string> = {
   none: "원본 비율과 같아 크롭 없이 그대로 씁니다.",
-  horizontal: "세로 규격이라 원본 좌우가 잘립니다.",
-  vertical: "가로 규격이라 원본 위아래가 잘립니다.",
+  horizontal: "원본의 좌우를 잘라 규격에 맞춥니다.",
+  vertical: "원본의 위아래를 잘라 규격에 맞춥니다.",
 };
 
 const ANCHOR_LABELS: Record<CropAxis, Record<CropAnchor, string>> = {
@@ -298,13 +303,22 @@ function imageSourceLabel(source: PostImageSource): string {
 }
 
 /**
- * SNS 채널은 사진과 글을 각자 수동으로 올리기 때문에, 사진에 넣던 출처 워터마크를
- * 없앤 대신 복사되는 글 끝에 출처를 붙여 캡션에도 그대로 남게 한다.
+ * 워터마크는 내려받는 그림·SNS 자산·숏폼에 모두 새겨 나가지만, 글에도 한 줄 남긴다.
+ * 캔버스가 막혀 원본을 그대로 내려받는 길이 있고, 사진과 글을 각자 올리는 채널에서는
+ * 캡션에 출처가 있어야 어느 쪽으로 쓰이든 표기가 따라간다.
  */
-function withSourceAttribution(text: string, source: PostImageSource | undefined): string {
-  if (source?.kind !== "tourism-api") return text;
-  const location = source.location ? ` · ${source.location}` : "";
-  return `${text}\n\n(사진 출처: ${source.provider}${location})`;
+function withSourceAttribution(text: string, sources: (PostImageSource | undefined)[]): string {
+  // 담은 사진이 여러 곳이면 모두 적는다. 첫 곳만 적으면 글에 나온 다른 곳의 출처가 빠진다.
+  // 같은 곳을 여러 장 담는 일이 흔하므로 겹치는 지역은 한 번만 적는다.
+  const tourism = sources.filter((item) => item?.kind === "tourism-api");
+  const provider = tourism[0]?.provider;
+  if (!provider) return text;
+  const places = [...new Set(tourism.map((item) => item?.location).filter((value): value is string => Boolean(value)))];
+  // 지역명 자체에 쉼표가 들어 있는 자료가 있다("… 순천시 낙안면, 낙안읍성").
+  // 쉼표로 이으면 그 쉼표와 섞여 한 곳이 두 곳처럼 읽히므로 가운뎃점으로 나눈다.
+  return `${text}
+
+(사진 출처: ${provider}${places.length ? ` · ${places.join(" · ")}` : ""})`;
 }
 
 function errorMessage(error: unknown): string {
@@ -586,6 +600,8 @@ export function mountContentStudio(root: HTMLElement): void {
               <strong class="brief-photo__title"></strong>
               <span class="brief-photo__meta"></span>
             </figcaption>
+            <div class="brief-photo__rest" hidden></div>
+            <p class="brief-photo__lead" role="status" hidden></p>
           </figure>
           <label class="field">
             <span>독자</span>
@@ -904,6 +920,8 @@ export function mountContentStudio(root: HTMLElement): void {
   const videoSlotModelDetail = root.querySelector<HTMLElement>('[data-slot-model-detail="shortForm"]');
   const briefPhoto = root.querySelector<HTMLElement>(".brief-photo");
   const briefPhotoImage = root.querySelector<HTMLImageElement>(".brief-photo__image");
+  const briefPhotoRest = root.querySelector<HTMLElement>(".brief-photo__rest");
+  const briefPhotoLead = root.querySelector<HTMLElement>(".brief-photo__lead");
   const briefPhotoTitle = root.querySelector<HTMLElement>(".brief-photo__title");
   const briefPhotoMeta = root.querySelector<HTMLElement>(".brief-photo__meta");
   const draftPanel = root.querySelector<HTMLElement>(".draft-panel");
@@ -1025,8 +1043,10 @@ export function mountContentStudio(root: HTMLElement): void {
   const selected = new Set(CHANNELS.filter((channel) => channel.defaultSelected).map((channel) => channel.id));
   /** 채널별 크롭 위치. 기본은 가운데라 값이 없으면 center로 읽는다. */
   const anchors = new Map<string, CropAnchor>();
-  /** 캔버스에 그릴 원본. 로드가 끝나야 비율을 알 수 있어 캐시해 둔다. */
+  /** 캔버스에 그릴 첫 컷. 로드가 끝나야 비율을 알 수 있어 캐시해 둔다. */
   let cropSource: HTMLImageElement | undefined;
+  /** 컷 주소별로 한 번만 읽는다. 규격 미리보기가 컷 수 × 채널 수만큼 그리기 때문이다. */
+  const canvasImages = new Map<string, HTMLImageElement>();
   /** 관광 데이터 화면에서 건네받아 홍보 글과 함께 저장할 원본 사진. */
   /**
   * 사진첩에서 넘어온 원본 사진들. 서랍에서 여러 장을 담아 보낼 수 있다.
@@ -1076,34 +1096,65 @@ export function mountContentStudio(root: HTMLElement): void {
     }).join("");
   };
 
-  const anchorFor = (id: string): CropAnchor => anchors.get(id) ?? "center";
+  /** 자르는 위치는 채널·컷마다 따로 둔다. 사진마다 담긴 것이 다른 자리에 있기 때문이다. */
+  const anchorKey = (channelId: string, cutIndex: number): string => `${channelId}:${cutIndex}`;
+  const anchorFor = (channelId: string, cutIndex: number): CropAnchor => anchors.get(anchorKey(channelId, cutIndex)) ?? "center";
+  /** 채널마다 지금 보고 있는 컷. 피드처럼 한 장씩 보여주므로 어느 장인지 기억해야 한다. */
+  const shownCut = new Map<string, number>();
+  const shownCutFor = (channelId: string): number => Math.min(shownCut.get(channelId) ?? 0, Math.max(cuts.length - 1, 0));
 
   /**
    * 크롭 영역을 목표 규격까지 키워야 하는 배율. 1보다 크면 확대 저장이다.
    * 채널마다 손으로 켜지 않고 원본 크기에서 계산해 기준을 하나로 유지한다.
    */
-  const upscaleFactor = (channel: Channel): number => {
-    if (channel.asset !== "image" || !channel.size || !cropSource) return 1;
-    return Math.max(channel.size.width / cropSource.naturalWidth, channel.size.height / cropSource.naturalHeight);
+  const upscaleFactor = (channel: Channel, cutIndex: number): number => {
+    const source = loadedCut(cutIndex);
+    if (channel.asset !== "image" || !channel.size || !source) return 1;
+    return Math.max(channel.size.width / source.naturalWidth, channel.size.height / source.naturalHeight);
   };
 
-  /** 원본과 목표 비율을 비교해 잘리는 축을 구한다. 잘리지 않으면 조정 UI를 감춘다. */
-  const cropAxisFor = (channel: Channel): CropAxis => {
-    if (channel.asset !== "image" || !channel.size || !cropSource) return "none";
-    const source = cropSource.naturalWidth / cropSource.naturalHeight;
+  /**
+   * 원본과 목표 비율을 비교해 잘리는 축을 구한다. 잘리지 않으면 조정 UI를 감춘다.
+   * 컷마다 따로 구한다 — 가로 사진은 좌우가, 세로 사진은 위아래가 잘리므로
+   * 첫 컷 기준으로 정하면 세로 사진에 「좌·가운데·우」 같은 맞지 않는 단추가 나온다.
+   */
+  const cropAxisFor = (channel: Channel, cutIndex: number): CropAxis => {
+    const image = loadedCut(cutIndex);
+    if (channel.asset !== "image" || !channel.size || !image) return "none";
+    const source = image.naturalWidth / image.naturalHeight;
     const target = channel.size.width / channel.size.height;
     if (Math.abs(source - target) < 0.01) return "none";
     return target < source ? "horizontal" : "vertical";
   };
 
-  const loadCropSource = async (): Promise<HTMLImageElement | undefined> => {
-    const original = safeMediaUrl(cuts[0]?.url);
+  /**
+   * 캔버스가 읽을 수 있는 형태로 사진 하나를 불러온다.
+   * cropSource 캐시는 미리보기가 반복해서 쓰는 첫 컷만 담는다 —
+   * 저장할 때 컷 전부를 훑는 경로까지 이 한 칸을 두고 다투면 매번 캐시가 어긋난다.
+   */
+  /** 캔버스가 읽을 수 있는 주소. 외부 호스트는 CORS 헤더가 없어 서버 프록시를 거친다. */
+  const canvasUrl = (rawUrl: string | undefined): string | undefined => {
+    const original = safeMediaUrl(rawUrl);
     if (!original) return undefined;
-    // 외부 호스트 이미지는 CORS 헤더가 없어 캔버스가 읽지 못하므로 서버 프록시를 거친다.
-    const url = new URL(original, window.location.origin).origin === window.location.origin
+    return new URL(original, window.location.origin).origin === window.location.origin
       ? original
       : `/api/content-studio/source-image?url=${encodeURIComponent(original)}`;
-    if (cropSource?.dataset.url === url) return cropSource;
+  };
+
+  /** 이미 읽어 둔 컷. 크기를 알아야 자르는 축·확대 배율을 정할 수 있다. */
+  const loadedCut = (index: number): HTMLImageElement | undefined => {
+    const url = canvasUrl(cuts[index]?.url);
+    return url ? canvasImages.get(url) : undefined;
+  };
+
+  const loadImageForCanvas = async (rawUrl: string | undefined, cacheable: boolean): Promise<HTMLImageElement | undefined> => {
+    const url = canvasUrl(rawUrl);
+    if (!url) return undefined;
+    const known = canvasImages.get(url);
+    if (known) {
+      if (cacheable) cropSource = known;
+      return known;
+    }
     const image = new Image();
     // 미디어가 외부로 옮겨져도 캔버스가 오염되지 않도록 CORS 모드로 읽는다.
     image.crossOrigin = "anonymous";
@@ -1113,9 +1164,12 @@ export function mountContentStudio(root: HTMLElement): void {
       image.addEventListener("error", () => reject(new Error("미리보기 원본을 불러오지 못했습니다.")), { once: true });
       image.src = url;
     });
-    cropSource = image;
+    canvasImages.set(url, image);
+    if (cacheable) cropSource = image;
     return image;
   };
+
+  const loadCropSource = (): Promise<HTMLImageElement | undefined> => loadImageForCanvas(cuts[0]?.url, true);
 
   const specText = (channel: Channel): string => {
     if (channel.asset === "feed") return `문구 + 이미지 ${cuts.length} + 영상 ${video?.url ? 1 : 0}`;
@@ -1144,19 +1198,35 @@ export function mountContentStudio(root: HTMLElement): void {
               <p class="crop__missing">카드뉴스 이미지가 없습니다. 검수 화면에서 먼저 만들어 주세요.</p>`;
     }
 
-    const axis = cropAxisFor(channel);
-    const anchor = anchorFor(channel.id);
-    const factor = upscaleFactor(channel);
-    const sourceLabel = cropSource ? ` · 원본 ${cropSource.naturalWidth}×${cropSource.naturalHeight}` : "";
+    const index = shownCutFor(channel.id);
+    const axis = cropAxisFor(channel, index);
+    const anchor = anchorFor(channel.id, index);
+    const factor = upscaleFactor(channel, index);
+    const shownImage = loadedCut(index);
+    const sourceLabel = shownImage ? ` · 원본 ${shownImage.naturalWidth}×${shownImage.naturalHeight}` : "";
+    // 자르는 위치는 지금 보고 있는 컷에만 적용된다. 사진마다 담긴 것이 다른 자리에 있다.
     const anchorRow = axis === "none" ? "" : `
               <div class="crop__anchors" role="group" aria-label="크롭 위치">${ANCHORS
                 .map((value) => `<button class="crop__anchor" type="button" data-anchor="${value}" data-anchor-channel="${escapeHtml(channel.id)}" aria-pressed="${value === anchor}">${escapeHtml(ANCHOR_LABELS[axis][value])}</button>`)
                 .join("")}
               </div>`;
 
+    // 피드처럼 한 장씩 보여준다. 여러 장을 늘어놓으면 각 장이 작아져 어떻게 잘리는지 안 보이고,
+    // 자르는 위치를 사진마다 따로 정하려면 지금 어느 장을 보고 있는지가 분명해야 한다.
+    const canvasGrid = cuts.length > 1
+      ? `<div class="crop__cuts">
+                <div class="crop__cuts-frame">
+                  <canvas class="crop__canvas" data-canvas-channel="${escapeHtml(channel.id)}" data-canvas-cut="${index}"></canvas>
+                  <button class="crop__cuts-arrow crop__cuts-arrow--prev" type="button" data-crop-step="-1" aria-label="이전 컷"${index === 0 ? " disabled" : ""}>‹</button>
+                  <button class="crop__cuts-arrow crop__cuts-arrow--next" type="button" data-crop-step="1" aria-label="다음 컷"${index === cuts.length - 1 ? " disabled" : ""}>›</button>
+                </div>
+                <span class="crop__cut-label">${index + 1} / ${cuts.length}${index === 0 ? " · 대표" : ""}</span>
+              </div>`
+      : `<canvas class="crop__canvas" data-canvas-channel="${escapeHtml(channel.id)}" data-canvas-cut="0"></canvas>`;
+
     return `
-              <span class="crop__label">${escapeHtml(CROP_LABELS[axis] + sourceLabel)}</span>
-              <canvas class="crop__canvas" data-canvas-channel="${escapeHtml(channel.id)}"></canvas>${anchorRow}
+              <span class="crop__label">${escapeHtml(CROP_LABELS[axis] + sourceLabel)}${cuts.length > 1 ? ` · ${cuts.length}장` : ""}</span>
+              ${canvasGrid}${anchorRow}
               <p class="crop__note">${escapeHtml(CROP_NOTES[axis])}</p>
               ${factor > UPSCALE_THRESHOLD ? `<p class="crop__warning">▲ ${escapeHtml(upscaleWarning(factor))}</p>` : ""}`;
   };
@@ -1187,7 +1257,7 @@ export function mountContentStudio(root: HTMLElement): void {
       ? `
               <span class="channel-card__result">${channel.mode === "auto"
                 ? "게시 완료"
-                : isOn ? `다운로드 준비됨${upscaleFactor(channel) > UPSCALE_THRESHOLD ? " · 확대 저장" : ""}` : "선택하지 않음"}</span>
+                : isOn ? `다운로드 준비됨${cuts.some((_, index) => upscaleFactor(channel, index) > UPSCALE_THRESHOLD) ? " · 확대 저장" : ""}` : "선택하지 않음"}</span>
               ${channel.mode !== "auto" && !isOn
                 ? `<button class="channel-card__action" type="button" data-prepare="${escapeHtml(channel.id)}">지금 준비하기</button>`
                 : channelActions(channel)}`
@@ -1202,7 +1272,7 @@ export function mountContentStudio(root: HTMLElement): void {
       : `<input class="channel-card__check" type="checkbox" id="channel-${escapeHtml(channel.id)}" data-channel="${escapeHtml(channel.id)}"${isOn ? " checked" : ""} />`;
 
     return `
-        <div class="channel-card" data-mode="${channel.mode}" data-selected="${isOn}">
+        <div class="channel-card" data-channel-card="${escapeHtml(channel.id)}" data-mode="${channel.mode}" data-selected="${isOn}">
           <div class="channel-card__head">
             ${mark}
             <span class="channel-card__id">
@@ -1251,21 +1321,37 @@ export function mountContentStudio(root: HTMLElement): void {
     void paintPreviews();
   };
 
-  /** 선택된 채널의 캔버스를 채운다. 원본을 처음 읽은 뒤에는 축이 정해지므로 한 번 다시 그린다. */
+  /**
+   * 선택된 채널의 캔버스를 채운다.
+   * 사진 크기를 알아야 자르는 축·확대 배율·원본 표기가 정해지므로,
+   * 아직 안 읽은 컷이 있으면 읽어 두고 화면을 한 번 다시 그린다.
+   * 컷을 넘길 때마다 새 사진을 읽게 되므로 그때도 같은 길로 들어온다.
+   */
   const paintPreviews = async (): Promise<void> => {
     const canvases = Array.from(publishChannels.querySelectorAll<HTMLCanvasElement>(".crop__canvas"));
     if (!canvases.length) return;
-    const knewSource = Boolean(cropSource);
-    const image = await loadCropSource().catch(() => undefined);
-    if (!image) return;
-    if (!knewSource) {
+
+    let learned = false;
+    for (const canvas of canvases) {
+      const cutIndex = Number(canvas.dataset.canvasCut ?? 0);
+      const cut = cuts[cutIndex];
+      if (!cut || loadedCut(cutIndex)) continue;
+      if (await loadImageForCanvas(cut.url, cutIndex === 0).catch(() => undefined)) learned = true;
+    }
+    if (learned) {
       renderChannels();
       return;
     }
     for (const canvas of canvases) {
       const channel = CHANNELS.find((item) => item.id === canvas.dataset.canvasChannel);
       if (!channel?.size) continue;
-      drawCrop(canvas, image, previewSize(channel.size), anchorFor(channel.id), imageSource?.kind === "tourism-api");
+      const cutIndex = Number(canvas.dataset.canvasCut ?? 0);
+      const cut = cuts[cutIndex];
+      if (!cut) continue;
+      const image = await loadImageForCanvas(cut.url, cutIndex === 0).catch(() => undefined);
+      if (!image) continue;
+      // 출처는 컷마다 따진다. 관광사진과 AI 그림이 섞여 있으면 첫 컷 기준으로는 틀린다.
+      drawCrop(canvas, image, previewSize(channel.size), anchorFor(channel.id, cutIndex), cut.source.kind === "tourism-api");
     }
   };
 
@@ -1275,23 +1361,40 @@ export function mountContentStudio(root: HTMLElement): void {
       if (videoUrl) triggerDownload(videoUrl, `${channel.id}.mp4`);
       return;
     }
-    const original = safeMediaUrl(cuts[0]?.url);
-    if (!original || !channel.size) return;
+    if (!cuts.length || !channel.size) return;
     try {
-      const image = await loadCropSource();
-      if (!image) throw new Error("원본 이미지를 불러오지 못했습니다.");
-      const canvas = document.createElement("canvas");
-      drawCrop(canvas, image, channel.size, anchorFor(channel.id), imageSource?.kind === "tourism-api");
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
-      if (!blob) throw new Error("이미지를 만들지 못했습니다.");
-      const objectUrl = URL.createObjectURL(blob);
-      triggerDownload(objectUrl, `${channel.id}-${channel.size.width}x${channel.size.height}.jpg`);
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
-      setStatus(publishStatus, `${channel.name} 규격(${channel.size.width}×${channel.size.height})으로 내려받았습니다.`, "success");
+      // 담은 컷을 모두 내려받는다. 카드뉴스는 여러 장이 한 묶음이라 한 장만 주면 쓸 수 없다.
+      // 파일 이름에 순번을 넣어 올리는 순서를 알아볼 수 있게 한다.
+      let saved = 0;
+      for (const [index, cut] of cuts.entries()) {
+        const image = await loadImageForCanvas(cut.url, index === 0);
+        if (!image) continue;
+        const canvas = document.createElement("canvas");
+        drawCrop(canvas, image, channel.size, anchorFor(channel.id, index), cut.source.kind === "tourism-api");
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+        if (!blob) continue;
+        const objectUrl = URL.createObjectURL(blob);
+        const order = cuts.length > 1 ? `-${String(index + 1).padStart(2, "0")}` : "";
+        triggerDownload(objectUrl, `${channel.id}-${channel.size.width}x${channel.size.height}${order}.jpg`);
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+        saved += 1;
+      }
+      if (saved === 0) throw new Error("원본 이미지를 불러오지 못했습니다.");
+      setStatus(publishStatus, `${channel.name} 규격(${channel.size.width}×${channel.size.height})으로 ${saved}장 내려받았습니다.`, "success");
     } catch {
       // 캔버스가 막히면 크롭을 포기하고 원본을 그대로 내려받는다.
+      const original = safeMediaUrl(cuts[0]?.url);
+      if (!original) {
+        setStatus(publishStatus, "원본 이미지를 불러오지 못했습니다.", "error");
+        return;
+      }
       triggerDownload(original, "card-news-original");
-      setStatus(publishStatus, `${channel.name} 규격으로 자르지 못해 원본 이미지를 그대로 내려받았습니다.`, "error");
+      // 이 길로 내려간 사진에는 출처가 새겨져 있지 않다. 공공누리 제1유형은 출처 표시가
+      // 이용 조건이므로, 자동으로 넣지 못했다는 사실과 직접 밝혀야 한다는 것을 알린다.
+      const credit = cuts.some((cut) => cut.source.kind === "tourism-api")
+        ? " 이 사진에는 출처가 새겨지지 않았으니, 올리실 때 「한국관광공사 관광사진 API」와 촬영 위치를 직접 밝혀 주세요."
+        : "";
+      setStatus(publishStatus, `${channel.name} 규격으로 자르지 못해 원본 이미지를 그대로 내려받았습니다.${credit}`, "error");
     }
   };
 
@@ -1307,7 +1410,7 @@ export function mountContentStudio(root: HTMLElement): void {
     for (const channel of imageChannels) {
       if (!channel.size) continue;
       const canvas = document.createElement("canvas");
-      drawCrop(canvas, image, channel.size, anchorFor(channel.id), imageSource?.kind === "tourism-api");
+      drawCrop(canvas, image, channel.size, anchorFor(channel.id, 0), imageSource?.kind === "tourism-api");
       const stored = await storeAttributedImage(canvas.toDataURL("image/jpeg", 0.92));
       assets[channel.id] = stored.url;
     }
@@ -1320,12 +1423,11 @@ export function mountContentStudio(root: HTMLElement): void {
    * 새기지 못하면 undefined를 돌려주고 부르는 쪽이 원본 주소로 돌아간다.
    * 출처 한 줄 때문에 저장을 막을 일은 아니다.
    */
-  const attributedImage = async (): Promise<{ url: string } | undefined> => {
-    if (imageSource?.kind !== "tourism-api" || !imageUrl) return undefined;
-    const cached = attributedCopies.get(imageUrl);
+  const attributedCopy = async (rawUrl: string, cacheable: boolean): Promise<{ url: string } | undefined> => {
+    const cached = attributedCopies.get(rawUrl);
     if (cached) return cached;
     try {
-      const image = await loadCropSource();
+      const image = await loadImageForCanvas(rawUrl, cacheable);
       if (!image) return undefined;
       const canvas = document.createElement("canvas");
       canvas.width = image.naturalWidth;
@@ -1335,12 +1437,29 @@ export function mountContentStudio(root: HTMLElement): void {
       context.drawImage(image, 0, 0);
       drawSourceAttribution(context, canvas);
       const stored = await storeAttributedImage(canvas.toDataURL("image/jpeg", 0.92));
-      attributedCopies.set(imageUrl, stored);
+      attributedCopies.set(rawUrl, stored);
       return stored;
     } catch {
       return undefined;
     }
   };
+
+  const attributedImage = async (): Promise<{ url: string } | undefined> => {
+    if (imageSource?.kind !== "tourism-api" || !imageUrl) return undefined;
+    return attributedCopy(imageUrl, true);
+  };
+
+  /**
+   * 저장할 컷 목록. 관광사진은 출처를 새긴 판본으로 바꾼다.
+   * 대표 컷 하나만 새기면 자세히 보기에 깔리는 나머지 관광사진이 출처 없이 공개된다 —
+   * 공공누리 제1유형은 출처 표시가 이용 조건이므로 담은 장수만큼 모두 새겨야 한다.
+   * AI 그림은 관광공사 저작물이 아니라 새길 출처가 없으므로 원본 주소를 그대로 둔다.
+   */
+  const attributedCutUrls = async (): Promise<string[]> => Promise.all(cuts.map(async (cut, index) => {
+    if (cut.source.kind !== "tourism-api") return cut.url;
+    const stored = await attributedCopy(cut.url, index === 0);
+    return stored?.url ?? cut.url;
+  }));
 
   /**
    * 영상에 넣을 사진. 렌더 규격으로 미리 잘라 렌더 쪽이 다시 자르지 않게 하고,
@@ -1859,6 +1978,10 @@ export function mountContentStudio(root: HTMLElement): void {
           title: selectedPhotos[0].title,
           location: selectedPhotos[0].region,
           provider: selectedPhotos[0].provider,
+          // 담은 곳을 모두 넘긴다. 첫 곳만 넘기면 사진 넉 장에 글은 한 곳 이야기가 된다.
+          ...(selectedPhotos.length > 1 ? {
+            others: selectedPhotos.slice(1).map((photo) => ({ title: photo.title, location: photo.region })),
+          } : {}),
         },
       } : {}),
     };
@@ -1883,7 +2006,7 @@ export function mountContentStudio(root: HTMLElement): void {
       imageSource = cuts[0]?.source;
       video = undefined;
       titleInput.value = draft.title;
-      contentInput.value = withSourceAttribution(draft.content, imageSource);
+      contentInput.value = withSourceAttribution(draft.content, cuts.map((cut) => cut.source));
       headTopic.textContent = brief.topic;
       tags = [...draft.hashtags];
       renderTags();
@@ -2038,6 +2161,7 @@ export function mountContentStudio(root: HTMLElement): void {
     setStatus(mediaStatus, "생성한 글을 서버에 저장하고 있습니다.");
     try {
       const feedImageUrl = (await attributedImage())?.url ?? imageUrl;
+      const cutUrls = await attributedCutUrls();
       const savedPost = await saveGeneratedPost({
         title: titleInput.value.trim() || draft.title,
         content: contentInput.value.trim() || draft.content,
@@ -2053,7 +2177,7 @@ export function mountContentStudio(root: HTMLElement): void {
         },
         media: {
           ...(feedImageUrl ? { cardNewsImageUrl: feedImageUrl } : {}),
-          ...(cuts.length ? { cardNewsImageUrls: cuts.map((cut) => cut.url) } : {}),
+          ...(cutUrls.length ? { cardNewsImageUrls: cutUrls } : {}),
           ...(video?.url ? { shortFormVideoUrl: video.url } : {}),
           ...(video?.id ? { shotstackRenderId: video.id } : {}),
           ...(imageSource ? { imageSource } : {}),
@@ -2086,6 +2210,7 @@ export function mountContentStudio(root: HTMLElement): void {
     cuts = [];
     tags = [];
     cropSource = undefined;
+    canvasImages.clear();
     saved = false;
     savedPostId = undefined;
     published = false;
@@ -2111,6 +2236,14 @@ export function mountContentStudio(root: HTMLElement): void {
     briefPhotoImage.removeAttribute("src");
     briefPhotoImage.alt = "";
     briefPhotoTitle.textContent = "";
+    if (briefPhotoRest) {
+      briefPhotoRest.innerHTML = "";
+      briefPhotoRest.hidden = true;
+    }
+    if (briefPhotoLead) {
+      briefPhotoLead.textContent = "";
+      briefPhotoLead.hidden = true;
+    }
     briefPhotoMeta.textContent = "";
     shortformSource.hidden = true;
     shortformSource.textContent = "";
@@ -2158,7 +2291,10 @@ export function mountContentStudio(root: HTMLElement): void {
     selectedPhotos = photos;
     const [first] = photos;
     const total = photos.length;
-    topicInput.value = first.title;
+    // 여러 곳을 담았으면 담은 곳을 모두 주제에 넣는다. 첫 곳만 넣으면 사진과 글이 어긋나고,
+    // 무엇이 빠졌는지 화면에서 알아볼 수도 없다. 고치고 싶으면 그대로 지우면 된다.
+    // 같은 곳을 여러 장 담는 일이 흔하므로 이름이 겹치면 한 번만 적는다.
+    topicInput.value = [...new Set(photos.map((photo) => photo.title))].join(", ");
     briefPhotoImage.src = first.imageUrl;
     briefPhotoImage.alt = `${first.title} 선택 사진`;
     briefPhotoTitle.textContent = withExtraCount(first.title, total);
@@ -2166,14 +2302,33 @@ export function mountContentStudio(root: HTMLElement): void {
     briefPhotoMeta.textContent = total > 1
       ? photoSourceLabel(photos)
       : (first.region ? `${first.provider} 원본 · ${first.region}` : `${first.provider} 원본`);
+    // 나머지 사진도 보여준다. 「외 3장」이라는 글자만으로는 무엇을 담았는지 확인할 길이 없다.
+    if (briefPhotoRest) {
+      briefPhotoRest.innerHTML = photos.slice(1).map((photo) => {
+        const safeUrl = safeMediaUrl(photo.imageUrl);
+        return safeUrl
+          ? `<img class="brief-photo__thumb" src="${escapeHtml(safeUrl)}" alt="${escapeHtml(photo.title)}" title="${escapeHtml(photo.title)}" loading="lazy" />`
+          : "";
+      }).join("");
+      briefPhotoRest.hidden = total <= 1;
+    }
     briefPhoto.hidden = false;
     headTopic.textContent = total > 1
       ? `${first.title} 외 ${total - 1}장으로 홍보물 만들기`
       : `${first.title} 사진으로 홍보물 만들기`;
-    // 숏폼이 첫 장만 쓴다는 것을 미리 알린다. 5장을 골랐는데 영상이 한 장으로 나오면
-    // 결과가 예상과 달라진다.
+    // 첫 장이 대표라는 것과 바꾸는 방법을, 사진을 고른 자리에서 바로 알린다.
+    // 스튜디오에서는 대표를 고를 수 없으므로 담는 순서가 유일한 수단이고,
+    // 04단계까지 가서야 알면 처음부터 다시 담아야 한다.
+    if (briefPhotoLead) {
+      briefPhotoLead.textContent = total > 1
+        ? `첫 장 「${first.title}」이 대표입니다 — 피드 대표 사진과 숏폼 영상에 이 한 장이 쓰입니다. `
+          + `카드뉴스와 내려받기는 ${total}장을 모두 씁니다. `
+          + "대표를 바꾸려면 사진첩에서 그 사진을 먼저 담아 주세요."
+        : "";
+      briefPhotoLead.hidden = total <= 1;
+    }
     shortformSource.textContent = total > 1
-      ? `숏폼은 첫 장(${first.title})만 사용합니다. 카드뉴스는 ${total}장을 모두 씁니다.`
+      ? `숏폼은 첫 장 「${first.title}」만 사용합니다.`
       : "";
     shortformSource.hidden = total <= 1;
     setStatus(formStatus, total > 1
@@ -2207,12 +2362,26 @@ export function mountContentStudio(root: HTMLElement): void {
       return;
     }
 
+    // 컷 넘기기. 보고 있는 컷을 바꾸고 다시 그린다 — 자르기 단추도 그 컷 기준으로 바뀌어야 한다.
+    const stepButton = target.closest<HTMLElement>("[data-crop-step]");
+    if (stepButton) {
+      const id = stepButton.closest<HTMLElement>("[data-channel-card]")?.dataset.channelCard;
+      if (id) {
+        const next = shownCutFor(id) + Number(stepButton.dataset.cropStep);
+        if (next >= 0 && next < cuts.length) {
+          shownCut.set(id, next);
+          renderChannels();
+        }
+      }
+      return;
+    }
+
     const anchorButton = target.closest<HTMLElement>("[data-anchor-channel]");
     if (anchorButton) {
       const id = anchorButton.dataset.anchorChannel;
       const value = anchorButton.dataset.anchor;
       if (id && (value === "start" || value === "center" || value === "end")) {
-        anchors.set(id, value);
+        anchors.set(anchorKey(id, shownCutFor(id)), value);
         renderChannels();
       }
       return;
