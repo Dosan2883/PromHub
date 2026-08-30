@@ -1119,7 +1119,8 @@ html.native-shell .shortform-panel .edit-block {
   border-radius: 999px;
   padding: 1px 7px;
   background: var(--surface-soft);
-  color: var(--faint);
+  /* --faint 는 이 면 위에서 4.38 로 작은 글자 기준(4.5)에 못 미친다. --muted 는 4.83. */
+  color: var(--muted);
   font-size: var(--text-eyebrow-size);
   line-height: var(--text-eyebrow-leading);
 }
@@ -1148,7 +1149,8 @@ html.native-shell .shortform-panel .edit-block {
   border-radius: 999px;
   padding: 1px 8px;
   background: var(--surface-soft);
-  color: var(--faint);
+  /* 위 .my-page-tab__count 와 같은 이유 — 이 면 위에서 --faint 는 4.38 이다. */
+  color: var(--muted);
   font-size: var(--text-eyebrow-size);
   line-height: var(--text-eyebrow-leading);
   font-weight: 600;
