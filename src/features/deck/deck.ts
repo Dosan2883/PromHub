@@ -1,7 +1,8 @@
 import { getCurrentUser } from "../auth/auth-state";
 import { fetchPhotos } from "../gallery/gallery-api";
 import type { Photo } from "../gallery/types";
-import { fetchLeaderboard } from "../leaderboard/leaderboard-api";
+import { fetchLeaderboard, fetchLeaderboardPost } from "../leaderboard/leaderboard-api";
+import { bindPostDialog, openPostDialog } from "../leaderboard/post-dialog";
 import {
   METRICS,
   PERIOD_OPTIONS,
@@ -679,6 +680,8 @@ export function mountDeck(root: HTMLElement): void {
   const staleKey = (data: LeaderboardData): string =>
     staleAccounts(data).map((account) => account.platform).sort().join("·");
   let pending: AbortController | undefined;
+  /** TOP 카드 상세. 목록을 부르는 pending 과 따로 둔다 — 서로 끊으면 안 된다. */
+  let detailPending: AbortController | undefined;
 
   // 서랍 — 열림 여부·데이터·필터·선택을 deck 안에 들고 있는다.
   // 서랍을 닫아도 선택은 남는다. 실수로 닫았을 때 다시 고르는 수고를 없앤다.
@@ -907,6 +910,10 @@ export function mountDeck(root: HTMLElement): void {
     if (!inside) hideCursor();
   });
 
+  // 배포 글 상세 다이얼로그의 닫는 길 셋(ESC · 배경 · ✕). openPostDialog 에 넘기는 root 와
+  // 반드시 같아야 한다 — 다이얼로그를 붙일 곳이자 배선을 걸 곳이라, 어긋나면 조용히 안 닫힌다.
+  bindPostDialog(root);
+
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
     if (!target) return;
@@ -995,6 +1002,40 @@ export function mountDeck(root: HTMLElement): void {
       window.dispatchEvent(new CustomEvent("promhub:studio-model-slot", {
         detail: { slot: tool.dataset.modelSlot },
       }));
+    }
+
+    // 51절에서 「눌러도 아무 일이 없는 자리」로 확인된 곳이다. 성과 화면과 같은
+    // 다이얼로그를 이 자리에서 띄운다 — 화면을 옮기지 않는다. 성과로 보내는 일은
+    // 「표 전체 보기」가 이미 맡고 있어, 여기서 또 보내면 두 단추가 같은 일을 한다.
+    // ⚠️ 클래스로 좁힌다. closest("[data-post-id]") 로 쓰면 <html> 까지 올라간다 — 30절.
+    const card = target.closest<HTMLButtonElement>("button.deck-top__card");
+    const post = state.kind === "ready"
+      ? state.data.posts.find((item) => item.id === card?.dataset.postId)
+      : undefined;
+    if (card && post) {
+      // 목록 응답에는 본문·이미지가 없다. 상세를 따로 받는다.
+      // ⚠️ 성과 화면은 받아 온 상세를 data 에 다시 넣지만(leaderboard.ts) 여기서는 안 한다 —
+      //    TOP 카드는 제목과 숫자만 그려서, 본문을 캐시해도 화면이 달라지지 않는다.
+      detailPending?.abort();
+      const controller = new AbortController();
+      detailPending = controller;
+      card.disabled = true;
+      void fetchLeaderboardPost(post.id, controller.signal)
+        .then((detail) => { openPostDialog(root, detail); })
+        .catch((error: unknown) => {
+          // ⚠️ 연타로 앞 요청을 끊은 것은 실패가 아니다. 여기서 열면 방금 뜬
+          //    다이얼로그를 덮어쓰며 「불러오지 못했습니다」로 바꾼다.
+          if (error instanceof DOMException && error.name === "AbortError") return;
+          openPostDialog(root, {
+            ...post,
+            content: post.content?.trim() || "본문을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+          });
+        })
+        .finally(() => {
+          // render() 가 방금 누른 버튼을 DOM 에서 갈아 끼웠을 수 있다.
+          if (card.isConnected) card.disabled = false;
+        });
+      return;
     }
 
     // ⚠️ 요소 종류로 먼저 좁힌다. main.ts 가 <html> 에도 data-screen 을 박으므로
