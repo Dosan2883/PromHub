@@ -334,7 +334,10 @@ function chartSvg(trends: SocialTrend[], metric: LeaderboardMetric): string {
     const y = padding.top + ratio * plotHeight;
     const value = maximum - range * ratio;
     const label = narrow ? "" : `<text x="${padding.left - 12}" y="${y + 4}" text-anchor="end">${escapeHtml(compactFormatter.format(value))}</text>`;
-    return `<g class="deck-chart__grid"><line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" />${label}</g>`;
+    // 마지막 줄이 바닥이다. 시안은 격자를 --line 으로 옅게 두고 밑선만 --line-strong 으로
+    // 세운다 — 그림이 어디서 끝나는지 알리는 선이라 격자와 역할이 다르다.
+    const base = index === 3 ? ' data-base="true"' : "";
+    return `<g class="deck-chart__grid"${base}><line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" />${label}</g>`;
   }).join("");
 
   const lines = trends.map((trend) => {
@@ -455,6 +458,7 @@ function toolsMarkup(): string {
             <span class="deck-tool__label">${escapeHtml(tool.label)}</span>
             <span class="deck-tool__note">${escapeHtml(tool.note)}</span>
           </span>
+          <span class="deck-tool__cta" aria-hidden="true">만들기 →</span>
         </button>`).join("");
   return `<section class="deck-tools" aria-label="AI 도구">${cards}
       </section>`;
@@ -471,7 +475,7 @@ function topCardMarkup(post: DeployedPostMetric, rank: number): string {
           <button class="deck-top__card" type="button" data-post-id="${escapeHtml(post.id)}">
             <span class="deck-top__card-head">
               <span class="deck-top__rank-group">
-                <span class="deck-top__rank">TOP ${rank}</span>
+                <span class="deck-top__rank">${rank}<span class="deck-top__rank-unit">위</span></span>
                 ${chip}
               </span>
               <span class="deck-top__date">${escapeHtml(formatDate(post.createdAt))}</span>
