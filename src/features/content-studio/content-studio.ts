@@ -373,6 +373,67 @@ function loadStoredApiKey(scope: string, provider: string): string {
   }
 }
 
+/**
+ * 고른 모델. **키와 갈라서 저장한다** — 키를 지울 때 선택까지 날아가면 안 된다(43절 ⓒ).
+ *
+ * ⚠️ `scope` 가 둘이다. 「선택」이 두 갈래이기 때문이다:
+ *   server — 키가 없을 때 서버 기본 목록에서 고른 것. **모델 확인 절차가 없다**
+ *   key    — 내 API 키로 확인해 받은 목록에서 고른 것
+ * 키를 지우면 `key` 쪽은 **쓸 수 없다**. 그때 지운다 — 안 그러면 작업 홈 부제가
+ * 못 쓰는 모델을 가리킨다.
+ */
+type StoredModel = { scope: "server" | "key"; provider: string; model: string };
+
+function modelStorageKey(slot: "copy" | "cardNews"): string {
+  return `promhub:model:${slot}`;
+}
+
+function loadStoredModel(slot: "copy" | "cardNews"): StoredModel | undefined {
+  try {
+    const raw = window.localStorage.getItem(modelStorageKey(slot));
+    if (!raw) return undefined;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return undefined;
+    const value = parsed as Record<string, unknown>;
+    const scope = value.scope === "key" ? "key" : value.scope === "server" ? "server" : undefined;
+    if (!scope || typeof value.provider !== "string" || typeof value.model !== "string") return undefined;
+    return { scope, provider: value.provider, model: value.model };
+  } catch {
+    // 저장된 값이 깨졌거나 localStorage 가 막혔다. 없는 것으로 본다.
+    return undefined;
+  }
+}
+
+function storeModel(slot: "copy" | "cardNews", value: StoredModel | undefined): void {
+  try {
+    if (value) window.localStorage.setItem(modelStorageKey(slot), JSON.stringify(value));
+    else window.localStorage.removeItem(modelStorageKey(slot));
+  } catch {
+    // 브라우저가 localStorage를 막아둔 경우 조용히 무시한다.
+  }
+  window.dispatchEvent(new CustomEvent("promhub:model-changed", { detail: { slot } }));
+}
+
+/**
+ * 저장값을 목록에서 고른다. **없으면 고르지 않는다** — 목록은 서버가 줄 때마다 달라지고,
+ * `select.value = 없는값` 은 조용히 빈 문자열이 된다. 못 고르면 저장값을 버린다.
+ */
+function applyStoredModel(
+  select: HTMLSelectElement,
+  slot: "copy" | "cardNews",
+  scope: "server" | "key",
+): StoredModel | undefined {
+  const saved = loadStoredModel(slot);
+  if (!saved || saved.scope !== scope) return undefined;
+  const found = [...select.options].some((option) => option.value === saved.model);
+  if (!found) {
+    storeModel(slot, undefined);
+    return undefined;
+  }
+  select.value = saved.model;
+  return saved;
+}
+
 function storeApiKey(scope: string, provider: string, value: string): void {
   try {
     if (value) window.localStorage.setItem(apiKeyStorageKey(scope, provider), value);
@@ -1462,6 +1523,7 @@ export function mountContentStudio(root: HTMLElement): void {
     const providerName = PROVIDER_LABELS[provider];
     providerLabel.textContent = ` · 서버 ${providerName}`;
     copySlotModelDetail.textContent = `${providerName} · ${option.value}`;
+    storeModel("copy", { scope: "server", provider, model: option.value });
   };
 
   const showServerCopyOptions = (): boolean => {
@@ -1478,6 +1540,8 @@ export function mountContentStudio(root: HTMLElement): void {
     }).join("");
     const selectedIndex = serverCopyOptions.findIndex((item) => item.id === serverCopyProvider && item.model === serverCopyModel);
     modelSelect.selectedIndex = selectedIndex >= 0 ? selectedIndex : 0;
+    // 지난번에 고른 서버 모델이 아직 목록에 있으면 그것으로 되돌린다.
+    applyStoredModel(modelSelect, "copy", "server");
     modelSelectWrap.hidden = false;
     selectServerCopyOption();
     setStatus(modelStatus, `서버 AI ${serverCopyOptions.length}개를 API 키 없이 사용할 수 있습니다.`, "success");
@@ -1493,6 +1557,7 @@ export function mountContentStudio(root: HTMLElement): void {
     const providerName = CARD_PROVIDER_LABELS[provider];
     cardProviderLabel.textContent = ` · 서버 ${providerName}`;
     cardSlotModelDetail.textContent = `${providerName} · ${option.value}`;
+    storeModel("cardNews", { scope: "server", provider, model: option.value });
   };
 
   const showServerCardOptions = (): boolean => {
@@ -1509,6 +1574,7 @@ export function mountContentStudio(root: HTMLElement): void {
     }).join("");
     const selectedIndex = serverCardOptions.findIndex((item) => item.id === serverCardProvider && item.model === serverCardModel);
     cardModelSelect.selectedIndex = selectedIndex >= 0 ? selectedIndex : 0;
+    applyStoredModel(cardModelSelect, "cardNews", "server");
     cardModelSelectWrap.hidden = false;
     selectServerCardOption();
     setStatus(cardModelStatus, `서버 이미지 AI ${serverCardOptions.length}개를 API 키 없이 사용할 수 있습니다.`, "success");
@@ -1562,8 +1628,12 @@ export function mountContentStudio(root: HTMLElement): void {
     copyProvider = resolved?.provider as ContentBrief["provider"] | undefined;
     copyModel = resolved?.model;
     if (resolved) {
+      // 목록을 새로 받았다. 지난번에 고른 모델이 아직 있으면 그것으로, 없으면 받은 것으로.
+      const restored = applyStoredModel(modelSelect, "copy", "key");
+      copyModel = restored ? restored.model : resolved.model;
+      storeModel("copy", { scope: "key", provider: resolved.provider, model: copyModel });
       const providerName = PROVIDER_LABELS[resolved.provider as ContentBrief["provider"]] ?? resolved.provider;
-      const modelLabel = modelSelect.options[modelSelect.selectedIndex]?.textContent ?? resolved.model;
+      const modelLabel = modelSelect.options[modelSelect.selectedIndex]?.textContent ?? copyModel;
       copySlotModelDetail.textContent = `${providerName} · ${modelLabel}`;
     }
     return Boolean(resolved);
@@ -1576,6 +1646,7 @@ export function mountContentStudio(root: HTMLElement): void {
       return;
     }
     copyModel = modelSelect.value;
+    if (copyProvider) storeModel("copy", { scope: "key", provider: copyProvider, model: copyModel });
     const providerName = copyProvider ? (PROVIDER_LABELS[copyProvider] ?? copyProvider) : "";
     const modelLabel = modelSelect.options[modelSelect.selectedIndex]?.textContent ?? modelSelect.value;
     copySlotModelDetail.textContent = providerName ? `${providerName} · ${modelLabel}` : modelLabel;
@@ -1583,7 +1654,11 @@ export function mountContentStudio(root: HTMLElement): void {
   apiKeyInput.addEventListener("input", () => {
     const apiKey = apiKeyInput.value.trim();
     // ⚠️ 비울 때만 지운다. 저장은 runModelLookup 이 성공했을 때 한다 — 43절 (0).
-    if (!apiKey) storeApiKey("copy", "auto", "");
+    if (!apiKey) {
+      storeApiKey("copy", "auto", "");
+      // 키로 고른 모델은 키가 없으면 쓸 수 없다. 두면 작업 홈 부제가 못 쓰는 모델을 가리킨다.
+      if (loadStoredModel("copy")?.scope === "key") storeModel("copy", undefined);
+    }
     copyProvider = undefined;
     copyModel = undefined;
     if (!apiKey) showServerCopyOptions();
@@ -1613,8 +1688,11 @@ export function mountContentStudio(root: HTMLElement): void {
     cardProvider = resolved?.provider as CardNewsProvider | undefined;
     cardModel = resolved?.model;
     if (resolved) {
+      const restored = applyStoredModel(cardModelSelect, "cardNews", "key");
+      cardModel = restored ? restored.model : resolved.model;
+      storeModel("cardNews", { scope: "key", provider: resolved.provider, model: cardModel });
       const providerName = CARD_PROVIDER_LABELS[resolved.provider as CardNewsProvider] ?? resolved.provider;
-      const modelLabel = cardModelSelect.options[cardModelSelect.selectedIndex]?.textContent ?? resolved.model;
+      const modelLabel = cardModelSelect.options[cardModelSelect.selectedIndex]?.textContent ?? cardModel;
       cardSlotModelDetail.textContent = `${providerName} · ${modelLabel}`;
     }
     return Boolean(resolved);
@@ -1627,6 +1705,7 @@ export function mountContentStudio(root: HTMLElement): void {
       return;
     }
     cardModel = cardModelSelect.value;
+    if (cardProvider) storeModel("cardNews", { scope: "key", provider: cardProvider, model: cardModel });
     const providerName = cardProvider ? (CARD_PROVIDER_LABELS[cardProvider] ?? cardProvider) : "";
     const modelLabel = cardModelSelect.options[cardModelSelect.selectedIndex]?.textContent ?? cardModelSelect.value;
     cardSlotModelDetail.textContent = providerName ? `${providerName} · ${modelLabel}` : modelLabel;
@@ -1634,7 +1713,10 @@ export function mountContentStudio(root: HTMLElement): void {
   cardApiKeyInput.addEventListener("input", () => {
     const apiKey = cardApiKeyInput.value.trim();
     // ⚠️ 비울 때만 지운다 — 위 문구 칸과 같은 이유다.
-    if (!apiKey) storeApiKey("cardNews", "auto", "");
+    if (!apiKey) {
+      storeApiKey("cardNews", "auto", "");
+      if (loadStoredModel("cardNews")?.scope === "key") storeModel("cardNews", undefined);
+    }
     cardProvider = undefined;
     cardModel = undefined;
     if (!apiKey) showServerCardOptions();
