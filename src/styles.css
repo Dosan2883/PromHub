@@ -3854,6 +3854,10 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 .deck-chart__plot { position: relative; display: flex; flex-direction: column; gap: 8px; }
 
 /* ⚠️ SVG 에는 HTML 의 hidden 이 안 먹는다. data-open 으로 여닫는다. */
+/* ⚠️ pointer-events: none — 기준선과 점은 커서를 따라다니는 꾸밈이다. 표적이 되면
+   커서가 점 위에 얹혔다 벗어날 때 pointerleave 가 나 툴팁이 제 손으로 닫힌다.
+   레일 아이콘·새로고침과 같은 자리다 — 11절 함정 (16). */
+.deck-chart__cursor { pointer-events: none; }
 .deck-chart__cursor:not([data-open]) { display: none; }
 .deck-chart__cursor-line { stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
 /* 점은 흰 채움 + 채널색 3px 테두리다. 아래 플랫폼 규칙이 stroke 를 갈아 끼운다. */
@@ -4381,6 +4385,22 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   }
 
   .deck__body { gap: 16px; padding: 20px; }
+
+  /* ⚠️ 머리 띠의 음수 margin 은 본문 padding 과 짝이다. 1440 값(-32/-40)을 그대로
+     두면 띠가 본문보다 넓어져 화면 밖으로 나간다 — 800 에서 오른쪽 5.1px 이었다.
+     #app { overflow: hidden } 이 잘라내 눈에 안 띈다(11절 함정 11).
+     위쪽도 같다: -32 는 상단바를 12px 파고들어 두 띠가 겹쳐 있었다.
+     좌우 padding 을 함께 내리는 이유 — margin 만 고치면 띠 안 글자가 아래 카드보다
+     안쪽으로 들어간다. -margin + padding 이 본문 padding 과 같아야 왼쪽이 맞는다. */
+  .deck-head { margin: -20px -20px 0; padding: 24px 20px; }
+
+  /* 상단바에 같은 띠 색을 깔아 머리와 하나로 읽히게 한다 — 시안 6절이 「머리 띠 안에
+     열기 버튼」이라 한 것의 목적이다. rail.ts 는 다섯 화면 공용이라 마크업은 안 건드린다.
+     ⚠️ 다른 화면에는 안 번진다 — .deck-topbar 는 기본이 display:none 이고
+     html[data-screen="deck"] 에서만 flex 다. 나머지 넷은 .app-nav 를 쓴다(실측 확인). */
+  html[data-screen="deck"] .deck-topbar { padding: 0 20px; background: var(--accent-tint); }
+  /* ⚠️ 지금까지 ☰ 가 화면 왼쪽 끝(left 0)에 붙어 있었다. 투명일 땐 안 보이지만
+     색을 깔면 드러나고 아래 카드(left 20)와도 어긋난다. */
   .deck-head__title {
     font-size: var(--text-display-sm-size);
     line-height: var(--text-display-sm-leading);
@@ -4396,6 +4416,8 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
     line-height: var(--text-display-sm-leading);
     letter-spacing: var(--text-display-sm-tracking);
   }
+  /* 첫 장이 전폭이라 선을 길게 뽑는다(시안 6절). 32 < 값 줄 36 이라 카드는 안 자란다. */
+  .deck-summary__card:first-child .deck-summary__spark { width: 160px; }
 
   /* 시안 3b 는 그림을 120 으로 낮춘다. 안내 상자는 그대로 160 이다 —
      글과 단추가 든 상자라 높이를 줄이면 넘친다. 시안 800판에 없는 상태다. */
@@ -4403,6 +4425,24 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 
   /* 시안 3c — 1열 세로. 서랍이 덮어도 열이 깨지지 않는다. */
   .deck-top__row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+  /* 카드 안을 가로로 편다(시안 6절) — 한 장이 704 폭을 쓰면서 세로로 173 을
+     차지하는 것은 낭비다. 번호·날짜 | 제목·칩 | 지표 세 칸이다.
+     ⚠️ 순위 변동은 자리에 없다. metricFor() 가 글 id 해시로만 조회수를 정해
+        기간을 바꿔도 순위가 안 바뀐다 — 46절 ①의 spec 정정. */
+  .deck-top__card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "head title metrics" "head chips metrics";
+    align-items: center;
+    column-gap: 16px;
+    row-gap: 4px;
+  }
+  .deck-top__card-head { grid-area: head; align-items: flex-start; flex-direction: column; gap: 4px; }
+  .deck-top__card-title { grid-area: title; }
+  .deck-top__platforms { grid-area: chips; }
+  /* 가로로 서면 윗선이 칸을 가르지 않고 지표만 잘라 보여 뺀다. */
+  .deck-top__metrics { grid-area: metrics; border-top: 0; padding-top: 0; }
 
   /* studio·feed·dashboard·gallery 는 아직 이 상단바도 레일도 안 쓴다 —
      좁은 폭 대응은 6-2단계로 미룬다. 대신 이 폭에서 나갈 방법이 아예 없어지지
@@ -4418,6 +4458,17 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   html:not(.native-shell)[data-screen="dashboard"] .app-nav,
   html:not(.native-shell)[data-screen="gallery"] .app-nav { display: block; }
   html[data-screen="deck"] .deck-topbar { display: flex; flex-direction: column; gap: 8px; }
+  /* 띠 위 단추를 한 종류로 맞춘다 — 머리의 새로고침이 40×40 흰 면이다.
+     31절이 33 을 고른 근거는 「서랍 ✕ 와 같은 33」이었는데, 그 ✕ 는 서랍 안에 있고
+     ☰ 는 이제 띠 위에 놓인다. 같은 면에 33 과 40 이 섞이면 그것이 어긋남이다.
+     ⚠️ 테두리(--line-strong)는 tint 위에서 대비 1.14 라 식별을 못 맡는다.
+        글리프(--dim, 6.16)가 맡는다 — 새로고침 단추와 같은 처지다. 46절 ④. */
+  .deck-topbar__menu {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    background: var(--paper);
+  }
   /* 오프라인 안내는 한 번만 보인다 — 여기서는 상단바 것만, 레일 것은 끈다.
      레일 것은 드로어가 닫히면 함께 사라지므로 이 폭에서는 쓸 수 없다. */
   html[data-offline="true"] .deck-topbar__offline { display: flex; }
@@ -4532,9 +4583,35 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
      제목에 219 만 남고 25px 제목이 2줄이 된다. 성과 화면이 같은 폭에서 이미
      이렇게 한다(.leaderboard-head) — 같은 상황에서 두 화면이 다르게 움직이면
      그것이 어긋남이다. gap 은 본문 리듬에 맞춰 16. */
-  .deck-head { align-items: flex-start; flex-direction: column; gap: 16px; }
+  /* ⚠️ 음수 margin 은 본문 padding 과 짝이다 — 800 과 같은 이유다. 여기서는
+     넘침이 9.1px 이었다. -margin + padding(16) 이 본문 padding(16)과 같아야 왼쪽이 맞는다. */
+  .deck-head { align-items: flex-start; flex-direction: column; gap: 16px; margin: -16px -16px 0; padding: 24px 16px; }
+  html[data-screen="deck"] .deck-topbar { padding: 0 16px; }
   .deck-summary { grid-template-columns: minmax(0, 1fr); }
   .deck-tools { grid-template-columns: minmax(0, 1fr); }
+
+  /* 1열이라 첫 장도 폭이 같다 — 800 의 「첫 장만 크게」가 성립하지 않는다.
+     셋을 25/32 로 통일한다(시안 6절). 스파크라인도 96 으로 되돌린다. */
+  .deck-summary__value {
+    font-size: var(--text-display-sm-size);
+    line-height: var(--text-display-sm-leading);
+    letter-spacing: var(--text-display-sm-tracking);
+  }
+  .deck-summary__card:first-child .deck-summary__spark { width: 96px; }
+
+  /* 합계를 접고 이름만 남긴다(시안 6절) — 4채널이 한 줄에 들어간다.
+     숫자는 툴팁과 요약 카드에 그대로 있다. */
+  .deck-chart__legend-value { display: none; }
+
+  /* TOP 은 다시 세로 카드다(시안 6절). 800 의 격자를 되돌린다 —
+     이 폭에서 세 칸으로 나누면 제목이 설 자리가 없다. */
+  .deck-top__card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .deck-top__card-head { align-items: center; flex-direction: row; gap: 8px; }
+  .deck-top__metrics { border-top: 1px solid var(--line); padding-top: 8px; }
 
   /* ⚠️ 서랍을 전폭으로 덮는다. 361 로 두면 오른쪽 194px 이 잘려 나가
      「N장으로 홍보물 만들기」를 누를 수 없다 — #app 의 overflow 가 잘라내므로

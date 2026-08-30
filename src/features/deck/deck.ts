@@ -91,6 +91,12 @@ const DRAWER_SKELETON = 6;
 
 const todayFormatter = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
 
+/**
+ * 차트 좌우 여백을 폭에 따라 가른다. `styles.css` 의 `@media (max-width: 800px)` 와
+ * 반드시 같은 경계여야 한다 — 어긋나면 그림만 넓어지고 블록은 안 따라온다.
+ */
+const NARROW = window.matchMedia("(max-width: 800px)");
+
 /** 로딩 막대 폭. 카드마다 조금씩 달라야 같은 그림 세 장으로 안 보인다. */
 const SKELETON_VALUE_WIDTHS = [160, 120, 140];
 
@@ -247,7 +253,15 @@ function chartSvg(trends: SocialTrend[], metric: LeaderboardMetric): string {
   // 시안 플롯 140. CSS 의 .deck-chart__canvas 높이와 반드시 같아야 한다 —
   // 어긋나면 viewBox 가 맞춰 줄면서 위아래에 빈 띠가 생긴다.
   const height = 140;
-  const padding = { top: 16, right: 16, bottom: 16, left: 56 };
+  /**
+   * ⚠️ 좁은 폭에서는 y축 라벨을 접는다(시안 6절). 왼쪽 여백도 함께 줄여야 한다 —
+   * 글자만 숨기면 56px 이 이유 없는 빈자리로 남는다.
+   *
+   * 이 값이 CSS 가 아니라 여기 있는 이유: SVG 좌표계라 미디어 쿼리가 못 건드린다.
+   * 대신 폭이 800 경계를 넘으면 mountDeck 의 리스너가 다시 그린다.
+   */
+  const narrow = NARROW.matches;
+  const padding = { top: 16, right: 16, bottom: 16, left: narrow ? 16 : 56 };
   const plotWidth = width - padding.left - padding.right;
   const plotHeight = height - padding.top - padding.bottom;
   const values = trends.flatMap((trend) => trend.points.map((point) => point[metric]));
@@ -265,7 +279,8 @@ function chartSvg(trends: SocialTrend[], metric: LeaderboardMetric): string {
     const ratio = index / 3;
     const y = padding.top + ratio * plotHeight;
     const value = maximum - range * ratio;
-    return `<g class="deck-chart__grid"><line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" /><text x="${padding.left - 12}" y="${y + 4}" text-anchor="end">${escapeHtml(compactFormatter.format(value))}</text></g>`;
+    const label = narrow ? "" : `<text x="${padding.left - 12}" y="${y + 4}" text-anchor="end">${escapeHtml(compactFormatter.format(value))}</text>`;
+    return `<g class="deck-chart__grid"><line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" />${label}</g>`;
   }).join("");
 
   const lines = trends.map((trend) => {
@@ -650,6 +665,18 @@ export function mountDeck(root: HTMLElement): void {
   // deck 에 있지도 않은데 두 번째 401 이 난다.
   window.addEventListener("promhub:auth-changed", () => { queueMicrotask(loadIfOnDeck); });
 
+  /**
+   * 폭이 800 경계를 넘을 때만 다시 그린다 — 차트의 y축 여백이 SVG 좌표계 값이라
+   * 미디어 쿼리가 못 건드리기 때문이다(chartSvg 의 NARROW).
+   *
+   * ⚠️ resize 가 아니라 matchMedia 의 change 를 쓴다. resize 는 드래그 중 초당 수십 번
+   *    오지만 이것은 경계를 넘을 때 한 번만 온다 — 30절·41절의 「자주 오는 것에
+   *    render() 를 물리지 않는다」와 같은 판단이다.
+   */
+  NARROW.addEventListener("change", () => {
+    if (document.documentElement.dataset.screen === "deck") render();
+  });
+
   /* ── 차트 커서 · 툴팁 ────────────────────────────────────────
    * ⚠️ 여기서는 render() 를 부르지 않는다. 마우스가 움직일 때마다 본문 innerHTML 을
    *    갈아 끼우면 초당 수십 번 DOM 이 새로 만들어진다 — 30절·41절과 같은 자리다.
@@ -742,7 +769,11 @@ export function mountDeck(root: HTMLElement): void {
   //    「플롯 밖 탭」으로만 닫는다.
   root.addEventListener("pointerleave", (event) => {
     if (event.pointerType === "touch") return;
-    if ((event.target instanceof Element ? event.target : undefined)?.closest("[data-plot]")) hideCursor();
+    // ⚠️ 플롯 자신을 벗어날 때만이다. closest 로 훑으면 플롯 안 자손의 leave 까지 잡는데,
+    //    커서 점(circle)이 커서를 따라다녀서 점 위를 지날 때마다 leave 가 나 툴팁이
+    //    제 손으로 닫힌다 — 실측으로 잡았다(로그에 leave circle · leave g). 46절 ④.
+    //    pointerleave 는 버블링하지 않으므로 캡처로 받되 대상을 좁힌다.
+    if ((event.target instanceof Element ? event.target : undefined)?.matches("[data-plot]")) hideCursor();
   }, true);
   document.addEventListener("pointerdown", (event) => {
     const inside = (event.target instanceof Element ? event.target : undefined)?.closest("[data-plot]");
