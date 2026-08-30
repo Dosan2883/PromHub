@@ -444,7 +444,7 @@ function chartMarkup(state: DeckState, metric: LeaderboardMetric): string {
       // 툴팁 줄은 채널 수만큼 미리 만들어 둔다. 열 때마다 만들면 render() 를 부르게 되고,
       // 그러면 마우스가 움직일 때마다 본문이 통째로 다시 그려진다 — 30절·41절과 같은 자리.
       const tipRows = trends.map((trend) => `
-              <li class="deck-chart__tip-row" data-platform="${trend.platform}">
+              <li class="deck-chart__tip-row">
                 <span class="deck-chart__tip-mark" data-platform="${trend.platform}" aria-hidden="true"></span>
                 <span class="deck-chart__tip-name">${escapeHtml(PLATFORM_LABELS[trend.platform] ?? trend.platform)}</span>
                 <span class="deck-chart__tip-value" data-value>-</span>
@@ -644,14 +644,6 @@ function drawerMarkup(state: DrawerState, selected: Photo[], region: string, key
         <p class="deck-drawer__hint">${count === 0
           ? `한 번에 ${MAX_SELECTED}장까지 담을 수 있습니다.`
           : `다시 누르면 담기가 풀립니다. 최대 ${MAX_SELECTED}장.`}</p>
-      </div>`;
-}
-
-function slotMarkup(modifier: string, label: string, note?: string): string {
-  return `
-      <div class="deck__slot deck__slot--${modifier}">
-        <span class="deck__slot-label">${escapeHtml(label)}</span>
-        ${note ? `<span class="deck__slot-note">${escapeHtml(note)}</span>` : ""}
       </div>`;
 }
 

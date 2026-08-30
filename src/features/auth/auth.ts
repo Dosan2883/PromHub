@@ -251,7 +251,7 @@ function render(root: HTMLElement, regions: Region[]): void {
             <input type="hidden" name="province" value="" />
             <input type="hidden" name="district" value="" />
 
-            <div class="region-picker" data-mode="search">
+            <div class="region-picker">
               <div class="auth__field">
                 <label class="region-picker__label" for="region-search">소속 지자체</label>
                 <small class="auth__hint">시·도를 몰라도 시/군/구 이름만으로 찾을 수 있습니다.</small>
