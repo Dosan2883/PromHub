@@ -36,6 +36,8 @@ export const PLATFORM_MARKS: Record<SocialPlatform, string> = {
 export const numberFormatter = new Intl.NumberFormat("ko-KR");
 export const compactFormatter = new Intl.NumberFormat("ko-KR", { notation: "compact", maximumFractionDigits: 1 });
 export const dateFormatter = new Intl.DateTimeFormat("ko-KR", { month: "short", day: "numeric" });
+/** 표와 상세 다이얼로그가 함께 쓴다. 복제하면 두 자리의 날짜 모양이 갈린다. */
+export const fullDateFormatter = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
 
 export function formatDate(value: string, formatter = dateFormatter): string {
   const date = new Date(value);

@@ -21,12 +21,12 @@ import {
   compactFormatter,
   dateFormatter,
   formatDate,
+  fullDateFormatter,
   numberFormatter,
   sumTrend,
   trendChange,
 } from "./leaderboard-metrics";
-
-const fullDateFormatter = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
+import { bindPostDialog, openPostDialog } from "./post-dialog";
 
 function escapeHtml(value: string): string {
   const element = document.createElement("span");
@@ -190,45 +190,6 @@ function postRow(post: DeployedPostMetric): string {
             <td class="leaderboard-post__number">${numberFormatter.format(post.views)}</td>
             <td class="leaderboard-post__number">${numberFormatter.format(post.likes)}</td>
           </tr>`;
-}
-
-function openPostDialog(root: HTMLElement, post: DeployedPostMetric): void {
-  root.querySelector<HTMLDialogElement>(".leaderboard-post-dialog")?.remove();
-  const imageUrl = safeMediaUrl(post.imageUrl);
-  const videoUrl = safeMediaUrl(post.videoUrl);
-  const platformBadges = post.platforms.map((platform) => `
-        <span class="leaderboard-post-dialog__platform" data-platform="${platform}">
-          ${PLATFORM_MARKS[platform]} · ${escapeHtml(PLATFORM_LABELS[platform])}
-        </span>`).join("");
-  const dialog = document.createElement("dialog");
-  dialog.className = "leaderboard-post-dialog";
-  dialog.innerHTML = `
-    <article class="leaderboard-post-dialog__card" aria-labelledby="leaderboard-post-dialog-title">
-      <header class="leaderboard-post-dialog__head">
-        <div>
-          <p class="leaderboard-eyebrow">PUBLISHED CONTENT</p>
-          <h2 id="leaderboard-post-dialog-title">${escapeHtml(post.title)}</h2>
-          <p class="leaderboard-post-dialog__meta">${escapeHtml(post.author)} · ${escapeHtml(formatDate(post.createdAt, fullDateFormatter))} · ${post.metricsSource === "measured" ? "SNS 실측 성과" : "예시 성과"}</p>
-        </div>
-        <button class="leaderboard-post-dialog__close" type="button" data-action="close-post" aria-label="배포 글 상세 닫기">✕</button>
-      </header>
-      <div class="leaderboard-post-dialog__platforms" aria-label="배포 채널">${platformBadges}</div>
-      <div class="leaderboard-post-dialog__metrics" aria-label="게시물 성과">
-        <span><small>조회수</small><strong>${numberFormatter.format(post.views)}</strong></span>
-        <span><small>좋아요</small><strong>${numberFormatter.format(post.likes)}</strong></span>
-      </div>
-      <div class="leaderboard-post-dialog__body" data-has-media="${Boolean(imageUrl || videoUrl)}">
-        ${imageUrl ? `<img class="leaderboard-post-dialog__image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(post.title)} 카드뉴스" />` : ""}
-        ${videoUrl ? `<video class="leaderboard-post-dialog__video" src="${escapeHtml(videoUrl)}" controls preload="metadata" playsinline></video>` : ""}
-        <section class="leaderboard-post-dialog__copy" aria-labelledby="leaderboard-post-dialog-copy-title">
-          <p class="leaderboard-post-dialog__copy-label" id="leaderboard-post-dialog-copy-title">본문</p>
-          <p class="leaderboard-post-dialog__content">${escapeHtml(post.content?.trim() || "본문이 비어 있습니다.")}</p>
-        </section>
-      </div>
-      <p class="leaderboard-post-dialog__hint">ESC를 누르거나 바깥 영역을 눌러 닫을 수 있습니다.</p>
-    </article>`;
-  root.append(dialog);
-  dialog.showModal();
 }
 
 function postsSection(posts: DeployedPostMetric[]): string {
@@ -405,21 +366,13 @@ export function mountLeaderboard(root: HTMLElement): void {
     void load();
   });
 
-  // 일부 앱 WebView는 <dialog>의 기본 ESC 닫기를 제공하지 않아 명시적으로 보완한다.
-  root.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    const dialog = root.querySelector<HTMLDialogElement>(".leaderboard-post-dialog[open]");
-    if (dialog) dialog.close();
-  });
+  // 배포 글 상세 다이얼로그의 닫는 길 셋(ESC · 배경 · ✕)은 post-dialog.ts 가 들고 있다.
+  // 작업 홈도 같은 다이얼로그를 열기 때문에 여는 함수 옆에 배선을 두었다.
+  bindPostDialog(root);
 
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
     if (!target) return;
-
-    if (target.matches(".leaderboard-post-dialog")) {
-      target.closest<HTMLDialogElement>("dialog")?.close();
-      return;
-    }
 
     // <html data-screen="dashboard">까지 올라가 일반 버튼 클릭을 화면 이동으로 오인하지 않도록
     // 실제 이동 버튼으로 탐색 범위를 제한한다.
@@ -494,7 +447,6 @@ export function mountLeaderboard(root: HTMLElement): void {
     if (action === "refresh") void load();
     if (action === "manage-accounts") root.querySelector<HTMLDialogElement>(".leaderboard-connect")?.showModal();
     if (action === "close-accounts") root.querySelector<HTMLDialogElement>(".leaderboard-connect")?.close();
-    if (action === "close-post") root.querySelector<HTMLDialogElement>(".leaderboard-post-dialog")?.close();
   });
 
   window.addEventListener("promhub:post-published", () => void load());
