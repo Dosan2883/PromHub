@@ -23,7 +23,7 @@ let isCreator = false;
 const MAX_STUDIO_PHOTOS = 10;
 
 /** 상세 모달이 담기 단추를 그리는 데 필요한 값. 모달은 사진첩 상태를 직접 보지 않는다. */
-type PickState = { picked: boolean; count: number };
+type PickState = { picked: boolean; count: number; firstTitle?: string };
 
 /** 지역 필터를 걸지 않는 값. 이 칩이 눌린 동안에는 region 파라미터를 아예 보내지 않는다. */
 const ALL_REGIONS = REGIONS[0];
@@ -438,6 +438,7 @@ function photoDialogMarkup(photo: Photo, creator: boolean, pick: PickState = { p
           <div class="crop-chips" role="group" aria-label="규격 선택">${CROP_TARGETS.map((target) => cropChip(photo, target)).join("")}
           </div>
           <div class="photo-dialog__source">
+            ${pick.firstTitle ? `<span class="photo-dialog__lead">첫 장 「${escapeHtml(pick.firstTitle)}」이 대표</span>` : ""}
             ${resolution ? `<span class="photo-dialog__resolution">${escapeHtml(resolution)}</span>` : ""}
             <span class="photo-dialog__provider">한국관광공사</span>
           </div>
@@ -525,9 +526,11 @@ function openPhotoDialog(photo: Photo, pick: PickState, onPick: () => PickState,
       pickButton.dataset.picked = String(picked.picked);
       pickButton.setAttribute("aria-pressed", String(picked.picked));
       pickButton.textContent = pickLabel(picked);
-      // 담은 수가 바뀌면 주된 단추가 데려갈 대상도 바뀐다.
+      // 담은 수가 바뀌면 주된 단추가 데려갈 대상도, 대표가 어느 장인지도 바뀐다.
       const cta = dialog.querySelector<HTMLElement>(".photo-dialog__cta");
       if (cta) cta.textContent = ctaLabel(isCreator, picked);
+      const lead = dialog.querySelector<HTMLElement>(".photo-dialog__lead");
+      if (lead) lead.textContent = picked.firstTitle ? `첫 장 「${picked.firstTitle}」이 대표` : "";
       return;
     }
 
@@ -609,7 +612,7 @@ function shell(): string {
       <div class="gallery__body"></div>
       <div class="gallery-basket" hidden role="status">
         <span class="gallery-basket__count"></span>
-        <span class="gallery-basket__hint">여러 장을 담으면 카드뉴스 컷으로 함께 넘어갑니다. 첫 장이 대표가 됩니다.</span>
+        <span class="gallery-basket__hint"></span>
         <button class="gallery-basket__clear" type="button" data-basket="clear">비우기</button>
         <button class="gallery-basket__go" type="button" data-basket="go"></button>
       </div>
@@ -673,6 +676,7 @@ export function mountGallery(root: HTMLElement): void {
   const basket = new Map<string, StudioPhotoSelection>();
   const basketBar = root.querySelector<HTMLElement>(".gallery-basket");
   const basketCount = root.querySelector<HTMLElement>(".gallery-basket__count");
+  const basketHint = root.querySelector<HTMLElement>(".gallery-basket__hint");
   const basketGo = root.querySelector<HTMLButtonElement>(".gallery-basket__go");
 
   const syncBasket = (): void => {
@@ -686,6 +690,14 @@ export function mountGallery(root: HTMLElement): void {
     if (!basketBar || !basketCount || !basketGo) return;
     basketBar.hidden = basket.size === 0;
     basketCount.textContent = `담김 ${basket.size}/${MAX_STUDIO_PHOTOS}`;
+    // 어느 사진이 대표인지 이름으로 알린다. 여기서 알아야 순서를 고칠 수 있고,
+    // 스튜디오로 넘어간 뒤에는 담는 순서 말고 대표를 바꿀 방법이 없다.
+    if (basketHint) {
+      const [first] = basket.values();
+      basketHint.textContent = first
+        ? `첫 장 「${first.title}」이 대표입니다 — 피드 대표 사진과 숏폼에 쓰입니다. 카드뉴스는 담은 것을 모두 씁니다.`
+        : "";
+    }
     basketGo.textContent = isCreator
       ? `담은 ${basket.size}장으로 홍보물 만들기`
       : `로그인하고 담은 ${basket.size}장으로 만들기`;
@@ -916,15 +928,15 @@ export function mountGallery(root: HTMLElement): void {
     if (photoId) {
       const photo = photos.find((item) => item.id === photoId);
       if (photo) {
-        openPhotoDialog(
-          photo,
-          { picked: basket.has(photo.id), count: basket.size },
-          () => {
-            togglePick(photo.id);
-            return { picked: basket.has(photo.id), count: basket.size };
-          },
-          sendBasketToStudio,
-        );
+        const pickState = (): PickState => ({
+          picked: basket.has(photo.id),
+          count: basket.size,
+          firstTitle: [...basket.values()][0]?.title,
+        });
+        openPhotoDialog(photo, pickState(), () => {
+          togglePick(photo.id);
+          return pickState();
+        }, sendBasketToStudio);
       }
     }
   });

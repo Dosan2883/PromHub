@@ -286,6 +286,9 @@ img, video { max-width: 100%; }
 .brief-photo__rest { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
 .brief-photo__rest[hidden] { display: none; }
 .brief-photo__thumb { display: block; width: 44px; height: 44px; border-radius: var(--radius-sm); background: var(--surface); object-fit: cover; }
+/* 첫 장이 대표라는 안내. 사진을 고른 자리 바로 아래에 둔다. */
+.brief-photo__lead { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.6; word-break: keep-all; }
+.brief-photo__lead[hidden] { display: none; }
 .brief-photo__eyebrow { color: var(--accent); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.08em; }
 .brief-photo__title { overflow: hidden; color: var(--ink); font-size: var(--text-caption-size); text-overflow: ellipsis; white-space: nowrap; }
 .brief-photo__meta { color: var(--muted); font-size: var(--text-caption-size); line-height: 1.45; word-break: keep-all; }
@@ -2497,6 +2500,9 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 .crop-chip[data-active="true"] .crop-chip__loss { color: var(--badge-veil); font-weight: 400; }
 
 .photo-dialog__source { display: flex; flex: 1; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; }
+/* 담은 것이 있을 때만 나온다. 모달을 열면 아래 띠가 가려 대표가 어느 장인지 알 수 없다. */
+.photo-dialog__lead { color: var(--accent-strong); font-size: var(--text-caption-size); font-weight: 600; }
+.photo-dialog__lead:empty { display: none; }
 .photo-dialog__resolution { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.05em; }
 .photo-dialog__provider { color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 

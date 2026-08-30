@@ -303,8 +303,9 @@ function imageSourceLabel(source: PostImageSource): string {
 }
 
 /**
- * SNS 채널은 사진과 글을 각자 수동으로 올리기 때문에, 사진에 넣던 출처 워터마크를
- * 없앤 대신 복사되는 글 끝에 출처를 붙여 캡션에도 그대로 남게 한다.
+ * 워터마크는 내려받는 그림·SNS 자산·숏폼에 모두 새겨 나가지만, 글에도 한 줄 남긴다.
+ * 캔버스가 막혀 원본을 그대로 내려받는 길이 있고, 사진과 글을 각자 올리는 채널에서는
+ * 캡션에 출처가 있어야 어느 쪽으로 쓰이든 표기가 따라간다.
  */
 function withSourceAttribution(text: string, sources: (PostImageSource | undefined)[]): string {
   // 담은 사진이 여러 곳이면 모두 적는다. 첫 곳만 적으면 글에 나온 다른 곳의 출처가 빠진다.
@@ -315,7 +316,9 @@ function withSourceAttribution(text: string, sources: (PostImageSource | undefin
   const places = [...new Set(tourism.map((item) => item?.location).filter((value): value is string => Boolean(value)))];
   // 지역명 자체에 쉼표가 들어 있는 자료가 있다("… 순천시 낙안면, 낙안읍성").
   // 쉼표로 이으면 그 쉼표와 섞여 한 곳이 두 곳처럼 읽히므로 가운뎃점으로 나눈다.
-  return `${text}\n\n(사진 출처: ${provider}${places.length ? ` · ${places.join(" · ")}` : ""})`;
+  return `${text}
+
+(사진 출처: ${provider}${places.length ? ` · ${places.join(" · ")}` : ""})`;
 }
 
 function errorMessage(error: unknown): string {
@@ -598,6 +601,7 @@ export function mountContentStudio(root: HTMLElement): void {
               <span class="brief-photo__meta"></span>
             </figcaption>
             <div class="brief-photo__rest" hidden></div>
+            <p class="brief-photo__lead" role="status" hidden></p>
           </figure>
           <label class="field">
             <span>독자</span>
@@ -917,6 +921,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const briefPhoto = root.querySelector<HTMLElement>(".brief-photo");
   const briefPhotoImage = root.querySelector<HTMLImageElement>(".brief-photo__image");
   const briefPhotoRest = root.querySelector<HTMLElement>(".brief-photo__rest");
+  const briefPhotoLead = root.querySelector<HTMLElement>(".brief-photo__lead");
   const briefPhotoTitle = root.querySelector<HTMLElement>(".brief-photo__title");
   const briefPhotoMeta = root.querySelector<HTMLElement>(".brief-photo__meta");
   const draftPanel = root.querySelector<HTMLElement>(".draft-panel");
@@ -1384,7 +1389,12 @@ export function mountContentStudio(root: HTMLElement): void {
         return;
       }
       triggerDownload(original, "card-news-original");
-      setStatus(publishStatus, `${channel.name} 규격으로 자르지 못해 원본 이미지를 그대로 내려받았습니다.`, "error");
+      // 이 길로 내려간 사진에는 출처가 새겨져 있지 않다. 공공누리 제1유형은 출처 표시가
+      // 이용 조건이므로, 자동으로 넣지 못했다는 사실과 직접 밝혀야 한다는 것을 알린다.
+      const credit = cuts.some((cut) => cut.source.kind === "tourism-api")
+        ? " 이 사진에는 출처가 새겨지지 않았으니, 올리실 때 「한국관광공사 관광사진 API」와 촬영 위치를 직접 밝혀 주세요."
+        : "";
+      setStatus(publishStatus, `${channel.name} 규격으로 자르지 못해 원본 이미지를 그대로 내려받았습니다.${credit}`, "error");
     }
   };
 
@@ -2226,6 +2236,14 @@ export function mountContentStudio(root: HTMLElement): void {
     briefPhotoImage.removeAttribute("src");
     briefPhotoImage.alt = "";
     briefPhotoTitle.textContent = "";
+    if (briefPhotoRest) {
+      briefPhotoRest.innerHTML = "";
+      briefPhotoRest.hidden = true;
+    }
+    if (briefPhotoLead) {
+      briefPhotoLead.textContent = "";
+      briefPhotoLead.hidden = true;
+    }
     briefPhotoMeta.textContent = "";
     shortformSource.hidden = true;
     shortformSource.textContent = "";
@@ -2298,10 +2316,19 @@ export function mountContentStudio(root: HTMLElement): void {
     headTopic.textContent = total > 1
       ? `${first.title} 외 ${total - 1}장으로 홍보물 만들기`
       : `${first.title} 사진으로 홍보물 만들기`;
-    // 숏폼이 첫 장만 쓴다는 것을 미리 알린다. 5장을 골랐는데 영상이 한 장으로 나오면
-    // 결과가 예상과 달라진다.
+    // 첫 장이 대표라는 것과 바꾸는 방법을, 사진을 고른 자리에서 바로 알린다.
+    // 스튜디오에서는 대표를 고를 수 없으므로 담는 순서가 유일한 수단이고,
+    // 04단계까지 가서야 알면 처음부터 다시 담아야 한다.
+    if (briefPhotoLead) {
+      briefPhotoLead.textContent = total > 1
+        ? `첫 장 「${first.title}」이 대표입니다 — 피드 대표 사진과 숏폼 영상에 이 한 장이 쓰입니다. `
+          + `카드뉴스와 내려받기는 ${total}장을 모두 씁니다. `
+          + "대표를 바꾸려면 사진첩에서 그 사진을 먼저 담아 주세요."
+        : "";
+      briefPhotoLead.hidden = total <= 1;
+    }
     shortformSource.textContent = total > 1
-      ? `숏폼은 첫 장(${first.title})만 사용합니다. 카드뉴스는 ${total}장을 모두 씁니다.`
+      ? `숏폼은 첫 장 「${first.title}」만 사용합니다.`
       : "";
     shortformSource.hidden = total <= 1;
     setStatus(formStatus, total > 1
