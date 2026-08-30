@@ -15,10 +15,11 @@ import {
   sumPlatform,
   sumTrend,
   syncedAtText,
+  syncedRelative,
   topPosts,
   trendChange,
 } from "../leaderboard/leaderboard-metrics";
-import type { DeployedPostMetric, LeaderboardData, LeaderboardMetric, SocialTrend } from "../leaderboard/types";
+import type { DeployedPostMetric, LeaderboardData, LeaderboardMetric, SocialAccount, SocialTrend } from "../leaderboard/types";
 
 /**
  * 로그인 후 첫 화면(홍보 계정) — 3분할 셸.
@@ -183,17 +184,24 @@ function summaryMarkup(state: DeckState, metric: LeaderboardMetric): string {
   if (state.kind === "loading") {
     // ⚠️ 막대 높이 28 / 36 / 20 은 실제 카드의 머리 28 · 값 36 · 설명 20 과 같다.
     // 자리표시자가 실제보다 낮으면 값이 도착할 때 블록이 튄다 — spec 5절 「같은 높이」.
+    //
+    // ⚠️ 블록 높이를 바꾸면 이 값도 함께 바꿔야 한다. ② 와 ③ 에서 두 번 어긋났다 —
+    //    ② 가 요약 머리를 24 → 28 로 키웠고, ③ 이 TOP 제목을 17/24 → 20/28 로 올렸다.
+    //    46절 ⑤ 에 세 블록 대조표가 있다.
     const cards = SKELETON_VALUE_WIDTHS.map((width) => `
         <article class="deck-summary__card deck-summary__card--loading" aria-hidden="true">
-          <span class="deck-summary__bar" style="width: 64px; height: 28px"></span>
-          <span class="deck-summary__bar" style="width: ${width}px; height: 36px"></span>
-          <span class="deck-summary__bar" style="width: 200px; height: 20px"></span>
+          <span class="deck-summary__bar deck-summary__bar--head" style="width: 64px"></span>
+          <span class="deck-summary__bar deck-summary__bar--value" style="width: ${width}px"></span>
+          <span class="deck-summary__bar deck-summary__bar--note" style="width: 200px"></span>
         </article>`).join("");
     return `<section class="deck-summary" role="status" aria-label="성과 요약을 불러오는 중">${cards}
       </section>`;
   }
 
   const trends = connectedTrends(state.data);
+  const stale = staleAccounts(state.data);
+  const staleNames = stale.map((account: SocialAccount) => PLATFORM_LABELS[account.platform] ?? account.platform).join(" · ");
+  const okCount = state.data.accounts.filter((account) => account.connected).length - stale.length;
   /**
    * 값 오른쪽 96×32. 같은 기간 일별 합계라 카드 숫자와 같은 데이터를 그린다.
    * 점이 하나뿐이면 선이 안 그려지므로 자리를 아예 비운다 — 빈 상자를 남기지 않는다.
@@ -213,12 +221,19 @@ function summaryMarkup(state: DeckState, metric: LeaderboardMetric): string {
     const change = trendChange(trends, card.metric);
     // 연결 계정이 없으면 변화율이 0이라 "변화 없음"으로 나오는데, 잴 것이 없는 것과
     // 재 보니 그대로인 것은 다른 사실이다. 시안대로 NO DATA 로 가른다.
-    const badge = trends.length === 0
-      ? '<span class="deck-summary__change" data-direction="none">NO DATA</span>'
-      : `<span class="deck-summary__change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${escapeHtml(changeText(change))}</span>`;
+    // 일부 채널이 늦었으면 증감보다 그 사실이 먼저다 — 늦은 값으로 잰 증감은 오해를 만든다.
+    const badge = stale.length > 0
+      ? '<span class="deck-summary__change" data-direction="stale">일부 지연</span>'
+      : trends.length === 0
+        ? '<span class="deck-summary__change" data-direction="none">NO DATA</span>'
+        : `<span class="deck-summary__change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${escapeHtml(changeText(change))}</span>`;
     // ⚠️ <article> 이 아니라 <button> 이다. 눌러서 차트 지표를 바꾸는 자리라
     //    키보드로도 닿아야 한다. 차트 탭과 같은 metric 하나를 본다.
     const chosen = card.metric === metric;
+    // 잴 것이 없을 때는 계산 방식을 설명해 봐야 소용이 없다. 무엇을 하면 채워지는지 말한다.
+    const note = stale.length > 0
+      ? `${staleNames} 제외 ${okCount}채널 기준 · ${formatDate(state.data.generatedAt)}까지`
+      : trends.length === 0 ? "계정을 연결하면 채워집니다" : card.note;
     return `
         <button class="deck-summary__card" type="button" data-metric="${card.metric}"
           aria-pressed="${chosen}">
@@ -230,10 +245,49 @@ function summaryMarkup(state: DeckState, metric: LeaderboardMetric): string {
             <strong class="deck-summary__value">${escapeHtml(numberFormatter.format(sumTrend(trends, card.metric)))}</strong>
             ${sparklineSvg(trends, card.metric)}
           </div>
-          <span class="deck-summary__note">${escapeHtml(card.note)}</span>
+          <span class="deck-summary__note">${escapeHtml(note)}</span>
         </button>`;
   }).join("");
   return `<section class="deck-summary" role="group" aria-label="성과 요약 · 누르면 그래프 지표가 바뀝니다">${cards}
+      </section>`;
+}
+
+/**
+ * 이번에 값을 못 받은 채널. **연결은 돼 있는데** 갱신이 실패한 것이다.
+ *
+ * 서버가 실제로 보내는 상태다 — `leaderboard-routes.ts` 가 저장된 연결마다 갱신을
+ * 시도하고, 실패하면 그 계정에 `statusMessage` 를 붙인다(`result.status === "rejected"`).
+ * **연결이 없어서 붙는 `statusMessage`(서버 설정 필요)와는 `connected` 로 갈린다.**
+ *
+ * ⚠️ 지금 화면에는 안 나타난다 — 시험 계정에 연결된 SNS 가 없어서다.
+ *    미실측이 아니라 **「지금은 나타나지 않는 상태」**다. 응답을 물려 확인했다.
+ */
+function staleAccounts(data: LeaderboardData): SocialAccount[] {
+  return data.accounts.filter((account) => account.connected && Boolean(account.statusMessage));
+}
+
+/**
+ * 부분 동기화 실패 띠.
+ *
+ * ⚠️ 붉은색을 새로 만들지 않는다(시안 5절). 일부가 늦은 것은 **못 쓰는 상태가 아니다** —
+ * 값은 보이고 일부만 묵었다. 붉은 면은 아무것도 못 받은 오류(`blockErrorMarkup`)의 것이다.
+ */
+function staleMarkup(data: LeaderboardData): string {
+  const stale = staleAccounts(data);
+  if (stale.length === 0) return "";
+  const names = stale.map((account: SocialAccount) => PLATFORM_LABELS[account.platform] ?? account.platform).join(" · ");
+  const rest = data.accounts.filter((account) => account.connected).length - stale.length;
+  return `
+      <section class="deck-stale" role="status">
+        <span class="deck-stale__mark" aria-hidden="true">!</span>
+        <div class="deck-stale__copy">
+          <p class="deck-stale__title">${escapeHtml(names)} 채널만 예전 값입니다</p>
+          <p class="deck-stale__text">나머지 ${rest}개 채널은 ${escapeHtml(syncedRelative(data.generatedAt))} 들어온 값입니다. 다시 시도하거나 그대로 볼 수 있습니다.</p>
+        </div>
+        <div class="deck-stale__actions">
+          <button class="deck-stale__retry" type="button" data-action="reload">다시 동기화</button>
+          <button class="deck-stale__dismiss" type="button" data-action="stale-dismiss">그대로 보기</button>
+        </div>
       </section>`;
 }
 
@@ -314,7 +368,16 @@ function chartMarkup(state: DeckState, metric: LeaderboardMetric): string {
 
   let body: string;
   if (state.kind === "loading") {
-    body = '<div class="deck-chart__canvas deck-chart__canvas--loading" aria-hidden="true"></div>';
+    // ⚠️ 실제 차트와 같은 높이라야 한다 — 그림만 두면 dates(16)와 범례(32.6)가 빠져
+    //    값이 도착할 때 블록이 72.5 자란다. 실제 구조를 그대로 두고 안을 비운다.
+    body = `
+          <div class="deck-chart__plot" aria-hidden="true">
+            <div class="deck-chart__canvas deck-chart__canvas--loading"></div>
+            <div class="deck-chart__dates"><span>&nbsp;</span></div>
+          </div>
+          <ul class="deck-chart__legend" aria-hidden="true">
+            <li class="deck-chart__legend-item"><span class="deck-top__bar" style="width: 120px; height: 20px"></span></li>
+          </ul>`;
   } else if (state.kind === "error") {
     body = `
           <div class="deck-chart__notice" role="alert">
@@ -325,10 +388,11 @@ function chartMarkup(state: DeckState, metric: LeaderboardMetric): string {
   } else {
     const trends = connectedTrends(state.data);
     if (trends.length === 0) {
+      // 라벨(EMPTY STATE)이 아니라 제목으로 말한다 — 시안 5절. 무엇을 하면 되는지도 함께.
       body = `
           <div class="deck-chart__notice" role="status">
-            <p class="deck-chart__notice-label">EMPTY STATE · 기본값</p>
-            <p class="deck-chart__notice-text">연결된 SNS 계정이 없습니다. 계정을 연결하면 추이가 표시됩니다.</p>
+            <p class="deck-chart__notice-title">아직 연결된 채널이 없습니다</p>
+            <p class="deck-chart__notice-text">인스타그램 · 유튜브 · 페이스북 · X 중 하나만 연결해도 이 자리에 추이가 그려집니다.</p>
             <button class="deck-chart__notice-action" type="button" data-screen="dashboard">SNS 계정 연결</button>
           </div>`;
     } else {
@@ -424,17 +488,23 @@ function topCardMarkup(post: DeployedPostMetric, rank: number): string {
 
 function topMarkup(state: DeckState): string {
   const posts = state.kind === "ready" ? state.data.posts : [];
+  // ⚠️ 로딩에도 부제 자리를 남긴다. 비워 두면 800·520 에서 머리가 한 줄로 서다가
+  //    값이 도착하며 두 줄이 되어 블록이 24 자란다 — 실측으로 잡았다. 46절 ⑤.
   const count = state.kind === "ready"
     ? `<span class="deck-top__count">${escapeHtml(numberFormatter.format(posts.length))}건 중 상위 3건</span>`
-    : "";
+    : '<span class="deck-top__count" aria-hidden="true">&nbsp;</span>';
 
   let body: string;
   if (state.kind === "loading") {
+    // ⚠️ 실제 카드의 칸(head · title · platforms · metrics)을 그대로 쓴다. 그래야 폭이
+    //    바뀌어 카드가 세로에서 가로로 서도 자리표시자가 따라간다 — 막대만 세로로 쌓으면
+    //    800 에서 실제(77)보다 훨씬 높아진다. 높이는 CSS 가 정한다(폭마다 달라서).
     body = `<div class="deck-top__row" aria-hidden="true">${TOP_SKELETON_WIDTHS.map((width) => `
           <div class="deck-top__card deck-top__card--loading">
-            <span class="deck-top__bar" style="width: 72px; height: 16px"></span>
-            <span class="deck-top__bar" style="width: ${width}px; height: 24px"></span>
-            <span class="deck-top__bar" style="width: 96px; height: 16px"></span>
+            <span class="deck-top__card-head"><span class="deck-top__bar deck-top__bar--head" style="width: 72px"></span></span>
+            <span class="deck-top__card-title"><span class="deck-top__bar deck-top__bar--title" style="width: ${width}px"></span></span>
+            <span class="deck-top__platforms"><span class="deck-top__bar deck-top__bar--chips" style="width: 96px"></span></span>
+            <span class="deck-top__metrics"><span class="deck-top__bar deck-top__bar--metrics" style="width: 120px"></span></span>
           </div>`).join("")}
         </div>`;
   } else if (state.kind === "error") {
@@ -558,6 +628,14 @@ export function mountDeck(root: HTMLElement): void {
   let periodDays: number = PERIOD_OPTIONS[1];
   let metric: LeaderboardMetric = "views";
   let state: DeckState = { kind: "loading" };
+  /**
+   * 「그대로 보기」로 부분 실패 띠를 닫았는지.
+   *
+   * ⚠️ 이 값은 **다시 불러올 때 풀린다**(load 안에서 false 로). 화면을 옮겼다 돌아올
+   * 때마다 다시 뜨면 성가시지만, 영영 안 뜨면 문제가 남아 있는데 모르게 된다.
+   * **다시 받아 봤더니 여전히 늦어 있으면 다시 알린다** — 그 사이 사실이 바뀔 수 있다.
+   */
+  let staleDismissed = false;
   let pending: AbortController | undefined;
 
   // 서랍 — 열림 여부·데이터·필터·선택을 deck 안에 들고 있는다.
@@ -579,7 +657,8 @@ export function mountDeck(root: HTMLElement): void {
 
     root.innerHTML = `
       <div class="deck">
-        <div class="deck__body">${headMarkup(periodDays, state)}${summaryMarkup(state, metric)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
+        <div class="deck__body">${headMarkup(periodDays, state)}${
+          state.kind === "ready" && !staleDismissed ? staleMarkup(state.data) : ""}${summaryMarkup(state, metric)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
         </div>
         <aside class="deck__drawer"${drawerOpen ? "" : " hidden"} aria-label="사진첩">${
           drawerOpen ? drawerMarkup(drawer, selected, drawerRegion, drawerKeyword) : ""}
@@ -598,6 +677,7 @@ export function mountDeck(root: HTMLElement): void {
     const controller = new AbortController();
     pending = controller;
     state = { kind: "loading" };
+    staleDismissed = false;
     render();
     try {
       const data = await fetchLeaderboard(periodDays, controller.signal);
@@ -786,6 +866,12 @@ export function mountDeck(root: HTMLElement): void {
 
     if (target.closest('[data-action="reload"]')) {
       void load();
+      return;
+    }
+
+    if (target.closest('[data-action="stale-dismiss"]')) {
+      staleDismissed = true;
+      render();
       return;
     }
 

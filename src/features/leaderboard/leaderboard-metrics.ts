@@ -123,6 +123,12 @@ export function syncedAtText(iso: string, now: Date = new Date()): string {
   return `${stamp} 기준 · ${relativeText(at, now)} 동기화`;
 }
 
+/** 「방금」 · 「3분 전」. syncedAtText 의 뒷조각을 따로 쓸 때. */
+export function syncedRelative(iso: string, now: Date = new Date()): string {
+  const at = new Date(iso);
+  return Number.isNaN(at.getTime()) ? "" : relativeText(at, now);
+}
+
 function relativeText(at: Date, now: Date): string {
   const seconds = Math.max(0, Math.round((now.getTime() - at.getTime()) / 1000));
   if (seconds < 60) return "방금";
