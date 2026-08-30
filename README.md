@@ -112,9 +112,14 @@ curl -X POST http://127.0.0.1:3000/api/posts \
 
 - 홍보물 제작 계정은 Instagram 전문 계정, YouTube 채널, Facebook 페이지, X 계정을 공식 OAuth 화면에서 연결할 수 있습니다.
 - OAuth 액세스·갱신 토큰은 브라우저 응답에 포함하지 않고 `data/social-connections.json`에 AES-256-GCM으로 암호화해 저장합니다.
-- 계정 연결 후 리더보드는 각 플랫폼 API에서 조회수·좋아요·구독자(팔로워)를 가져옵니다. 일별 구독자 값은 API가 제공하는 값과 PromHub가 날짜별로 저장하는 스냅샷을 함께 사용합니다.
-- 연결 해제 시 공급자 토큰 철회를 시도한 뒤 로컬 토큰과 스냅샷을 삭제합니다.
+- 계정 연결 후 리더보드는 각 플랫폼 API에서 조회수·좋아요·구독자(팔로워)를 가져옵니다. 직접 게시한 글의 원격 ID로 게시물별 누적 조회수·좋아요도 조회해 날짜별 스냅샷으로 저장합니다.
+- 게시물 성과 동기화는 서버 시작 시와 성과 화면 조회 시 실행되며, 서버가 계속 실행 중이면 매일 00:10 UTC(한국 시각 09:10)에 다시 실행됩니다. 최근 370일 스냅샷을 보관합니다.
+- 콘텐츠 스튜디오의 배포 단계는 연결 계정에 실제 게시합니다. Instagram 피드·스토리, YouTube 쇼츠 영상, Facebook 페이지 이미지/본문, X 본문 게시를 지원합니다.
+- Instagram과 Facebook이 가져갈 이미지는 브라우저에서 채널 규격 JPEG로 만든 뒤 PromHub의 공개 HTTPS 미디어 주소에 저장합니다. `PROMHUB_PUBLIC_API_ORIGIN`이 실제 HTTPS 주소여야 합니다.
+- YouTube 커뮤니티 게시물과 카카오톡 채널은 공개 생성 API가 없어 파일 준비·수동 업로드로 남습니다. X는 현재 본문만 자동 게시합니다.
+- 연결 해제 시 공급자 토큰 철회를 시도한 뒤 로컬 토큰과 해당 플랫폼의 계정·게시물 스냅샷을 삭제합니다.
 - Instagram은 전문(비즈니스 또는 크리에이터) 계정, Facebook은 관리 권한이 있는 페이지가 필요합니다. X API는 개발자 프로젝트의 사용 요금제와 엔드포인트 권한에 따라 성과 조회가 제한될 수 있습니다.
+- 기존 연결 토큰에는 게시 권한이 없으므로 이 기능 배포 후 계정 관리에서 한 번 다시 연결해야 합니다. 요청 권한은 Instagram `instagram_business_content_publish`, Google `youtube.upload`, Facebook `pages_manage_posts`, X `tweet.write`입니다.
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
@@ -122,6 +127,7 @@ curl -X POST http://127.0.0.1:3000/api/posts \
 | `GET` | `/api/leaderboard/connections/:platform/authorize` | OAuth 인증 주소 생성 |
 | `GET` | `/api/leaderboard/connections/:platform/callback` | 공급자 OAuth 콜백 처리 |
 | `DELETE` | `/api/leaderboard/connections/:platform` | 토큰 철회 및 연결 정보 삭제 |
+| `PATCH` | `/api/posts/:postId/deployment` | 선택 채널 실제 게시 및 채널별 결과 저장 |
 
 ### 터미널 도구
 

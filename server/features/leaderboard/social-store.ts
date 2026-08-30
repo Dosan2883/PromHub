@@ -34,6 +34,16 @@ export type SocialMetricSnapshot = {
   followers: number;
 };
 
+export type SocialPostMetricSnapshot = {
+  userId: string;
+  postId: string;
+  platform: SocialPlatform;
+  remoteId: string;
+  date: string;
+  views: number;
+  likes: number;
+};
+
 type StoredSocialConnection = Omit<SocialConnection, "accessToken" | "refreshToken"> & {
   accessToken: string;
   refreshToken?: string;
@@ -43,9 +53,11 @@ type SocialState = {
   connections: StoredSocialConnection[];
   pending: PendingSocialAuthorization[];
   snapshots: SocialMetricSnapshot[];
+  postSnapshots: SocialPostMetricSnapshot[];
 };
 
-const EMPTY_STATE: SocialState = { connections: [], pending: [], snapshots: [] };
+const EMPTY_STATE: SocialState = { connections: [], pending: [], snapshots: [], postSnapshots: [] };
+let stateMutation: Promise<void> = Promise.resolve();
 
 function statePath(dataDirectory: string): string {
   return join(dataDirectory, "social-connections.json");
@@ -82,11 +94,29 @@ async function readState(dataDirectory: string): Promise<SocialState> {
       connections: Array.isArray(candidate.connections) ? candidate.connections : [],
       pending: Array.isArray(candidate.pending) ? candidate.pending : [],
       snapshots: Array.isArray(candidate.snapshots) ? candidate.snapshots : [],
+      postSnapshots: Array.isArray(candidate.postSnapshots) ? candidate.postSnapshots : [],
     };
   } catch (error: unknown) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") return { ...EMPTY_STATE };
     throw error;
   }
+}
+
+async function readCurrentState(dataDirectory: string): Promise<SocialState> {
+  await stateMutation;
+  return readState(dataDirectory);
+}
+
+async function mutateState<T>(dataDirectory: string, mutation: (state: SocialState) => T | Promise<T>): Promise<T> {
+  let result: T;
+  const operation = stateMutation.then(async () => {
+    const state = await readState(dataDirectory);
+    result = await mutation(state);
+    await saveState(dataDirectory, state);
+  });
+  stateMutation = operation.catch(() => undefined);
+  await operation;
+  return result!;
 }
 
 async function saveState(dataDirectory: string, state: SocialState): Promise<void> {
@@ -98,7 +128,7 @@ async function saveState(dataDirectory: string, state: SocialState): Promise<voi
 }
 
 export async function readSocialConnections(dataDirectory: string, secret: string): Promise<SocialConnection[]> {
-  const state = await readState(dataDirectory);
+  const state = await readCurrentState(dataDirectory);
   return state.connections.flatMap((connection) => {
     try {
       return [{
@@ -117,53 +147,86 @@ export async function upsertSocialConnection(
   secret: string,
   connection: SocialConnection,
 ): Promise<void> {
-  const state = await readState(dataDirectory);
-  const stored: StoredSocialConnection = {
-    ...connection,
-    accessToken: encrypt(connection.accessToken, secret),
-    ...(connection.refreshToken ? { refreshToken: encrypt(connection.refreshToken, secret) } : {}),
-  };
-  state.connections = state.connections.filter((item) => item.userId !== connection.userId || item.platform !== connection.platform);
-  state.connections.push(stored);
-  await saveState(dataDirectory, state);
+  await mutateState(dataDirectory, (state) => {
+    const stored: StoredSocialConnection = {
+      ...connection,
+      accessToken: encrypt(connection.accessToken, secret),
+      ...(connection.refreshToken ? { refreshToken: encrypt(connection.refreshToken, secret) } : {}),
+    };
+    state.connections = state.connections.filter((item) => item.userId !== connection.userId || item.platform !== connection.platform);
+    state.connections.push(stored);
+  });
 }
 
 export async function deleteSocialConnection(dataDirectory: string, userId: string, platform: SocialPlatform): Promise<void> {
-  const state = await readState(dataDirectory);
-  state.connections = state.connections.filter((item) => item.userId !== userId || item.platform !== platform);
-  state.snapshots = state.snapshots.filter((item) => item.userId !== userId || item.platform !== platform);
-  await saveState(dataDirectory, state);
+  await mutateState(dataDirectory, (state) => {
+    state.connections = state.connections.filter((item) => item.userId !== userId || item.platform !== platform);
+    state.snapshots = state.snapshots.filter((item) => item.userId !== userId || item.platform !== platform);
+    state.postSnapshots = state.postSnapshots.filter((item) => item.userId !== userId || item.platform !== platform);
+  });
 }
 
 export async function savePendingAuthorization(dataDirectory: string, pending: PendingSocialAuthorization): Promise<void> {
-  const state = await readState(dataDirectory);
-  const now = Date.now();
-  state.pending = state.pending.filter((item) => Date.parse(item.expiresAt) > now && item.state !== pending.state);
-  state.pending.push(pending);
-  await saveState(dataDirectory, state);
+  await mutateState(dataDirectory, (state) => {
+    const now = Date.now();
+    state.pending = state.pending.filter((item) => Date.parse(item.expiresAt) > now && item.state !== pending.state);
+    state.pending.push(pending);
+  });
 }
 
 export async function consumePendingAuthorization(dataDirectory: string, stateValue: string): Promise<PendingSocialAuthorization | undefined> {
-  const state = await readState(dataDirectory);
-  const pending = state.pending.find((item) => item.state === stateValue && Date.parse(item.expiresAt) > Date.now());
-  state.pending = state.pending.filter((item) => item.state !== stateValue && Date.parse(item.expiresAt) > Date.now());
-  await saveState(dataDirectory, state);
-  return pending;
+  return mutateState(dataDirectory, (state) => {
+    const pending = state.pending.find((item) => item.state === stateValue && Date.parse(item.expiresAt) > Date.now());
+    state.pending = state.pending.filter((item) => item.state !== stateValue && Date.parse(item.expiresAt) > Date.now());
+    return pending;
+  });
 }
 
 export async function readSocialSnapshots(dataDirectory: string, userId: string): Promise<SocialMetricSnapshot[]> {
-  const state = await readState(dataDirectory);
+  const state = await readCurrentState(dataDirectory);
   return state.snapshots.filter((item) => item.userId === userId);
 }
 
 export async function upsertSocialSnapshot(dataDirectory: string, snapshot: SocialMetricSnapshot): Promise<void> {
-  const state = await readState(dataDirectory);
-  state.snapshots = state.snapshots.filter((item) => !(
-    item.userId === snapshot.userId && item.platform === snapshot.platform && item.date === snapshot.date
-  ));
-  state.snapshots.push(snapshot);
-  const cutoff = new Date();
-  cutoff.setUTCDate(cutoff.getUTCDate() - 370);
-  state.snapshots = state.snapshots.filter((item) => Date.parse(`${item.date}T00:00:00Z`) >= cutoff.valueOf());
-  await saveState(dataDirectory, state);
+  await mutateState(dataDirectory, (state) => {
+    state.snapshots = state.snapshots.filter((item) => !(
+      item.userId === snapshot.userId && item.platform === snapshot.platform && item.date === snapshot.date
+    ));
+    state.snapshots.push(snapshot);
+    const cutoff = new Date();
+    cutoff.setUTCDate(cutoff.getUTCDate() - 370);
+    state.snapshots = state.snapshots.filter((item) => Date.parse(`${item.date}T00:00:00Z`) >= cutoff.valueOf());
+  });
+}
+
+export async function readSocialPostSnapshots(dataDirectory: string, userId: string): Promise<SocialPostMetricSnapshot[]> {
+  const state = await readCurrentState(dataDirectory);
+  return state.postSnapshots.filter((item) => item.userId === userId);
+}
+
+export async function upsertSocialPostSnapshots(
+  dataDirectory: string,
+  snapshots: SocialPostMetricSnapshot[],
+): Promise<void> {
+  if (snapshots.length === 0) return;
+  await mutateState(dataDirectory, (state) => {
+    const keys = new Set(snapshots.map((snapshot) => [
+      snapshot.userId,
+      snapshot.postId,
+      snapshot.platform,
+      snapshot.remoteId,
+      snapshot.date,
+    ].join("\u0000")));
+    state.postSnapshots = state.postSnapshots.filter((item) => !keys.has([
+      item.userId,
+      item.postId,
+      item.platform,
+      item.remoteId,
+      item.date,
+    ].join("\u0000")));
+    state.postSnapshots.push(...snapshots);
+    const cutoff = new Date();
+    cutoff.setUTCDate(cutoff.getUTCDate() - 370);
+    state.postSnapshots = state.postSnapshots.filter((item) => Date.parse(`${item.date}T00:00:00Z`) >= cutoff.valueOf());
+  });
 }

@@ -14,6 +14,7 @@ import type {
   ContentBrief,
   GeneratedCopy,
   PostImageSource,
+  PublishResult,
   ProviderStatus,
   RenderStatus,
   StudioConfig,
@@ -64,8 +65,8 @@ type Channel = {
   name: string;
   note: string;
   asset: ChannelAsset;
-  /** auto는 저장과 동시에 게시되는 자체 피드, manual은 파일을 받아 직접 올리는 채널. */
-  mode: "auto" | "manual";
+  /** auto는 자체 피드, social은 연결 계정 API 게시, manual은 파일을 받아 직접 올리는 채널. */
+  mode: "auto" | "social" | "manual";
   /** 목표 규격. 자체 피드는 원본 그대로라 규격이 없다. */
   size?: { width: number; height: number };
   defaultSelected: boolean;
@@ -83,36 +84,36 @@ const CHANNELS: Channel[] = [
   {
     id: "instagram-feed",
     name: "인스타그램 피드",
-    note: "이미지 + 문구 복사",
+    note: "연결한 전문 계정에 이미지 + 문구 게시",
     asset: "image",
-    mode: "manual",
+    mode: "social",
     size: { width: 1080, height: 1080 },
     defaultSelected: true,
   },
   {
     id: "instagram-story",
     name: "인스타그램 스토리",
-    note: "세로 이미지",
+    note: "연결한 비즈니스 계정에 세로 이미지 게시",
     asset: "image",
-    mode: "manual",
+    mode: "social",
     size: { width: 1080, height: 1920 },
     defaultSelected: true,
   },
   {
     id: "shortform",
-    name: "숏폼 릴스 · 쇼츠",
-    note: "자막 포함 완성본 MP4",
+    name: "유튜브 쇼츠",
+    note: "연결한 YouTube 채널에 완성본 MP4 게시",
     asset: "video",
-    mode: "manual",
+    mode: "social",
     size: { width: 1080, height: 1920 },
     defaultSelected: true,
   },
   {
     id: "facebook",
     name: "페이스북",
-    note: "가로 이미지 + 본문",
+    note: "연결한 페이지에 가로 이미지 + 본문 게시",
     asset: "image",
-    mode: "manual",
+    mode: "social",
     size: { width: 1200, height: 630 },
     defaultSelected: true,
   },
@@ -137,9 +138,9 @@ const CHANNELS: Channel[] = [
   {
     id: "x",
     name: "X · 트위터",
-    note: "가로 이미지 + 본문 280자",
+    note: "연결한 계정에 본문 자동 게시 · 이미지는 제외",
     asset: "image",
-    mode: "manual",
+    mode: "social",
     size: { width: 1600, height: 900 },
     defaultSelected: true,
   },
@@ -714,7 +715,8 @@ export function mountContentStudio(root: HTMLElement): void {
           <div class="publish-channels__head">
             <p class="studio-eyebrow">채널 선택</p>
             <div class="publish-legend">
-              <span class="publish-legend__item publish-legend__item--auto">즉시 게시</span>
+              <span class="publish-legend__item publish-legend__item--auto">자체 피드</span>
+              <span class="publish-legend__item publish-legend__item--social">SNS API 게시</span>
               <span class="publish-legend__item">파일 준비됨 · 수동 업로드</span>
             </div>
           </div>
@@ -954,6 +956,7 @@ export function mountContentStudio(root: HTMLElement): void {
   let cuts: { url: string; source: PostImageSource }[] = [];
   let phase: Phase = "empty";
   let published = false;
+  let publishResults = new Map<string, PublishResult>();
   const selected = new Set(CHANNELS.filter((channel) => channel.defaultSelected).map((channel) => channel.id));
   /** 채널별 크롭 위치. 기본은 가운데라 값이 없으면 center로 읽는다. */
   const anchors = new Map<string, CropAnchor>();
@@ -1106,7 +1109,16 @@ export function mountContentStudio(root: HTMLElement): void {
 
   const channelCard = (channel: Channel): string => {
     const isOn = selected.has(channel.id);
-    const body = published
+    const result = publishResults.get(channel.id);
+    const resultLink = result?.remoteUrl && safeMediaUrl(result.remoteUrl)
+      ? `<a class="channel-card__remote" href="${escapeHtml(safeMediaUrl(result.remoteUrl) ?? "")}" target="_blank" rel="noopener noreferrer">게시물 열기 ↗</a>`
+      : "";
+    const body = result
+      ? `
+              <span class="channel-card__result" data-status="${result.status}">${escapeHtml(result.message)}</span>
+              ${resultLink}
+              ${result.status === "manual" || result.status === "failed" ? channelActions(channel) : ""}`
+      : published
       ? `
               <span class="channel-card__result">${channel.mode === "auto"
                 ? "게시 완료"
@@ -1118,7 +1130,9 @@ export function mountContentStudio(root: HTMLElement): void {
         ? `<div class="crop">${cropPanel(channel)}</div>${channelActions(channel)}`
         : '<p class="channel-card__hint">선택하면 규격 미리보기가 열립니다</p>';
 
-    const mark = published
+    const mark = result
+      ? `<span class="channel-card__mark" data-done="${result.status !== "failed"}" data-status="${result.status}">${result.status === "published" ? "✓" : result.status === "manual" ? "↓" : "!"}</span>`
+      : published
       ? `<span class="channel-card__mark" data-done="${channel.mode === "auto" || isOn}">${channel.mode === "auto" ? "✓" : isOn ? "↓" : ""}</span>`
       : `<input class="channel-card__check" type="checkbox" id="channel-${escapeHtml(channel.id)}" data-channel="${escapeHtml(channel.id)}"${isOn ? " checked" : ""} />`;
 
@@ -1138,7 +1152,9 @@ export function mountContentStudio(root: HTMLElement): void {
 
   const renderChannels = (): void => {
     const auto = CHANNELS.filter((channel) => channel.mode === "auto");
+    const social = CHANNELS.filter((channel) => channel.mode === "social");
     const manual = CHANNELS.filter((channel) => channel.mode === "manual");
+    const socialOn = social.filter((channel) => selected.has(channel.id)).length;
     const manualOn = manual.filter((channel) => selected.has(channel.id)).length;
 
     publishChannels.innerHTML = `
@@ -1148,6 +1164,14 @@ export function mountContentStudio(root: HTMLElement): void {
           <span class="publish-group__count">${auto.length}개</span>
         </div>
         <div class="publish-group__grid">${auto.map(channelCard).join("")}
+        </div>
+      </section>
+      <section class="publish-group">
+        <div class="publish-group__head">
+          <span class="publish-group__label">SOCIAL · 연결 계정에 실제 게시</span>
+          <span class="publish-group__count">${social.length}개 중 ${socialOn}개 선택</span>
+        </div>
+        <div class="publish-group__grid">${social.map(channelCard).join("")}
         </div>
       </section>
       <section class="publish-group">
@@ -1204,6 +1228,25 @@ export function mountContentStudio(root: HTMLElement): void {
       triggerDownload(original, "card-news-original");
       setStatus(publishStatus, `${channel.name} 규격으로 자르지 못해 원본 이미지를 그대로 내려받았습니다.`, "error");
     }
+  };
+
+  /** SNS가 직접 가져갈 수 있도록 선택 채널 규격의 JPEG를 서버 공개 경로에 저장한다. */
+  const preparePublishingAssets = async (): Promise<Record<string, string>> => {
+    const imageChannels = CHANNELS.filter((channel) => (
+      channel.id === "instagram-feed" || channel.id === "instagram-story" || channel.id === "facebook"
+    ) && selected.has(channel.id));
+    if (imageChannels.length === 0) return {};
+    const image = await loadCropSource();
+    if (!image) return {};
+    const assets: Record<string, string> = {};
+    for (const channel of imageChannels) {
+      if (!channel.size) continue;
+      const canvas = document.createElement("canvas");
+      drawCrop(canvas, image, channel.size, anchorFor(channel.id), imageSource?.kind === "tourism-api");
+      const stored = await storeAttributedImage(canvas.toDataURL("image/jpeg", 0.92));
+      assets[channel.id] = stored.url;
+    }
+    return assets;
   };
 
   /**
@@ -1275,15 +1318,17 @@ export function mountContentStudio(root: HTMLElement): void {
 
     renderChannels();
 
+    const publishedCount = [...publishResults.values()].filter((result) => result.status === "published").length;
+    const failedCount = [...publishResults.values()].filter((result) => result.status === "failed").length;
     const manualCount = CHANNELS.filter((channel) => channel.mode === "manual" && selected.has(channel.id)).length;
-    publishNote.textContent = published
-      ? `자체 피드 1건 게시 · 파일 ${manualCount}벌 준비됨.`
-      : `자체 피드만 자동 게시되고, 나머지 ${manualCount}개는 크롭된 파일로 준비됩니다.`;
+    publishNote.textContent = publishResults.size > 0
+      ? `실제 게시 ${publishedCount}건 · 실패 ${failedCount}건 · 수동 업로드 ${manualCount}건.`
+      : `연결한 SNS에는 실제 게시하고, 공개 게시 API가 없는 ${manualCount}개 채널은 파일로 준비합니다.`;
 
     publishActions.innerHTML = published
       ? `<button class="feed-link" type="button" data-action="feed">홍보물 피드에서 확인하기 →</button>
          <button class="save-action" type="button" data-action="restart">새 홍보물 만들기</button>`
-      : `<button class="save-action" type="button" data-action="publish">선택한 ${selected.size}개 채널로 배포</button>`;
+      : `<button class="save-action" type="button" data-action="publish">${failedCount > 0 ? `실패한 ${failedCount}개 채널 다시 배포` : `선택한 ${selected.size}개 채널로 배포`}</button>`;
   };
 
   const renderTags = (): void => {
@@ -1743,6 +1788,7 @@ export function mountContentStudio(root: HTMLElement): void {
       renderCuts();
       phase = "review";
       published = false;
+      publishResults.clear();
       // 새 초안이므로 앞선 초안의 카드뉴스·숏폼 결과를 화면에서 모두 지운다.
       mediaPreview.hidden = selectedPhotos.length === 0;
       videoElement.removeAttribute("src");
@@ -1938,6 +1984,7 @@ export function mountContentStudio(root: HTMLElement): void {
     saved = false;
     savedPostId = undefined;
     published = false;
+    publishResults.clear();
     phase = "empty";
     form.reset();
     titleInput.value = "";
@@ -2101,17 +2148,30 @@ export function mountContentStudio(root: HTMLElement): void {
     } else if (action === "publish") {
       const publishButton = target.closest<HTMLButtonElement>('[data-action="publish"]');
       if (!savedPostId || !publishButton) return;
+      const postId = savedPostId;
       publishButton.disabled = true;
-      setStatus(publishStatus, "선택한 채널의 배포 기록을 저장하고 있습니다.");
-      void publishGeneratedPost(savedPostId, [...selected]).then(() => {
-        published = true;
+      setStatus(publishStatus, "연결한 SNS에 콘텐츠를 실제로 게시하고 있습니다.");
+      void preparePublishingAssets().then((assets) => publishGeneratedPost(postId, [...selected], assets)).then((response) => {
+        publishResults = new Map(response.results.map((result) => [result.channel, result]));
+        const failedResults = response.results.filter((result) => result.status === "failed");
+        const publishedResults = response.results.filter((result) => result.status === "published");
+        const manualResults = response.results.filter((result) => result.status === "manual");
+        published = failedResults.length === 0;
         renderPublish();
         syncState();
-        setStatus(publishStatus, "자체 피드에 게시했습니다. 나머지 채널은 파일로 준비되었습니다.", "success");
-        completeNote.textContent = `자체 피드 1건 게시 · 선택한 ${selected.size}개 채널로 배포되었습니다.`;
+        if (publishedResults.length > 0) window.dispatchEvent(new CustomEvent("promhub:post-published"));
+        if (failedResults.length > 0) {
+          setStatus(
+            publishStatus,
+            `${publishedResults.length}개 채널 게시 완료 · ${failedResults.length}개 실패. ${failedResults[0]?.message ?? "계정 연결과 권한을 확인해 주세요."}`,
+            "error",
+          );
+          return;
+        }
+        setStatus(publishStatus, `SNS·자체 피드 ${publishedResults.length}건 게시 완료 · 수동 업로드 ${manualResults.length}건 준비됨.`, "success");
+        completeNote.textContent = `실제 게시 ${publishedResults.length}건 · 파일 준비 ${manualResults.length}건이 완료되었습니다.`;
         completeThumbs.innerHTML = publishThumbs.innerHTML;
         completePanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
-        window.dispatchEvent(new CustomEvent("promhub:post-published"));
       }).catch((error) => {
         publishButton.disabled = false;
         setStatus(publishStatus, errorMessage(error), "error");

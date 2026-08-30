@@ -182,6 +182,7 @@ function postRow(post: DeployedPostMetric): string {
                 <span class="leaderboard-post__copy">
                   <strong class="leaderboard-post__title">${escapeHtml(post.title)}</strong>
                   <span class="leaderboard-post__date">${escapeHtml(formatDate(post.createdAt, fullDateFormatter))}</span>
+                  <span class="leaderboard-post__source" data-source="${post.metricsSource}">${post.metricsSource === "measured" ? "실측" : "예시"}</span>
                 </span>
               </button>
             </td>
@@ -207,7 +208,7 @@ function openPostDialog(root: HTMLElement, post: DeployedPostMetric): void {
         <div>
           <p class="leaderboard-eyebrow">PUBLISHED CONTENT</p>
           <h2 id="leaderboard-post-dialog-title">${escapeHtml(post.title)}</h2>
-          <p class="leaderboard-post-dialog__meta">${escapeHtml(post.author)} · ${escapeHtml(formatDate(post.createdAt, fullDateFormatter))}</p>
+          <p class="leaderboard-post-dialog__meta">${escapeHtml(post.author)} · ${escapeHtml(formatDate(post.createdAt, fullDateFormatter))} · ${post.metricsSource === "measured" ? "SNS 실측 성과" : "예시 성과"}</p>
         </div>
         <button class="leaderboard-post-dialog__close" type="button" data-action="close-post" aria-label="배포 글 상세 닫기">✕</button>
       </header>
@@ -245,6 +246,13 @@ function postsSection(posts: DeployedPostMetric[]): string {
       </section>`;
   }
 
+  const measuredCount = posts.filter((post) => post.metricsSource === "measured").length;
+  const caption = measuredCount === posts.length
+    ? "배포한 채널·시각과 조회수·좋아요 모두 실제 SNS 기록입니다."
+    : measuredCount > 0
+      ? `실측 ${measuredCount}건 · 아직 동기화되지 않은 글은 예시 값으로 표시합니다.`
+      : "배포한 채널과 시각은 실제 기록입니다. 조회수·좋아요는 동기화 전 예시 값입니다.";
+
   return `
       <section class="leaderboard-posts" aria-labelledby="leaderboard-posts-title">
         <div class="leaderboard-section__head">
@@ -253,7 +261,7 @@ function postsSection(posts: DeployedPostMetric[]): string {
         </div>
         <div class="leaderboard-posts__table-wrap">
           <table class="leaderboard-posts__table">
-            <caption class="leaderboard-posts__caption">배포한 채널과 시각은 실제 기록입니다. 조회수·좋아요는 예시 값입니다.</caption>
+            <caption class="leaderboard-posts__caption">${escapeHtml(caption)}</caption>
             <thead><tr><th scope="col">홍보물</th><th scope="col">채널</th><th scope="col">조회수</th><th scope="col">좋아요</th></tr></thead>
             <tbody>${posts.map(postRow).join("")}
             </tbody>

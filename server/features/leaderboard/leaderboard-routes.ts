@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  SOCIAL_PUBLISH_SCOPE,
   createAuthorizationRequest,
   exchangeAuthorizationCode,
   readSocialProviderConfigs,
@@ -7,17 +8,19 @@ import {
   revokeSocialConnection,
 } from "./social-oauth.js";
 import { fetchLiveSocialMetric } from "./social-metrics.js";
+import { syncSocialPostInsightsForUser } from "./post-insight-sync.js";
 import {
   consumePendingAuthorization,
   deleteSocialConnection,
   readSocialConnections,
+  readSocialPostSnapshots,
   readSocialSnapshots,
   savePendingAuthorization,
   upsertSocialConnection,
   upsertSocialSnapshot,
 } from "./social-store.js";
 import type { DeployedPostMetric, LeaderboardPost, SocialAccount, SocialPlatform, SocialTrend } from "./types.js";
-import type { SocialMetricSnapshot } from "./social-store.js";
+import type { SocialMetricSnapshot, SocialPostMetricSnapshot } from "./social-store.js";
 
 type SendJson = (response: ServerResponse, statusCode: number, body: unknown) => void;
 
@@ -57,6 +60,12 @@ function readPeriodDays(requestUrl: URL): number {
 function platformsFor(post: LeaderboardPost): SocialPlatform[] {
   if (post.deployment) {
     const platforms = new Set<SocialPlatform>();
+    if (post.deployment.results) {
+      for (const result of post.deployment.results) {
+        if (result.status === "published" && isSocialPlatform(result.platform)) platforms.add(result.platform);
+      }
+      return [...platforms];
+    }
     for (const channel of post.deployment.channels) {
       if (channel.startsWith("instagram")) platforms.add("instagram");
       if (channel === "shortform" || channel === "youtube") platforms.add("youtube");
@@ -74,11 +83,30 @@ function platformsFor(post: LeaderboardPost): SocialPlatform[] {
   return platforms;
 }
 
-function metricFor(post: LeaderboardPost): DeployedPostMetric {
+function metricFor(post: LeaderboardPost, snapshots: SocialPostMetricSnapshot[]): DeployedPostMetric {
   const seed = hash(post.id);
   const platforms = platformsFor(post);
-  const views = 720 + (seed % 7_900) + platforms.length * 260;
-  const likes = Math.max(1, Math.round(views * (0.038 + (seed % 35) / 1_000)));
+  const publishedRemoteKeys = new Set((post.deployment?.results ?? []).flatMap((result) => (
+    result.status === "published" && isSocialPlatform(result.platform) && result.remoteId
+      ? [`${result.platform}\u0000${result.remoteId}`]
+      : []
+  )));
+  const latestByRemotePost = new Map<string, SocialPostMetricSnapshot>();
+  for (const snapshot of snapshots) {
+    if (snapshot.postId !== post.id) continue;
+    const key = `${snapshot.platform}\u0000${snapshot.remoteId}`;
+    if (!publishedRemoteKeys.has(key)) continue;
+    const current = latestByRemotePost.get(key);
+    if (!current || current.date < snapshot.date) latestByRemotePost.set(key, snapshot);
+  }
+  const measured = [...latestByRemotePost.values()];
+  const estimatedViews = 720 + (seed % 7_900) + platforms.length * 260;
+  const views = measured.length > 0
+    ? measured.reduce((total, snapshot) => total + snapshot.views, 0)
+    : estimatedViews;
+  const likes = measured.length > 0
+    ? measured.reduce((total, snapshot) => total + snapshot.likes, 0)
+    : Math.max(1, Math.round(estimatedViews * (0.038 + (seed % 35) / 1_000)));
   return {
     id: post.id,
     title: post.title,
@@ -90,7 +118,7 @@ function metricFor(post: LeaderboardPost): DeployedPostMetric {
     platforms,
     views,
     likes,
-    metricsSource: "estimated",
+    metricsSource: measured.length > 0 ? "measured" : "estimated",
   };
 }
 
@@ -246,7 +274,8 @@ export async function handleLeaderboardRoute(
       dependencies.sendJson(response, 404, { message: "배포 글을 찾을 수 없습니다." });
       return true;
     }
-    dependencies.sendJson(response, 200, metricFor(post));
+    const postSnapshots = await readSocialPostSnapshots(dependencies.dataDirectory, user.id);
+    dependencies.sendJson(response, 200, metricFor(post, postSnapshots));
     return true;
   }
 
@@ -254,7 +283,15 @@ export async function handleLeaderboardRoute(
     ? (await readSocialConnections(dependencies.dataDirectory, dependencies.socialTokenSecret))
       .filter((connection) => connection.userId === user.id)
     : [];
-  const results = await Promise.all(storedConnections.map(async (storedConnection) => {
+  const insightSync = dependencies.socialTokenSecret
+    ? await syncSocialPostInsightsForUser(user.id, posts, storedConnections, {
+      dataDirectory: dependencies.dataDirectory,
+      publicApiOrigin: dependencies.publicApiOrigin,
+      socialTokenSecret: dependencies.socialTokenSecret,
+    })
+    : { connections: storedConnections, failures: [] };
+  const activeConnections = insightSync.connections;
+  const results = await Promise.all(activeConnections.map(async (storedConnection) => {
     const config = providerConfigs[storedConnection.platform];
     try {
       const connection = await refreshSocialConnection(storedConnection, config);
@@ -272,7 +309,7 @@ export async function handleLeaderboardRoute(
   const today = new Date().toISOString().slice(0, 10);
   for (const result of results) {
     if (result.status !== "fulfilled" || !dependencies.socialTokenSecret) continue;
-    if (result.connection.updatedAt !== storedConnections.find((item) => item.platform === result.connection.platform)?.updatedAt) {
+    if (result.connection.updatedAt !== activeConnections.find((item) => item.platform === result.connection.platform)?.updatedAt) {
       await upsertSocialConnection(dependencies.dataDirectory, dependencies.socialTokenSecret, result.connection);
     }
     await upsertSocialSnapshot(dependencies.dataDirectory, {
@@ -286,6 +323,7 @@ export async function handleLeaderboardRoute(
   }
 
   const snapshots = await readSocialSnapshots(dependencies.dataDirectory, user.id);
+  const postSnapshots = await readSocialPostSnapshots(dependencies.dataDirectory, user.id);
   const trends: SocialTrend[] = results.flatMap((result) => result.status === "fulfilled"
     ? [applyFollowerSnapshots(result.metric.trend, snapshots)]
     : []);
@@ -300,12 +338,13 @@ export async function handleLeaderboardRoute(
   const previousLikes = connectedTrends.reduce((total, trend) => total + trend.points.slice(0, midpoint).reduce((sum, point) => sum + point.likes, 0), 0);
   const firstFollowers = connectedTrends.reduce((total, trend) => total + (trend.points[0]?.followers ?? 0), 0);
 
-  const connectionByPlatform = new Map(storedConnections.map((connection) => [connection.platform, connection]));
+  const connectionByPlatform = new Map(activeConnections.map((connection) => [connection.platform, connection]));
   const resultByPlatform = new Map(results.map((result) => [result.connection.platform, result]));
   const accounts: SocialAccount[] = PLATFORMS.map((platform) => {
     const config = providerConfigs[platform];
     const connection = connectionByPlatform.get(platform);
     const result = resultByPlatform.get(platform);
+    const needsPublishPermission = connection && !connection.scopes.includes(SOCIAL_PUBLISH_SCOPE[platform]);
     return {
       platform,
       name: PLATFORM_NAMES[platform],
@@ -314,6 +353,7 @@ export async function handleLeaderboardRoute(
       configured: config.configured,
       ...(connection ? { connectedAt: connection.connectedAt } : {}),
       ...(!config.configured && config.configurationMessage ? { statusMessage: config.configurationMessage } : {}),
+      ...(needsPublishPermission ? { statusMessage: "실제 게시 권한을 추가하려면 계정을 다시 연결해 주세요." } : {}),
       ...(result?.status === "rejected" ? { statusMessage: result.message } : {}),
     };
   });
@@ -332,7 +372,7 @@ export async function handleLeaderboardRoute(
       followerChange: percentChange(totalFollowers, firstFollowers),
     },
     trends,
-    posts: posts.map(metricFor),
+    posts: posts.map((post) => metricFor(post, postSnapshots)),
   });
   return true;
 }

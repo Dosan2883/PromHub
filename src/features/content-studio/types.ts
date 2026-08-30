@@ -58,6 +58,20 @@ export type RenderStatus = {
   error?: string;
 };
 
+export type PublishResult = {
+  channel: string;
+  platform: "instagram" | "youtube" | "facebook" | "x" | "promhub" | "manual";
+  status: "published" | "failed" | "manual";
+  message: string;
+  remoteId?: string;
+  remoteUrl?: string;
+};
+
+export type PublishResponse = {
+  publishedAt: string;
+  results: PublishResult[];
+};
+
 export type StudioPhotoSelection = {
   title: string;
   region: string;

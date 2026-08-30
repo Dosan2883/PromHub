@@ -659,6 +659,7 @@ html.native-shell .shortform-panel .edit-block {
 .publish-legend__item { display: flex; align-items: center; gap: 8px; line-height: var(--text-caption-leading); }
 .publish-legend__item::before { content: ""; width: 7px; height: 7px; border: 1px solid var(--faint); border-radius: 50%; }
 .publish-legend__item--auto::before { border-color: var(--accent); background: var(--accent); }
+.publish-legend__item--social::before { border-color: var(--tone-mint-mark); background: var(--tone-mint-mark); }
 
 .publish-channels { display: grid; gap: 24px; }
 
@@ -681,11 +682,13 @@ html.native-shell .shortform-panel .edit-block {
 }
 
 .channel-card[data-mode="auto"] { grid-column: 1 / -1; border-color: var(--accent); background: var(--accent-tint); }
+.channel-card[data-selected="true"][data-mode="social"] { border-color: var(--tone-mint-mark); background: var(--tone-mint-bg); }
 .channel-card[data-selected="true"][data-mode="manual"] { border-color: var(--accent-soft); }
 .channel-card__head { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .channel-card__check { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
 .channel-card__mark { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--muted); font-size: var(--text-eyebrow-size); }
 .channel-card__mark[data-done="true"] { border-color: var(--accent); background: var(--accent); color: var(--paper); }
+.channel-card__mark[data-status="failed"] { border-color: var(--danger); background: var(--danger-tint); color: var(--danger); }
 /* 두 줄을 한 이름으로 붙여 읽게 하는 간격. 4격자(4px) 대상이 아니다. */
 .channel-card__id { display: grid; gap: 2px; min-width: 0; }
 .channel-card__name { font-size: var(--text-body-size); font-weight: 700; cursor: pointer; word-break: keep-all; }
@@ -693,6 +696,10 @@ html.native-shell .shortform-panel .edit-block {
 .channel-card__spec { color: var(--muted); font-family: var(--mono); font-size: var(--text-eyebrow-size); white-space: nowrap; }
 .channel-card__hint { margin: 0; color: var(--faint); font-size: var(--text-caption-size); }
 .channel-card__result { color: var(--accent); font-size: var(--text-caption-size); font-weight: 600; }
+.channel-card__result[data-status="failed"] { color: var(--danger); }
+.channel-card__result[data-status="manual"] { color: var(--muted); }
+.channel-card__remote { color: var(--accent-strong); font-size: var(--text-caption-size); font-weight: 700; text-decoration: none; }
+.channel-card__remote:hover { text-decoration: underline; }
 .channel-card__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .channel-card__action {
@@ -3254,8 +3261,10 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-post__open:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; border-radius: var(--radius-sm); }
 .leaderboard-post__thumb { flex: none; width: 48px; height: 48px; border-radius: var(--radius-sm); object-fit: cover; background: var(--surface-soft); }
 .leaderboard-post__thumb--empty { display: grid; place-items: center; color: var(--faint-mark); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
-.leaderboard-post__copy { display: grid; gap: 4px; min-width: 0; }
-.leaderboard-post__title { display: block; max-width: 540px; overflow: hidden; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); text-overflow: ellipsis; white-space: nowrap; }
+.leaderboard-post__copy { display: grid; grid-template-columns: max-content 1fr; gap: 4px 8px; align-items: center; min-width: 0; }
+.leaderboard-post__title { display: block; grid-column: 1 / -1; max-width: 540px; overflow: hidden; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); text-overflow: ellipsis; white-space: nowrap; }
+.leaderboard-post__source { width: fit-content; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--muted); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
+.leaderboard-post__source[data-source="measured"] { border-color: var(--accent-soft); background: var(--accent-tint); color: var(--accent-strong); }
 .leaderboard-post__date { color: var(--faint); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 .leaderboard-post__platforms { display: flex; gap: 4px; min-width: 100px; }
 .leaderboard-post__platform { display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--radius-sm); background: var(--line); color: var(--ink); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: 1; }

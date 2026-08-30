@@ -35,6 +35,24 @@ const PLATFORM_NAMES: Record<SocialPlatform, string> = {
 
 const META_GRAPH_VERSION = process.env.PROMHUB_META_GRAPH_VERSION?.trim() || "v23.0";
 
+export const SOCIAL_OAUTH_SCOPES: Record<SocialPlatform, string[]> = {
+  instagram: ["instagram_business_basic", "instagram_business_manage_insights", "instagram_business_content_publish"],
+  youtube: [
+    "https://www.googleapis.com/auth/youtube.readonly",
+    "https://www.googleapis.com/auth/yt-analytics.readonly",
+    "https://www.googleapis.com/auth/youtube.upload",
+  ],
+  facebook: ["pages_show_list", "pages_read_engagement", "read_insights", "pages_manage_posts"],
+  x: ["tweet.read", "tweet.write", "users.read", "offline.access"],
+};
+
+export const SOCIAL_PUBLISH_SCOPE: Record<SocialPlatform, string> = {
+  instagram: "instagram_business_content_publish",
+  youtube: "https://www.googleapis.com/auth/youtube.upload",
+  facebook: "pages_manage_posts",
+  x: "tweet.write",
+};
+
 function configuredValue(value: string | undefined): string | undefined {
   return value?.trim() || undefined;
 }
@@ -102,7 +120,7 @@ export function createAuthorizationRequest(
       client_id: config.clientId,
       redirect_uri: config.callbackUrl,
       response_type: "code",
-      scope: "https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly",
+      scope: SOCIAL_OAUTH_SCOPES.youtube.join(" "),
       access_type: "offline",
       include_granted_scopes: "true",
       prompt: "consent",
@@ -117,7 +135,7 @@ export function createAuthorizationRequest(
       client_id: config.clientId,
       redirect_uri: config.callbackUrl,
       response_type: "code",
-      scope: "instagram_business_basic,instagram_business_manage_insights",
+      scope: SOCIAL_OAUTH_SCOPES.instagram.join(","),
       enable_fb_login: "0",
       force_authentication: "1",
       state,
@@ -131,7 +149,8 @@ export function createAuthorizationRequest(
       client_id: config.clientId,
       redirect_uri: config.callbackUrl,
       response_type: "code",
-      scope: "pages_show_list,pages_read_engagement,read_insights",
+      scope: SOCIAL_OAUTH_SCOPES.facebook.join(","),
+      auth_type: "rerequest",
       state,
     }).toString();
     return { authorizationUrl: url.toString(), pending };
@@ -144,7 +163,7 @@ export function createAuthorizationRequest(
     response_type: "code",
     client_id: config.clientId,
     redirect_uri: config.callbackUrl,
-    scope: "tweet.read users.read offline.access",
+    scope: SOCIAL_OAUTH_SCOPES.x.join(" "),
     state,
     code_challenge: base64UrlHash(codeVerifier),
     code_challenge_method: "S256",
@@ -295,9 +314,12 @@ async function identityFor(config: SocialProviderConfig, token: OAuthTokenRespon
 
   if (config.platform === "facebook") {
     const url = new URL(`https://graph.facebook.com/${META_GRAPH_VERSION}/me/accounts`);
-    url.search = new URLSearchParams({ fields: "id,name,access_token", access_token: token.accessToken }).toString();
+    url.search = new URLSearchParams({ fields: "id,name,access_token,tasks", access_token: token.accessToken }).toString();
     const body = await fetchJson(url);
-    const page = record(Array.isArray(body.data) ? body.data[0] : undefined);
+    const pages = Array.isArray(body.data) ? body.data.map(record) : [];
+    const page = pages.find((candidate) => Array.isArray(candidate.tasks) && candidate.tasks.includes("CREATE_CONTENT"))
+      ?? pages[0]
+      ?? {};
     const id = stringValue(page.id);
     const name = stringValue(page.name);
     const pageToken = stringValue(page.access_token);
@@ -313,6 +335,20 @@ async function identityFor(config: SocialProviderConfig, token: OAuthTokenRespon
   return { accountId: id, accountName: stringValue(user.name) ?? username, handle: `@${username}` };
 }
 
+async function grantedMetaScopes(platform: SocialPlatform, accessToken: string): Promise<string[] | undefined> {
+  if (platform !== "instagram" && platform !== "facebook") return undefined;
+  const host = platform === "instagram" ? "graph.instagram.com" : "graph.facebook.com";
+  const url = new URL(`https://${host}/${META_GRAPH_VERSION}/me/permissions`);
+  url.searchParams.set("access_token", accessToken);
+  const body = await fetchJson(url);
+  if (!Array.isArray(body.data)) return [];
+  return body.data.flatMap((item) => {
+    const permission = record(item);
+    const name = stringValue(permission.permission);
+    return name && permission.status === "granted" ? [name] : [];
+  });
+}
+
 export async function exchangeAuthorizationCode(
   config: SocialProviderConfig,
   pending: PendingSocialAuthorization,
@@ -320,6 +356,8 @@ export async function exchangeAuthorizationCode(
 ): Promise<SocialConnection> {
   const token = await exchangeToken(config, code, pending.codeVerifier);
   const identity = await identityFor(config, token);
+  const metaScopes = await grantedMetaScopes(config.platform, token.accessToken).catch(() => undefined);
+  const scopes = metaScopes ?? (token.scopes.length > 0 ? token.scopes : SOCIAL_OAUTH_SCOPES[config.platform]);
   const now = new Date().toISOString();
   return {
     userId: pending.userId,
@@ -330,7 +368,7 @@ export async function exchangeAuthorizationCode(
     accessToken: identity.accessToken ?? token.accessToken,
     ...(token.refreshToken ? { refreshToken: token.refreshToken } : {}),
     ...(token.expiresAt ? { expiresAt: token.expiresAt } : {}),
-    scopes: token.scopes,
+    scopes,
     connectedAt: now,
     updatedAt: now,
   };
