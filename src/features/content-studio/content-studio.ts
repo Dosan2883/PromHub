@@ -411,6 +411,10 @@ async function runModelLookup(
     selectWrap.hidden = false;
     providerLabel.textContent = ` · ${providerName}`;
     setStatus(status, `${providerName} 키 확인됨 · 모델 ${result.models.length}개`, "success");
+    // ⚠️ 여기서 저장한다 — 서버가 받아 준 키만 남는다. 전에는 글자를 칠 때마다 저장해서
+    // 형식이 틀린 키도 남았고, 다음 방문에 자동 확인이 또 400 을 받아 매번 실패를 봤다.
+    // 43절 (0).
+    storeApiKey(scope, "auto", apiKey);
     return { provider: result.provider, model: select.value };
   } catch (error) {
     selectWrap.hidden = true;
@@ -1578,7 +1582,8 @@ export function mountContentStudio(root: HTMLElement): void {
   });
   apiKeyInput.addEventListener("input", () => {
     const apiKey = apiKeyInput.value.trim();
-    storeApiKey("copy", "auto", apiKey);
+    // ⚠️ 비울 때만 지운다. 저장은 runModelLookup 이 성공했을 때 한다 — 43절 (0).
+    if (!apiKey) storeApiKey("copy", "auto", "");
     copyProvider = undefined;
     copyModel = undefined;
     if (!apiKey) showServerCopyOptions();
@@ -1628,7 +1633,8 @@ export function mountContentStudio(root: HTMLElement): void {
   });
   cardApiKeyInput.addEventListener("input", () => {
     const apiKey = cardApiKeyInput.value.trim();
-    storeApiKey("cardNews", "auto", apiKey);
+    // ⚠️ 비울 때만 지운다 — 위 문구 칸과 같은 이유다.
+    if (!apiKey) storeApiKey("cardNews", "auto", "");
     cardProvider = undefined;
     cardModel = undefined;
     if (!apiKey) showServerCardOptions();
