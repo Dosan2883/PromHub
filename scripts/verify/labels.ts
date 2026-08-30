@@ -97,7 +97,10 @@ check((FEED.match(/provenanceBadges\(post\)/g) || []).length === 2, "피드 카�
 check(CSS.includes('.post-provenance__badge[data-kind="tourism-api"] { background: var(--tone-mint-bg)'), "배지 민트 분기 그대로");
 check(CSS.includes('.post-provenance__badge[data-kind="ai-generated"] { background: var(--tone-amber-bg)'), "배지 앰버 분기 그대로");
 const cap = CSS.slice(CSS.indexOf(".cardnews-source {"), CSS.indexOf(".cardnews-source {") + 260);
-check(cap.includes("color: var(--faint-mark)") && cap.includes("font-family: var(--mono)"), "검수 캡션은 모노체 + --faint-mark");
+// ⚠️ 기대값을 --faint-mark 에서 --faint 로 올렸다(2026-08-30).
+// --faint-mark 는 흰 면 위 대비 1.99 라 읽는 글자로는 사실상 안 보인다 — 결정문 48절.
+// 이 검사가 지키려는 것은 「모노체」와 「하드코딩 색 금지」이지 특정 색이 아니다.
+check(cap.includes("color: var(--faint)") && cap.includes("font-family: var(--mono)"), "검수 캡션은 모노체 + --faint");
 check(!/#[0-9a-fA-F]{3,8}\b/.test(cap), "캡션에 하드코딩 hex 없음");
 
 console.log("\n" + (fail === 0 ? "전부 통과" : fail + "건 실패"));

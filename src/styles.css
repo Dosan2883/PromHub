@@ -4347,7 +4347,10 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   text-align: center;
 }
 .deck-drawer__notice[data-kind="error"] { background: var(--danger-tint); }
-.deck-drawer__notice-label { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
+/* ⚠️ 여기만 --muted 다. 이 라벨은 .deck-drawer__notice 의 --surface-soft(α0.6) 면 위라
+   --faint 로는 4.38 로 미달이고 --muted 는 4.79 로 통과한다. 면을 흰색으로 바꾸는 쪽은
+   ⑤ 상태 작업 범위를 다시 여는 일이라 색만 한 단 올렸다 — 결정문 48절. */
+.deck-drawer__notice-label { margin: 0; color: var(--muted); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
 .deck-drawer__notice[data-kind="error"] .deck-drawer__notice-label { color: var(--danger); }
 .deck-drawer__notice-text { margin: 0; font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); }
 .deck-drawer__notice-hint { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
