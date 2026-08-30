@@ -64,9 +64,9 @@ const SUMMARY_CARDS: { metric: LeaderboardMetric; label: string; note: string }[
  * 서버 응답(`/api/content-studio/config`)이라 상수로는 절반만 모인다.
  * 부제 세 줄 때문에 요청을 하나 더 만들 일이 아니다 — 결정문 38절.
  */
-const AI_TOOLS: { tone: string; mark: string; label: string; note: string }[] = [
-  { tone: "violet", mark: "Aa", label: "문구 만들기", note: "Gemini · gemini-3.6-flash" },
-  { tone: "pink", mark: "1:1", label: "카드뉴스 만들기", note: "Pollinations.ai · flux" },
+const AI_TOOLS: { tone: string; mark: string; label: string; note: string; slot?: "copy" | "cardNews" }[] = [
+  { tone: "violet", mark: "Aa", label: "문구 만들기", note: "Gemini · gemini-3.6-flash", slot: "copy" },
+  { tone: "pink", mark: "1:1", label: "카드뉴스 만들기", note: "Pollinations.ai · flux", slot: "cardNews" },
   // 앞 두 줄은 「제공자 · 모델」인데 Shotstack 에는 고를 모델이 없다. 그 자리에 있던
   // "stage" 는 샌드박스 환경 이름이라 이용자가 알 이유가 없고 「아직 시험 중」으로 읽힌다.
   // 대신 무엇을 받는지를 적는다.
@@ -75,6 +75,34 @@ const AI_TOOLS: { tone: string; mark: string; label: string; note: string }[] = 
 
 /** 로딩 카드 안 막대 폭. 카드마다 달라야 같은 그림 세 장으로 안 보인다. */
 const TOP_SKELETON_WIDTHS = [200, 160, 180];
+
+/**
+ * 스튜디오에서 고른 모델을 그대로 보인다 — 38절 「모델 이름 연동」.
+ *
+ * ⚠️ 저장된 선택이 없으면 위 `note` 를 그대로 쓴다. 서버 기본값을 알려면 요청을
+ * 하나 더 만들어야 하는데 부제 두 줄 때문에 그럴 일이 아니다 — 38절.
+ *
+ * ⚠️ 여기서는 읽기만 한다. 저장·형식 판정은 `content-studio.ts` 가 한다 —
+ * 기능 간 직접 import 를 하지 않는 규칙이라 키 이름만 공유한다.
+ */
+const MODEL_LABELS: Record<string, string> = {
+  gemini: "Gemini", openai: "OpenAI", anthropic: "Anthropic", pollinations: "Pollinations.ai",
+};
+
+function storedModelNote(slot: "copy" | "cardNews" | undefined, fallback: string): string {
+  if (!slot) return fallback;
+  try {
+    const raw = window.localStorage.getItem(`promhub:model:${slot}`);
+    if (!raw) return fallback;
+    const value: unknown = JSON.parse(raw);
+    if (!value || typeof value !== "object") return fallback;
+    const { provider, model } = value as Record<string, unknown>;
+    if (typeof provider !== "string" || typeof model !== "string") return fallback;
+    return `${MODEL_LABELS[provider] ?? provider} · ${model}`;
+  } catch {
+    return fallback;
+  }
+}
 
 /**
  * 서랍 지역 칩. 사진첩 본 화면(gallery.ts)의 REGIONS 와 같은 목록이다 —
@@ -452,11 +480,11 @@ function chartMarkup(state: DeckState, metric: LeaderboardMetric): string {
 
 function toolsMarkup(): string {
   const cards = AI_TOOLS.map((tool) => `
-        <button class="deck-tool" type="button" data-screen="studio">
+        <button class="deck-tool" type="button" data-screen="studio"${tool.slot ? ` data-model-slot="${tool.slot}"` : ""}>
           <span class="deck-tool__mark" data-tone="${tool.tone}" aria-hidden="true">${escapeHtml(tool.mark)}</span>
           <span class="deck-tool__copy">
             <span class="deck-tool__label">${escapeHtml(tool.label)}</span>
-            <span class="deck-tool__note">${escapeHtml(tool.note)}</span>
+            <span class="deck-tool__note">${escapeHtml(storedModelNote(tool.slot, tool.note))}</span>
           </span>
           <span class="deck-tool__cta" aria-hidden="true">만들기 →</span>
         </button>`).join("");
@@ -758,6 +786,12 @@ export function mountDeck(root: HTMLElement): void {
   // deck 에 있지도 않은데 두 번째 401 이 난다.
   window.addEventListener("promhub:auth-changed", () => { queueMicrotask(loadIfOnDeck); });
 
+  // 스튜디오에서 모델을 바꾸면 AI 카드 부제가 따라온다 — 38절 「모델 이름 연동」.
+  // 다시 불러오지 않는다. 부제는 localStorage 에서 읽으므로 그리기만 하면 된다.
+  window.addEventListener("promhub:model-changed", () => {
+    if (document.documentElement.dataset.screen === "deck") render();
+  });
+
   /**
    * 폭이 800 경계를 넘을 때만 다시 그린다 — 차트의 y축 여백이 SVG 좌표계 값이라
    * 미디어 쿼리가 못 건드리기 때문이다(chartSvg 의 NARROW).
@@ -952,6 +986,15 @@ export function mountDeck(root: HTMLElement): void {
       render();
       if (hadFocus) root.querySelector<HTMLElement>(restore)?.focus();
       return;
+    }
+
+    // AI 카드는 스튜디오로 보낸다. ⚠️ 픽커는 800 에서 top 1681 · 520 에서 2021 이라
+    // 첫 화면에 없다 — 어느 자리로 갈지 함께 실어 스튜디오가 스크롤하게 한다. 52절.
+    const tool = target.closest<HTMLElement>(".deck-tool[data-model-slot]");
+    if (tool) {
+      window.dispatchEvent(new CustomEvent("promhub:studio-model-slot", {
+        detail: { slot: tool.dataset.modelSlot },
+      }));
     }
 
     // ⚠️ 요소 종류로 먼저 좁힌다. main.ts 가 <html> 에도 data-screen 을 박으므로

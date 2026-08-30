@@ -1730,6 +1730,23 @@ export function mountContentStudio(root: HTMLElement): void {
   cardApiKeyInput.value = loadStoredApiKey("cardNews", "auto");
   if (cardApiKeyInput.value) void checkCardModels();
 
+  /**
+   * 작업 홈 AI 카드를 눌러 왔을 때 그 픽커로 데려간다.
+   *
+   * ⚠️ 픽커는 스튜디오 위쪽이 아니다 — 실측 top 이 1440 에서 983(첫 화면에 걸침),
+   * **800 에서 1681 · 520 에서 2021** 이라 좁은 폭에서는 안 보인다. 52절.
+   * ⚠️ 펴지는 않는다. 만들러 온 사람에게까지 열려 있게 된다.
+   */
+  window.addEventListener("promhub:studio-model-slot", () => {
+    const target = root.querySelector<HTMLElement>(".studio-models");
+    if (!target) return;
+    const 조용히 = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // 화면이 실제로 그려진 뒤에 옮긴다 — 이동 직후에는 아직 높이가 안 잡힌다.
+    window.requestAnimationFrame(() => {
+      target.scrollIntoView({ block: "start", behavior: 조용히 ? "auto" : "smooth" });
+    });
+  });
+
   videoApiKeyInput.value = loadStoredApiKey("shortForm", videoProviderSelect.value);
   videoProviderSelect.addEventListener("change", () => {
     videoApiKeyInput.value = loadStoredApiKey("shortForm", videoProviderSelect.value);
