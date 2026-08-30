@@ -240,15 +240,112 @@ function renderError(root: HTMLElement, error: unknown): void {
  * 게시물 하나를 모달로 펼친다. 피드와 마이페이지가 같은 모달을 쓴다 —
  * 같은 게시물이 자리에 따라 다르게 보이면 안 되고, 두 벌로 두면 한쪽만 고쳐진다.
  */
+/**
+ * 카드뉴스는 여러 장이 한 묶음이라 좌우로 넘겨 본다.
+ * 한 장뿐이면 넘길 것이 없으므로 지금까지처럼 사진 하나만 둔다.
+ *
+ * 넘기기는 CSS scroll-snap 에 맡긴다 — 손가락으로 밀기, 휠, 키보드가 모두 브라우저 기본 동작으로
+ * 따라오고, 자바스크립트로 위치를 계산하지 않아 화면 폭이 바뀌어도 어긋나지 않는다.
+ */
+function carouselMarkup(cuts: string[], title: string): string {
+  if (cuts.length === 0) return "";
+  if (cuts.length === 1) {
+    return `<img class="post-dialog__image" src="${escapeHtml(cuts[0])}" alt="${escapeHtml(title)} 카드뉴스" />`;
+  }
+  return `
+      <div class="carousel" data-carousel>
+        <div class="carousel__track" data-carousel-track>${cuts
+    .map((url, index) => `
+          <img class="carousel__item" src="${escapeHtml(url)}" alt="${escapeHtml(title)} 카드뉴스 ${index + 1}번째" ${index === 0 ? "" : 'loading="lazy"'} />`)
+    .join("")}
+        </div>
+        <button class="carousel__arrow carousel__arrow--prev" type="button" data-carousel-step="-1" aria-label="이전 사진">‹</button>
+        <button class="carousel__arrow carousel__arrow--next" type="button" data-carousel-step="1" aria-label="다음 사진">›</button>
+        <div class="carousel__dots" role="tablist" aria-label="사진 넘기기">${cuts
+    .map((_, index) => `
+          <button class="carousel__dot" type="button" role="tab" data-carousel-go="${index}" aria-label="${index + 1}번째 사진" aria-selected="${index === 0}"></button>`)
+    .join("")}
+        </div>
+        <span class="carousel__count" data-carousel-count>1 / ${cuts.length}</span>
+      </div>`;
+}
+
+/** 넘길 때마다 점과 숫자를 실제 스크롤 위치에 맞춘다. 손가락으로 민 것도 여기로 들어온다. */
+function wireCarousel(root: ParentNode): void {
+  const carousel = root.querySelector<HTMLElement>("[data-carousel]");
+  const track = carousel?.querySelector<HTMLElement>("[data-carousel-track]");
+  if (!carousel || !track) return;
+  const items = [...track.children];
+  const dots = [...carousel.querySelectorAll<HTMLElement>("[data-carousel-go]")];
+  const count = carousel.querySelector<HTMLElement>("[data-carousel-count]");
+  const total = items.length;
+  let current = 0;
+
+  const paint = (): void => {
+    dots.forEach((dot, index) => dot.setAttribute("aria-selected", String(index === current)));
+    if (count) count.textContent = `${current + 1} / ${total}`;
+    carousel.querySelector("[data-carousel-step='-1']")?.toggleAttribute("disabled", current === 0);
+    carousel.querySelector("[data-carousel-step='1']")?.toggleAttribute("disabled", current === total - 1);
+  };
+
+  /**
+   * "instant" 로 못 박는다. "smooth" 는 애니메이션을 끈 환경에서 조용히 무시되어
+   * 화살표를 눌러도 아무 일이 없고, "auto" 는 CSS 값을 따르므로 같은 함정에 빠진다.
+   * 손가락으로 미는 것은 브라우저가 알아서 부드럽게 하므로 여기서 잃을 것이 없다.
+   */
+  const goTo = (index: number): void => {
+    current = Math.min(Math.max(index, 0), total - 1);
+    track.scrollTo({ left: current * track.clientWidth, behavior: "instant" });
+    paint();
+  };
+
+  carousel.addEventListener("click", (event) => {
+    const target = event.target instanceof HTMLElement ? event.target : undefined;
+    const step = target?.closest<HTMLElement>("[data-carousel-step]")?.dataset.carouselStep;
+    if (step) {
+      goTo(current + Number(step));
+      return;
+    }
+    const go = target?.closest<HTMLElement>("[data-carousel-go]")?.dataset.carouselGo;
+    if (go) goTo(Number(go));
+  });
+
+  /**
+   * 손가락으로 민 경우를 따라잡는다. scroll 이벤트 대신 지금 어느 장이 보이는지를 본다 —
+   * scroll 이벤트는 환경에 따라 오지 않는 일이 있고, 스크롤 위치를 폭으로 나누는 계산은
+   * 폭이 0이거나 바뀌는 순간 어긋난다.
+   */
+  const moveTo = (index: number): void => {
+    if (index < 0 || index >= total || index === current) return;
+    current = index;
+    paint();
+  };
+
+  const watcher = new IntersectionObserver((entries) => {
+    const shown = entries.find((entry) => entry.isIntersecting);
+    if (shown) moveTo(items.indexOf(shown.target));
+  }, { root: track, threshold: 0.6 });
+  items.forEach((item) => watcher.observe(item));
+
+  // 관찰자와 스크롤 둘 다 본다. 어느 한쪽이 오지 않는 환경이 있어 하나에만 기대지 않는다.
+  track.addEventListener("scroll", () => {
+    const width = track.clientWidth;
+    if (width > 0) moveTo(Math.round(track.scrollLeft / width));
+  }, { passive: true });
+
+  paint();
+}
+
 export function openPostDialog(post: Post): void {
   const imageUrl = safeMediaUrl(post.media?.cardNewsImageUrl);
   const videoUrl = safeMediaUrl(post.media?.shortFormVideoUrl);
-  // 대표 이미지는 첫 컷에 출처를 새겨 넣은 것이므로 첫 컷은 건너뛴다.
+  // 대표 이미지는 첫 컷에 출처를 새겨 넣은 것이므로 첫 컷 자리에는 대표를 놓고 나머지를 잇는다.
   // 그러지 않으면 같은 사진이 출처 있는 것과 없는 것으로 두 번 나온다.
   const extraCuts = (post.media?.cardNewsImageUrls ?? [])
     .slice(imageUrl ? 1 : 0)
     .map((url) => safeMediaUrl(url))
     .filter((url): url is string => Boolean(url));
+  const cuts = imageUrl ? [imageUrl, ...extraCuts] : extraCuts;
   const hashtags = post.generation?.hashtags ?? [];
   const dialog = document.createElement("dialog");
   dialog.className = "post-dialog";
@@ -263,10 +360,7 @@ export function openPostDialog(post: Post): void {
         </div>
         <button class="post-dialog__close" type="button" aria-label="닫기">×</button>
       </header>
-      ${imageUrl ? `<img class="post-dialog__image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(post.title)} 카드뉴스" />` : ""}
-      ${extraCuts.length ? `<div class="post-dialog__cuts">${extraCuts
-        .map((url, index) => `<img class="post-dialog__cut" src="${escapeHtml(url)}" alt="${escapeHtml(post.title)} 카드뉴스 ${index + 2}번째 컷" loading="lazy" />`)
-        .join("")}</div>` : ""}
+      ${carouselMarkup(cuts, post.title)}
       <p class="post-dialog__content">${escapeHtml(post.content)}</p>
       ${hashtags.length ? `<div class="post-dialog__tags">${hashtags
         .map((tag) => `<span class="post-dialog__tag">${escapeHtml(tag)}</span>`)
@@ -275,6 +369,8 @@ export function openPostDialog(post: Post): void {
       ${getCurrentUser() ? `
       <div class="post-dialog__actions">${bookmarkButton(post.id)}</div>` : ""}
     </article>`;
+
+  wireCarousel(dialog);
 
   dialog.querySelector<HTMLButtonElement>("[data-bookmark]")?.addEventListener("click", (event) => {
     void toggleBookmark(event.currentTarget as HTMLElement, post.id);
