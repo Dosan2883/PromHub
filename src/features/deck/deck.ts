@@ -629,13 +629,23 @@ export function mountDeck(root: HTMLElement): void {
   let metric: LeaderboardMetric = "views";
   let state: DeckState = { kind: "loading" };
   /**
-   * 「그대로 보기」로 부분 실패 띠를 닫았는지.
+   * 「그대로 보기」로 닫았을 때의 **늦은 채널 집합**.
    *
-   * ⚠️ 이 값은 **다시 불러올 때 풀린다**(load 안에서 false 로). 화면을 옮겼다 돌아올
-   * 때마다 다시 뜨면 성가시지만, 영영 안 뜨면 문제가 남아 있는데 모르게 된다.
-   * **다시 받아 봤더니 여전히 늦어 있으면 다시 알린다** — 그 사이 사실이 바뀔 수 있다.
+   * 같은 집합이면 다시 안 띄우고, **집합이 달라지면 다시 띄운다** — X 만 늦다가
+   * X·페이스북이 늦어지면 새 사실이므로 알려야 하고, X 만 늦은 채로 이어지면
+   * 이미 알린 것이다. `load()` 마다 푸는 방식은 화면을 오갈 때마다 떠서(36절) 성가시고,
+   * 영영 안 푸는 방식은 다른 채널이 늦어져도 안 알린다.
+   *
+   * ⚠️ **정렬해서 이어 붙인다.** 응답 순서가 바뀌어도 같은 집합은 같게 봐야 한다.
+   *
+   * ⚠️ **클로저에 둔다 — localStorage 가 아니다.** 새로고침은 「처음부터 다시 보겠다」는
+   * 뜻이고, 저장하면 기기·브라우저마다 달라져 어디서는 뜨고 어디서는 안 뜬다.
+   * 이 값은 한 번의 방문 안에서의 「알겠다」이지 영구 설정이 아니다 —
+   * 영구로 만들려면 문구가 「다시 보지 않기」여야 하는데 시안은 「그대로 보기」다.
    */
-  let staleDismissed = false;
+  let staleDismissedKey: string | null = null;
+  const staleKey = (data: LeaderboardData): string =>
+    staleAccounts(data).map((account) => account.platform).sort().join("·");
   let pending: AbortController | undefined;
 
   // 서랍 — 열림 여부·데이터·필터·선택을 deck 안에 들고 있는다.
@@ -658,7 +668,7 @@ export function mountDeck(root: HTMLElement): void {
     root.innerHTML = `
       <div class="deck">
         <div class="deck__body">${headMarkup(periodDays, state)}${
-          state.kind === "ready" && !staleDismissed ? staleMarkup(state.data) : ""}${summaryMarkup(state, metric)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
+          state.kind === "ready" && staleKey(state.data) !== staleDismissedKey ? staleMarkup(state.data) : ""}${summaryMarkup(state, metric)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
         </div>
         <aside class="deck__drawer"${drawerOpen ? "" : " hidden"} aria-label="사진첩">${
           drawerOpen ? drawerMarkup(drawer, selected, drawerRegion, drawerKeyword) : ""}
@@ -677,7 +687,6 @@ export function mountDeck(root: HTMLElement): void {
     const controller = new AbortController();
     pending = controller;
     state = { kind: "loading" };
-    staleDismissed = false;
     render();
     try {
       const data = await fetchLeaderboard(periodDays, controller.signal);
@@ -870,7 +879,7 @@ export function mountDeck(root: HTMLElement): void {
     }
 
     if (target.closest('[data-action="stale-dismiss"]')) {
-      staleDismissed = true;
+      if (state.kind === "ready") staleDismissedKey = staleKey(state.data);
       render();
       return;
     }
