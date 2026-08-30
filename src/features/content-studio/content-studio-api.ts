@@ -5,6 +5,7 @@ import type {
   GeneratedImage,
   ModelLookupResult,
   PostImageSource,
+  PublishResponse,
   ProviderStatus,
   RenderStatus,
   StudioConfig,
@@ -130,9 +131,13 @@ export function saveGeneratedPost(input: {
   });
 }
 
-export function publishGeneratedPost(postId: string, channels: string[]): Promise<{ publishedAt: string }> {
-  return requestJson<{ publishedAt: string }>(`/api/posts/${encodeURIComponent(postId)}/deployment`, {
+export function publishGeneratedPost(
+  postId: string,
+  channels: string[],
+  assets: Record<string, string>,
+): Promise<PublishResponse> {
+  return requestJson<PublishResponse>(`/api/posts/${encodeURIComponent(postId)}/deployment`, {
     method: "PATCH",
-    body: JSON.stringify({ channels }),
+    body: JSON.stringify({ channels, assets }),
   });
 }

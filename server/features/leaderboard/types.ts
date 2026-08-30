@@ -10,6 +10,13 @@ export type LeaderboardPost = {
   deployment?: {
     channels: string[];
     publishedAt: string;
+    results?: Array<{
+      channel: string;
+      platform: SocialPlatform | "promhub" | "manual";
+      status: "published" | "failed" | "manual";
+      remoteId?: string;
+      remoteUrl?: string;
+    }>;
   };
   media?: {
     cardNewsImageUrl?: string;

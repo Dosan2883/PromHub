@@ -5,6 +5,8 @@ import { getAuthenticatedUser } from "./features/auth/session.js";
 import { readUsers, saveUsers } from "./features/auth/users-store.js";
 import { handleContentStudioRoute } from "./features/content-studio/content-studio-routes.js";
 import { handleLeaderboardRoute } from "./features/leaderboard/leaderboard-routes.js";
+import { startSocialPostInsightScheduler } from "./features/leaderboard/post-insight-sync.js";
+import { publishConnectedSocialChannels } from "./features/leaderboard/social-publishing.js";
 import { loadServerRuntimeConfig } from "./features/deployment/runtime-config.js";
 import { readPosts, savePosts, type StoredPost } from "./features/posts/posts-store.js";
 import { handleStaticWebRoute } from "./features/static-web/static-web-routes.js";
@@ -68,13 +70,38 @@ function isCreatePostInput(value: unknown): value is CreatePostInput {
   return hasRequiredFields && hasValidGeneration && hasValidMedia;
 }
 
-function readDeploymentChannels(value: unknown): string[] | undefined {
+const deploymentChannels = new Set([
+  "promhub",
+  "instagram-feed",
+  "instagram-story",
+  "shortform",
+  "facebook",
+  "kakao",
+  "youtube",
+  "x",
+]);
+
+function readDeploymentInput(value: unknown): { channels: string[]; assets: Record<string, string> } | undefined {
   if (!value || typeof value !== "object") return undefined;
-  const channels = (value as Record<string, unknown>).channels;
+  const candidate = value as Record<string, unknown>;
+  const channels = candidate.channels;
   if (!Array.isArray(channels) || channels.length === 0 || channels.length > 8) return undefined;
   const normalized = channels.filter((channel): channel is string => typeof channel === "string" && channel.trim().length > 0)
     .map((channel) => channel.trim());
-  return normalized.length === channels.length ? [...new Set(normalized)] : undefined;
+  if (normalized.length !== channels.length || normalized.some((channel) => !deploymentChannels.has(channel))) return undefined;
+  const rawAssets = candidate.assets;
+  if (rawAssets !== undefined && (!rawAssets || typeof rawAssets !== "object" || Array.isArray(rawAssets))) return undefined;
+  const assets = Object.fromEntries(Object.entries((rawAssets ?? {}) as Record<string, unknown>).flatMap(([channel, asset]) => {
+    if (!normalized.includes(channel) || typeof asset !== "string" || asset.length > 2_048) return [];
+    try {
+      const url = new URL(asset, runtimeConfig.publicApiOrigin);
+      if (url.protocol !== "https:" || (asset.startsWith("/") && !asset.startsWith("/api/content-studio/media/"))) return [];
+      return [[channel, asset]];
+    } catch {
+      return [];
+    }
+  }));
+  return { channels: [...new Set(normalized)], assets };
 }
 
 function getPageParameter(value: string | null, fallback: number): number {
@@ -243,8 +270,8 @@ const server = createServer(async (request, response) => {
         sendJson(response, 401, { message: "로그인이 필요합니다." });
         return;
       }
-      const channels = readDeploymentChannels(await readRequestBody(request));
-      if (!channels) {
+      const deploymentInput = readDeploymentInput(await readRequestBody(request));
+      if (!deploymentInput) {
         sendJson(response, 400, { message: "배포 채널을 하나 이상 선택해야 합니다." });
         return;
       }
@@ -259,10 +286,36 @@ const server = createServer(async (request, response) => {
         sendJson(response, 403, { message: "본인이 만든 홍보물만 배포할 수 있습니다." });
         return;
       }
-      const publishedAt = new Date().toISOString();
-      post.deployment = { channels, publishedAt };
+      const previousResults = post.deployment?.results ?? [];
+      const alreadyPublished = new Map(previousResults
+        .filter((result) => result.status === "published")
+        .map((result) => [result.channel, result]));
+      const channelsToPublish = deploymentInput.channels.filter((channel) => !alreadyPublished.has(channel));
+      const attemptedResults = await publishConnectedSocialChannels(
+        user.id,
+        post,
+        channelsToPublish,
+        deploymentInput.assets,
+        {
+          dataDirectory: runtimeConfig.dataDirectory,
+          publicApiOrigin: runtimeConfig.publicApiOrigin,
+          socialTokenSecret: runtimeConfig.socialTokenSecret,
+        },
+      );
+      const resultByChannel = new Map(previousResults.map((result) => [result.channel, result]));
+      for (const result of attemptedResults) resultByChannel.set(result.channel, result);
+      const results = [...resultByChannel.values()];
+      const publishedChannels = results.filter((result) => result.status === "published").map((result) => result.channel);
+      const publishedAt = post.deployment?.publishedAt ?? new Date().toISOString();
+      post.deployment = { channels: publishedChannels, publishedAt, results };
       await savePosts(runtimeConfig.dataDirectory, posts);
-      sendJson(response, 200, { publishedAt });
+      sendJson(response, 200, {
+        publishedAt,
+        results: deploymentInput.channels.flatMap((channel) => {
+          const result = resultByChannel.get(channel);
+          return result ? [result] : [];
+        }),
+      });
       return;
     }
 
@@ -292,4 +345,12 @@ const server = createServer(async (request, response) => {
 
 server.listen(runtimeConfig.port, runtimeConfig.host, () => {
   console.log(`PromHub server is listening on http://${runtimeConfig.host}:${runtimeConfig.port}`);
+  if (runtimeConfig.socialTokenSecret) {
+    startSocialPostInsightScheduler({
+      dataDirectory: runtimeConfig.dataDirectory,
+      publicApiOrigin: runtimeConfig.publicApiOrigin,
+      socialTokenSecret: runtimeConfig.socialTokenSecret,
+      readPosts: () => readPosts(runtimeConfig.dataDirectory),
+    });
+  }
 });

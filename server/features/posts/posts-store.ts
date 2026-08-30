@@ -16,6 +16,14 @@ export type StoredPost = {
   deployment?: {
     channels: string[];
     publishedAt: string;
+    results?: Array<{
+      channel: string;
+      platform: "instagram" | "youtube" | "facebook" | "x" | "promhub" | "manual";
+      status: "published" | "failed" | "manual";
+      message: string;
+      remoteId?: string;
+      remoteUrl?: string;
+    }>;
   };
   generation?: GeneratedPostDetails;
   media?: PostMedia;
