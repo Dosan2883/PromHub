@@ -53,6 +53,10 @@ fs.writeFileSync(file, [
   extract(SRC, "function cropLoss"),
   extract(SRC, "function cropChip"),
   extractObject(SRC, "const STUDIO_CTA_LABEL"),
+  SRC.match(/^type PickState = .*$/m)[0],
+  SRC.match(/^const MAX_STUDIO_PHOTOS = .*$/m)[0],
+  extract(SRC, "function pickLabel"),
+  extract(SRC, "function ctaLabel"),
   extract(SRC, "function photoDialogMarkup"),
   "export { cropRect, cropLoss, photoDialogMarkup, CROP_TARGETS, STUDIO_CTA_LABEL };",
 ].join("\n\n"));
@@ -111,7 +115,8 @@ check(countOf(html, /class="crop-chip"/g) === 4, `규격 칩 4개 (실제 ${coun
 // 마크업이 여러 줄이라 속성 사이 공백을 허용해 찾는다.
 check(/data-crop="원본"\s+data-active="true"/.test(html), "기본 선택은 원본");
 check(countOf(html, /data-active="true"/g) === 1, "선택된 칩은 하나");
-check(countOf(html, /aria-pressed=/g) === 4, "칩마다 aria-pressed");
+// 담기 단추에도 aria-pressed 가 있어 전체 개수로는 셀 수 없다. 칩 안의 것만 센다.
+check(countOf(html, /class="crop-chip"[\s\S]*?aria-pressed=/g) === 4, "칩마다 aria-pressed");
 check(html.includes('role="group" aria-label="규격 선택"'), "칩 그룹에 접근성 속성");
 const losses = [...html.matchAll(/crop-chip__loss">([^<]+)</g)].map((m) => m[1]);
 console.log("      칩 손실 표시: " + JSON.stringify(losses));
