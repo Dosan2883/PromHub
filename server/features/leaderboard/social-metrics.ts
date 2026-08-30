@@ -37,6 +37,44 @@ async function fetchJson(url: string | URL, accessToken: string): Promise<Record
   return body;
 }
 
+async function fetchMetaCollection(initialUrl: URL, accessToken: string): Promise<Record<string, unknown>[]> {
+  const items: Record<string, unknown>[] = [];
+  const visited = new Set<string>();
+  let nextUrl: URL | undefined = new URL(initialUrl);
+  while (nextUrl) {
+    const href = nextUrl.href;
+    if (visited.has(href)) break;
+    visited.add(href);
+    const body = await fetchJson(nextUrl, accessToken);
+    if (Array.isArray(body.data)) items.push(...body.data.map(record));
+    const nextValue = stringValue(record(body.paging).next);
+    if (!nextValue) break;
+    const candidate = new URL(nextValue);
+    if (candidate.protocol !== "https:" || candidate.hostname !== initialUrl.hostname) {
+      throw new Error("SNS가 안전하지 않은 다음 페이지 주소를 반환했습니다.");
+    }
+    nextUrl = candidate;
+  }
+  return items;
+}
+
+async function fetchXCollection(initialUrl: URL, accessToken: string): Promise<Record<string, unknown>[]> {
+  const items: Record<string, unknown>[] = [];
+  const visitedTokens = new Set<string>();
+  let paginationToken: string | undefined;
+  do {
+    const pageUrl = new URL(initialUrl);
+    if (paginationToken) pageUrl.searchParams.set("pagination_token", paginationToken);
+    const body = await fetchJson(pageUrl, accessToken);
+    if (Array.isArray(body.data)) items.push(...body.data.map(record));
+    const nextToken = stringValue(record(body.meta).next_token);
+    if (!nextToken || visitedTokens.has(nextToken)) break;
+    visitedTokens.add(nextToken);
+    paginationToken = nextToken;
+  } while (paginationToken);
+  return items;
+}
+
 function isoDateOffset(daysAgo: number): string {
   const date = new Date();
   date.setUTCHours(0, 0, 0, 0);
@@ -150,7 +188,7 @@ async function instagramMetric(connection: SocialConnection, periodDays: number)
   }).toString();
   const [insights, media] = await Promise.all([
     fetchJson(insightsUrl, connection.accessToken),
-    fetchJson(mediaUrl, connection.accessToken),
+    fetchMetaCollection(mediaUrl, connection.accessToken),
   ]);
   const views = readInsightSeries(insights, "views");
   const points = pointMap(periodDays, followers);
@@ -158,8 +196,7 @@ async function instagramMetric(connection: SocialConnection, periodDays: number)
     const point = points.get(date);
     if (point) point.views = value;
   }
-  for (const rawMedia of Array.isArray(media.data) ? media.data : []) {
-    const item = record(rawMedia);
+  for (const item of media) {
     const date = dateFrom(item.timestamp);
     const point = date ? points.get(date) : undefined;
     if (point) point.likes += numberValue(item.like_count);
@@ -193,15 +230,14 @@ async function facebookMetric(connection: SocialConnection, periodDays: number):
   }).toString();
   const [insights, posts] = await Promise.all([
     fetchJson(insightsUrl, connection.accessToken),
-    fetchJson(postsUrl, connection.accessToken),
+    fetchMetaCollection(postsUrl, connection.accessToken),
   ]);
   const points = pointMap(periodDays, followers);
   for (const [date, value] of readInsightSeries(insights, "page_impressions")) {
     const point = points.get(date);
     if (point) point.views = value;
   }
-  for (const rawPost of Array.isArray(posts.data) ? posts.data : []) {
-    const post = record(rawPost);
+  for (const post of posts) {
     const date = dateFrom(post.created_time);
     const point = date ? points.get(date) : undefined;
     const summary = record(record(post.reactions).summary);
@@ -223,10 +259,9 @@ async function xMetric(connection: SocialConnection, periodDays: number): Promis
     "tweet.fields": "created_at,public_metrics",
     exclude: "retweets,replies",
   }).toString();
-  const tweets = await fetchJson(tweetsUrl, connection.accessToken);
+  const tweets = await fetchXCollection(tweetsUrl, connection.accessToken);
   const points = pointMap(periodDays, followers);
-  for (const rawTweet of Array.isArray(tweets.data) ? tweets.data : []) {
-    const tweet = record(rawTweet);
+  for (const tweet of tweets) {
     const date = dateFrom(tweet.created_at);
     const point = date ? points.get(date) : undefined;
     const metrics = record(tweet.public_metrics);
