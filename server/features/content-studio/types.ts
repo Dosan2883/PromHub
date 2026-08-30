@@ -13,6 +13,8 @@ export type ContentBrief = {
     title: string;
     location: string;
     provider: string;
+    /** 함께 담은 나머지 사진. 여러 곳을 담았는데 첫 곳만 알리면 글과 사진이 어긋난다. */
+    others?: { title: string; location: string }[];
   };
 };
 
