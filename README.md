@@ -113,6 +113,7 @@ curl -X POST http://127.0.0.1:3000/api/posts \
 - 홍보물 제작 계정은 Instagram 전문 계정, YouTube 채널, Facebook 페이지, X 계정을 공식 OAuth 화면에서 연결할 수 있습니다.
 - OAuth 액세스·갱신 토큰은 브라우저 응답에 포함하지 않고 `data/social-connections.json`에 AES-256-GCM으로 암호화해 저장합니다.
 - 계정 연결 후 리더보드는 각 플랫폼 API에서 조회수·좋아요·구독자(팔로워)를 가져옵니다. 직접 게시한 글의 원격 ID로 게시물별 누적 조회수·좋아요도 조회해 날짜별 스냅샷으로 저장합니다.
+- 기간별 채널 성과를 합산할 때 Instagram·Facebook의 `paging.next`와 X의 `meta.next_token`을 끝까지 따라가므로 한 페이지 최대 100건을 넘는 게시물도 포함합니다.
 - 게시물 성과 동기화는 서버 시작 시와 성과 화면 조회 시 실행되며, 서버가 계속 실행 중이면 매일 00:10 UTC(한국 시각 09:10)에 다시 실행됩니다. 최근 370일 스냅샷을 보관합니다.
 - 콘텐츠 스튜디오의 배포 단계는 연결 계정에 실제 게시합니다. Instagram 피드·스토리, YouTube 쇼츠 영상, Facebook 페이지 이미지/본문, X 본문 게시를 지원합니다.
 - Instagram과 Facebook이 가져갈 이미지는 브라우저에서 채널 규격 JPEG로 만든 뒤 PromHub의 공개 HTTPS 미디어 주소에 저장합니다. `PROMHUB_PUBLIC_API_ORIGIN`이 실제 HTTPS 주소여야 합니다.
