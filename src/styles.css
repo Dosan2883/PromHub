@@ -711,7 +711,6 @@ html.native-shell .shortform-panel .edit-block {
 .channel-card__result[data-status="failed"] { color: var(--danger); }
 .channel-card__result[data-status="manual"] { color: var(--muted); }
 .channel-card__remote { color: var(--accent-strong); font-size: var(--text-caption-size); font-weight: 700; text-decoration: none; }
-.channel-card__remote:hover { text-decoration: underline; }
 .channel-card__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .channel-card__action {
@@ -728,6 +727,9 @@ html.native-shell .shortform-panel .edit-block {
 
 @media (hover: hover) {
   .channel-card__action:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-tint); }
+  /* 5단계에서 호버를 전부 이 블록 안으로 모았다. 이 한 줄만 밖에 있었다 —
+     값은 그대로 두고 자리만 옮긴다. 터치에서 탭한 뒤 밑줄이 남던 것도 함께 없어진다. */
+  .channel-card__remote:hover { text-decoration: underline; }
 }
 .channel-card__action:disabled { color: var(--faint); }
 
