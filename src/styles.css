@@ -3615,6 +3615,11 @@ html[data-screen="gallery"] #gallery-screen { margin-left: 273px; }
   gap: 24px;
   min-width: 0;
   padding: 32px 40px;
+  /* 서랍이 열리면 padding 이 바뀐다(1440 32/40→32 · 800 20→32 · 520 16→32).
+     서랍만 부드럽고 본문 안쪽이 튀면 반쪽이라 함께 움직인다.
+     ⚠️ 요약 값 글자 크기(32↔25)는 전환하지 않는다 — 숫자가 쭈그러드는 것처럼 보인다.
+        서랍과 본문이 한 덩어리로 움직이면 그 안에서 바뀌는 것은 덜 튄다. */
+  transition: padding var(--duration-lg) ease;
 }
 
 /* ── 서랍이 열린 동안 (시안 7절) ──────────────────────────────
@@ -3644,8 +3649,24 @@ html[data-screen="gallery"] #gallery-screen { margin-left: 273px; }
   width: 361px;
   border-left: 1px solid var(--line-strong);
   padding: var(--card-pad);
+  /* 여닫을 때 미끄러진다. 레일 드로어와 같은 성격이다(아래 4734행 부근).
+     ⚠️ display 를 함께 전환한다(allow-discrete). 닫힌 서랍은 반드시 display: none
+        이어야 한다 — 서랍 내용(1041.4)이 본문(1002)보다 높아 .deck 높이를 끌어올리기
+        때문이다(실측). allow-discrete 가 미끄러져 나간 **뒤에** none 을 걸어 준다.
+     ⚠️ 폭을 전환하지 않는다. width 0→361 이면 매 프레임 서랍 안 썸네일이 다시
+        배치돼 내용이 요동친다. 대신 margin 으로 자리를 비우고 transform 으로 옮긴다.
+     ⚠️ 800 이하는 fixed 라 margin 이 자리에 영향을 안 준다 — transform 만 돈다. */
+  transition: transform var(--duration-lg) ease,
+              margin-inline-end var(--duration-lg) ease,
+              display var(--duration-lg) allow-discrete;
 }
-.deck__drawer[hidden] { display: none; }
+/* ⚠️ -361px 은 서랍 폭과 같다(box-sizing: border-box 라 테두리 포함). 자리를 정확히
+   비워 본문이 원래 폭으로 돌아간다. translateX(100%) 가 만드는 가로 넘침은
+   #app { overflow: clip } 이 잘라낸다 — 실측으로 가로 스크롤 0 을 확인했다(함정 11). */
+.deck__drawer[hidden] { display: none; transform: translateX(100%); margin-inline-end: -361px; }
+@starting-style {
+  .deck__drawer:not([hidden]) { transform: translateX(100%); margin-inline-end: -361px; }
+}
 
 /* 상단바와 스크림은 800px 이하 전용이다. 넓은 폭에서는 레일이 늘 보이므로
    여는 단추도 덮개도 필요 없다. 기본을 none 으로 두어 1440 을 건드리지 않는다. */
@@ -4708,6 +4729,8 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   .deck-tool, .deck-top__card, .deck-top__more, .deck-top__notice-action { transition: none; }
   .deck-drawer__thumb, .deck-drawer__chip, .deck-drawer__close,
   .deck-drawer__search, .deck-drawer__submit, .deck-drawer__notice-action { transition: none; }
+  /* 서랍 여닫기 — 미끄러짐과 본문 padding 을 끈다. 서랍 안 요소는 위 줄이 이미 끈다. */
+  .deck__drawer, .deck__body { transition: none; }
   .deck-drawer__thumb--loading { animation: none; opacity: 0.75; }
   /* 도착 페이드도 끈다 — @starting-style 이 준 시작값이 그대로 최종값이 된다. */
   .deck-summary__card, .deck-chart, .deck-tool, .deck-top__card, .deck-stale { transition: none; }
