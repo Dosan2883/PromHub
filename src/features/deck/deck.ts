@@ -712,7 +712,7 @@ export function mountDeck(root: HTMLElement): void {
           state.kind === "ready" && staleKey(state.data) !== staleDismissedKey ? staleMarkup(state.data) : ""}${summaryMarkup(state, metric)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
         </div>
         <aside class="deck__drawer"${drawerOpen ? "" : " hidden"} aria-label="사진첩">${
-          drawerOpen ? drawerMarkup(drawer, selected, drawerRegion, drawerKeyword) : ""}
+          drawerMarkup(drawer, selected, drawerRegion, drawerKeyword)}
         </aside>
       </div>`;
 
@@ -721,6 +721,30 @@ export function mountDeck(root: HTMLElement): void {
     if (!next) return;
     next.focus();
     if (caret !== null) next.setSelectionRange(caret, caret);
+  };
+
+  /**
+   * 서랍만 여닫는다 — render() 를 부르지 않는다.
+   *
+   * ⚠️ render() 는 root.innerHTML 을 갈아 끼워 서랍을 **새 요소**로 만든다.
+   *    그러면 전환할 「이전 상태」가 없어 transition 이 안 먹는다(실측으로 확인했다 —
+   *    #deck-root 만 살아남고 서랍·본문·카드가 전부 새 요소였다).
+   *    2단계에서 전환을 넣으려면 요소가 살아남아야 해서 먼저 구조를 바꾼다.
+   *
+   * ⚠️ 본문 padding 과 요약 값 글자 크기는 CSS 가 따라온다 —
+   *    `.deck:has(.deck__drawer:not([hidden]))` 가 이미 그 일을 한다(styles.css:3627).
+   *    세 폭에서 hidden 만 토글해 재 보니 render() 를 거친 값과 소수점까지 같았다.
+   *
+   * ⚠️ 다만 aria-expanded 는 headMarkup 이 그리는 값이라 CSS 가 못 따라온다.
+   *    hidden 과 한 쌍으로 여기서 함께 바꾼다. 빠뜨리면 낭독기에만 상태가 어긋난다.
+   *
+   * ⚠️ 레일 드로어와 같은 성격이다 — rail.ts 도 <html data-rail-open> 만 토글하고
+   *    다시 그리지 않는다(styles.css:4730).
+   */
+  const applyDrawer = (): void => {
+    const panel = root.querySelector<HTMLElement>(".deck__drawer");
+    if (panel) panel.hidden = !drawerOpen;
+    root.querySelector(".deck-head__drawer-open")?.setAttribute("aria-expanded", String(drawerOpen));
   };
 
   const load = async (): Promise<void> => {
@@ -944,7 +968,7 @@ export function mountDeck(root: HTMLElement): void {
     //    520 은 전폭이 통째로). 그 폭에서는 ✕ 와 ESC 가 닫는 길이다.
     if (target.closest('[data-action="drawer-open"]')) {
       drawerOpen = !drawerOpen;
-      render();
+      applyDrawer();
       // 처음 열 때만 불러온다. 다시 열면 앞서 본 목록과 선택이 그대로 남는다.
       // ⚠️ drawerOpen 을 함께 본다. 안 그러면 닫는 클릭에서도 사진을 불러온다.
       if (drawerOpen && drawer.kind === "loading") void loadPhotos();
@@ -952,7 +976,7 @@ export function mountDeck(root: HTMLElement): void {
     }
     if (target.closest('[data-action="drawer-close"]')) {
       drawerOpen = false;
-      render();
+      applyDrawer();
       return;
     }
     if (target.closest('[data-action="drawer-reload"]')) {
@@ -1068,7 +1092,7 @@ export function mountDeck(root: HTMLElement): void {
     if (document.documentElement.dataset.screen !== "deck") return;
     if (!drawerOpen) return;
     drawerOpen = false;
-    render();
+    applyDrawer();
   });
 
   root.addEventListener("change", (event) => {
