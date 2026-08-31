@@ -161,7 +161,7 @@ const REFRESH_ICON = `<svg class="deck-head__refresh-icon" viewBox="0 0 20 20" f
  * 알약은 "지금 보고 있는 기간"을 알리는 표시이고 옆 select 는 그것을 바꾸는 도구다.
  * 같은 글자가 두 번 나오지만 역할이 달라 시안대로 둔다 — 46절.
  */
-function headMarkup(periodDays: number, state: DeckState): string {
+function headMarkup(periodDays: number, state: DeckState, drawerOpen: boolean): string {
   const user = getCurrentUser();
   const region = user?.district ?? user?.name ?? "내";
   const periods = PERIOD_OPTIONS
@@ -185,7 +185,8 @@ function headMarkup(periodDays: number, state: DeckState): string {
           <button class="deck-head__refresh" type="button" data-action="reload"
             aria-label="성과 다시 불러오기" aria-busy="${busy}">${REFRESH_ICON}</button>
           <select class="deck-head__period" data-period aria-label="조회 기간">${periods}</select>
-          <button class="deck-head__drawer-open" type="button" data-action="drawer-open">사진첩</button>
+          <button class="deck-head__drawer-open" type="button" data-action="drawer-open"
+            aria-expanded="${drawerOpen}">사진첩</button>
         </div>
       </header>`;
 }
@@ -707,7 +708,7 @@ export function mountDeck(root: HTMLElement): void {
 
     root.innerHTML = `
       <div class="deck">
-        <div class="deck__body">${headMarkup(periodDays, state)}${
+        <div class="deck__body">${headMarkup(periodDays, state, drawerOpen)}${
           state.kind === "ready" && staleKey(state.data) !== staleDismissedKey ? staleMarkup(state.data) : ""}${summaryMarkup(state, metric)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
         </div>
         <aside class="deck__drawer"${drawerOpen ? "" : " hidden"} aria-label="사진첩">${
@@ -934,11 +935,19 @@ export function mountDeck(root: HTMLElement): void {
       return;
     }
 
+    // 같은 버튼으로 열고 닫는다. ⚠️ 버튼이 자기 상태를 따로 세지 않고 drawerOpen 을
+    // 뒤집는다 — ✕ · ESC · 스튜디오로 넘기기가 같은 변수를 내리므로, 따로 세면
+    // 그때마다 어긋나 「✕ 로 닫았는데 버튼은 아직 열림으로 안다」가 된다.
+    //
+    // ⚠️ 토글이 실제로 쓸모 있는 폭은 1440 뿐이다. 800·520 에서는 서랍이 fixed 로
+    //    덮어 이 버튼을 가린다(실측: 800 은 서랍 424~785 가 버튼 685~753 을,
+    //    520 은 전폭이 통째로). 그 폭에서는 ✕ 와 ESC 가 닫는 길이다.
     if (target.closest('[data-action="drawer-open"]')) {
-      drawerOpen = true;
+      drawerOpen = !drawerOpen;
       render();
       // 처음 열 때만 불러온다. 다시 열면 앞서 본 목록과 선택이 그대로 남는다.
-      if (drawer.kind === "loading") void loadPhotos();
+      // ⚠️ drawerOpen 을 함께 본다. 안 그러면 닫는 클릭에서도 사진을 불러온다.
+      if (drawerOpen && drawer.kind === "loading") void loadPhotos();
       return;
     }
     if (target.closest('[data-action="drawer-close"]')) {

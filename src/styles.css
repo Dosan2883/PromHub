@@ -3934,7 +3934,12 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 /* ⚠️ pointer-events: none — .deck-rail__icon 과 같은 이유다. 11절 함정 (16). */
 .deck-head__refresh-icon { display: block; width: 20px; height: 20px; pointer-events: none; }
 .deck-head__drawer-open {
-  border: 0;
+  /* ⚠️ 투명 테두리로 자리를 미리 잡아 둔다. 열림 상태에서만 테두리를 얹으면
+     누를 때마다 버튼이 1px 흔들린다 — 흔들림은 눈에 보이고, 닫힘 상태가
+     1px 커지는 것은 안 보인다. 그래서 「크기 일정」을 고른다.
+     ⚠️ padding 으로 상쇄하지 않는다. 테두리 두께가 화면 배율에 따라 달라져
+     (11절 함정 23) 상쇄값이 배율마다 어긋난다. */
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   padding: 8px 16px;
   background: var(--accent);
@@ -3943,6 +3948,14 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   font-weight: 600;
   line-height: var(--text-body-leading);
   transition: background-color var(--duration-sm);
+}
+/* 열려 있으면 눌린 것으로 보인다. ⚠️ 색만 바꾸지 않는다 — 채움이 연한 면이 되면서
+   투명하던 테두리에 색이 들어와, 색을 못 가르는 사람도 윤곽선 유무로 구분할 수 있다.
+   테두리 두께는 위에서 이미 잡아 두어 크기가 안 변한다. */
+.deck-head__drawer-open[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent-strong);
 }
 
 /* ── 본문 — 요약 카드 ─────────────────────────────────────── */
