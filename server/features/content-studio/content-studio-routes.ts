@@ -60,6 +60,15 @@ function isContentBrief(value: unknown): value is ContentBrief {
 const maximumAttributedImageBytes = 8 * 1024 * 1024;
 
 /**
+ * 영상 한 편에 넣을 수 있는 사진 수.
+ * 더 넣을 수야 있지만 한 장이 스치는 시간이 짧아져, 어디를 봤는지 남지 않는다.
+ */
+const maximumVideoImages = 5;
+
+/** 사진 여러 장이 한 요청에 실리므로 영상 경로만 상한을 따로 둔다. 서버 본문 상한 안이다. */
+const maximumVideoRequestBytes = 12 * 1024 * 1024;
+
+/**
  * 클라이언트가 보낸 data URL에서 JPEG 바이트를 꺼낸다.
  * 확장자는 호출자가 정하는 값이라 믿을 수 없으므로, 실제 앞머리(FF D8 FF)로 JPEG인지 확인한다.
  */
@@ -110,11 +119,15 @@ function isImageRequest(value: unknown): value is { prompt: string; count: numbe
  * 렌더 쪽에 올린 주소로 갈아끼워져 쓰이지 않으므로, 형식을 따질 이유가 없다.
  * (따지면 우리 서버가 만든 http 주소 — AI 그림 — 가 쓰지도 않을 검사에 걸린다.)
  */
-function isVideoRequest(value: unknown): value is { title: string; script: string; imageUrl?: string } {
+function isVideoRequest(value: unknown): value is { title: string; script: string; imageUrl?: string; imageUrls?: string[] } {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
   if (!isSizedString(candidate.title, 300) || !isSizedString(candidate.script, 4_000)) return false;
-  return candidate.image !== undefined || isHttpsUrl(candidate.imageUrl);
+  // 사진은 네 가지 모양 중 하나로 온다 — 실어 보낸 것 한 장·여러 장, 주소 한 개·여러 개.
+  // 옛 모양(image·imageUrl)도 그대로 받는다. 앱 셸이 아직 그쪽으로 보낼 수 있다.
+  if (candidate.image !== undefined || isHttpsUrl(candidate.imageUrl)) return true;
+  if (Array.isArray(candidate.images) && candidate.images.length > 0) return true;
+  return Array.isArray(candidate.imageUrls) && candidate.imageUrls.every((url) => isHttpsUrl(url)) && candidate.imageUrls.length > 0;
 }
 
 export async function handleContentStudioRoute(
@@ -278,8 +291,8 @@ export async function handleContentStudioRoute(
         dependencies.sendJson(response, 403, { message: "홍보물 제작 계정만 영상을 만들 수 있습니다." });
         return true;
       }
-      // 사진을 실어 보낼 수 있는 경로라 본문을 담기 전에 길이부터 본다.
-      if (Number(request.headers["content-length"]) > maximumAttributedImageBytes) {
+      // 사진을 여러 장 실어 보낼 수 있는 경로라 본문을 담기 전에 길이부터 본다.
+      if (Number(request.headers["content-length"]) > maximumVideoRequestBytes) {
         dependencies.sendJson(response, 413, { message: "사진이 너무 큽니다." });
         return true;
       }
@@ -293,28 +306,43 @@ export async function handleContentStudioRoute(
       const apiKey = userApiKey || config.shotstack.apiKey;
       // 사진을 함께 보냈으면 주소를 알려주는 대신 렌더 쪽에 직접 올린다.
       // 그래야 우리 서버가 밖에서 닿지 않는 곳에 있어도 렌더가 사진을 받아볼 수 있다.
-      const image = readJpegDataUrl(candidate.image);
-      if (candidate.image !== undefined && !image) {
+      // 한 장만 보내던 옛 모양(image)도 여기서 한 장짜리 목록으로 받아 같은 길을 타게 한다.
+      const sent = Array.isArray(candidate.images) ? candidate.images
+        : candidate.image !== undefined ? [candidate.image]
+          : [];
+      if (sent.length > maximumVideoImages) {
+        dependencies.sendJson(response, 400, { message: `영상에는 사진을 ${maximumVideoImages}장까지 넣을 수 있습니다.` });
+        return true;
+      }
+      const images = sent.map((value) => readJpegDataUrl(value))
+        .filter((value): value is Buffer => value !== undefined);
+      if (images.length !== sent.length) {
         dependencies.sendJson(response, 400, { message: "영상에 넣을 JPEG 사진이 올바르지 않습니다." });
         return true;
       }
-      if (image && !apiKey) {
+      if (images.length && !apiKey) {
         dependencies.sendJson(response, 503, { message: "SHOTSTACK_API_KEY가 설정되지 않았습니다." });
         return true;
       }
       // 사진을 실어 보냈으면 그걸 올린 주소를 쓰고, 아니면 받은 주소를 그대로 쓴다.
       // 둘 다 없는 요청은 isVideoRequest에서 걸리지만, 여기서도 값을 확정해 둔다.
-      let imageUrl: string;
-      if (image) {
-        imageUrl = await ingestRenderImage(image, "image/jpeg", apiKey as string, config.shotstack.environment);
-      } else if (input.imageUrl) {
-        imageUrl = input.imageUrl;
-      } else {
+      // 올리기는 한꺼번에 한다 — 다섯 장을 차례로 기다리면 그만큼 렌더가 늦게 시작한다.
+      // ⚠️ 주소는 여기서 다시 거른다. isVideoRequest 는 사진이 「어떤 모양으로든 있다」만 보므로,
+      // image 와 엉터리 imageUrls 를 함께 보내면 검사되지 않은 주소가 그대로 렌더로 넘어간다.
+      const fallbackUrls = (Array.isArray(input.imageUrls) ? input.imageUrls
+        : input.imageUrl ? [input.imageUrl]
+          : []).filter((url) => isHttpsUrl(url));
+      const imageUrls = images.length
+        ? await Promise.all(images.map((value) => (
+          ingestRenderImage(value, "image/jpeg", apiKey as string, config.shotstack.environment)
+        )))
+        : fallbackUrls.slice(0, maximumVideoImages);
+      if (!imageUrls.length) {
         dependencies.sendJson(response, 400, { message: "영상에 넣을 사진이 필요합니다." });
         return true;
       }
       const render = await queueShortFormVideo(
-        { ...input, imageUrl },
+        { ...input, imageUrls },
         apiKey,
         config.shotstack.environment,
         config.shotstack.output,

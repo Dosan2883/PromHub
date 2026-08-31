@@ -86,12 +86,15 @@ export function generateImages(
 }
 
 /**
- * image를 함께 보내면 서버가 그 사진을 렌더 쪽에 직접 올린다.
+ * images를 함께 보내면 서버가 그 사진들을 렌더 쪽에 직접 올린다.
  * 렌더 서버가 우리 주소로 찾아올 필요가 없어져, 밖에서 닿지 않는 개발 환경에서도 그대로 동작한다.
  * imageUrl은 사진을 만들지 못했을 때를 위한 대비책으로 함께 보낸다.
+ *
+ * 사진은 목록으로 보낸다. 영상이 그만큼 길어지고 한 장씩 차례로 비친다 —
+ * 자막은 쪼개지 않고 영상 내내 하나가 깔린다.
  */
 export function queueVideo(
-  input: { title: string; script: string; imageUrl: string; image?: string },
+  input: { title: string; script: string; imageUrl: string; images?: string[] },
   apiKey?: string,
 ): Promise<RenderStatus> {
   return requestJson<RenderStatus>("/api/content-studio/short-form", {

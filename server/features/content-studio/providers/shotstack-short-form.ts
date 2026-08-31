@@ -1,5 +1,6 @@
 import { ProviderError, providerErrorMessage } from "../provider-error.js";
 import type { ShotstackRenderStatus } from "../types.js";
+import { imageSlots } from "./shotstack-timeline.js";
 
 type ShotstackResponse = {
   response?: {
@@ -25,11 +26,19 @@ const CAPTION_FONT = {
 /** 자막 상자. 글자 크기와 폭에서 높이를 계산하므로 한곳에서 함께 정한다. */
 const CAPTION = {
   width: 920,
-  fontSize: 34,
+  /**
+   * 영상은 1080 폭이라 34 는 폭의 3% 남짓이었다 — 손에 든 화면에서 읽히지 않는다.
+   * 42 로 올려 4% 가까이 둔다.
+   */
+  fontSize: 42,
   lineHeight: 1.35,
   padding: 24,
-  /** 대본이 유난히 길 때 화면을 다 덮지 않도록 둔 상한. */
-  maxHeight: 720,
+  /**
+   * 대본이 유난히 길 때 화면을 다 덮지 않도록 둔 상한.
+   * 글자를 키운 만큼 같은 대본이 더 여러 줄이 되므로 함께 올린다 — 안 올리면 긴 대본이 잘린다.
+   * 1920 높이의 절반 아래로 둔다.
+   */
+  maxHeight: 900,
 };
 
 /**
@@ -55,7 +64,7 @@ function apiBase(environment: "stage" | "v1"): string {
 const renderApiKeys = new Map<string, string>();
 
 export async function queueShortFormVideo(
-  input: { title: string; script: string; imageUrl: string },
+  input: { title: string; script: string; imageUrls: string[] },
   apiKey: string | undefined,
   environment: "stage" | "v1",
   output: { width: number; height: number },
@@ -64,6 +73,13 @@ export async function queueShortFormVideo(
     throw new ProviderError("SHOTSTACK_API_KEY가 설정되지 않았습니다.", 503);
   }
 
+  if (!input.imageUrls.length) {
+    throw new ProviderError("영상에 넣을 사진이 없습니다.", 400);
+  }
+  // 자막은 사진과 다른 트랙에 있어 영상 내내 한 번만 깔린다. 사진만 넘어간다.
+  // 장마다 다른 자막을 붙이려면 대본을 쪼개야 하는데, AI가 쓴 글은 그렇게 나뉘어 있지 않다.
+  const slots = imageSlots(input.imageUrls.length);
+  const totalLength = slots[slots.length - 1].start + slots[slots.length - 1].length;
   const caption = `${input.title}\n\n${input.script}`;
   const response = await fetch(`${apiBase(environment)}/render`, {
     method: "POST",
@@ -94,22 +110,22 @@ export async function queueShortFormVideo(
                 height: captionHeight(caption),
               },
               start: 0,
-              length: 15,
+              length: totalLength,
               position: "bottom",
               offset: { y: 0.06 },
               transition: { in: "fade", out: "fade" },
             }],
           },
           {
-            clips: [{
-              asset: { type: "image", src: input.imageUrl },
-              start: 0,
-              length: 15,
+            clips: input.imageUrls.map((src, index) => ({
+              asset: { type: "image", src },
+              start: slots[index].start,
+              length: slots[index].length,
               fit: "cover",
               // zoomIn은 1.3배까지 밀고 들어와 화면 가장자리를 크게 먹는다. 사진도 출처 표기도
               // 그만큼 잘려나가므로, 1.1배까지만 움직이는 느린 쪽을 쓴다.
               effect: "zoomInSlow",
-            }],
+            })),
           },
         ],
       },
