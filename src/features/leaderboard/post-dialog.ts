@@ -77,6 +77,24 @@ export function openPostDialog(root: HTMLElement, post: DeployedPostMetric): voi
 }
 
 /**
+ * 열린 것이 있으면 닫는다. **다시 그리기 전에** 부른다.
+ *
+ * ⚠️ render() 가 root.innerHTML 을 갈아 끼우면 열린 다이얼로그가 말없이 사라진다.
+ *    두 화면 다 그렇다 — deck 은 폭 800 경계·auth-changed·model-changed 셋에서,
+ *    성과는 post-published 에서(renderLoading 이 400ms 안에 지운다).
+ *
+ * ⚠️ 되살리지 않고 닫는 쪽을 골랐다. 되살리려면 어느 글이었는지 기억했다가 상세를
+ *    다시 받아야 하고 연타 대응(detailPending)까지 얽힌다. 창을 크게 바꾸면 창이
+ *    닫히는 것은 사용자에게도 납득이 된다.
+ *
+ * ⚠️ 열린 것이 없을 때도 이 함수가 돈다(작업 홈은 뜰 때마다 render() 가 돈다).
+ *    그때 아무 일도 없어야 한다 — [open] 으로 좁히고 ?. 로 받는다.
+ */
+export function closePostDialog(root: HTMLElement): void {
+  root.querySelector<HTMLDialogElement>(".leaderboard-post-dialog[open]")?.close();
+}
+
+/**
  * 닫는 길 셋을 root 에 건다. openPostDialog 을 쓰는 화면은 마운트할 때 한 번 부른다.
  *
  * 다이얼로그가 render() 마다 새로 만들어지므로 요소가 아니라 root 에 위임한다.

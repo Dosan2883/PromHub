@@ -26,7 +26,7 @@ import {
   sumTrend,
   trendChange,
 } from "./leaderboard-metrics";
-import { bindPostDialog, openPostDialog } from "./post-dialog";
+import { bindPostDialog, closePostDialog, openPostDialog } from "./post-dialog";
 
 function escapeHtml(value: string): string {
   const element = document.createElement("span");
@@ -260,6 +260,9 @@ function accountDialog(accounts: SocialAccount[]): string {
 }
 
 function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: LeaderboardMetric): void {
+  // ⚠️ 아래 innerHTML 이 열린 상세 다이얼로그를 함께 지운다. render 가 셀으로 갈려 있어
+  //    세 자리에 각각 둔다 — load() 에만 넣으면 지표 변경 경로가 빠진다.
+  closePostDialog(root);
   const connected = new Set(data.accounts.filter((account) => account.connected).map((account) => account.platform));
   const visibleTrends = data.trends.filter((trend) => connected.has(trend.platform));
   root.innerHTML = `
@@ -313,6 +316,9 @@ function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: Leaderb
 }
 
 function renderLoading(root: HTMLElement): void {
+  // ⚠️ 아래 innerHTML 이 열린 상세 다이얼로그를 함께 지운다. render 가 셀으로 갈려 있어
+  //    세 자리에 각각 둔다 — load() 에만 넣으면 지표 변경 경로가 빠진다.
+  closePostDialog(root);
   root.innerHTML = `
     <main class="leaderboard leaderboard--loading" aria-busy="true" aria-labelledby="leaderboard-loading-title">
       <p class="leaderboard-eyebrow">PERFORMANCE LEADERBOARD</p>
@@ -324,6 +330,9 @@ function renderLoading(root: HTMLElement): void {
 }
 
 function renderError(root: HTMLElement, error: unknown): void {
+  // ⚠️ 아래 innerHTML 이 열린 상세 다이얼로그를 함께 지운다. render 가 셀으로 갈려 있어
+  //    세 자리에 각각 둔다 — load() 에만 넣으면 지표 변경 경로가 빠진다.
+  closePostDialog(root);
   const message = error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다.";
   root.innerHTML = `
     <main class="leaderboard">

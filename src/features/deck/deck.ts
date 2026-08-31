@@ -2,7 +2,7 @@ import { getCurrentUser } from "../auth/auth-state";
 import { fetchPhotos } from "../gallery/gallery-api";
 import type { Photo } from "../gallery/types";
 import { fetchLeaderboard, fetchLeaderboardPost } from "../leaderboard/leaderboard-api";
-import { bindPostDialog, openPostDialog } from "../leaderboard/post-dialog";
+import { bindPostDialog, closePostDialog, openPostDialog } from "../leaderboard/post-dialog";
 import {
   METRICS,
   PERIOD_OPTIONS,
@@ -685,6 +685,12 @@ export function mountDeck(root: HTMLElement): void {
   let drawerPending: AbortController | undefined;
 
   const render = (): void => {
+    // ⚠️ 아래 innerHTML 이 열린 상세 다이얼로그를 함께 지운다. 계기(폭 800 경계 ·
+    //    auth-changed · model-changed)마다 막지 않고 여기서 한 번 막는다 —
+    //    원인은 「다시 그리면 사라진다」이므로 다시 그리는 자리가 맞고, 계기가
+    //    하나 더 늘어도 저절로 덮인다. 열린 것이 없으면 아무 일도 없다.
+    closePostDialog(root);
+
     // 서랍은 상태가 바뀔 때마다 통째로 다시 그린다. 검색칸도 새 요소가 되므로
     // 엔터로 검색하면 커서가 빠진다. 치던 자리까지 되살린다.
     // 서랍을 닫는 render 는 검색칸이 사라지므로 next 가 없어 저절로 건너뛴다.
