@@ -14,7 +14,7 @@ const runtimeConfig = loadServerRuntimeConfig();
  * 없앨 것이 아니기 때문이다. 대신 누가 만들었는지 알아볼 수 없게 지운다 —
  * 그래야 개인정보가 아니게 되어 기간 제한 없이 보존할 수 있다.
  */
-const WITHDRAWN_CREATOR_NAME = "탈퇴한 회원";
+export const WITHDRAWN_CREATOR_NAME = "탈퇴한 회원";
 
 type RouteDependencies = {
   readBody(request: IncomingMessage): Promise<unknown>;

@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { randomUUID } from "node:crypto";
-import { handleAuthRoute } from "./features/auth/auth-routes.js";
+import { WITHDRAWN_CREATOR_NAME, handleAuthRoute } from "./features/auth/auth-routes.js";
 import { getAuthenticatedUser } from "./features/auth/session.js";
 import { readUsers, saveUsers } from "./features/auth/users-store.js";
 import { handleContentStudioRoute } from "./features/content-studio/content-studio-routes.js";
@@ -173,8 +173,55 @@ const server = createServer(async (request, response) => {
         return;
       }
       const bookmarkIds = new Set(viewer?.bookmarks ?? []);
+      // 어디를 뒤질지 고를 수 있게 한다. "제주"가 지역인지 글에 나온 말인지에 따라
+      // 찾고 싶은 것이 달라진다 — 전체로만 두면 지역을 찾는데 본문에 스친 글까지 걸린다.
+      const keyword = (requestUrl.searchParams.get("keyword") ?? "").trim().toLowerCase();
+      const field = requestUrl.searchParams.get("field") ?? "all";
+      const searchFields = (post: StoredPost): (string | undefined)[] => {
+        // 범위마다 뜻이 하나씩만 되게 나눈다. 촬영지와 소속을 한 이름에 묶으면
+        // 「지역」이 무엇을 말하는지 쓰는 사람이 알 수 없다.
+        // 탈퇴 자리표시는 이름이 아니다. 계정이 사라져 찾을 대상이 없으므로 제작자 검색에서 뺀다 —
+        // 다른 서비스도 작성자를 계정으로 찾기 때문에 탈퇴한 사람은 자연히 검색되지 않는다.
+        // 글 내용·제작 지자체로는 그대로 찾아진다. 그 지자체가 만든 것은 사실이기 때문이다.
+        const creator = [post.author, post.creatorName].filter((value) => value !== WITHDRAWN_CREATOR_NAME);
+        const municipality = [post.province, post.district];
+        const content = [post.title, post.content, post.generation?.topic, ...(post.generation?.hashtags ?? [])];
+        if (field === "creator") return creator;
+        if (field === "municipality") return municipality;
+        if (field === "content") return content;
+        // 촬영지는 따로 고르는 자리를 두지 않는다 — AI가 장소 이름을 본문에 쓰므로
+        // 글 내용으로 대부분 찾아진다. 다만 안 쓰인 경우에도 못 찾는 일이 없도록 전체에는 넣는다.
+        return [...content, ...creator, ...municipality, post.media?.imageSource?.location];
+      };
+      const matches = (post: StoredPost): boolean => {
+        if (!keyword) return true;
+        return searchFields(post).some((value) => typeof value === "string" && value.toLowerCase().includes(keyword));
+      };
+
+      /**
+       * 기간은 화면이 계산한 실제 시각(ISO)으로 받는다.
+       * 「2026-08-31」 같은 날짜만 받아 여기서 자르면 보는 사람의 시간대와 어긋난다 —
+       * 한국 시각 8월 31일 오전 1시는 UTC 로 8월 30일이라, 화면에 8월 31일로 보이는 글이 빠진다.
+       * from 은 포함, to 는 미포함이라 화면이 「하루 뒤 0시」를 보낸다.
+       */
+      const from = requestUrl.searchParams.get("from") ?? "";
+      const to = requestUrl.searchParams.get("to") ?? "";
+      const inRange = (post: StoredPost): boolean => (
+        (!from || post.createdAt >= from) && (!to || post.createdAt < to)
+      );
+
+      /**
+       * 숏폼·사진첩 탭이 쓰는 거르기. 화면에서 걸러 두면 「저장된 홍보물 N개」가
+       * 그 페이지에 온 것만 세게 되어 실제 개수와 어긋난다.
+       */
+      const has = requestUrl.searchParams.get("has") ?? "";
+      const hasAsset = (post: StoredPost): boolean => {
+        if (has === "video") return Boolean(post.media?.shortFormVideoUrl);
+        if (has === "image") return Boolean(post.media?.cardNewsImageUrl);
+        return true;
+      };
       const posts = (await readPosts(runtimeConfig.dataDirectory))
-        .filter((post) => (!mine || post.creatorId === viewer?.id) && (!bookmarked || bookmarkIds.has(post.id)))
+        .filter((post) => (!mine || post.creatorId === viewer?.id) && (!bookmarked || bookmarkIds.has(post.id)) && matches(post) && inRange(post) && hasAsset(post))
         .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
       const totalItems = posts.length;
       const totalPages = Math.max(1, Math.ceil(totalItems / limit));

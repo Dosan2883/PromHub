@@ -1,4 +1,4 @@
-import { fetchPosts } from "./post-api";
+import { POSTS_PER_PAGE, fetchPosts } from "./post-api";
 import { setBookmark } from "./bookmark-api";
 import { getCurrentUser, setCurrentUser } from "../auth/auth-state";
 import type { Post, PostPage } from "./types";
@@ -30,6 +30,25 @@ const FEED_COPY: Record<FeedMode, { title: string; empty: string; hint: string; 
     hint: "홍보물 만들기에서 카드뉴스 이미지를 만들어 저장하면 여기 모아서 볼 수 있습니다.",
     note: (count) => (count === 0 ? "저장된 사진 없음" : `저장된 사진 ${count.toLocaleString("ko-KR")}개`),
   },
+};
+
+/** 검색 범위. 「제주」가 지역인지 글에 나온 말인지에 따라 찾고 싶은 것이 달라진다. */
+const SEARCH_FIELDS: Array<[string, string]> = [
+  ["all", "전체"],
+  ["content", "글 내용"],
+  ["municipality", "제작 지자체"],
+  ["creator", "제작자"],
+];
+
+/** 한 페이지에 몇 개를 볼지. 서버 상한(100) 안에서 고른다. */
+const PAGE_SIZES = [10, 20, 30, 40, 50];
+
+const SEARCH_PLACEHOLDERS: Record<string, string> = {
+  // 고르는 칸에 적힌 말과 맞춘다. 「지역」은 촬영지인지 소속인지 갈려서 쓰지 않기로 한 말이다.
+  all: "지자체·제작자·글 내용으로 찾기",
+  content: "제목·본문·해시태그로 찾기",
+  municipality: "시·도 또는 시·군·구로 찾기",
+  creator: "제작자 이름으로 찾기",
 };
 
 function matchesMode(post: Post, mode: FeedMode): boolean {
@@ -200,29 +219,98 @@ function emptyState(mode: FeedMode): string {
       </div>`;
 }
 
-function renderPosts(root: HTMLElement, postPage: PostPage, mode: FeedMode): void {
-  const copy = FEED_COPY[mode];
-  const filteredPosts = postPage.posts.filter((post) => matchesMode(post, mode));
-  const isEmpty = filteredPosts.length === 0;
+/**
+ * 검색 상자는 한 번만 그리고 그대로 둔다.
+ * 목록을 다시 그릴 때 함께 새로 만들면 타이핑 중에 입력칸이 사라져 글자가 먹히지 않는다.
+ * 그래서 결과만 갈아 끼우고 이 상자는 건드리지 않는다.
+ */
+function renderShell(root: HTMLElement, mode: FeedMode, field: string, keyword: string, from: string, to: string, pageSize: number): void {
   root.innerHTML = `
     <section class="post-feed" aria-labelledby="page-title">
       <header class="feed-head">
         <div class="feed-head__id">
-          <h1 class="feed-head__title" id="page-title">${escapeHtml(copy.title)}</h1>
-          <p class="feed-head__note">${escapeHtml(copy.note(filteredPosts.length))}</p>
+          <h1 class="feed-head__title" id="page-title">${escapeHtml(FEED_COPY[mode].title)}</h1>
+          <!-- 검색 결과를 소리로 알리는 자리. 목록에 붙이면 카드 30장을 통째로 읽어 못 쓴다.
+               이 문구는 다시 만들지 않고 글자만 바꾸므로 낭독기가 변화를 알아챈다. -->
+          <p class="feed-head__note" role="status"></p>
         </div>
         <button class="refresh-button" type="button">새로고침</button>
       </header>
+      <form class="feed-search" role="search">
+        <select class="feed-search__field" aria-label="검색 범위">${SEARCH_FIELDS
+    .map(([value, label]) => `<option value="${value}"${value === field ? " selected" : ""}>${escapeHtml(label)}</option>`)
+    .join("")}
+        </select>
+        <input
+          class="feed-search__input"
+          type="search"
+          name="keyword"
+          value="${escapeHtml(keyword)}"
+          placeholder="${escapeHtml(SEARCH_PLACEHOLDERS[field] ?? SEARCH_PLACEHOLDERS.all)}"
+          aria-label="홍보물 검색" />
+        <button class="feed-search__wipe" type="button" data-keyword-clear aria-label="검색어 지우기" hidden>×</button>
+        <span class="feed-search__dates">
+          <!-- 「부터·까지」는 날짜 뒤에 온다. 한국어에서는 「8월 1일부터」처럼 뒤에 붙는 말이라
+               앞에 두면 영어 어순이 되어 읽기가 걸린다. -->
+          <label class="feed-search__date">
+            <input class="feed-search__from" type="date" value="${escapeHtml(from)}"${to ? ` max="${escapeHtml(to)}"` : ""} aria-label="시작 날짜" />
+            <span>부터</span>
+          </label>
+          <label class="feed-search__date">
+            <input class="feed-search__to" type="date" value="${escapeHtml(to)}"${from ? ` min="${escapeHtml(from)}"` : ""} aria-label="종료 날짜" />
+            <span>까지</span>
+          </label>
+          <button class="feed-search__clear" type="button" data-search-clear hidden>날짜 지우기</button>
+        </span>
+        <!-- 검색 줄에 둔다. 목록 끝에 두면 누를 때마다 목록 길이가 달라져 화면이 뛴다 —
+             여기라면 이미 맨 위라 움직일 곳이 없다. 결과가 없을 때도 사라지지 않는다.
+             label 로 감싸지 않는다. 라벨은 받은 클릭을 안쪽 컨트롤로 다시 넘겨,
+             select 를 직접 누르면 열린 목록이 그 두 번째 클릭에 곧바로 닫힌다. -->
+        <span class="feed-search__size">
+          <span class="feed-search__size-label" aria-hidden="true">한 페이지에</span>
+          <select class="feed-search__size-select" aria-label="한 페이지에 볼 개수">${PAGE_SIZES
+    .map((size) => `<option value="${size}"${size === pageSize ? " selected" : ""}>${size}개</option>`)
+    .join("")}
+          </select>
+        </span>
+      </form>
+      <div class="feed-results"></div>
+    </section>`;
+}
+
+function renderPosts(root: HTMLElement, postPage: PostPage, mode: FeedMode, keyword = "", field = "all"): void {
+  const copy = FEED_COPY[mode];
+  const filteredPosts = postPage.posts.filter((post) => matchesMode(post, mode));
+  const isEmpty = filteredPosts.length === 0;
+  const results = root.querySelector<HTMLElement>(".feed-results");
+  if (!results) return;
+  const note = root.querySelector<HTMLElement>(".feed-head__note");
+  // 페이지에 온 것이 아니라 조건에 맞는 전체 개수를 보여준다.
+  if (note) note.textContent = copy.note(postPage.totalItems);
+  const clear = root.querySelector<HTMLElement>("[data-search-clear]");
+  // 「날짜 지우기」는 날짜만 맡는다. 검색어는 그 옆의 × 가 지운다.
+  if (clear) clear.hidden = !root.querySelector<HTMLInputElement>(".feed-search__from")?.value
+    && !root.querySelector<HTMLInputElement>(".feed-search__to")?.value;
+  const wipe = root.querySelector<HTMLElement>("[data-keyword-clear]");
+  if (wipe) wipe.hidden = !keyword;
+  const input = root.querySelector<HTMLInputElement>(".feed-search__input");
+  if (input) input.placeholder = SEARCH_PLACEHOLDERS[field] ?? SEARCH_PLACEHOLDERS.all;
+  results.innerHTML = `
       <div class="post-list"${mode !== "all" ? ' data-mode="' + mode + '"' : ""} aria-live="polite">
-        ${isEmpty ? emptyState(mode) : filteredPosts.map((post) => postCard(post, { compact: mode !== "all" })).join("")}
+        ${isEmpty
+    ? (keyword
+      ? `<p class="feed-search__none" role="status">「${escapeHtml(keyword)}」에 해당하는 홍보물이 없습니다.</p>`
+      : (root.querySelector<HTMLInputElement>(".feed-search__from")?.value || root.querySelector<HTMLInputElement>(".feed-search__to")?.value
+        ? '<p class="feed-search__none" role="status">고른 기간에 만든 홍보물이 없습니다.</p>'
+        : emptyState(mode)))
+    : filteredPosts.map((post) => postCard(post, { compact: mode !== "all" })).join("")}
       </div>
       ${isEmpty ? "" : `
       <nav class="pagination" aria-label="게시물 페이지">
         <button type="button" data-page="${postPage.page - 1}" ${postPage.page <= 1 ? "disabled" : ""}>이전</button>
         <span>${postPage.page} / ${postPage.totalPages}</span>
         <button type="button" data-page="${postPage.page + 1}" ${postPage.page >= postPage.totalPages ? "disabled" : ""}>다음</button>
-      </nav>`}
-    </section>`;
+      </nav>`}`;
 }
 
 function renderError(root: HTMLElement, error: unknown): void {
@@ -398,17 +486,69 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
     return Math.min(Math.max(Math.trunc(value), 1), Math.max(last, 1));
   };
 
+  /** 검색어와 뒤질 범위. 범위는 SEARCH_FIELDS 의 값 중 하나다. */
+  let keyword = "";
+  let searchField = "all";
+  let fromDate = "";
+  let toDate = "";
+  let pageSize = POSTS_PER_PAGE;
+  let searchTimer = 0;
+  /** 진행 중인 요청. 빨리 치면 늦게 온 옛 응답이 새 결과를 덮어쓴다. */
+  let inFlight: AbortController | undefined;
+
+  /**
+   * 화면에서 고른 날짜(그 지역의 하루)를 실제 시각으로 바꾼다.
+   * 날짜 글자를 그대로 서버에 넘기면 시간대가 어긋나, 화면에 8월 31일로 보이는 글이
+   * UTC 로는 8월 30일이라 빠지는 일이 생긴다. 끝날은 그날을 포함하도록 하루 뒤 0시를 보낸다.
+   */
+  const dayStart = (value: string, plusDays = 0): string => {
+    if (!value) return "";
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(year, month - 1, day + plusDays).toISOString();
+  };
+
   const load = async (page = currentPage): Promise<void> => {
     const target = clampPage(page);
-    root.innerHTML = '<p class="loading" role="status">게시물을 불러오는 중…</p>';
+    // 껍데기(제목·검색 상자)는 없을 때만 만든다. 매번 다시 그리면 타이핑이 끊긴다.
+    if (!root.querySelector(".feed-results")) renderShell(root, mode, searchField, keyword, fromDate, toDate, pageSize);
+    const results = root.querySelector<HTMLElement>(".feed-results");
+    if (results) {
+      // 결과를 비우면 문서가 짧아진다. 그러면 브라우저가 스크롤을 갈 데까지 끌어당겨,
+      // 맨 아래에서 개수를 바꾼 사람이 맨 위로 튕겨 나간다. 자리를 잡아 두어 보던 곳에 머물게 한다.
+      results.style.minHeight = `${results.offsetHeight}px`;
+      results.innerHTML = '<p class="loading" role="status">게시물을 불러오는 중…</p>';
+    }
+    inFlight?.abort();
+    const controller = new AbortController();
+    inFlight = controller;
     try {
-      const postPage = await fetchPosts(target);
+      const postPage = await fetchPosts(target, controller.signal, {
+        keyword,
+        field: searchField,
+        from: dayStart(fromDate),
+        to: dayStart(toDate, 1),
+        has: mode === "all" ? "" : mode,
+        limit: pageSize,
+      });
       currentPage = postPage.page;
       lastPage = postPage;
-      renderPosts(root, postPage, mode);
+      renderPosts(root, postPage, mode, keyword, searchField);
     } catch (error) {
+      // 새 검색이 앞선 요청을 끊은 것은 오류가 아니다. 화면은 새 요청이 채운다.
+      if (controller.signal.aborted) return;
       renderError(root, error);
+    } finally {
+      // 뒤이은 요청이 잡아 둔 자리는 그쪽이 풀게 둔다. 여기서 풀면 그 사이에 화면이 주저앉는다.
+      if (results && inFlight === controller) results.style.minHeight = "";
     }
+  };
+
+  /**
+   * 페이지를 넘겼으면 처음부터 보여준다.
+   * 목록이 아니라 구역 맨 위를 잡는다 — 목록에 맞추면 제목과 검색 상자가 위로 잘려 나간다.
+   */
+  const showFromTop = (): void => {
+    root.querySelector(".post-feed")?.scrollIntoView({ block: "start", behavior: "instant" });
   };
 
   /**
@@ -416,12 +556,118 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
    * 로그인 상태가 바뀌면 다시 그려야 버튼이 나타나고 사라진다.
    */
   window.addEventListener("promhub:auth-changed", () => {
-    if (lastPage) renderPosts(root, lastPage, mode);
+    if (lastPage) renderPosts(root, lastPage, mode, keyword, searchField);
+  });
+
+  // 글자마다 서버를 부르지 않고 잠깐 모았다 보낸다. 사진첩 검색과 같은 방식이다.
+  const onKeywordChanged = (target: HTMLInputElement, immediate: boolean): void => {
+    keyword = target.value.trim();
+    // 결과를 기다리지 않고 바로 보인다. 지울 것이 있는데 지우는 단추가 늦게 뜨면 어색하다.
+    const wipe = root.querySelector<HTMLElement>("[data-keyword-clear]");
+    if (wipe) wipe.hidden = !keyword;
+    window.clearTimeout(searchTimer);
+    if (immediate) void load(1);
+    else searchTimer = window.setTimeout(() => void load(1), 300);
+  };
+
+  root.addEventListener("input", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || !target.classList.contains("feed-search__input")) return;
+    onKeywordChanged(target, false);
+  });
+
+  // 엔터·Esc 가 보내는 이벤트(브라우저가 그리는 ✕ 는 CSS 로 감춰 우리 것을 쓴다).
+  // 뜻이 분명한 동작이라 기다리지 않고 바로 찾는다.
+  root.addEventListener("search", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || !target.classList.contains("feed-search__input")) return;
+    onKeywordChanged(target, true);
+  });
+
+  root.addEventListener("change", (event) => {
+    const target = event.target;
+    if (target instanceof HTMLSelectElement && target.classList.contains("feed-search__size-select")) {
+      // 한 페이지 개수가 바뀌면 지금 페이지 번호는 뜻이 달라진다. 첫 페이지부터 다시 본다.
+      pageSize = Number(target.value) || POSTS_PER_PAGE;
+      window.clearTimeout(searchTimer);
+      void load(1);
+      return;
+    }
+
+    if (target instanceof HTMLSelectElement && target.classList.contains("feed-search__field")) {
+      searchField = target.value;
+      // 범위를 바꾸는 것은 뜻이 분명한 동작이라 기다리지 않고 바로 찾는다.
+      window.clearTimeout(searchTimer);
+      void load(1);
+      return;
+    }
+    if (!(target instanceof HTMLInputElement)) return;
+    const fromBox = root.querySelector<HTMLInputElement>(".feed-search__from");
+    const toBox = root.querySelector<HTMLInputElement>(".feed-search__to");
+    if (!fromBox || !toBox) return;
+
+    if (target === fromBox) {
+      fromDate = target.value;
+      // 끝날이 시작날보다 앞이면 뒤집힌 기간이 된다. 끝날을 시작날에 맞춰 끌어올린다.
+      if (toDate && fromDate && toDate < fromDate) {
+        toDate = fromDate;
+        toBox.value = fromDate;
+      }
+    } else if (target === toBox) {
+      toDate = target.value;
+      if (fromDate && toDate && toDate < fromDate) {
+        fromDate = toDate;
+        fromBox.value = toDate;
+      }
+    } else {
+      return;
+    }
+
+    // 달력에서 애초에 못 고르게 막는다. 고친 뒤에 알리는 것보다 낫다.
+    toBox.min = fromDate;
+    fromBox.max = toDate;
+
+    window.clearTimeout(searchTimer);
+    void load(1);
+  });
+
+  // 엔터로 새로고침하며 화면이 다시 뜨는 것을 막는다.
+  root.addEventListener("submit", (event) => {
+    if ((event.target as HTMLElement).classList.contains("feed-search")) {
+      event.preventDefault();
+      window.clearTimeout(searchTimer);
+      void load(1);
+    }
   });
 
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
     if (!target) return;
+
+    if (target.closest("[data-keyword-clear]")) {
+      keyword = "";
+      const box = root.querySelector<HTMLInputElement>(".feed-search__input");
+      if (box) {
+        box.value = "";
+        box.focus();
+      }
+      window.clearTimeout(searchTimer);
+      void load(1);
+      return;
+    }
+
+    if (target.closest("[data-search-clear]")) {
+      fromDate = "";
+      toDate = "";
+      for (const box of root.querySelectorAll<HTMLInputElement>(".feed-search__from, .feed-search__to")) {
+        box.value = "";
+        box.removeAttribute("min");
+        box.removeAttribute("max");
+      }
+      window.clearTimeout(searchTimer);
+      void load(1);
+      return;
+    }
 
     if (target.closest(".refresh-button")) {
       void load();
@@ -437,7 +683,8 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
 
     const page = target.closest<HTMLElement>("[data-page]")?.dataset.page;
     if (page) {
-      void load(Number(page));
+      // 넘김 단추는 맨 아래에 있어, 그대로 두면 새 페이지의 마지막 카드부터 보게 된다.
+      void load(Number(page)).then(showFromTop);
       return;
     }
 

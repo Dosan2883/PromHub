@@ -1046,7 +1046,7 @@ html.native-shell .shortform-panel .edit-block {
 .post-provenance__badge[data-kind="tourism-api"] { background: var(--tone-mint-bg); color: var(--tone-mint-ink); }
 .post-provenance__badge[data-kind="ai-generated"] { background: var(--tone-amber-bg); color: var(--tone-amber-ink); }
 
-.pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 28px; color: var(--muted); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; margin-top: 28px; color: var(--muted); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 .pagination button:disabled { opacity: 0.4; }
 
 /* 빈 상태. 규격 자리와 진입 경로로 허전함을 채운다. */
@@ -1417,6 +1417,103 @@ html.native-shell .shortform-panel .edit-block {
   font-size: var(--text-eyebrow-size);
   font-variant-numeric: tabular-nums;
 }
+/* 피드 검색. 사진첩 검색과 같은 자리에 두어 두 화면이 같은 방식으로 찾게 한다. */
+.feed-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 20px; }
+.feed-search__field {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 10px 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-caption-size);
+}
+.feed-search__field:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.feed-search__input {
+  /* 다른 칸에 밀려 「지역」만 남을 만큼 줄어들지 않게 한다. 자리가 모자라면 줄을 바꾼다. */
+  flex: 1 1 220px;
+  min-width: 180px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  /* 오른쪽은 × 가 얹히는 자리라 넉넉히 비운다. 안 그러면 긴 검색어가 × 밑으로 들어간다. */
+  padding: 10px 42px 10px 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-body-size);
+}
+.feed-search__input::placeholder { color: var(--faint); }
+/* 브라우저가 그리는 ✕ 를 숨긴다. 우리가 그린 것과 둘이 겹쳐 보인다 —
+   나타나는 조건이 브라우저마다 달라 우리 것 하나로 통일한다. */
+.feed-search__input::-webkit-search-cancel-button,
+.feed-search__input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.feed-search__input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.feed-search__clear {
+  flex: none;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-caption-size);
+  cursor: pointer;
+}
+/* 검색어 지우개. type="search" 의 ✕ 를 안 그리는 환경이 있어 직접 둔다. */
+.feed-search__wipe {
+  flex: none;
+  min-height: 0;
+  width: 28px;
+  height: 28px;
+  margin-left: -40px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0;
+  background: transparent;
+  color: var(--faint);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.feed-search__wipe[hidden] { display: none; }
+
+/* 좁은 화면에서 두 칸이 안 들어가면 줄을 바꾼다. 안 그러면 「까지」가 화면 밖으로 밀린다. */
+.feed-search__dates { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.feed-search__date { display: flex; min-width: 0; align-items: center; gap: 4px; color: var(--muted); font-size: var(--text-caption-size); }
+/* 좁은 화면에서 「부터」가 「부 / 터」로 쪼개진다. 두 글자는 붙여 둔다. */
+/* 날짜 칸과 조사 사이는 붙여 읽히도록 좁게 둔다. */
+.feed-search__date > span { flex: none; white-space: nowrap; }
+.feed-search__date input {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-caption-size);
+  font-family: var(--mono);
+}
+.feed-search__date input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.feed-search__none { margin: 32px 0; color: var(--muted); text-align: center; }
+/* 좁은 화면에서 개수 선택이 자리를 뺏어 「이전」이 「이 / 전」으로 쪼개진다.
+   글자는 붙여 두고, 자리가 모자라면 줄을 바꾸게 한다. */
+.pagination button { white-space: nowrap; }
+/* 한 페이지 개수. 검색 줄 오른쪽 끝에 둔다 — 목록을 얼마나 보여줄지도 고르기의 일부다. */
+.feed-search__size { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.feed-search__size-label { color: var(--muted); font-size: var(--text-caption-size); white-space: nowrap; }
+.feed-search__size-select {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-caption-size);
+}
+.feed-search__size-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) {
+  .feed-search__clear:hover { border-color: var(--accent); color: var(--accent); }
+  .feed-search__wipe:hover { color: var(--ink); }
+}
+
 .post-dialog__tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .post-dialog__tag { border-radius: 999px; padding: 5px 11px; background: var(--accent-tint); color: var(--accent-strong); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 600; }
 
