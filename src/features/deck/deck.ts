@@ -113,8 +113,12 @@ function storedModelNote(slot: "copy" | "cardNews" | undefined, fallback: string
 const DRAWER_REGIONS = ["전체", "서울", "부산", "강원", "충청", "전라", "경상", "제주"];
 const ALL_REGIONS = DRAWER_REGIONS[0];
 
-/** 한 번에 담을 수 있는 사진 수. 시안 4b 의 「최대 5장」이다. */
-const MAX_SELECTED = 5;
+/**
+ * 한 번에 담을 수 있는 사진 수. 사진첩의 MAX_STUDIO_PHOTOS 와 같은 값이어야 한다 —
+ * 받는 쪽(content-studio)에는 상한이 없어 보내는 쪽 둘이 각자 지킨다.
+ * 한쪽만 바꾸면 같은 스튜디오에 경로마다 다른 장수가 들어간다.
+ */
+const MAX_SELECTED = 10;
 
 /** 서랍 격자 스켈레톤 칸 수. 한 화면에 들어오는 6칸을 채운다. */
 const DRAWER_SKELETON = 6;
@@ -792,7 +796,14 @@ export function mountDeck(root: HTMLElement): void {
     const at = selected.findIndex((item) => item.id === photoId);
     if (at >= 0) selected = selected.filter((item) => item.id !== photoId);
     else if (selected.length < MAX_SELECTED) selected = [...selected, photo];
-    else return; // 가득 찼다. 무엇도 바꾸지 않는다.
+    else {
+      // 가득 찼다. 잠자코 안 담으면 누른 사람은 클릭이 안 먹은 줄 안다.
+      // 사진첩(gallery.ts)이 같은 자리에서 같은 문구로 알린다. 두 경로가 다른 말을 하면 안 된다.
+      window.dispatchEvent(new CustomEvent("promhub:notice", {
+        detail: { message: `사진은 한 번에 ${MAX_SELECTED}장까지 담을 수 있습니다.` },
+      }));
+      return;
+    }
     render();
   };
 
