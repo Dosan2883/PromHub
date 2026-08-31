@@ -1,5 +1,18 @@
-import { fetchAudioGuides, fetchPhotos, fetchTourismDataConfig } from "./gallery-api";
-import type { AudioGuide, GalleryAuthDetail, Photo, StudioPhotoSelection, TourismDataConfig } from "./types";
+import {
+  fetchAudioGuides,
+  fetchPhotos,
+  fetchTourismDataConfig,
+  fetchTourismPhotoStatus,
+  fetchTourismPlace,
+} from "./gallery-api";
+import type {
+  AudioGuide,
+  GalleryAuthDetail,
+  Photo,
+  StudioPhotoSelection,
+  TourismDataConfig,
+  TourismPlaceDetail,
+} from "./types";
 
 const REGIONS = ["전체", "서울", "부산", "강원", "충청", "전라", "경상", "제주"];
 
@@ -84,6 +97,26 @@ const SKELETON_ROWS: Array<{ height: number; ratios: number[] }> = [
   { height: 268, ratios: [1.5, 1, 0.75] },
 ];
 
+const NAVER_MAP_SCRIPT_ID = "promhub-naver-map-sdk";
+const NAVER_MAP_CALLBACK = "__promhubNaverMapsReady";
+const NAVER_MAP_LOAD_TIMEOUT_MS = 10_000;
+
+type NaverMapsApi = {
+  LatLng: new (latitude: number, longitude: number) => unknown;
+  Map: new (element: HTMLElement, options: { center: unknown; zoom: number; zoomControl: boolean }) => unknown;
+  Marker: new (options: { position: unknown; map: unknown; title: string }) => unknown;
+};
+
+declare global {
+  interface Window {
+    naver?: { maps?: NaverMapsApi | null };
+    navermap_authFailure?: () => void;
+    __promhubNaverMapsReady?: () => void;
+  }
+}
+
+let naverMapsPromise: Promise<NaverMapsApi> | undefined;
+
 type GalleryRow = {
   photos: Photo[];
   /** 계산된 행 높이. 1열 구간에서는 행 계산을 하지 않아 비어 있다. */
@@ -114,6 +147,100 @@ function safeMediaUrl(value: string | undefined): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+function naverMapSearchUrl(place: TourismPlaceDetail): string {
+  const query = [place.title, place.address].filter(Boolean).join(" ");
+  return `https://map.naver.com/p/search/${encodeURIComponent(query)}`;
+}
+
+function readyNaverMaps(): NaverMapsApi | undefined {
+  const maps = window.naver?.maps;
+  if (
+    !maps
+    || typeof maps.LatLng !== "function"
+    || typeof maps.Map !== "function"
+    || typeof maps.Marker !== "function"
+  ) return undefined;
+  return maps;
+}
+
+function loadNaverMaps(ncpKeyId: string): Promise<NaverMapsApi> {
+  const loaded = readyNaverMaps();
+  if (loaded) return Promise.resolve(loaded);
+  if (naverMapsPromise) return naverMapsPromise;
+
+  const loading = new Promise<NaverMapsApi>((resolve, reject) => {
+    let settled = false;
+    const previousAuthFailure = window.navermap_authFailure;
+    let pollId = 0;
+    let timeoutId = 0;
+
+    const cleanup = (): void => {
+      window.clearInterval(pollId);
+      window.clearTimeout(timeoutId);
+      if (window.__promhubNaverMapsReady === onReady) delete window.__promhubNaverMapsReady;
+      if (window.navermap_authFailure === onAuthFailure) {
+        if (previousAuthFailure) window.navermap_authFailure = previousAuthFailure;
+        else delete window.navermap_authFailure;
+      }
+    };
+    const succeedWhenReady = (): boolean => {
+      if (settled) return true;
+      const maps = readyNaverMaps();
+      if (!maps) return false;
+      settled = true;
+      cleanup();
+      resolve(maps);
+      return true;
+    };
+    const fail = (message: string): void => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      document.getElementById(NAVER_MAP_SCRIPT_ID)?.remove();
+      reject(new Error(message));
+    };
+    const onReady = (): void => {
+      succeedWhenReady();
+    };
+    const onAuthFailure = (): void => {
+      try {
+        previousAuthFailure?.();
+      } finally {
+        fail("네이버 지도 인증에 실패했습니다. Dynamic Map 선택과 Web 서비스 URL 등록을 확인해 주세요.");
+      }
+    };
+
+    window.__promhubNaverMapsReady = onReady;
+    window.navermap_authFailure = onAuthFailure;
+    const existing = document.querySelector<HTMLScriptElement>(`#${NAVER_MAP_SCRIPT_ID}`);
+    if (existing) {
+      existing.addEventListener("load", succeedWhenReady, { once: true });
+      existing.addEventListener("error", () => fail("네이버 지도 SDK를 불러오지 못했습니다."), { once: true });
+    } else {
+      const script = document.createElement("script");
+      const url = new URL("https://oapi.map.naver.com/openapi/v3/maps.js");
+      url.searchParams.set("ncpKeyId", ncpKeyId);
+      url.searchParams.set("callback", NAVER_MAP_CALLBACK);
+      script.id = NAVER_MAP_SCRIPT_ID;
+      script.src = url.href;
+      script.async = true;
+      script.addEventListener("error", () => fail("네이버 지도 SDK를 불러오지 못했습니다."), { once: true });
+      document.head.append(script);
+    }
+
+    pollId = window.setInterval(succeedWhenReady, 50);
+    timeoutId = window.setTimeout(
+      () => fail("네이버 지도 SDK 초기화 시간이 초과되었습니다. Web 서비스 URL과 키를 확인해 주세요."),
+      NAVER_MAP_LOAD_TIMEOUT_MS,
+    );
+  });
+  naverMapsPromise = loading.catch((error: unknown) => {
+    naverMapsPromise = undefined;
+    throw error;
+  });
+  return naverMapsPromise;
 }
 
 function photoRatio(photo: Photo): number {
@@ -258,10 +385,10 @@ function photoFrame(photo: Photo, ratioSum: number): string {
   // <figcaption>은 <figure>의 첫째나 막내여야 유효해서 버튼 뒤(막내)에 두고,
   // 대신 캡션이 클릭을 먹지 않도록 CSS에서 pointer-events를 끈다.
   return `
-          <figure class="gallery-photo" style="--photo-ratio: ${ratio.toFixed(4)}; --photo-grow: ${(ratio / ratioSum).toFixed(4)};">
+          <figure class="gallery-photo" data-photo-card-id="${escapeHtml(photo.id)}" style="--photo-ratio: ${ratio.toFixed(4)}; --photo-grow: ${(ratio / ratioSum).toFixed(4)};">
             ${imageUrl
-    ? `<img class="gallery-photo__image" src="${escapeHtml(imageUrl)}" alt="" loading="lazy" data-fallback="${escapeHtml(ratioLabel(photo))}" />`
-    : `<span class="gallery-photo__placeholder" aria-hidden="true">${escapeHtml(ratioLabel(photo))}</span>`}
+    ? `<img class="gallery-photo__image" src="${escapeHtml(imageUrl)}" alt="" loading="lazy" />`
+    : '<span class="gallery-photo__placeholder" data-kind="error" role="alert">이미지 주소를 확인할 수 없습니다.</span>'}
             <button
               class="gallery-photo__hit"
               type="button"
@@ -362,11 +489,101 @@ function audioGuideList(guides: AudioGuide[]): string {
 function providerState(config: TourismDataConfig | undefined): string {
   const photoReady = config?.photo.ready ?? false;
   const audioReady = config?.audio.ready ?? false;
+  const placeReady = config?.place?.ready ?? false;
+  const mapReady = config?.map?.ready ?? false;
   return `
         <div class="gallery-providers" aria-label="한국관광공사 API 연결 상태">
           <span class="gallery-provider" data-ready="${photoReady}">관광사진 ${photoReady ? "연결됨" : "키 필요"}</span>
           <span class="gallery-provider" data-ready="${audioReady}">오디오 가이드 ${audioReady ? "연결됨" : "키 필요"}</span>
+          <span class="gallery-provider" data-ready="${placeReady}">관광지 상세 ${placeReady ? "연결됨" : "키 필요"}</span>
+          <span class="gallery-provider" data-ready="${mapReady}">네이버 지도 ${mapReady ? "연결됨" : "키 필요"}</span>
         </div>`;
+}
+
+function placeDetailsMarkup(place: TourismPlaceDetail): string {
+  const homepageUrl = safeMediaUrl(place.homepageUrl);
+  const facts = place.facts.slice(0, 6).map((fact) => `
+              <div class="photo-place__fact">
+                <dt>${escapeHtml(fact.label)}</dt>
+                <dd>${escapeHtml(fact.value)}</dd>
+              </div>`).join("");
+  return `
+            <div class="photo-place__result">
+              <h4 class="photo-place__name">${escapeHtml(place.title)}</h4>
+              ${place.address ? `<p class="photo-place__address">${escapeHtml(place.address)}</p>` : ""}
+              ${place.overview
+    ? `<p class="photo-place__overview">${escapeHtml(place.overview)}</p>`
+    : '<p class="photo-place__overview" data-empty="true">한국관광공사에 등록된 소개 문구가 없습니다.</p>'}
+              ${facts ? `<dl class="photo-place__facts">${facts}</dl>` : ""}
+              <div class="photo-place__links">
+                ${place.telephone ? `<a href="tel:${escapeHtml(place.telephone.replace(/[^\d+]/g, ""))}">${escapeHtml(place.telephone)}</a>` : ""}
+                ${homepageUrl ? `<a href="${escapeHtml(homepageUrl)}" target="_blank" rel="noopener noreferrer">공식 홈페이지</a>` : ""}
+              </div>
+              <p class="photo-place__source">한국관광공사 국문 관광정보</p>
+            </div>`;
+}
+
+function placeEmptyMarkup(): string {
+  return `
+            <div class="photo-place__message" role="status">
+              <strong>연결된 관광지 정보가 없습니다</strong>
+              <span>사진 제목과 촬영 위치가 관광정보의 관광지명·주소와 일치할 때 상세 내용을 표시합니다.</span>
+            </div>`;
+}
+
+function placeErrorMarkup(error: unknown): string {
+  const message = error instanceof Error ? error.message : "관광지 정보를 불러오지 못했습니다.";
+  return `
+            <div class="photo-place__message" data-kind="error" role="alert">
+              <strong>관광지 정보를 불러오지 못했습니다</strong>
+              <span>${escapeHtml(message)}</span>
+              <button type="button" data-action="place-retry">다시 시도</button>
+            </div>`;
+}
+
+async function renderNaverMap(
+  root: HTMLElement,
+  place: TourismPlaceDetail,
+  ncpKeyId: string | undefined,
+): Promise<void> {
+  const externalUrl = naverMapSearchUrl(place);
+  const hasCoordinates = place.latitude !== undefined && place.longitude !== undefined;
+  if (!hasCoordinates) {
+    root.innerHTML = `
+      <div class="photo-map__empty" role="status">
+        <span>표시할 좌표가 없습니다.</span>
+        <a href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">네이버 지도에서 검색</a>
+      </div>`;
+    return;
+  }
+
+  root.innerHTML = `
+    <div class="photo-map__head">
+      <div>
+        <p class="photo-map__eyebrow">NAVER MAP</p>
+        <h4 class="photo-map__title">위치</h4>
+      </div>
+      <a href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">큰 지도 보기</a>
+    </div>
+    <div class="photo-map__canvas" data-map-state="${ncpKeyId ? "loading" : "empty"}" aria-label="${escapeHtml(place.title)} 위치 지도">
+      <p class="photo-map__status" role="status" aria-live="polite">${ncpKeyId ? "네이버 지도를 불러오는 중…" : "네이버 지도 키를 설정하면 지도가 이곳에 표시됩니다."}</p>
+    </div>`;
+  if (!ncpKeyId) return;
+
+  const canvas = root.querySelector<HTMLElement>(".photo-map__canvas");
+  if (!canvas) return;
+  try {
+    const maps = await loadNaverMaps(ncpKeyId);
+    if (!canvas.isConnected) return;
+    canvas.textContent = "";
+    const center = new maps.LatLng(place.latitude as number, place.longitude as number);
+    const map = new maps.Map(canvas, { center, zoom: 16, zoomControl: true });
+    new maps.Marker({ position: center, map, title: place.title });
+    canvas.dataset.mapState = "ready";
+  } catch (error) {
+    canvas.dataset.mapState = "error";
+    canvas.innerHTML = `<p class="photo-map__status" role="alert">${escapeHtml(error instanceof Error ? error.message : "네이버 지도를 표시하지 못했습니다.")}</p>`;
+  }
 }
 
 function cropChip(photo: Photo, target: { key: string; ratio?: number }): string {
@@ -421,16 +638,34 @@ function photoDialogMarkup(photo: Photo, creator: boolean, pick: PickState = { p
           </div>
           <button class="photo-dialog__close" type="button" aria-label="닫기">×</button>
         </header>
-        <div class="photo-dialog__stage">
-          <div class="photo-dialog__frame" style="--photo-ratio: ${ratio.toFixed(4)};" data-state="${imageUrl ? "loading" : "empty"}">
-            ${imageUrl
+        <div class="photo-dialog__content">
+          <div class="photo-dialog__visual">
+            <div class="photo-dialog__stage">
+              <div class="photo-dialog__frame" style="--photo-ratio: ${ratio.toFixed(4)};" data-state="${imageUrl ? "loading" : "empty"}">
+                ${imageUrl
     ? `<img class="photo-dialog__image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(photo.title)}" />`
     : ""}
-            <span class="photo-dialog__fallback" aria-hidden="true">${escapeHtml(ratioLabel(photo))}</span>
-            <span class="photo-dialog__crop" hidden></span>
+                <span class="photo-dialog__fallback" aria-hidden="true">${escapeHtml(ratioLabel(photo))}</span>
+                <span class="photo-dialog__crop" hidden></span>
+              </div>
+            </div>
+            ${imageUrl && resolution ? `<p class="photo-dialog__loading" role="status">원본 불러오는 중 · ${escapeHtml(resolution)}</p>` : ""}
           </div>
+          <aside class="photo-place" aria-labelledby="photo-place-title">
+            <div class="photo-place__head">
+              <p class="photo-place__eyebrow">TOURISM DATA</p>
+              <h3 class="photo-place__title" id="photo-place-title">관광지 정보</h3>
+            </div>
+            <div class="photo-place__state" role="status" aria-live="polite">
+              <div class="photo-place__skeleton" aria-label="관광지 정보를 불러오는 중">
+                <span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <section class="photo-map" aria-label="관광지 위치">
+              <div class="photo-map__empty" role="status">관광지 정보를 확인한 뒤 지도를 표시합니다.</div>
+            </section>
+          </aside>
         </div>
-        ${imageUrl && resolution ? `<p class="photo-dialog__loading" role="status">원본 불러오는 중 · ${escapeHtml(resolution)}</p>` : ""}
         <div class="photo-dialog__band" data-visible="false">
           <p class="photo-dialog__band-text"></p>
         </div>
@@ -456,8 +691,15 @@ function photoDialogMarkup(photo: Photo, creator: boolean, pick: PickState = { p
  * <dialog>는 document.body에 붙어 gallery-root 바깥이므로, 안쪽 클릭은 여기서 따로 받는다.
  * 그리드 쪽 클릭은 mountGallery의 root 리스너가 맡는다.
  */
-function openPhotoDialog(photo: Photo, pick: PickState, onPick: () => PickState, sendBasket: () => void): void {
+function openPhotoDialog(
+  photo: Photo,
+  pick: PickState,
+  onPick: () => PickState,
+  sendBasket: () => void,
+  config?: TourismDataConfig,
+): void {
   let picked = pick;
+  let placeController: AbortController | undefined;
   const dialog = document.createElement("dialog");
   dialog.className = "photo-dialog";
   dialog.innerHTML = photoDialogMarkup(photo, isCreator, pick);
@@ -467,6 +709,34 @@ function openPhotoDialog(photo: Photo, pick: PickState, onPick: () => PickState,
   const band = dialog.querySelector<HTMLElement>(".photo-dialog__band");
   const bandText = dialog.querySelector<HTMLElement>(".photo-dialog__band-text");
   const image = dialog.querySelector<HTMLImageElement>(".photo-dialog__image");
+  const placeState = dialog.querySelector<HTMLElement>(".photo-place__state");
+  const mapRoot = dialog.querySelector<HTMLElement>(".photo-map");
+
+  const loadPlace = async (): Promise<void> => {
+    if (!placeState || !mapRoot) return;
+    placeController?.abort();
+    placeController = new AbortController();
+    placeState.innerHTML = `
+      <div class="photo-place__skeleton" role="status" aria-live="polite" aria-label="관광지 정보를 불러오는 중">
+        <span></span><span></span><span></span><span></span>
+      </div>`;
+    mapRoot.innerHTML = '<div class="photo-map__empty" role="status">관광지 정보를 확인한 뒤 지도를 표시합니다.</div>';
+    try {
+      const { place } = await fetchTourismPlace(photo, placeController.signal);
+      if (placeController.signal.aborted || !dialog.isConnected) return;
+      if (!place) {
+        placeState.innerHTML = placeEmptyMarkup();
+        mapRoot.innerHTML = '<div class="photo-map__empty" role="status">연결된 관광지 좌표가 없습니다.</div>';
+        return;
+      }
+      placeState.innerHTML = placeDetailsMarkup(place);
+      await renderNaverMap(mapRoot, place, config?.map?.ncpKeyId);
+    } catch (error) {
+      if (placeController.signal.aborted || !dialog.isConnected) return;
+      placeState.innerHTML = placeErrorMarkup(error);
+      mapRoot.innerHTML = '<div class="photo-map__empty" role="status">관광지 정보를 불러오면 지도를 표시합니다.</div>';
+    }
+  };
 
   const selectCrop = (key: string): void => {
     const target = CROP_TARGETS.find((item) => item.key === key);
@@ -510,6 +780,11 @@ function openPhotoDialog(photo: Photo, pick: PickState, onPick: () => PickState,
 
     if (target.closest(".photo-dialog__close")) {
       dialog.close();
+      return;
+    }
+
+    if (target.closest('button[data-action="place-retry"]')) {
+      void loadPlace();
       return;
     }
 
@@ -561,7 +836,10 @@ function openPhotoDialog(photo: Photo, pick: PickState, onPick: () => PickState,
     }
   });
 
-  dialog.addEventListener("close", () => dialog.remove());
+  dialog.addEventListener("close", () => {
+    placeController?.abort();
+    dialog.remove();
+  });
   document.body.append(dialog);
 
   if (frame && image) {
@@ -574,6 +852,7 @@ function openPhotoDialog(photo: Photo, pick: PickState, onPick: () => PickState,
   }
 
   dialog.showModal();
+  void loadPlace();
 }
 
 function shell(): string {
@@ -635,21 +914,6 @@ export function mountGallery(root: HTMLElement): void {
     syncBasket();
   });
 
-  /**
-   * 관광공사 서버가 한꺼번에 여러 장을 요청받으면 일부를 내주지 않는 일이 있다.
-   * 그대로 두면 깨진 그림 아이콘이 남으므로, 사진이 없을 때와 같은 자리표시로 바꾼다.
-   * error 는 버블링하지 않으므로 캡처 단계에서 받는다.
-   */
-  root.addEventListener("error", (event) => {
-    const image = event.target;
-    if (!(image instanceof HTMLImageElement) || !image.classList.contains("gallery-photo__image")) return;
-    const placeholder = document.createElement("span");
-    placeholder.className = "gallery-photo__placeholder";
-    placeholder.setAttribute("aria-hidden", "true");
-    placeholder.textContent = image.dataset.fallback ?? "";
-    image.replaceWith(placeholder);
-  }, true);
-
   const body = root.querySelector<HTMLElement>(".gallery__body");
   const foot = root.querySelector<HTMLElement>(".gallery__foot");
   const progress = root.querySelector<HTMLElement>(".gallery__progress");
@@ -667,6 +931,7 @@ export function mountGallery(root: HTMLElement): void {
   let page = 1;
   let totalPages = 1;
   let totalItems = 0;
+  let tourismConfig: TourismDataConfig | undefined;
   let controller: AbortController | undefined;
   let searchTimer = 0;
   /** 그리드를 그릴 때 쓴 컨테이너 폭. 폭이 그대로면 앞쪽 행을 다시 그리지 않아도 된다. */
@@ -674,6 +939,7 @@ export function mountGallery(root: HTMLElement): void {
 
   /** 담은 사진. 넣은 순서가 곧 컷 순서이고 첫 장이 대표가 되므로 Map으로 순서를 지킨다. */
   const basket = new Map<string, StudioPhotoSelection>();
+  const checkingPhotoIds = new Set<string>();
   const basketBar = root.querySelector<HTMLElement>(".gallery-basket");
   const basketCount = root.querySelector<HTMLElement>(".gallery-basket__count");
   const basketHint = root.querySelector<HTMLElement>(".gallery-basket__hint");
@@ -858,6 +1124,83 @@ export function mountGallery(root: HTMLElement): void {
     }
   };
 
+  const photoCards = (photoId: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(".gallery-photo")]
+    .filter((card) => card.dataset.photoCardId === photoId);
+
+  const showPhotoFailure = (photoId: string, message: string): void => {
+    for (const card of photoCards(photoId)) {
+      card.dataset.photoState = "error";
+      const placeholder = card.querySelector<HTMLElement>(".gallery-photo__placeholder");
+      if (!placeholder) continue;
+      placeholder.dataset.kind = "error";
+      placeholder.setAttribute("role", "alert");
+      placeholder.textContent = message;
+    }
+  };
+
+  const hideMissingPhoto = (photoId: string): void => {
+    photos = photos.filter((photo) => photo.id !== photoId);
+    basket.delete(photoId);
+    for (const card of photoCards(photoId)) {
+      const row = card.closest<HTMLElement>(".gallery-row");
+      card.remove();
+      if (row && !row.querySelector(".gallery-photo")) row.remove();
+    }
+    syncBasket();
+    renderFoot();
+
+    if (photos.length > 0) return;
+    if (page < totalPages) {
+      body.innerHTML = skeletonState("photo");
+      renderedWidth = 0;
+      void load("append");
+      return;
+    }
+    renderBody("replace");
+  };
+
+  /**
+   * 브라우저의 image error에는 HTTP 상태가 없으므로 서버가 관광공사 원본 상태만 확인한다.
+   * 404는 목록에서 제거하고, 그 밖의 실패는 카드 자리에 안내한다.
+   * error는 버블링하지 않아 캡처 단계에서 받는다.
+   */
+  root.addEventListener("error", (event) => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || !image.classList.contains("gallery-photo__image")) return;
+    const card = image.closest<HTMLElement>(".gallery-photo");
+    const photoId = card?.dataset.photoCardId;
+    const imageUrl = safeMediaUrl(image.currentSrc || image.src);
+    if (!card || !photoId || !imageUrl) return;
+
+    const placeholder = document.createElement("span");
+    placeholder.className = "gallery-photo__placeholder";
+    placeholder.dataset.kind = "checking";
+    placeholder.setAttribute("role", "status");
+    placeholder.textContent = "이미지 상태를 확인하는 중…";
+    image.replaceWith(placeholder);
+    if (checkingPhotoIds.has(photoId)) return;
+    checkingPhotoIds.add(photoId);
+
+    void fetchTourismPhotoStatus(imageUrl)
+      .then((result) => {
+        if (!root.isConnected || photoCards(photoId).length === 0) return;
+        if (result.status === "missing" && result.statusCode === 404) {
+          hideMissingPhoto(photoId);
+          return;
+        }
+        const suffix = result.status === "error" && result.statusCode
+          ? ` (${result.statusCode})`
+          : "";
+        showPhotoFailure(photoId, `이미지를 불러오지 못했습니다${suffix}.`);
+      })
+      .catch(() => {
+        if (root.isConnected && photoCards(photoId).length > 0) {
+          showPhotoFailure(photoId, "이미지를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        }
+      })
+      .finally(() => checkingPhotoIds.delete(photoId));
+  }, true);
+
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
     if (!target) return;
@@ -936,7 +1279,7 @@ export function mountGallery(root: HTMLElement): void {
         openPhotoDialog(photo, pickState(), () => {
           togglePick(photo.id);
           return pickState();
-        }, sendBasketToStudio);
+        }, sendBasketToStudio, tourismConfig);
       }
     }
   });
@@ -963,7 +1306,10 @@ export function mountGallery(root: HTMLElement): void {
   }).observe(body);
 
   void fetchTourismDataConfig()
-    .then((config) => { providerStateRoot.innerHTML = providerState(config); })
+    .then((config) => {
+      tourismConfig = config;
+      providerStateRoot.innerHTML = providerState(config);
+    })
     .catch(() => { providerStateRoot.innerHTML = providerState(undefined); });
   void load("replace");
 }

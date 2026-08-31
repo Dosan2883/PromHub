@@ -1,7 +1,9 @@
-import type { AudioGuide, TourismDataPage, TourismPhoto } from "./types.js";
+import type { AudioGuide, TourismDataPage, TourismPhoto, TourismPlaceDetail } from "./types.js";
+import { matchingPlace, placeKeyword, type TourismSearchItem } from "./tourism-place-match.js";
 
 const PHOTO_API_BASE = "https://apis.data.go.kr/B551011/PhotoGalleryService1";
 const AUDIO_API_BASE = "https://apis.data.go.kr/B551011/Odii";
+const TOURISM_INFO_API_BASE = "https://apis.data.go.kr/B551011/KorService2";
 
 type TourApiEnvelope = {
   response?: TourApiResponse;
@@ -84,6 +86,81 @@ function secureMediaUrl(value: unknown): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+function secureWebUrl(value: unknown): string | undefined {
+  const candidate = plainText(value);
+  const href = text(value).match(/href=["']([^"']+)["']/i)?.[1] ?? candidate;
+  if (!href) return undefined;
+  try {
+    const url = new URL(href);
+    if (url.protocol === "http:") url.protocol = "https:";
+    return url.protocol === "https:" ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function plainText(value: unknown): string {
+  const source = text(value);
+  if (!source) return "";
+  return source
+    .replace(/<br\s*\/?\s*>/gi, "\n")
+    .replace(/<\/p\s*>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function finiteCoordinate(value: unknown, minimum: number, maximum: number): number | undefined {
+  const coordinate = Number(text(value));
+  return Number.isFinite(coordinate) && coordinate >= minimum && coordinate <= maximum
+    ? coordinate
+    : undefined;
+}
+
+function tourismInfoApiKey(): string | undefined {
+  return process.env.TOURISM_INFO_API_KEY?.trim() || process.env.TOURISM_PHOTO_API_KEY?.trim();
+}
+
+function tourismItems(body: TourApiBody): Record<string, unknown>[] {
+  return itemArray(typeof body.items === "object" ? body.items.item : undefined);
+}
+
+function firstTourismItem(body: TourApiBody): Record<string, unknown> | undefined {
+  return tourismItems(body)[0];
+}
+
+function factValue(item: Record<string, unknown> | undefined, fields: string[]): string {
+  for (const field of fields) {
+    const value = plainText(item?.[field]);
+    if (value) return value;
+  }
+  return "";
+}
+
+function placeFacts(item: Record<string, unknown> | undefined): TourismPlaceDetail["facts"] {
+  if (!item) return [];
+  const candidates: Array<{ label: string; fields: string[] }> = [
+    { label: "이용 시간", fields: ["usetime", "usetimeculture", "usetimeleports", "opentime", "opentimefood"] },
+    { label: "휴무일", fields: ["restdate", "restdateculture", "restdateleports", "restdateshopping", "restdatefood"] },
+    { label: "주차", fields: ["parking", "parkingculture", "parkingleports", "parkingshopping", "parkingfood", "parkinglodging"] },
+    { label: "이용 요금", fields: ["usefee", "usefeeleports", "usefeefood", "spendtimefestival"] },
+    { label: "문의", fields: ["infocenter", "infocenterculture", "infocenterleports", "infocentershopping", "infocenterfood", "infocenterlodging"] },
+    { label: "예약", fields: ["reservation", "reservationculture", "reservationleports", "reservationfood", "reservationlodging"] },
+  ];
+  return candidates.flatMap(({ label, fields }) => {
+    const value = factValue(item, fields);
+    return value ? [{ label, value }] : [];
+  });
 }
 
 function xmlErrorMessage(body: string): string | undefined {
@@ -256,4 +333,67 @@ export async function fetchAudioGuides(input: {
     .filter((guide): guide is AudioGuide => Boolean(guide));
 
   return pageResult(body, input.limit, audioGuides);
+}
+
+export async function fetchTourismPlace(input: {
+  title: string;
+  location: string;
+}): Promise<TourismPlaceDetail | undefined> {
+  const keyword = placeKeyword(input.title);
+  if (!keyword) return undefined;
+
+  const apiKey = tourismInfoApiKey();
+  const { body: searchBody } = await requestTourApi(
+    TOURISM_INFO_API_BASE,
+    "searchKeyword2",
+    apiKey,
+    { pageNo: 1, numOfRows: 10, arrange: "A", keyword },
+    "한국관광공사 국문 관광정보",
+  );
+  const match = matchingPlace(tourismItems(searchBody), input.title, input.location);
+  if (!match) return undefined;
+
+  const contentId = text(match.contentid);
+  const contentTypeId = text(match.contenttypeid);
+  if (!contentId || !contentTypeId) return undefined;
+
+  const [{ body: commonBody }, introResult] = await Promise.all([
+    requestTourApi(
+      TOURISM_INFO_API_BASE,
+      "detailCommon2",
+      apiKey,
+      { pageNo: 1, numOfRows: 1, contentId },
+      "한국관광공사 관광지 공통정보",
+    ),
+    requestTourApi(
+      TOURISM_INFO_API_BASE,
+      "detailIntro2",
+      apiKey,
+      { pageNo: 1, numOfRows: 1, contentId, contentTypeId },
+      "한국관광공사 관광지 소개정보",
+    ).then((result) => result.body).catch(() => undefined),
+  ]);
+
+  const common = firstTourismItem(commonBody) ?? {};
+  const intro = introResult ? firstTourismItem(introResult) : undefined;
+  const latitude = finiteCoordinate(common.mapy ?? match.mapy, -90, 90);
+  const longitude = finiteCoordinate(common.mapx ?? match.mapx, -180, 180);
+  const telephone = plainText(common.tel);
+  const homepageUrl = secureWebUrl(common.homepage);
+  const address = [plainText(common.addr1 ?? match.addr1), plainText(common.addr2 ?? match.addr2)]
+    .filter(Boolean)
+    .join(" ");
+
+  return {
+    contentId,
+    contentTypeId,
+    title: plainText(common.title ?? match.title) || keyword,
+    address,
+    overview: plainText(common.overview),
+    ...(latitude !== undefined ? { latitude } : {}),
+    ...(longitude !== undefined ? { longitude } : {}),
+    ...(telephone ? { telephone } : {}),
+    ...(homepageUrl ? { homepageUrl } : {}),
+    facts: placeFacts(intro),
+  };
 }

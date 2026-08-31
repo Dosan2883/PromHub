@@ -1,9 +1,11 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   fetchAudioGuides,
+  fetchTourismPlace,
   fetchTourismPhotos,
   TourismDataError,
 } from "./tourism-data-provider.js";
+import { checkTourismPhotoStatus, isTourismPhotoUrl } from "./tourism-photo-status.js";
 
 type RouteDependencies = {
   sendJson(response: ServerResponse, statusCode: number, body: unknown): void;
@@ -38,6 +40,15 @@ export async function handleTourismDataRoute(
           provider: "한국관광공사 관광지 오디오 가이드정보_GW",
           ready: Boolean(process.env.TOURISM_AUDIO_API_KEY?.trim()),
         },
+        place: {
+          provider: "한국관광공사 국문 관광정보 서비스",
+          ready: Boolean(process.env.TOURISM_INFO_API_KEY?.trim() || process.env.TOURISM_PHOTO_API_KEY?.trim()),
+        },
+        map: {
+          provider: "NAVER Maps JavaScript API",
+          ready: Boolean(process.env.PROMHUB_NAVER_MAP_NCP_KEY_ID?.trim()),
+          ncpKeyId: process.env.PROMHUB_NAVER_MAP_NCP_KEY_ID?.trim() || undefined,
+        },
       });
       return true;
     }
@@ -46,6 +57,28 @@ export async function handleTourismDataRoute(
     const limit = positiveInteger(requestUrl.searchParams.get("limit"), 12, 100);
     const region = optionalText(requestUrl.searchParams.get("region"), 40);
     const keyword = optionalText(requestUrl.searchParams.get("keyword"), 100);
+
+    if (request.method === "GET" && requestUrl.pathname === "/api/tourism-data/photo-status") {
+      const imageUrl = optionalText(requestUrl.searchParams.get("url"), 2_048);
+      if (!imageUrl || !isTourismPhotoUrl(imageUrl)) {
+        dependencies.sendJson(response, 400, { message: "확인할 수 없는 관광사진 주소입니다." });
+        return true;
+      }
+      dependencies.sendJson(response, 200, await checkTourismPhotoStatus(imageUrl));
+      return true;
+    }
+
+    if (request.method === "GET" && requestUrl.pathname === "/api/tourism-data/place") {
+      const title = optionalText(requestUrl.searchParams.get("title"), 120);
+      const location = optionalText(requestUrl.searchParams.get("location"), 160) ?? "";
+      if (!title) {
+        dependencies.sendJson(response, 400, { message: "사진 제목이 필요합니다." });
+        return true;
+      }
+      const place = await fetchTourismPlace({ title, location });
+      dependencies.sendJson(response, 200, { place: place ?? null });
+      return true;
+    }
 
     if (request.method === "GET" && requestUrl.pathname === "/api/tourism-data/photos") {
       const result = await fetchTourismPhotos({ page, limit, region, keyword });

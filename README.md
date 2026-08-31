@@ -158,7 +158,8 @@ Node.js와 pnpm이 설치되어 있어야 합니다.
 
 ### API 환경 변수
 
-API 키는 프런트엔드로 전달되지 않으며 Node.js 서버 프로세스에서만 읽습니다.
+관광공사와 생성 제공자 API 키는 프런트엔드로 전달되지 않으며 Node.js 서버 프로세스에서만 읽습니다.
+네이버 지도 `ncpKeyId`는 브라우저용 공개 식별자라 지도 SDK를 불러올 때 프런트엔드로 전달됩니다.
 
 | 환경 변수 | 용도 | 기본값 |
 | --- | --- | --- |
@@ -174,6 +175,8 @@ API 키는 프런트엔드로 전달되지 않으며 Node.js 서버 프로세스
 | `SHOTSTACK_ENVIRONMENT` | Shotstack API 환경 | `stage` (`v1` 사용 가능) |
 | `TOURISM_PHOTO_API_KEY` | 한국관광공사 관광사진 정보_GW 인증키 | 필수 |
 | `TOURISM_AUDIO_API_KEY` | 한국관광공사 관광지 오디오 가이드정보_GW 인증키 | 필수 |
+| `TOURISM_INFO_API_KEY` | 사진명·촬영지로 관광지 상세와 좌표를 조회하는 국문 관광정보 서비스 인증키 | 미설정 시 `TOURISM_PHOTO_API_KEY` 사용 |
+| `PROMHUB_NAVER_MAP_NCP_KEY_ID` | 사진 상세의 NAVER Maps JavaScript API 공개 `ncpKeyId` | 지도 삽입 시 필수 |
 | `PORT` | Azure App Service 등 호스팅 환경이 제공하는 서버 포트 | 미설정 시 `PROMHUB_PORT` 사용 |
 | `PROMHUB_PORT` | Node.js API 서버 포트 | `3000` |
 | `PROMHUB_HOST` | Node.js 서버 바인딩 주소 | `0.0.0.0` |
@@ -203,6 +206,8 @@ $env:SHOTSTACK_API_KEY = "..."
 $env:SHOTSTACK_ENVIRONMENT = "stage"
 $env:TOURISM_PHOTO_API_KEY = "관광사진_API_일반_인증키"
 $env:TOURISM_AUDIO_API_KEY = "오디오_가이드_API_일반_인증키"
+$env:TOURISM_INFO_API_KEY = "국문_관광정보_API_일반_인증키"
+$env:PROMHUB_NAVER_MAP_NCP_KEY_ID = "네이버_지도_ncpKeyId"
 $env:PROMHUB_PUBLIC_API_ORIGIN = "http://127.0.0.1:3000"
 $env:PROMHUB_SOCIAL_TOKEN_SECRET = "충분히-긴-무작위-비밀값"
 ```
@@ -217,6 +222,7 @@ $env:PROMHUB_SOCIAL_TOKEN_SECRET = "충분히-긴-무작위-비밀값"
 ```
 
 환경 변수는 서버가 시작될 때 읽습니다. 값을 추가하거나 변경했다면 실행 중인 서버를 종료한 후 같은 터미널에서 다시 시작해야 합니다. PowerShell의 `$env:`로 설정한 값은 해당 터미널을 닫으면 사라집니다.
+네이버 클라우드 콘솔의 Maps 애플리케이션에는 실제 웹 Origin(로컬 개발 주소와 배포 HTTPS 주소)을 Web 서비스 URL로 등록해야 합니다.
 
 연결 준비 상태 확인:
 
@@ -288,6 +294,8 @@ SHOTSTACK_API_KEY=...
 SHOTSTACK_ENVIRONMENT=stage
 TOURISM_PHOTO_API_KEY=...
 TOURISM_AUDIO_API_KEY=...
+TOURISM_INFO_API_KEY=...
+PROMHUB_NAVER_MAP_NCP_KEY_ID=...
 ```
 
 배포 후 다음 주소에서 API 상태를 확인합니다.

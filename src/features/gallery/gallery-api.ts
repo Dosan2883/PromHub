@@ -1,8 +1,17 @@
-import type { AudioGuidePage, PhotoPage, TourismDataConfig } from "./types";
+import type {
+  AudioGuidePage,
+  Photo,
+  PhotoPage,
+  TourismDataConfig,
+  TourismPhotoStatus,
+  TourismPlaceResponse,
+} from "./types";
 
 const PHOTO_API_PATH = "/api/tourism-data/photos";
 const AUDIO_API_PATH = "/api/tourism-data/audio-guides";
 const CONFIG_API_PATH = "/api/tourism-data/config";
+const PLACE_API_PATH = "/api/tourism-data/place";
+const PHOTO_STATUS_API_PATH = "/api/tourism-data/photo-status";
 const ITEMS_PER_PAGE = 12;
 
 async function requestJson<T>(path: string, signal?: AbortSignal): Promise<T> {
@@ -56,4 +65,14 @@ export function fetchAudioGuides(
   signal?: AbortSignal,
 ): Promise<AudioGuidePage> {
   return requestJson<AudioGuidePage>(`${AUDIO_API_PATH}?${queryString(page, options)}`, signal);
+}
+
+export function fetchTourismPlace(photo: Pick<Photo, "title" | "region">, signal?: AbortSignal): Promise<TourismPlaceResponse> {
+  const query = new URLSearchParams({ title: photo.title, location: photo.region });
+  return requestJson<TourismPlaceResponse>(`${PLACE_API_PATH}?${query}`, signal);
+}
+
+export function fetchTourismPhotoStatus(imageUrl: string, signal?: AbortSignal): Promise<TourismPhotoStatus> {
+  const query = new URLSearchParams({ url: imageUrl });
+  return requestJson<TourismPhotoStatus>(`${PHOTO_STATUS_API_PATH}?${query}`, signal);
 }

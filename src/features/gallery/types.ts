@@ -53,7 +53,29 @@ export type AudioGuidePage = {
   totalItems: number;
 };
 
+export type TourismPlaceDetail = {
+  contentId: string;
+  contentTypeId: string;
+  title: string;
+  address: string;
+  overview: string;
+  latitude?: number;
+  longitude?: number;
+  telephone?: string;
+  homepageUrl?: string;
+  facts: Array<{ label: string; value: string }>;
+};
+
+export type TourismPlaceResponse = { place: TourismPlaceDetail | null };
+
+export type TourismPhotoStatus = {
+  status: "available" | "missing" | "error";
+  statusCode?: number;
+};
+
 export type TourismDataConfig = {
   photo: { provider: string; ready: boolean };
   audio: { provider: string; ready: boolean };
+  place?: { provider: string; ready: boolean };
+  map?: { provider: string; ready: boolean; ncpKeyId?: string };
 };

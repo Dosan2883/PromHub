@@ -1460,6 +1460,7 @@ html.native-shell .shortform-panel .edit-block {
   gap: 8px;
   border: 0;
   padding: 0;
+  overflow: visible;
   background: transparent;
   color: var(--ink);
   transition: color var(--duration-sm) ease;
@@ -2202,6 +2203,17 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   letter-spacing: 0.12em;
 }
 
+.gallery-photo__placeholder[data-kind="checking"] { color: var(--muted); }
+.gallery-photo__placeholder[data-kind="error"] {
+  padding: 24px;
+  background: var(--danger-tint);
+  color: var(--danger);
+  font-family: inherit;
+  line-height: 1.55;
+  letter-spacing: 0;
+  text-align: center;
+}
+
 /* 사진 위 대비용이라 :root 팔레트가 아니라 검정·흰색을 직접 쓴다.
    캡션이 놓이는 하단 4.6~12.3%에만 농도를 몰아 넣는다.
    시안의 "강"은 66%까지 뻗어 글자 뒤와 그 위쪽 밝기가 비슷해지는 바람에
@@ -2336,11 +2348,10 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 
 /* ---------- 사진 상세 모달 ---------- */
 .photo-dialog {
-  /* 사진이 모달의 가장 큰 요소가 되도록, 뷰포트에서 머리글·바닥글·안내 띠 몫을 뺀 나머지를 사진에 준다.
-     안내 띠가 나타났다 사라져도 사진 크기가 흔들리지 않게 띠 몫은 늘 빼 둔다. */
-  --stage-max-w: min(952px, calc(100vw - 80px));
+  /* 오른쪽 관광정보 칸(약 380px)을 남기고 사진 폭을 계산한다. */
+  --stage-max-w: min(800px, calc(100vw - 460px));
   --stage-max-h: max(180px, calc(100dvh - 320px));
-  width: fit-content;
+  width: min(1240px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
   max-height: calc(100dvh - 24px);
   border: 0;
@@ -2352,8 +2363,12 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 .photo-dialog::backdrop { background: var(--dialog-scrim); backdrop-filter: blur(9px); }
 
 .photo-dialog__card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   overflow: hidden;
-  min-width: min(780px, calc(100vw - 32px));
+  width: 100%;
+  min-width: min(920px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px);
   border-radius: var(--radius-xl);
   background: var(--paper);
   box-shadow: 0 30px 80px -24px var(--card-shadow);
@@ -2385,6 +2400,13 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 }
 .photo-dialog__close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+.photo-dialog__content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(330px, 380px);
+  min-height: 0;
+}
+
+.photo-dialog__visual { display: flex; flex-direction: column; min-width: 0; }
 .photo-dialog__stage { display: flex; align-items: center; justify-content: center; padding: 24px; }
 
 /* 크롭 마스크가 어긋나지 않으려면 이 틀이 그려진 이미지와 정확히 같은 상자여야 한다.
@@ -2452,6 +2474,56 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 .photo-dialog__loading { margin: 0; padding-bottom: 6px; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.05em; text-align: center; }
 /* 로딩 줄은 원본을 기다리는 동안에만 남는다. 캐시에 있으면 열리자마자 사라진다. */
 .photo-dialog__card:not(:has(.photo-dialog__frame[data-state="loading"])) .photo-dialog__loading { display: none; }
+
+.photo-place {
+  min-width: 0;
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  padding: 26px 24px 24px;
+  background: var(--surface-soft);
+}
+
+.photo-place__head { display: grid; gap: 4px; }
+.photo-place__eyebrow, .photo-map__eyebrow { margin: 0; color: var(--accent); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.12em; }
+.photo-place__title, .photo-map__title { margin: 0; font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); font-weight: 700; letter-spacing: -0.02em; }
+.photo-place__state { margin-top: 20px; }
+
+.photo-place__skeleton { display: grid; gap: 10px; }
+.photo-place__skeleton span { display: block; height: 12px; border-radius: var(--radius-sm); background: var(--line); animation: gallery-pulse 1.4s ease-in-out infinite; }
+.photo-place__skeleton span:first-child { width: 56%; height: 20px; }
+.photo-place__skeleton span:nth-child(3) { width: 92%; }
+.photo-place__skeleton span:last-child { width: 68%; }
+
+.photo-place__result { display: grid; gap: 12px; }
+.photo-place__name { margin: 0; font-size: var(--text-title-size); line-height: var(--text-title-leading); font-weight: 700; letter-spacing: -0.025em; }
+.photo-place__address { margin: -4px 0 0; color: var(--accent-strong); font-size: var(--text-caption-size); line-height: 1.55; font-weight: 600; word-break: keep-all; }
+.photo-place__overview { max-height: 170px; overflow-y: auto; margin: 2px 0 0; color: var(--dim); font-size: var(--text-caption-size); line-height: 1.72; white-space: pre-line; word-break: keep-all; }
+.photo-place__overview[data-empty="true"] { color: var(--faint); }
+.photo-place__facts { display: grid; gap: 0; margin: 4px 0 0; border-top: 1px solid var(--line); }
+.photo-place__fact { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.photo-place__fact dt { color: var(--faint); font-size: var(--text-eyebrow-size); line-height: 1.55; }
+.photo-place__fact dd { margin: 0; color: var(--ink); font-size: var(--text-caption-size); line-height: 1.55; word-break: keep-all; }
+.photo-place__links { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.photo-place__links a, .photo-map__head a, .photo-map__empty a { color: var(--accent-strong); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 600; text-underline-offset: 3px; }
+.photo-place__source { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.04em; }
+
+.photo-place__message { display: grid; gap: 8px; padding: 18px; border: 1px dashed var(--line-dash); border-radius: var(--radius-md); background: var(--paper); }
+.photo-place__message strong { font-size: var(--text-body-size); line-height: var(--text-body-leading); }
+.photo-place__message span { color: var(--muted); font-size: var(--text-caption-size); line-height: 1.6; word-break: keep-all; }
+.photo-place__message[data-kind="error"] { border-color: var(--danger); background: var(--danger-tint); }
+.photo-place__message[data-kind="error"] strong { color: var(--danger); }
+.photo-place__message button { justify-self: start; border: 1px solid var(--line-strong); border-radius: var(--radius-xl); padding: 8px 14px; background: var(--paper); color: var(--ink); font-size: var(--text-caption-size); font-weight: 600; }
+
+.photo-map { display: grid; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.photo-map__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.photo-map__head > div { display: grid; gap: 3px; }
+.photo-map__canvas { position: relative; min-height: 220px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--line); }
+.photo-map__canvas[data-map-state="loading"], .photo-map__canvas[data-map-state="empty"], .photo-map__canvas[data-map-state="error"] { display: flex; align-items: center; justify-content: center; padding: 20px; }
+.photo-map__canvas[data-map-state="empty"] { background: var(--paper); }
+.photo-map__canvas[data-map-state="error"] { border-color: var(--danger); background: var(--danger-tint); }
+.photo-map__status { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.55; text-align: center; word-break: keep-all; }
+.photo-map__canvas[data-map-state="error"] .photo-map__status { color: var(--danger); }
+.photo-map__empty { display: grid; gap: 8px; padding: 18px; border: 1px dashed var(--line-dash); border-radius: var(--radius-md); background: var(--paper); color: var(--muted); font-size: var(--text-caption-size); line-height: 1.55; }
 
 /* 띠가 붙었다 사라질 때 모달이 튀지 않게 행 높이를 0fr↔1fr로 접는다. */
 .photo-dialog__band { display: grid; grid-template-rows: 0fr; padding-inline: 24px; transition: grid-template-rows var(--duration-md) ease; }
@@ -4944,7 +5016,10 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   .gallery-chip { padding: 7px 14px; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
   .gallery__more { height: 44px; padding: 0 24px; font-size: var(--text-body-size); }
 
-  .photo-dialog__card { min-width: 0; }
+  .photo-dialog { --stage-max-w: min(720px, calc(100vw - 64px)); }
+  .photo-dialog__card { display: block; min-width: 0; overflow-y: auto; }
+  .photo-dialog__content { grid-template-columns: minmax(0, 1fr); }
+  .photo-place { overflow: visible; border-top: 1px solid var(--line); border-left: 0; }
   .photo-dialog__foot { flex-wrap: wrap; gap: 16px; }
   .photo-dialog__source { flex: none; }
   .photo-dialog__cta { margin-left: auto; }
@@ -5151,6 +5226,9 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   .photo-dialog__close { width: 32px; height: 32px; border-radius: var(--radius-lg); font-size: var(--text-body-size); }
   .photo-dialog__stage { padding: 0; }
   .photo-dialog__frame { border-radius: 0; }
+  .photo-place { padding: 22px 20px 24px; }
+  .photo-place__overview { max-height: none; }
+  .photo-map__canvas { min-height: 210px; }
   .photo-dialog__band { padding-inline: 20px; }
   .photo-dialog__band[data-visible="true"] .photo-dialog__band-text { margin-top: 12px; }
   .photo-dialog__foot { flex-direction: column; align-items: stretch; gap: 16px; padding: 14px 20px 18px; }

@@ -136,6 +136,9 @@ check(html.includes("한국관광공사"), "출처");
 check(html.includes('class="photo-dialog__esc"'), "ESC 힌트");
 check(html.includes('aria-label="닫기"'), "닫기 버튼 aria-label");
 check(html.includes('data-action="studio"'), "홍보물 만들기 버튼");
+check(html.includes('class="photo-place"') && html.includes("관광지 정보"), "사진 옆 관광지 정보 패널");
+check(html.includes('class="photo-map"') && html.includes("관광지 위치"), "관광지 정보 아래 지도 영역");
+check(html.includes('aria-live="polite"'), "관광지 상세 로딩 상태를 알림");
 // 로그인하지 않았거나 일반 계정이면 누르는 순간 모달이 닫히고 로그인 화면으로 간다.
 // 그 사실을 버튼 이름이 미리 말해야 한다.
 const guest = M.photoDialogMarkup(LAND, false);
@@ -197,7 +200,15 @@ check(/dialog\.addEventListener\("click"/.test(SRC), "dialog 자체에 click 리
 check(/if \(event\.target === dialog\)[\s\S]{0,40}dialog\.close\(\)/.test(SRC), "바깥 클릭은 target === dialog 일 때만");
 check(/\.photo-dialog__close[\s\S]{0,60}dialog\.close\(\)/.test(SRC), "닫기 버튼");
 check(!/preventDefault\(\)[\s\S]{0,40}Escape/.test(SRC) && !SRC.includes('"Escape"'), "ESC를 가로채지 않음 (dialog 기본 동작)");
-check(/dialog\.addEventListener\("close", \(\) => dialog\.remove\(\)\)/.test(SRC), "닫히면 DOM에서 제거");
+check(/dialog\.addEventListener\("close", \(\) => \{[\s\S]{0,140}dialog\.remove\(\);[\s\S]{0,20}\}\)/.test(SRC), "닫히면 요청을 중단하고 DOM에서 제거");
+check(/fetchTourismPlace\(photo, placeController\.signal\)/.test(SRC), "사진 제목·촬영지로 관광지 상세 조회");
+check(/renderNaverMap\(mapRoot, place, config\?\.map\?\.ncpKeyId\)/.test(SRC), "관광지 좌표를 네이버 지도에 연결");
+check(/result\.status === "missing" && result\.statusCode === 404[\s\S]{0,100}hideMissingPhoto/.test(SRC), "404 관광사진은 목록에서 숨김");
+check(/showPhotoFailure\(photoId,[\s\S]{0,120}이미지를 불러오지 못했습니다/.test(SRC), "404 외 이미지 실패는 안내 표시");
+check(/url\.searchParams\.set\("callback", NAVER_MAP_CALLBACK\)/.test(SRC), "네이버 지도 SDK 준비 완료 callback 사용");
+check(/typeof maps\.LatLng !== "function"[\s\S]{0,100}typeof maps\.Map !== "function"/.test(SRC), "지도 생성자 준비 상태 검증");
+check(/const onReady = \(\): void => \{\s*succeedWhenReady\(\);\s*\}/.test(SRC), "callback 뒤 SDK 본체 초기화를 계속 기다림");
+check(SRC.includes("window.navermap_authFailure = onAuthFailure") && SRC.includes("Dynamic Map 선택과 Web 서비스 URL 등록"), "네이버 지도 인증 실패 안내");
 check(/button\[data-crop\]/.test(SRC), "규격 칩은 dialog 리스너가 처리");
 check(/const photoId = target\.closest<HTMLElement>\("\[data-photo-id\]"\)\?\.dataset\.photoId;[\s\S]{0,200}photos\.find/.test(SRC), "그리드 클릭은 누적된 photos 전체에서 조회");
 const clickBody = SRC.slice(SRC.indexOf('root.addEventListener("click"'));
