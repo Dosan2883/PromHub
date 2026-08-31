@@ -114,6 +114,95 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
   PROMHUB_TOURISM_API_TARGET을 주면 /api/tourism-data만 다른 서버로 보낸다.
   개인 API 키가 실리는 /api/content-studio는 언제나 PROMHUB_API_TARGET으로만 간다.
 
+## Server domain rules (server/features/<domain>/)
+
+프론트의 3파일 규칙과 짝이 되는 서버 쪽 규칙이다. tourism-data를 예시로 든다.
+
+```
+server/features/tourism-data/
+  tourism-data-routes.ts     진입. HTTP를 아는 유일한 파일
+  tourism-data-provider.ts   바깥 API와 대화. 도메인 밖으로 나가는 fetch는 여기만
+  tourism-place-match.ts     순수 함수 — 사진 제목·촬영지로 관광지를 고른다
+  tourism-photo-status.ts    순수 함수 + fetch 주입 — 사진 URL이 살아 있는지
+  types.ts                   이 도메인 전용 타입
+```
+
+도메인마다 형태가 조금씩 다르다. 바깥과 대화하는 파일이 API면 `*-provider.ts`,
+디스크면 `*-store.ts`다(posts-store · users-store · social-store · generated-media-store).
+
+### 라우트 계약
+
+```ts
+export async function handle<Domain>Route(
+  request: IncomingMessage,
+  response: ServerResponse,
+  requestUrl: URL,
+  dependencies: RouteDependencies,
+): Promise<boolean>
+```
+
+- **경로를 선점하고 아니면 `false`를 돌려 다음 도메인에 넘긴다.**
+  `if (!requestUrl.pathname.startsWith("/api/…")) return false`
+- `post-server.ts`가 `handledBy<Domain>`으로 순서대로 물어본다. 처리했으면 `true`다.
+- **`sendJson` 같은 도구는 `dependencies`로 주입받는다.** 라우트가 직접 만들지 않는다.
+- 도메인 오류는 **전용 Error 클래스**로 던지고 라우트가 상태코드로 바꾼다
+  (`TourismDataError(message, statusCode)` — 키 없음 503 · 바깥 API 실패 502).
+  그 클래스가 아닌 오류는 다시 던져 서버 공통 처리로 보낸다.
+- **입력에는 전부 상한을 둔다.** `positiveInteger(value, fallback, maximum)` ·
+  `optionalText(value, maximumLength)`처럼 파싱 함수를 파일 안에 둔다.
+
+### 순수 함수를 따로 뗀다
+
+네트워크와 HTTP를 모르는 판정 로직은 별도 파일로 뺀다.
+`tourism-place-match.ts`(매칭 점수)와 `tourism-photo-status.ts`(URL 허용 목록과 상태 판정)가 그렇다.
+**검증 스크립트가 그 파일을 직접 import할 수 있게 되는 것이 이 분리의 값어치다.**
+
+fetch가 꼭 필요한 순수 함수는 **주입으로 받는다** — `checkTourismPhotoStatus(url, request = fetch)`.
+그래야 스크립트가 가짜 응답으로 분기를 전부 밟을 수 있다.
+
+⚠️ **바깥 주소를 받을 때는 호스트를 못 박는다.** `isTourismPhotoUrl`이 `https`와
+`tong.visitkorea.or.kr`만 통과시키고, 요청에 `redirect: "error"`와 타임아웃을 건다.
+서버가 임의의 주소를 대신 찔러 주는 창구가 되면 안 된다.
+
+### 새 도메인을 추가할 때
+
+1. `server/features/<domain>/` 을 만들고 위 파일 구성을 따른다.
+2. `post-server.ts`에 `handle<Domain>Route`를 import하고 `handledBy<Domain>` 분기를 넣는다.
+3. 프론트에서 부를 함수는 `src/features/<feature>/<feature>-api.ts`에 둔다(DOM 접근 금지).
+4. 서버 `types.ts`와 프론트 `types.ts`는 **각자 선언한다.** 서로 import하지 않는다.
+
+## Verification script rules (scripts/verify/)
+
+브라우저 없이 도는 개발용 검사다. 무엇을 검사하는지와 실패했을 때의 판단은
+`scripts/verify/README.md`에 있다. 여기에는 **언제 만들고 어떤 형태로 쓰는지**만 적는다.
+
+**언제 만드나** — 브라우저 없이 확인할 수 있는 순수 함수나 CSS 규칙이 생겼을 때.
+`tourism-place-match`·`tourism-photo-status`가 그래서 생겼다.
+반대로 렌더 결과를 눈으로 봐야 하는 것은 스크립트로 만들지 않는다.
+
+**두 가지 형태가 있다.**
+
+- **직접 import 형** (`verify-tourism-place.ts` · `verify-tourism-photo-status.ts`) —
+  서버 순수 모듈을 그대로 import하고 `node:assert/strict`로 단언한다. 가장 짧다(19줄·36줄).
+  fetch가 필요하면 주입으로 가짜 응답을 넣는다.
+- **소스 추출 형** (`verify-modal.ts` · `verify-gallery.ts` · `verify-a11y.ts` · `labels.ts`) —
+  `src/`에서 필요한 함수만 중괄호 짝을 세어 떼어내 OS 임시 폴더에 `.mts`로 쓴 뒤 import한다.
+  화면 코드는 mount 함수 안에 묶여 있어 그대로 import할 수 없기 때문이다.
+
+**끝은 `console.log("… 통과")` 한 줄이다.** 실패는 assert가 던지게 두어 종료 코드 1이 남는다.
+
+**실행**
+
+```
+pnpm verify                                여섯 개를 순서대로. 하나라도 실패하면 거기서 멈춘다
+node scripts/verify/verify-tourism-place.ts  하나만 돌릴 때
+```
+
+⚠️ **파일만 만들면 안 돈다.** `package.json`의 `verify` 스크립트에 `&&`로 이어 붙여야 한다.
+
+⚠️ **실패가 곧 코드 결함은 아니다.** 기능을 일부러 바꾼 뒤라면 스크립트가 낡은 것이다.
+"기능이 바뀌었나"를 먼저 확인하고, 바뀐 게 맞으면 스크립트의 기대값을 갱신한다.
+
 ## Styling rules
 
 - 스타일은 src/styles.css 단일 전역 파일에만 작성한다.
@@ -271,24 +360,35 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
 - 피드가 세 모드를 받는다. FeedMode는 "all" | "video" | "image"이고,
   앱 탭바의 글·숏폼·사진첩이 같은 피드를 걸러서 보여준다.
   all이 아닌 모드는 썸네일과 제목만 남긴 compact 카드로 그린다.
-- 화면 검증 스크립트를 scripts/verify/에 두었다. pnpm verify로 네 개를 돌린다.
+- 화면 검증 스크립트를 scripts/verify/에 두었다. pnpm verify로 여섯 개를 돌린다.
   브라우저 없이 소스에서 함수와 CSS 규칙을 꺼내 확인하며,
   실패하면 종료 코드 1을 남긴다. 자세한 내용은 scripts/verify/README.md 참조.
 
-현재 쓰이는 이벤트 계약:
+현재 쓰이는 이벤트 계약 — 코드에 있는 열 가지가 전부다:
 
-- promhub:navigate — detail { screen }. main.ts가 수신해 화면을 전환한다.
-- promhub:notice — detail { message }. main.ts가 수신해 안내를 띄운다.
-- promhub:post-saved — content-studio가 저장 후 발신, post-feed가 갱신한다.
-- promhub:post-published — content-studio가 선택 채널의 배포 기록 저장 후 발신,
-  leaderboard가 게시물 성과를 다시 불러온다.
-- promhub:studio-photo-selected — gallery가 사진 선택 후 detail
-  { title, region, imageUrl, provider }를 발신, content-studio가 주제·위치·사진 출처와
-  홍보물 이미지에 반영한다.
-- promhub:auth-changed — detail { user }. auth-state가 로그인 상태가 바뀔 때 발신하고,
-  셸이 계정 표시와 잠긴 메뉴를, auth 화면이 폼과 로그인 안내를 다시 그린다.
-- promhub:toggle-app-menu — 앱의 RN 헤더 버튼이 injectJavaScript로 쏜다.
-  detail로 버튼 좌표를 받아 "더 보기" 드로어를 그 자리에 연다.
+| 이벤트 | detail | 발신 | 수신 |
+|---|---|---|---|
+| `promhub:navigate` | `{ screen }` | 거의 모든 화면(27곳) | `main.ts` — 화면을 전환한다 |
+| `promhub:notice` | `{ message }` | gallery · home · my-page · post-feed · leaderboard | `main.ts` — 안내를 띄운다 |
+| `promhub:post-saved` | **없음** | content-studio(저장 후) · main.ts(가져오기 후) | post-feed · my-page — 목록을 갱신한다 |
+| `promhub:post-published` | **없음** | content-studio(배포 기록 저장 후) | leaderboard — 게시물 성과를 다시 부른다 |
+| `promhub:studio-photo-selected` | **`{ photos: [...] }`** | gallery(담기) · deck(서랍 넘기기) | content-studio — 주제·위치·출처와 홍보물 이미지에 반영한다 |
+| `promhub:auth-changed` | `{ user }` | auth-state(로그인 상태가 바뀔 때) | 셸 · auth · deck · rail · gallery · home · my-page · post-feed |
+| `promhub:bookmark-changed` | **없음** | post-feed(담기/풀기) | my-page — 저장한 글 목록을 갱신한다 |
+| `promhub:model-changed` | `{ slot }` | content-studio(모델 선택을 저장할 때) | deck — AI 카드 부제를 다시 그린다 |
+| `promhub:studio-model-slot` | `{ slot }` | deck(AI 카드 클릭) | content-studio — 해당 모델 픽커로 스크롤한다 |
+| `promhub:toggle-app-menu` | 버튼 좌표 | 앱의 RN 헤더가 injectJavaScript로 | `main.ts` — "더 보기" 드로어를 그 자리에 연다 |
+
+`slot`은 `"copy" | "cardNews"`다.
+
+⚠️ `promhub:studio-photo-selected`의 detail은 **배열이다**. 한 장이던 시절의
+`{ title, region, imageUrl, provider }`도 받도록 수신부가 남겨 두었지만
+(`Array.isArray(detail?.photos) ? detail.photos : [detail]`), 새로 보낼 때는 배열로 보낸다.
+
+⚠️ 이름이 비슷해도 이벤트가 아닌 것이 있다.
+`promhub:login-persistence`는 auth-state의 **localStorage 키**이고,
+관광사진 상태 확인은 이벤트가 아니라 `GET /api/tourism-data/photo-status` **요청**이다.
+새 연동을 붙이기 전에 `grep -rhoE '"promhub:[a-z-]+"' src/`로 실제 이름을 먼저 확인한다.
 
 남은 것:
 
