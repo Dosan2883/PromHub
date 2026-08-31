@@ -496,8 +496,15 @@ function toolsMarkup(): string {
 function topCardMarkup(post: DeployedPostMetric, rank: number): string {
   const marks = post.platforms.map((platform) => `
               <span class="deck-top__platform" data-platform="${platform}" title="${escapeHtml(PLATFORM_LABELS[platform])}">${escapeHtml(PLATFORM_MARKS[platform])}</span>`).join("");
-  // 지어낸 값이면 칩을 붙인다. 서버가 "measured" 를 보내기 시작하면 저절로 빠진다.
-  const chip = post.metricsSource === "estimated"
+  // 실측이라고 확인되지 않으면 칩을 붙인다. 서버가 "measured" 를 보내기 시작하면 저절로 빠진다.
+  //
+  // ⚠️ `=== "estimated"` 가 아니라 `!== "measured"` 다. 타입은 두 값뿐이지만
+  //    (types.ts: "estimated" | "measured") 응답이 그 타입을 지키는지는 런타임이
+  //    보장하지 않는다 — 필드가 없거나 셋 밖의 값이 오면 여기만 칩이 빠져
+  //    **지어낸 값이 실측처럼 보인다.** 실측으로 확인되지 않으면 예시라고 말하는 편이 정직하다.
+  //    성과 표(leaderboard.ts) · 상세 다이얼로그(post-dialog.ts)가 이미 그 규칙이다.
+  // ⚠️ 타입이 두 값뿐이라 tsc 는 이 줄을 되돌려도 아무것도 잡지 못한다.
+  const chip = post.metricsSource !== "measured"
     ? '<span class="deck-top__estimated">예시</span>'
     : "";
   return `
