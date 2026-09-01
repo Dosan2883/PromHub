@@ -110,6 +110,18 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
   content-studio와 post-feed가 함께 import한다.
   escapeHtml과 safeMediaUrl은 여전히 feature마다 다시 선언한다.
 
+  src/features/model-catalog/는 고른 AI 모델의 **저장과 무효화**를 담는 공용 모듈이다.
+  content-studio와 deck이 함께 import한다. json-response.ts와 층위가 다르다 —
+  그쪽은 전송(HTTP 응답 파싱)이고 이쪽은 도메인(모델이 언제 못 쓰게 되는지)이다.
+  그래서 api-client/ 아래에 두지 않는다.
+
+  ⚠️ 두 벌이 되면 안 되는 것만 담는다 — 저장 키 · 결정문 52절 (4)의 무효화 네 규칙
+  (목록에 없으면 폐기 · 키를 지우면 scope:"key" 폐기 · scope 불일치는 미적용 ·
+  깨진 JSON은 없는 것으로). 한쪽만 고치면 갈리고 갈린 상태가 겉으로 안 드러난다.
+
+  ⚠️ 담지 않는 것: 목록 가져오기(전송) · 시트 위치 계산 · 마크업.
+  <select>를 아는 코드는 화면 쪽에 남긴다 — 25절 「계산은 공유, 표현은 분리」.
+
   개발 서버는 /api 요청을 PROMHUB_API_TARGET(기본 http://localhost:3000)으로 넘긴다.
   PROMHUB_TOURISM_API_TARGET을 주면 /api/tourism-data만 다른 서버로 보낸다.
   개인 API 키가 실리는 /api/content-studio는 언제나 PROMHUB_API_TARGET으로만 간다.

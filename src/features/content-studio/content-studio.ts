@@ -9,6 +9,10 @@ import {
   saveGeneratedPost,
   storeAttributedImage,
 } from "./content-studio-api";
+// 고른 모델의 저장·무효화는 공용 모듈이 맡는다 — 작업 홈도 같은 규칙을 써야 하기
+// 때문이다. feature 간 직접 import 금지의 예외이고 AGENTS.md 에 적어 뒀다.
+import { dropKeyScopedModel, pickStoredModel, storeModel } from "../model-catalog/model-store";
+import type { ModelSlot, StoredModel } from "../model-catalog/types";
 import { videoReadiness } from "./video-readiness";
 import type {
   CardNewsProvider,
@@ -399,63 +403,19 @@ function loadStoredApiKey(scope: string, provider: string): string {
 }
 
 /**
- * 고른 모델. **키와 갈라서 저장한다** — 키를 지울 때 선택까지 날아가면 안 된다(43절 ⓒ).
- *
- * ⚠️ `scope` 가 둘이다. 「선택」이 두 갈래이기 때문이다:
- *   server — 키가 없을 때 서버 기본 목록에서 고른 것. **모델 확인 절차가 없다**
- *   key    — 내 API 키로 확인해 받은 목록에서 고른 것
- * 키를 지우면 `key` 쪽은 **쓸 수 없다**. 그때 지운다 — 안 그러면 작업 홈 부제가
- * 못 쓰는 모델을 가리킨다.
- */
-type StoredModel = { scope: "server" | "key"; provider: string; model: string };
-
-function modelStorageKey(slot: "copy" | "cardNews"): string {
-  return `promhub:model:${slot}`;
-}
-
-function loadStoredModel(slot: "copy" | "cardNews"): StoredModel | undefined {
-  try {
-    const raw = window.localStorage.getItem(modelStorageKey(slot));
-    if (!raw) return undefined;
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return undefined;
-    const value = parsed as Record<string, unknown>;
-    const scope = value.scope === "key" ? "key" : value.scope === "server" ? "server" : undefined;
-    if (!scope || typeof value.provider !== "string" || typeof value.model !== "string") return undefined;
-    return { scope, provider: value.provider, model: value.model };
-  } catch {
-    // 저장된 값이 깨졌거나 localStorage 가 막혔다. 없는 것으로 본다.
-    return undefined;
-  }
-}
-
-function storeModel(slot: "copy" | "cardNews", value: StoredModel | undefined): void {
-  try {
-    if (value) window.localStorage.setItem(modelStorageKey(slot), JSON.stringify(value));
-    else window.localStorage.removeItem(modelStorageKey(slot));
-  } catch {
-    // 브라우저가 localStorage를 막아둔 경우 조용히 무시한다.
-  }
-  window.dispatchEvent(new CustomEvent("promhub:model-changed", { detail: { slot } }));
-}
-
-/**
  * 저장값을 목록에서 고른다. **없으면 고르지 않는다** — 목록은 서버가 줄 때마다 달라지고,
  * `select.value = 없는값` 은 조용히 빈 문자열이 된다. 못 고르면 저장값을 버린다.
+ *
+ * ⚠️ 판정은 `model-catalog` 가 한다. 여기 남은 것은 `<select>` 를 아는 부분뿐이다 —
+ * 옵션에서 값을 꺼내 넘기고, 판정이 끝난 값을 대입한다. 25절 「계산은 공유, 표현은 분리」.
  */
 function applyStoredModel(
   select: HTMLSelectElement,
-  slot: "copy" | "cardNews",
-  scope: "server" | "key",
+  slot: ModelSlot,
+  scope: StoredModel["scope"],
 ): StoredModel | undefined {
-  const saved = loadStoredModel(slot);
-  if (!saved || saved.scope !== scope) return undefined;
-  const found = [...select.options].some((option) => option.value === saved.model);
-  if (!found) {
-    storeModel(slot, undefined);
-    return undefined;
-  }
-  select.value = saved.model;
+  const saved = pickStoredModel(slot, scope, [...select.options].map((option) => option.value));
+  if (saved) select.value = saved.model;
   return saved;
 }
 
@@ -1887,7 +1847,7 @@ export function mountContentStudio(root: HTMLElement): void {
     if (!apiKey) {
       storeApiKey("copy", "auto", "");
       // 키로 고른 모델은 키가 없으면 쓸 수 없다. 두면 작업 홈 부제가 못 쓰는 모델을 가리킨다.
-      if (loadStoredModel("copy")?.scope === "key") storeModel("copy", undefined);
+      dropKeyScopedModel("copy");
     }
     copyProvider = undefined;
     copyModel = undefined;
@@ -1945,7 +1905,7 @@ export function mountContentStudio(root: HTMLElement): void {
     // ⚠️ 비울 때만 지운다 — 위 문구 칸과 같은 이유다.
     if (!apiKey) {
       storeApiKey("cardNews", "auto", "");
-      if (loadStoredModel("cardNews")?.scope === "key") storeModel("cardNews", undefined);
+      dropKeyScopedModel("cardNews");
     }
     cardProvider = undefined;
     cardModel = undefined;
