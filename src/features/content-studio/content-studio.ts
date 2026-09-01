@@ -11,7 +11,7 @@ import {
 } from "./content-studio-api";
 // 고른 모델의 저장·무효화는 공용 모듈이 맡는다 — 작업 홈도 같은 규칙을 써야 하기
 // 때문이다. feature 간 직접 import 금지의 예외이고 AGENTS.md 에 적어 뒀다.
-import { dropKeyScopedModel, pickStoredModel, storeModel } from "../model-catalog/model-store";
+import { dropKeyScopedModel, loadStoredModel, pickStoredModel, storeModel } from "../model-catalog/model-store";
 import type { ModelSlot, StoredModel } from "../model-catalog/types";
 import { videoReadiness } from "./video-readiness";
 import type {
@@ -1790,6 +1790,32 @@ export function mountContentStudio(root: HTMLElement): void {
   };
   // ⚠️ 마운트 때 동기로 단다. 요청이 동기로 오므로 늦게 달면 첫 요청을 놓친다.
   window.addEventListener("promhub:model-options-request", broadcastModelOptions);
+
+  /**
+   * 작업 홈에서 모델을 바꾸면 떠 있는 `<select>` 도 따라온다.
+   *
+   * ⚠️ **값이 이미 같으면 아무것도 안 한다. 이것이 고리를 끊는 자리다.**
+   * 이 화면에서 고르면 `storeModel` → `promhub:model-changed` 가 나가고 그것을
+   * 여기서 다시 받는다. 그대로 `applyStoredModel` 을 부르면 규칙 ① 폐기나
+   * `selectServer*Option` 의 무조건 저장이 또 이벤트를 쏴 고리가 된다.
+   *
+   * ⚠️ **화면으로 좁히지 않는다.** deck 은 `dataset.screen === "deck"` 일 때만 받는데,
+   * 그쪽은 받으면 `render()` 가 본문을 통째로 다시 그리기 때문이다. 여기는
+   * `<select>` 하나에 값을 넣는 일이라 비용이 다르다. 좁히면 다른 화면에 있는 동안
+   * 바뀐 값이 반영 안 된 채 남아 「돌아왔더니 옛 값」이라는 자리가 새로 생긴다.
+   * 같은 패턴이라고 따라 하지 말 것 — 비용이 다르면 판단도 다르다.
+   *
+   * ⚠️ `apiKeyInput` 은 위 가드가 없으면 throw 하므로 여기서는 반드시 있다.
+   */
+  window.addEventListener("promhub:model-changed", (event) => {
+    const { slot } = (event as CustomEvent<{ slot?: unknown }>).detail ?? {};
+    if (slot !== "copy" && slot !== "cardNews") return;
+    const select = slot === "copy" ? modelSelect : cardModelSelect;
+    const keyInput = slot === "copy" ? apiKeyInput : cardApiKeyInput;
+    const saved = loadStoredModel(slot);
+    if (!saved || select.value === saved.model) return;
+    applyStoredModel(select, slot, keyInput.value.trim() ? "key" : "server");
+  });
 
   const applyStudioConfig = (config: StudioConfig): void => {
     serverCopyOptions = config.copywriting.filter((item) => item.ready && isCopyProvider(item.id));
