@@ -65,13 +65,13 @@ const SUMMARY_CARDS: { metric: LeaderboardMetric; label: string; note: string }[
  * 서버 응답(`/api/content-studio/config`)이라 상수로는 절반만 모인다.
  * 부제 세 줄 때문에 요청을 하나 더 만들 일이 아니다 — 결정문 38절.
  */
-const AI_TOOLS: { tone: string; mark: string; label: string; note: string; slot?: "copy" | "cardNews" }[] = [
-  { tone: "violet", mark: "Aa", label: "문구 만들기", note: "Gemini · gemini-3.6-flash", slot: "copy" },
-  { tone: "pink", mark: "1:1", label: "카드뉴스 만들기", note: "Pollinations.ai · flux", slot: "cardNews" },
-  // 앞 두 줄은 「제공자 · 모델」인데 Shotstack 에는 고를 모델이 없다. 그 자리에 있던
+const AI_TOOLS: { tone: string; mark: string; label: string; note: string; model: string; slot?: "copy" | "cardNews" }[] = [
+  { tone: "violet", mark: "Aa", label: "문구 만들기", note: "Gemini", model: "gemini-3.6-flash", slot: "copy" },
+  { tone: "pink", mark: "1:1", label: "카드뉴스 만들기", note: "Pollinations.ai", model: "flux", slot: "cardNews" },
+  // 앞 두 줄은 제공자와 모델인데 Shotstack 에는 고를 모델이 없다. 그 자리에 있던
   // "stage" 는 샌드박스 환경 이름이라 이용자가 알 이유가 없고 「아직 시험 중」으로 읽힌다.
   // 대신 무엇을 받는지를 적는다.
-  { tone: "mint", mark: "9:16", label: "숏폼 만들기", note: "Shotstack · MP4" },
+  { tone: "mint", mark: "9:16", label: "숏폼 만들기", note: "Shotstack", model: "MP4" },
 ];
 
 /** 로딩 카드 안 막대 폭. 카드마다 달라야 같은 그림 세 장으로 안 보인다. */
@@ -90,19 +90,29 @@ const MODEL_LABELS: Record<string, string> = {
   gemini: "Gemini", openai: "OpenAI", anthropic: "Anthropic", pollinations: "Pollinations.ai",
 };
 
-function storedModelNote(slot: "copy" | "cardNews" | undefined, fallback: string): string {
-  if (!slot) return fallback;
+/** 저장된 선택. 없거나 깨졌으면 undefined — 부르는 쪽이 하드코딩 값으로 돌아간다. */
+function storedModel(slot: "copy" | "cardNews" | undefined): { provider: string; model: string } | undefined {
+  if (!slot) return undefined;
   try {
     const raw = window.localStorage.getItem(`promhub:model:${slot}`);
-    if (!raw) return fallback;
+    if (!raw) return undefined;
     const value: unknown = JSON.parse(raw);
-    if (!value || typeof value !== "object") return fallback;
+    if (!value || typeof value !== "object") return undefined;
     const { provider, model } = value as Record<string, unknown>;
-    if (typeof provider !== "string" || typeof model !== "string") return fallback;
-    return `${MODEL_LABELS[provider] ?? provider} · ${model}`;
+    if (typeof provider !== "string" || typeof model !== "string") return undefined;
+    return { provider, model };
   } catch {
-    return fallback;
+    return undefined;
   }
+}
+
+/**
+ * 부제는 제공사 한 단어다 — 모델 이름은 오른쪽 알약이 이고 있어 같은 정보가
+ * 카드에 두 번 나올 이유가 없다. 시안 1c(2턴 D안).
+ */
+function storedModelProvider(slot: "copy" | "cardNews" | undefined, fallback: string): string {
+  const saved = storedModel(slot);
+  return saved ? (MODEL_LABELS[saved.provider] ?? saved.provider) : fallback;
 }
 
 /**
@@ -497,21 +507,28 @@ function chartMarkup(state: DeckState, metric: LeaderboardMetric): string {
  * 눌리는데 아무 일이 없으면 51절의 「눌러도 아무 일이 없는 자리」가 된다.
  */
 function toolsMarkup(): string {
-  const cards = AI_TOOLS.map((tool) => `
+  const cards = AI_TOOLS.map((tool) => {
+    const saved = storedModel(tool.slot);
+    const model = saved?.model ?? tool.model;
+    return `
         <div class="deck-tool">
           <button class="deck-tool__go" type="button" data-screen="studio"${tool.slot ? ` data-model-slot="${tool.slot}"` : ""}>
             <span class="deck-tool__mark" data-tone="${tool.tone}" aria-hidden="true">${escapeHtml(tool.mark)}</span>
             <span class="deck-tool__copy">
               <span class="deck-tool__label" title="${escapeHtml(tool.label)}">${escapeHtml(tool.label)}</span>
-              <span class="deck-tool__note">${escapeHtml(storedModelNote(tool.slot, tool.note))}</span>
+              <span class="deck-tool__note">${escapeHtml(storedModelProvider(tool.slot, tool.note))}</span>
             </span>
-            <span class="deck-tool__cta" aria-hidden="true">만들기 →</span>
+            <span class="deck-tool__cta" aria-hidden="true">→</span>
           </button>
           <span class="deck-tool__divider" aria-hidden="true"></span>
           <button class="deck-tool__model" type="button" disabled>
-            <span class="deck-tool__pill">모델 <span class="deck-tool__caret" aria-hidden="true">⌄</span></span>
+            <span class="deck-tool__pill" title="${escapeHtml(model)}"><span
+              class="deck-tool__value">${escapeHtml(model)}</span><span
+              class="deck-tool__short">모델</span><span
+              class="deck-tool__caret" aria-hidden="true">⌄</span></span>
           </button>
-        </div>`).join("");
+        </div>`;
+  }).join("");
   return `<section class="deck-tools" aria-label="AI 도구">${cards}
       </section>`;
 }

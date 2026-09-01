@@ -3895,6 +3895,9 @@ html[data-screen="gallery"] #gallery-screen { margin-left: 273px; }
     padding: var(--card-pad-sm) 4px var(--card-pad-sm) 12px;
   }
   .deck:has(.deck__drawer:not([hidden])) .deck-tool__mark { width: 32px; height: 32px; }
+  .deck:has(.deck__drawer:not([hidden])) .deck-tool__model { width: 56px; }
+  .deck:has(.deck__drawer:not([hidden])) .deck-tool__value { display: none; }
+  .deck:has(.deck__drawer:not([hidden])) .deck-tool__short { display: inline; }
 }
 
 /* 361 = 시안 원문 320(안쪽) + 좌우 padding 20×2 + 경계선 1.
@@ -4612,20 +4615,29 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 .deck-tool__divider { flex: none; align-self: center; width: 1px; height: 44px; background: var(--line-card); }
 /* ⚠️ 아직 아무 일도 안 한다 — disabled 다. 눌리는데 아무 일이 없으면
    51절의 「눌러도 아무 일이 없는 자리」가 된다. 모델 선택은 다음 커밋이다. */
+/* 132 는 지금 기본 모델명 「gemini-3.6-flash ⌄」(122.3)를 온전히 담는 최소값이다.
+   더 넓히면 1440 글자칸이 좁아져 웹폰트가 늦게 뜰 때 제목이 잘리고,
+   더 좁히면 기본 모델명부터 잘린다. 좁은 규격은 값 대신 「모델」이라 56 이면 된다. */
 .deck-tool__model {
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 56px;
+  width: 132px;
+  /* ⚠️ 0 을 못 박는다. <button> 의 브라우저 기본 여백(좌우 6px)이 남으면 알약이
+     쓸 수 있는 폭이 132 → 120 이 되어 「gemini-3.6-flash」(122.3)가 잘린다. */
+  padding: 0;
   border: 0;
   background: none;
   transition: background-color var(--duration-sm);
 }
+/* ⚠️ 긴 이름이 실제로 온다 — 「gemini-3-flash-image-preview ⌄」가 194.3 으로 132 를 넘는다.
+   막지 않으면 알약이 칸을 밀어내 카드 높이가 다시 깨진다. 전체 이름은 title 에 남긴다. */
 .deck-tool__pill {
   display: flex;
   align-items: center;
   gap: 4px;
+  max-width: 100%;
   height: 32px;
   padding: 0 8px;
   border-radius: 999px;
@@ -4635,9 +4647,11 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   font-size: var(--text-eyebrow-size);
   font-weight: 600;
   line-height: 1;
-  white-space: nowrap;
 }
-.deck-tool__caret { font-size: 10px; }
+.deck-tool__value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 좁은 규격에서만 값 대신 「모델」이 선다 — 56px 칸에 이름이 안 들어간다. */
+.deck-tool__short { display: none; }
+.deck-tool__caret { flex: none; font-size: 10px; }
 /* 글리프 예외 — 결정문 2절 예외 (1). 40px 상자 한가운데 놓인 표식이라 행간을 1로 못 박는다.
    1단계에서 "3단계로 넘긴다"고 적어 둔 세 자리가 여기다. */
 /* 카드가 <button> 인데 눌린다는 신호가 표식과 글자뿐이었다 — 시안이 준 어포던스다.
@@ -5112,6 +5126,9 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
      글자칸을 21px 번다. 그래도 「카드뉴스 만들기」(88px)는 잘린다 — title 로 전체 이름을 남겼다. */
   .deck-tool__go { gap: 8px; padding: var(--card-pad-sm) 4px var(--card-pad-sm) 12px; }
   .deck-tool__mark { width: 32px; height: 32px; }
+  .deck-tool__model { width: 56px; }
+  .deck-tool__value { display: none; }
+  .deck-tool__short { display: inline; }
 
   /* ⚠️ 머리 띠의 음수 margin 은 본문 padding 과 짝이다. 1440 값(-32/-40)을 그대로
      두면 띠가 본문보다 넓어져 화면 밖으로 나간다 — 800 에서 오른쪽 5.1px 이었다.
@@ -5327,6 +5344,9 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
      이 폭에서는 제목 셋이 다 한 줄로 들어간다. */
   .deck-tool__go { gap: 12px; padding: var(--card-pad-sm) 12px var(--card-pad-sm) var(--card-pad-sm); }
   .deck-tool__mark { width: 40px; height: 40px; }
+  .deck-tool__model { width: 132px; }
+  .deck-tool__value { display: block; }
+  .deck-tool__short { display: none; }
 
   /* 1열이라 첫 장도 폭이 같다 — 800 의 「첫 장만 크게」가 성립하지 않는다.
      셋을 25/32 로 통일한다(시안 6절). 스파크라인도 96 으로 되돌린다. */
