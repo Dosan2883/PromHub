@@ -521,7 +521,7 @@ function toolsMarkup(): string {
             <span class="deck-tool__cta" aria-hidden="true">→</span>
           </button>
           <span class="deck-tool__divider" aria-hidden="true"></span>
-          <button class="deck-tool__model" type="button" disabled>
+          <button class="deck-tool__model" type="button" aria-haspopup="dialog" aria-expanded="false">
             <span class="deck-tool__pill" title="${escapeHtml(model)}"><span
               class="deck-tool__value">${escapeHtml(model)}</span><span
               class="deck-tool__short">모델</span><span
@@ -731,12 +731,88 @@ export function mountDeck(root: HTMLElement): void {
   let selected: Photo[] = [];
   let drawerPending: AbortController | undefined;
 
+  /**
+   * 모델 시트. `<dialog>` 를 쓰는 이유는 넷을 한꺼번에 얻기 때문이다 —
+   * top layer(z-index 다툼 없음) · ESC · 바깥 누르기 · **포커스 가두기**.
+   * 저장소에 focus trap 을 직접 만든 곳이 0곳이라 손으로 만들 선례가 없다.
+   *
+   * ⚠️ `root` 밖(`document.body`)에 둔다. `root.innerHTML` 안에 두면 `render()` 가
+   * 열린 `<dialog>` 를 DOM 에서 떼어내 top layer 에 유령이 남는다.
+   * `.confirm-dialog`(main.ts)와 같은 자리다.
+   */
+  const sheet = document.createElement("dialog");
+  sheet.className = "deck-model-sheet";
+  sheet.innerHTML = `
+    <div class="deck-model-sheet__head">
+      <p class="deck-model-sheet__title"></p>
+      <button class="deck-model-sheet__close" type="button" data-action="sheet-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="deck-model-sheet__body"></div>`;
+  document.body.append(sheet);
+
+  const closeSheet = (): void => { if (sheet.open) sheet.close(); };
+
+  /**
+   * 시트를 누른 카드에 붙인다 — 카드 왼쪽 끝 정렬, 카드 아래 8px.
+   *
+   * ⚠️ 오른쪽 한계는 본문 사각형만으로 부족하다. 800 에서는 서랍이 `position: fixed`
+   * 라 본문 폭이 안 줄어들어(styles.css 의 ≤800 블록) 본문 오른쪽 끝이 785 인데
+   * 서랍은 424 부터 덮는다. 서랍이 열려 있으면 서랍 왼쪽까지가 한계다 —
+   * 이 한 줄이 1440(흐름 안)과 800(fixed) 두 구조를 함께 덮는다.
+   *
+   * ⚠️ 넘치면 오른쪽 맞춤으로 뒤집는다. 왼쪽 정렬은 첫째·둘째 카드에만 성립한다.
+   */
+  const placeSheet = (button: HTMLElement): void => {
+    const margin = 8;
+    const card = button.closest(".deck-tool") ?? button;
+    const cardRect = card.getBoundingClientRect();
+    const body = root.querySelector(".deck__body");
+    const openDrawer = root.querySelector(".deck__drawer:not([hidden])");
+    const bodyRect = body?.getBoundingClientRect();
+    const left = bodyRect ? bodyRect.left + margin : margin;
+    const right = Math.min(
+      bodyRect ? bodyRect.right : window.innerWidth,
+      openDrawer ? openDrawer.getBoundingClientRect().left : Number.POSITIVE_INFINITY,
+    ) - margin;
+    const width = sheet.getBoundingClientRect().width;
+    sheet.style.left = `${Math.max(left, Math.min(cardRect.left, right - width))}px`;
+    sheet.style.top = `${cardRect.bottom + margin}px`;
+  };
+
+  const openSheet = (button: HTMLElement): void => {
+    const card = button.closest(".deck-tool");
+    const label = card?.querySelector(".deck-tool__label")?.textContent ?? "";
+    const title = sheet.querySelector(".deck-model-sheet__title");
+    if (title) title.textContent = `${label.replace(/\s*만들기$/, "")} 모델`;
+    button.setAttribute("aria-expanded", "true");
+    sheet.showModal();
+    placeSheet(button);
+  };
+
+  // ⚠️ 열림 표시를 내리는 자리는 여기 하나다. ✕ · ESC · 바깥 누르기 · render() 가
+  //    전부 sheet.close() 로 모이므로 어느 길로 닫아도 어긋나지 않는다 — 55절 함정.
+  sheet.addEventListener("close", () => {
+    root.querySelector('.deck-tool__model[aria-expanded="true"]')?.setAttribute("aria-expanded", "false");
+  });
+
+  // ✕ 와 바깥 누르기. ⚠️ matches 다, closest 가 아니다 — closest 로 하면 시트 안을
+  // 눌러도 닫힌다(post-dialog.ts 가 같은 이유로 matches 를 쓴다).
+  sheet.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    if (target === sheet || target.closest('[data-action="sheet-close"]')) sheet.close();
+  });
+
   const render = (): void => {
     // ⚠️ 아래 innerHTML 이 열린 상세 다이얼로그를 함께 지운다. 계기(폭 800 경계 ·
     //    auth-changed · model-changed)마다 막지 않고 여기서 한 번 막는다 —
     //    원인은 「다시 그리면 사라진다」이므로 다시 그리는 자리가 맞고, 계기가
     //    하나 더 늘어도 저절로 덮인다. 열린 것이 없으면 아무 일도 없다.
     closePostDialog(root);
+    // ⚠️ 시트는 root 밖이라 innerHTML 이 안 지운다. 그래서 여기서 명시로 닫는다.
+    //    카드가 새 요소가 되어 시트가 붙어 있던 자리가 사라지기 때문이다.
+    //    model-changed 가 이 시트에서 날아올 계기라 특히 중요하다 — 고르면 닫힌다.
+    closeSheet();
 
     // 서랍은 상태가 바뀔 때마다 통째로 다시 그린다. 검색칸도 새 요소가 되므로
     // 엔터로 검색하면 커서가 빠진다. 치던 자리까지 되살린다.
@@ -1081,6 +1157,17 @@ export function mountDeck(root: HTMLElement): void {
 
     // AI 카드는 스튜디오로 보낸다. ⚠️ 픽커는 800 에서 top 1681 · 520 에서 2021 이라
     // 첫 화면에 없다 — 어느 자리로 갈지 함께 실어 스튜디오가 스크롤하게 한다. 52절.
+    // ⚠️ 「같은 버튼 다시 눌러 닫기」 분기를 두지 않는다 — 죽은 코드다.
+    //    showModal() 이 열리면 backdrop 이 화면 전체를 덮어 이 핸들러까지 오지 않는다
+    //    (실측: 버튼 한가운데의 elementFromPoint 가 .deck-model-sheet 를 맞힌다).
+    //    같은 자리를 다시 누르면 backdrop 이 받아 「바깥 누르기」로 닫힌다 —
+    //    보이는 결과는 같고, 닫는 길은 셋이다(✕ · 바깥 누르기 · ESC).
+    const modelButton = target.closest<HTMLElement>(".deck-tool__model");
+    if (modelButton) {
+      openSheet(modelButton);
+      return;
+    }
+
     const tool = target.closest<HTMLElement>(".deck-tool__go[data-model-slot]");
     if (tool) {
       window.dispatchEvent(new CustomEvent("promhub:studio-model-slot", {
@@ -1136,6 +1223,12 @@ export function mountDeck(root: HTMLElement): void {
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     if (document.documentElement.dataset.screen !== "deck") return;
+    // ⚠️ 덮고 있는 쪽부터 걷는다 — rail.ts 의 계정 메뉴 → 레일 순서와 같다.
+    //    시트는 <dialog> 라 브라우저가 먼저 닫고 이 핸들러까지 안 온다.
+    //    그래도 두는 이유는 일부 WebView 가 기본 ESC 를 안 주기 때문이다
+    //    (post-dialog.ts:103 이 같은 이유로 수동 보완을 넣었다).
+    //    브라우저가 이미 닫았으면 sheet.open 이 false 라 서랍으로 넘어간다.
+    if (sheet.open) { sheet.close(); return; }
     if (!drawerOpen) return;
     drawerOpen = false;
     applyDrawer();
