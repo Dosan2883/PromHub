@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; background:#faf8ff; font-family:'Noto Sans KR', -apple-system, Helvetica, sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:#7a3ff2; text-decoration:none; }
+  a:hover { color:#6430d6; text-decoration:underline; }
+</style>
+</helmet>
+
+<section style="padding:48px;display:flex;flex-direction:column;gap:32px">
+  <div style="display:flex;flex-direction:column;gap:8px;max-width:1000px">
+    <div style="font-size:12px;font-weight:600;color:#7a3ff2;letter-spacing:0.08em">TURN 2 · 1c 보완</div>
+    <div style="font-size:32px;font-weight:700;color:#25204a">오른쪽 모델 버튼 → 시트 · 보완안</div>
+    <div style="font-size:14px;color:#585279;line-height:1.7;text-wrap:pretty">1c에서 고른 다섯 가지(75.1px 유지 · 세 카드 같은 구조 · 시트 안에서 키 처리 · 모델마다 한 줄 설명 · 카드 면 클릭 유지)는 그대로 두고, ⇅ 기호 · 누름 영역 · 서랍이 열린 상태 · 시트를 닫는 길만 고쳤습니다.</div>
+  </div>
+
+  <div id="2a" style="display:flex;flex-direction:column;gap:32px;width:1490px">
+
+    <!-- 보완 ① -->
+    <div style="display:flex;flex-direction:column;gap:16px;padding:24px;border:1px solid #e8e4f4;border-radius:20px;background:#fff">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div style="font-size:17px;font-weight:700;color:#25204a">보완 ① 「⇅」 대신 무엇을 놓을까</div>
+        <div style="font-size:12px;color:#585279;line-height:1.6;max-width:1000px">다섯 가지를 같은 카드에 놓고 비교했습니다. 판단 기준은 둘입니다 — 처음 보는 담당자가 「여기를 누르면 모델을 고른다」로 읽는가, 그리고 지금 무엇이 골라져 있는지가 보이는가. 기호만 쓰는 B는 첫 기준에서 탈락했습니다.</div>
+      </div>
+      <div style="display:flex;gap:24px;flex-wrap:wrap">
+
+        <div style="width:462px;display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:12px;font-weight:600;color:#585279">A · 글자만 「모델」</div>
+          <div style="width:346px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+            <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+              <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                <div style="font-size:12px;color:#6e6a8f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Gemini · gemini-3.6-flash</div>
+              </div>
+              <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+            </div>
+            <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+            <div style="width:88px;display:flex;align-items:center;justify-content:center;flex:none">
+              <div style="height:32px;padding:0 12px;border-radius:999px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center">모델</div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6">뜻은 100% 읽힙니다. 다만 「모델」이 명사라 상태 표시로도 읽혀, 누를 수 있다는 느낌이 약합니다.</div>
+        </div>
+
+        <div style="width:462px;display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:12px;font-weight:600;color:#585279">B · 기호만 (겹친 사각형 + ⌄)</div>
+          <div style="width:346px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+            <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+              <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                <div style="font-size:12px;color:#6e6a8f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Gemini · gemini-3.6-flash</div>
+              </div>
+              <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+            </div>
+            <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+            <div style="width:88px;display:flex;align-items:center;justify-content:center;flex:none">
+              <div style="width:32px;height:32px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">▤</div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6">가장 좁지만 뜻이 통하지 않습니다. ⇅ 를 다른 기호로 바꿔도 「모델」이라는 개념에 굳은 기호가 없어, 이 방향은 권하지 않습니다.</div>
+        </div>
+
+        <div style="width:462px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="font-size:12px;font-weight:600;color:#585279">C · 글자 + ⌄ 「모델 ⌄」</div>
+            <div style="height:20px;padding:0 8px;border-radius:999px;background:#f1e9ff;color:#25204a;font-size:10px;font-weight:700;display:flex;align-items:center">231 카드 대체안</div>
+          </div>
+          <div style="width:346px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+            <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+              <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                <div style="font-size:12px;color:#6e6a8f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Gemini · gemini-3.6-flash</div>
+              </div>
+              <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+            </div>
+            <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+            <div style="width:96px;display:flex;align-items:center;justify-content:center;flex:none">
+              <div style="height:32px;padding:0 12px;border-radius:999px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">모델<span style="font-size:10px">⌄</span></div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6">⌄ 가 「누르면 목록이 열린다」를, 글자가 「무엇의 목록인지」를 맡습니다. 뜻은 통하지만 버튼이 값을 보여주지 않아, 지금 무엇이 골라져 있는지는 부제를 따로 읽어야 합니다. 알약 68×32, 누름 영역 96×75.</div>
+        </div>
+
+        <div style="width:462px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="font-size:12px;font-weight:600;color:#585279">D · 값을 버튼에 「3.6-flash ⌄」</div>
+            <div style="height:20px;padding:0 8px;border-radius:999px;background:#7a3ff2;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center">추천</div>
+          </div>
+          <div style="width:346px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+            <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+              <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                <div style="font-size:12px;color:#6e6a8f">Gemini</div>
+              </div>
+              <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+            </div>
+            <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+            <div style="width:132px;display:flex;align-items:center;justify-content:center;flex:none">
+              <div style="height:32px;padding:0 12px;border-radius:999px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">3.6-flash<span style="font-size:10px">⌄</span></div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6">버튼이 지금 값을 이고 있어 부제에서는 모델 이름을 빼고 제공사(Gemini)만 남깁니다. 이름이 잘릴 걱정이 없어지고, 카드 한 장에 같은 정보가 두 번 나오지도 않습니다. 알약 96×32, 누름 영역 132×75. 231 카드에서는 값이 들어가지 않아 C(「모델 ⌄」)로 줄입니다.</div>
+        </div>
+
+        <div style="width:462px;display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:12px;font-weight:600;color:#585279">E · 라벨 + 값 두 줄</div>
+          <div style="width:346px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+            <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+              <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                <div style="font-size:12px;color:#6e6a8f">Gemini</div>
+              </div>
+              <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+            </div>
+            <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+            <div style="width:132px;display:flex;align-items:center;justify-content:center;gap:4px;flex:none">
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:10px;color:#585279">모델</div>
+                <div style="font-size:12px;font-weight:600;color:#25204a">3.6-flash</div>
+              </div>
+              <div style="font-size:10px;color:#585279">⌄</div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6">라벨과 값을 둘 다 보여주는 대신 알약 면이 사라져 누를 수 있다는 느낌이 가장 약합니다. 부제와 글자 크기가 겹쳐 카드가 네 줄처럼 읽히기도 합니다.</div>
+        </div>
+      </div>
+
+      <div style="padding:12px;border-radius:12px;background:#f1e9ff;font-size:12px;color:#25204a;line-height:1.6;max-width:1000px"><b>D로 확정했습니다.</b> 아래 ②③④와 모든 상태를 D로 맞췄습니다 — 346·472 카드는 알약이 값을 이고(오른쪽 칸 132×75 · 만들기 213×75), 231 카드는 폭이 모자라 「모델 ⌄」로 줄입니다(오른쪽 칸 88×75). 부제는 세 카드 모두 제공사 한 단어이고, 숏폼의 MP4와 카드뉴스의 「키 필요」는 알약 쪽으로 옮겼습니다.</div>
+    </div>
+
+    <!-- 보완 ② -->
+    <div style="display:flex;flex-direction:column;gap:16px;padding:24px;border:1px solid #e8e4f4;border-radius:20px;background:#fff">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div style="font-size:17px;font-weight:700;color:#25204a">보완 ② 누름 영역을 둘로 가른다</div>
+        <div style="font-size:12px;color:#585279;line-height:1.6;max-width:1000px">작은 영역이 큰 영역 안에 들어 있던 구조를 버리고, 카드를 1px 선으로 좌우 두 칸으로 나눴습니다. 두 영역은 겹치지 않고 맞닿기만 합니다. 세로는 어느 폭에서도 카드 전체 높이 75px을 씁니다.</div>
+      </div>
+
+      <div style="display:flex;gap:24px;align-items:flex-start">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:12px;font-weight:600;color:#585279">영역 지도 · 1440 (카드 346)</div>
+          <div style="width:346px;display:flex;align-items:stretch;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff;overflow:hidden">
+            <div style="width:213px;background:#f1e9ff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#25204a">만들기 213 × 75</div>
+            <div style="width:1px;background:#e8e4f4"></div>
+            <div style="flex:1;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#25204a">모델 132 × 75</div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:346px">두 영역 다 최소 44px보다 큽니다. 800에서는 만들기 166×75 · 모델 64×75, 520에서는 만들기 339×75 · 모델 132×75.</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:12px;font-weight:600;color:#585279">누름 반응 · 만들기 쪽</div>
+          <div style="width:346px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff;overflow:hidden">
+            <div style="flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px;background:#f1e9ff">
+              <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                <div style="font-size:12px;color:#585279">Gemini</div>
+              </div>
+              <div style="font-size:12px;font-weight:600;color:#6430d6;flex:none">→</div>
+            </div>
+            <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+            <div style="width:132px;display:flex;align-items:center;justify-content:center;flex:none">
+              <div style="height:32px;padding:0 12px;border-radius:999px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">3.6-flash<span style="font-size:10px">⌄</span></div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:346px">왼쪽 칸만 연보라로 눌립니다. 모델 알약은 색이 변하지 않아 「내가 만들기를 눌렀다」가 보입니다.</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:12px;font-weight:600;color:#585279">누름 반응 · 모델 쪽</div>
+          <div style="width:346px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff;overflow:hidden">
+            <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+              <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                <div style="font-size:12px;color:#6e6a8f">Gemini</div>
+              </div>
+              <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+            </div>
+            <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+            <div style="width:132px;height:100%;display:flex;align-items:center;justify-content:center;flex:none;background:#f1e9ff">
+              <div style="height:32px;padding:0 12px;border-radius:999px;background:#7a3ff2;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">3.6-flash<span style="font-size:10px">⌃</span></div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:346px">오른쪽 칸만 연보라, 알약은 보라로 채워집니다. 시트가 열려 있는 동안 이 상태가 유지됩니다.</div>
+        </div>
+      </div>
+
+      <div style="padding:12px;border-radius:12px;background:#f1e9ff;font-size:12px;color:#25204a;line-height:1.6;max-width:1000px">520에서도 같은 규칙입니다. 카드가 넓어져(472) 만들기 칸이 375×75로 커지고 모델 칸은 96×75 그대로여서, 세로로 쌓인 카드를 엄지로 누를 때 두 영역이 화면 좌우로 확실히 갈립니다. 만들기 쪽 표시는 어느 폭에서도 화살표(→) 하나입니다 — 「만들기」 글자를 넣으면 346 카드에서 모델 이름이 잘려, 글자 대신 자리를 이름에 줬습니다. 누름 영역 크기는 변하지 않습니다.</div>
+    </div>
+
+    <!-- 보완 ③ -->
+    <div style="display:flex;flex-direction:column;gap:16px;padding:24px;border:1px solid #e8e4f4;border-radius:20px;background:#fff">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div style="font-size:17px;font-weight:700;color:#25204a">보완 ③ 사진첩 서랍이 열려 있을 때</div>
+        <div style="font-size:12px;color:#585279;line-height:1.6;max-width:1000px">고른 방향은 ⒝ 입니다 — <b style="color:#25204a">시트는 화면 오른쪽이 아니라 「누른 카드」에 붙습니다.</b> 카드 왼쪽 끝을 기준으로 아래로 열리고, 폭 288을 본문 영역 안에서만 씁니다. 서랍은 담당자가 사진을 보려고 직접 열어둔 것이므로 시스템이 닫지 않습니다(⒜ 제외). 서랍 위에 겹치면(⒞) 참고하려던 사진이 가려지고, 어느 쪽이 위인지 매번 헷갈립니다.</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="font-size:12px;font-weight:700;color:#6e6a8f;letter-spacing:0.06em">1440px · 서랍 닫힘 · 카드 폭 346</div>
+        <div style="width:1440px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#faf8ff;overflow:hidden">
+          <div style="padding:24px 32px;display:flex;flex-direction:column;gap:16px">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="font-size:17px;font-weight:700;color:#25204a">작업 홈</div>
+              <div style="height:32px;padding:0 12px;border-radius:8px;border:1px solid #e8e4f4;background:#fff;font-size:12px;color:#585279;display:flex;align-items:center">사진첩 열기</div>
+            </div>
+            <div style="height:120px;border-radius:16px;border:1px solid #e8e4f4;background:#fff;display:flex;align-items:center;padding:0 24px;font-size:12px;color:#6e6a8f;font-family:ui-monospace, monospace">최근 홍보물 영역</div>
+            <div style="display:grid;grid-template-columns:repeat(3, 346px);justify-content:space-between">
+              <div style="display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+                <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+                  <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                    <div style="font-size:12px;color:#6e6a8f">Gemini</div>
+                  </div>
+                  <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                </div>
+                <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                <div style="width:132px;display:flex;align-items:center;justify-content:center;flex:none">
+                  <div style="height:32px;padding:0 12px;border-radius:999px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">3.6-flash<span style="font-size:10px">⌄</span></div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+                <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+                  <div style="width:40px;height:40px;border-radius:12px;background:#ffdfef;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">1:1</div>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:14px;font-weight:600;color:#25204a">카드뉴스 만들기</div>
+                    <div style="font-size:12px;color:#6e6a8f">Pollinations.ai</div>
+                  </div>
+                  <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                </div>
+                <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                <div style="width:132px;display:flex;align-items:center;justify-content:center;flex:none">
+                  <div style="height:32px;padding:0 12px;border-radius:999px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">flux<span style="font-size:10px">⌄</span></div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+                <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+                  <div style="width:40px;height:40px;border-radius:12px;background:#e2f4d4;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">9:16</div>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:14px;font-weight:600;color:#25204a">숏폼 만들기</div>
+                    <div style="font-size:12px;color:#6e6a8f">Shotstack</div>
+                  </div>
+                  <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                </div>
+                <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                <div style="width:132px;display:flex;align-items:center;justify-content:center;flex:none">
+                  <div style="height:32px;padding:0 12px;border-radius:999px;background:#f5f4fa;color:#6e6a8f;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">MP4<span style="font-size:10px">⌄</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:1000px">카드 75.1px · 모델 버튼 132×75(알약 「3.6-flash ⌄」 96×32, 카드 오른쪽 끝) · 만들기 213×75 · 시트는 카드 왼쪽 끝 기준 아래 8px, 346×288. 부제는 제공사 한 단어(Gemini · Pollinations.ai · Shotstack)만 남고 모델 이름은 알약이 이고 있어, 같은 정보가 카드에 두 번 나오지 않습니다.</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="font-size:12px;font-weight:700;color:#6e6a8f;letter-spacing:0.06em">1440px · 서랍 열림 · 카드 폭 231 · 시트 열린 상태</div>
+        <div style="position:relative;width:1440px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#faf8ff;overflow:hidden;display:flex">
+          <div style="width:1079px;padding:24px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+            <div style="font-size:17px;font-weight:700;color:#25204a">작업 홈</div>
+            <div style="height:120px;border-radius:16px;border:1px solid #e8e4f4;background:#fff;display:flex;align-items:center;padding:0 24px;font-size:12px;color:#6e6a8f;font-family:ui-monospace, monospace">최근 홍보물 영역</div>
+            <div style="display:flex;gap:24px">
+              <div style="width:231px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #7a3ff2;border-radius:16px;background:#fff">
+                <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px">
+                  <div style="width:32px;height:32px;border-radius:8px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">Aa</div>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:12px;font-weight:600;color:#25204a">문구 만들기</div>
+                    <div style="font-size:12px;color:#6e6a8f">Gemini</div>
+                  </div>
+                  <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                </div>
+                <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                <div style="width:64px;height:100%;display:flex;align-items:center;justify-content:center;flex:none;background:#f1e9ff;border-radius:0 16px 16px 0">
+                  <div style="height:32px;padding:0 8px;border-radius:999px;background:#7a3ff2;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">모델<span style="font-size:10px">⌃</span></div>
+                </div>
+              </div>
+              <div style="width:231px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+                <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px">
+                  <div style="width:32px;height:32px;border-radius:8px;background:#ffdfef;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">1:1</div>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:12px;font-weight:600;color:#25204a">카드뉴스 만들기</div>
+                    <div style="font-size:12px;color:#6e6a8f">Pollinations.ai</div>
+                  </div>
+                  <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                </div>
+                <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                <div style="width:64px;display:flex;align-items:center;justify-content:center;flex:none">
+                  <div style="height:32px;padding:0 8px;border-radius:999px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">모델<span style="font-size:10px">⌄</span></div>
+                </div>
+              </div>
+              <div style="width:231px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+                <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px">
+                  <div style="width:32px;height:32px;border-radius:8px;background:#e2f4d4;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">9:16</div>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:12px;font-weight:600;color:#25204a">숏폼 만들기</div>
+                    <div style="font-size:12px;color:#6e6a8f">Shotstack</div>
+                  </div>
+                  <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                </div>
+                <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                <div style="width:64px;display:flex;align-items:center;justify-content:center;flex:none">
+                  <div style="height:32px;padding:0 8px;border-radius:999px;background:#f5f4fa;color:#6e6a8f;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">MP4<span style="font-size:10px">⌄</span></div>
+                </div>
+              </div>
+            </div>
+            <div style="width:288px;box-sizing:border-box;padding:16px;border:1px solid #e8e4f4;border-radius:16px;background:#fff;box-shadow:0 16px 40px rgba(37,32,74,0.16);display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div style="font-size:14px;font-weight:600;color:#25204a">문구 모델</div>
+                <div style="width:32px;height:32px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">✕</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-radius:12px;background:#f1e9ff">
+                  <div style="display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:12px;font-weight:600;color:#25204a">gemini-3.6-flash</div>
+                    <div style="font-size:10px;color:#585279">빠름 · 기본값</div>
+                  </div>
+                  <div style="font-size:12px;color:#7a3ff2;font-weight:700">✓</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px">
+                  <div style="font-size:12px;font-weight:600;color:#25204a">gemini-3.6-pro</div>
+                  <div style="font-size:10px;color:#6e6a8f">긴 문구 · 표현 다양</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px">
+                  <div style="font-size:12px;font-weight:600;color:#25204a">gemini-2.9-flash</div>
+                  <div style="font-size:10px;color:#6e6a8f">이전 버전</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="width:361px;box-sizing:border-box;border-left:1px solid #e8e4f4;background:#fff;padding:24px;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="font-size:14px;font-weight:600;color:#25204a">사진첩</div>
+              <div style="width:32px;height:32px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">✕</div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
+              <div style="height:100px;border-radius:12px;border:1px solid #e8e4f4;background:repeating-linear-gradient(135deg,#faf8ff 0 8px,#f1e9ff 8px 16px);display:flex;align-items:flex-end;padding:8px;font-size:10px;color:#585279;font-family:ui-monospace, monospace">사진</div>
+              <div style="height:100px;border-radius:12px;border:1px solid #e8e4f4;background:repeating-linear-gradient(135deg,#faf8ff 0 8px,#f1e9ff 8px 16px);display:flex;align-items:flex-end;padding:8px;font-size:10px;color:#585279;font-family:ui-monospace, monospace">사진</div>
+              <div style="height:100px;border-radius:12px;border:1px solid #e8e4f4;background:repeating-linear-gradient(135deg,#faf8ff 0 8px,#f1e9ff 8px 16px);display:flex;align-items:flex-end;padding:8px;font-size:10px;color:#585279;font-family:ui-monospace, monospace">사진</div>
+              <div style="height:100px;border-radius:12px;border:1px solid #e8e4f4;background:repeating-linear-gradient(135deg,#faf8ff 0 8px,#f1e9ff 8px 16px);display:flex;align-items:flex-end;padding:8px;font-size:10px;color:#585279;font-family:ui-monospace, monospace">사진</div>
+            </div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:1000px">카드 75.1px 유지 · 모델 버튼 64×75(알약 「모델 ⌄」 56×32) · 만들기 166×75 · 시트 288×288, 카드 왼쪽 끝 정렬 · 카드 아래 16px. <b style="color:#25204a">서랍은 그대로 열려 있습니다</b> — 시트가 본문 1079px 안에서만 열리므로 서랍(361)과 겹치지 않습니다. 부제는 12px 제공사 한 단어라 <b style="color:#25204a">더 이상 잘리지 않습니다</b> — 모델 칸을 88 → 64로 줄이고 카드 안쪽 오른쪽 여백을 8 → 4로 당겨 부제에 89px을 남겼습니다. 가장 긴 이름 「Pollinations.ai」가 80px(「Gemini」 41 · 「Shotstack」 62)이므로 세 카드 다 들어갑니다. 모델 칸 64×75는 최소 44보다 여전히 큽니다. 이 폭에서는 알약이 값을 담지 못해 「모델 ⌄」로 줄고, 고른 모델의 전체 이름은 시트에서 확인합니다.</div>
+      </div>
+
+      <div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="font-size:12px;font-weight:700;color:#6e6a8f;letter-spacing:0.06em">800px · 서랍 닫힘 · 시트 열림</div>
+          <div style="width:800px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#faf8ff;overflow:hidden;padding:24px;display:flex;flex-direction:column;gap:16px">
+            <div style="display:flex;gap:16px">
+              <div style="width:231px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #7a3ff2;border-radius:16px;background:#fff">
+                <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px">
+                  <div style="width:32px;height:32px;border-radius:8px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">Aa</div>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:12px;font-weight:600;color:#25204a">문구 만들기</div>
+                    <div style="font-size:12px;color:#6e6a8f">Gemini</div>
+                  </div>
+                  <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                </div>
+                <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                <div style="width:64px;height:100%;display:flex;align-items:center;justify-content:center;flex:none;background:#f1e9ff;border-radius:0 16px 16px 0">
+                  <div style="height:32px;padding:0 8px;border-radius:999px;background:#7a3ff2;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">모델<span style="font-size:10px">⌃</span></div>
+                </div>
+              </div>
+              <div style="width:231px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+                <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px">
+                  <div style="width:32px;height:32px;border-radius:8px;background:#ffdfef;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">1:1</div>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:12px;font-weight:600;color:#25204a">카드뉴스 만들기</div>
+                    <div style="font-size:12px;color:#6e6a8f">Pollinations.ai</div>
+                  </div>
+                  <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                </div>
+                <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                <div style="width:64px;display:flex;align-items:center;justify-content:center;flex:none">
+                  <div style="height:32px;padding:0 8px;border-radius:999px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">모델<span style="font-size:10px">⌄</span></div>
+                </div>
+              </div>
+              <div style="width:231px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+                <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px">
+                  <div style="width:32px;height:32px;border-radius:8px;background:#e2f4d4;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">9:16</div>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:12px;font-weight:600;color:#25204a">숏폼 만들기</div>
+                    <div style="font-size:12px;color:#6e6a8f">Shotstack</div>
+                  </div>
+                  <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                </div>
+                <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                <div style="width:64px;display:flex;align-items:center;justify-content:center;flex:none">
+                  <div style="height:32px;padding:0 8px;border-radius:999px;background:#f5f4fa;color:#6e6a8f;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">MP4<span style="font-size:10px">⌄</span></div>
+                </div>
+              </div>
+            </div>
+            <div style="width:288px;box-sizing:border-box;padding:16px;border:1px solid #e8e4f4;border-radius:16px;background:#fff;box-shadow:0 16px 40px rgba(37,32,74,0.16);display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div style="font-size:14px;font-weight:600;color:#25204a">문구 모델</div>
+                <div style="width:32px;height:32px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">✕</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-radius:12px;background:#f1e9ff">
+                  <div style="display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:12px;font-weight:600;color:#25204a">gemini-3.6-flash</div>
+                    <div style="font-size:10px;color:#585279">빠름 · 기본값</div>
+                  </div>
+                  <div style="font-size:12px;color:#7a3ff2;font-weight:700">✓</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px">
+                  <div style="font-size:12px;font-weight:600;color:#25204a">gemini-3.6-pro</div>
+                  <div style="font-size:10px;color:#6e6a8f">긴 문구 · 표현 다양</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:800px">카드 75.1px · 모델 64×75 · 만들기 166×75 · 시트 288×약 232, 카드 왼쪽 끝 정렬 · 카드 아래 16px. 부제가 제공사 한 단어라 <b style="color:#25204a">잘림이 없습니다</b>(부제 폭 89, 가장 긴 「Pollinations.ai」 80). 알약은 「모델 ⌄」(폭이 좁아 값을 담지 못함), 숏폼만 「MP4 ⌄」.</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="font-size:12px;font-weight:700;color:#6e6a8f;letter-spacing:0.06em">800px · 서랍 열림 (본문 위를 덮음)</div>
+          <div style="position:relative;width:800px;height:376px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#faf8ff;overflow:hidden">
+            <div style="padding:24px;display:flex;flex-direction:column;gap:16px">
+              <div style="display:flex;gap:16px">
+                <div style="width:231px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #7a3ff2;border-radius:16px;background:#fff">
+                  <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px">
+                    <div style="width:32px;height:32px;border-radius:8px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">Aa</div>
+                    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                      <div style="font-size:12px;font-weight:600;color:#25204a">문구 만들기</div>
+                      <div style="font-size:12px;color:#6e6a8f">Gemini</div>
+                    </div>
+                    <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                  </div>
+                  <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                  <div style="width:64px;height:100%;display:flex;align-items:center;justify-content:center;flex:none;background:#f1e9ff;border-radius:0 16px 16px 0">
+                    <div style="height:32px;padding:0 8px;border-radius:999px;background:#7a3ff2;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">모델<span style="font-size:10px">⌃</span></div>
+                  </div>
+                </div>
+                <div style="width:231px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+                  <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px">
+                    <div style="width:32px;height:32px;border-radius:8px;background:#ffdfef;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">1:1</div>
+                    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                      <div style="font-size:12px;font-weight:600;color:#25204a">카드뉴스 만들기</div>
+                      <div style="font-size:12px;color:#6e6a8f">Pollinations.ai</div>
+                    </div>
+                    <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                  </div>
+                  <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                  <div style="width:64px;display:flex;align-items:center;justify-content:center;flex:none">
+                    <div style="height:32px;padding:0 8px;border-radius:999px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">모델<span style="font-size:10px">⌄</span></div>
+                  </div>
+                </div>
+              </div>
+              <div style="width:288px;box-sizing:border-box;padding:16px;border:1px solid #e8e4f4;border-radius:16px;background:#fff;box-shadow:0 16px 40px rgba(37,32,74,0.16);display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;align-items:center;justify-content:space-between">
+                  <div style="font-size:14px;font-weight:600;color:#25204a">문구 모델</div>
+                  <div style="width:32px;height:32px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">✕</div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-radius:12px;background:#f1e9ff">
+                  <div style="display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:12px;font-weight:600;color:#25204a">gemini-3.6-flash</div>
+                    <div style="font-size:10px;color:#585279">빠름 · 기본값</div>
+                  </div>
+                  <div style="font-size:12px;color:#7a3ff2;font-weight:700">✓</div>
+                </div>
+              </div>
+            </div>
+            <div style="position:absolute;right:0;top:0;bottom:0;width:361px;box-sizing:border-box;border-left:1px solid #e8e4f4;background:#fff;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:-16px 0 40px rgba(37,32,74,0.12)">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div style="font-size:14px;font-weight:600;color:#25204a">사진첩</div>
+                <div style="width:32px;height:32px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">✕</div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
+                <div style="height:100px;border-radius:12px;border:1px solid #e8e4f4;background:repeating-linear-gradient(135deg,#faf8ff 0 8px,#f1e9ff 8px 16px)"></div>
+                <div style="height:100px;border-radius:12px;border:1px solid #e8e4f4;background:repeating-linear-gradient(135deg,#faf8ff 0 8px,#f1e9ff 8px 16px)"></div>
+                <div style="height:100px;border-radius:12px;border:1px solid #e8e4f4;background:repeating-linear-gradient(135deg,#faf8ff 0 8px,#f1e9ff 8px 16px)"></div>
+                <div style="height:100px;border-radius:12px;border:1px solid #e8e4f4;background:repeating-linear-gradient(135deg,#faf8ff 0 8px,#f1e9ff 8px 16px)"></div>
+              </div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:800px">카드 폭·높이 그대로(231 × 75.1). 서랍이 오른쪽 361을 덮어 <b style="color:#25204a">세 번째 카드가 가려집니다</b> — 원래 800px에서도 서랍을 열면 생기는 일이고, 이 안이 새로 만든 문제는 아닙니다. 시트는 왼쪽 439px 안에서 열립니다(288×약 176). 부제는 여기서도 잘리지 않습니다(제공사 한 단어). 오른쪽에 있던 카드의 모델 버튼을 누르는 경우에는 시트가 439 경계에 오른쪽 맞춤으로 뒤집혀 열립니다. <b style="color:#25204a">서랍은 닫지 않습니다.</b></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:24px;align-items:flex-start">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="font-size:12px;font-weight:700;color:#6e6a8f;letter-spacing:0.06em">520px · 시트가 아래에서 올라옴</div>
+          <div style="position:relative;width:520px;height:472px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#faf8ff;overflow:hidden">
+            <div style="padding:24px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #7a3ff2;border-radius:16px;background:#fff">
+                <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+                  <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                    <div style="font-size:12px;color:#6e6a8f">Gemini · gemini-3.6-flash</div>
+                  </div>
+                  <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                </div>
+                <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                <div style="width:132px;height:100%;display:flex;align-items:center;justify-content:center;flex:none;background:#f1e9ff;border-radius:0 16px 16px 0">
+                  <div style="height:32px;padding:0 12px;border-radius:999px;background:#7a3ff2;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">3.6-flash<span style="font-size:10px">⌃</span></div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+                <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+                  <div style="width:40px;height:40px;border-radius:12px;background:#ffdfef;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">1:1</div>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:14px;font-weight:600;color:#25204a">카드뉴스 만들기</div>
+                    <div style="font-size:12px;color:#6e6a8f">Pollinations.ai · flux</div>
+                  </div>
+                  <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                </div>
+                <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                <div style="width:132px;display:flex;align-items:center;justify-content:center;flex:none">
+                  <div style="height:32px;padding:0 12px;border-radius:999px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">flux<span style="font-size:10px">⌄</span></div>
+                </div>
+              </div>
+            </div>
+            <div style="position:absolute;inset:0;background:rgba(37,32,74,0.32)"></div>
+            <div style="position:absolute;left:0;right:0;bottom:0;padding:16px;border-top:1px solid #e8e4f4;border-radius:20px 20px 0 0;background:#fff;display:flex;flex-direction:column;gap:12px">
+              <div style="width:40px;height:4px;border-radius:999px;background:#e8e4f4;align-self:center"></div>
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div style="font-size:14px;font-weight:600;color:#25204a">문구 모델</div>
+                <div style="width:44px;height:44px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center">✕</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-radius:12px;background:#f1e9ff">
+                  <div style="display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:12px;font-weight:600;color:#25204a">gemini-3.6-flash</div>
+                    <div style="font-size:10px;color:#585279">빠름 · 기본값</div>
+                  </div>
+                  <div style="font-size:12px;color:#7a3ff2;font-weight:700">✓</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px">
+                  <div style="font-size:12px;font-weight:600;color:#25204a">gemini-3.6-pro</div>
+                  <div style="font-size:10px;color:#6e6a8f">긴 문구 · 표현 다양</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px">
+                  <div style="font-size:12px;font-weight:600;color:#25204a">gemini-2.9-flash</div>
+                  <div style="font-size:10px;color:#6e6a8f">이전 버전</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:520px">카드 472×75.1 · 모델 132×75(알약 「3.6-flash ⌄」 96×32) · 만들기 339×75 · 시트 520×약 320, 화면 아래 붙음. 부제는 제공사 한 단어, 잘림 없음.</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="font-size:12px;font-weight:700;color:#6e6a8f;letter-spacing:0.06em">520px · 서랍 열림 (화면 전체를 덮음)</div>
+          <div style="position:relative;width:520px;height:472px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#faf8ff;overflow:hidden">
+            <div style="position:absolute;inset:0;background:#fff;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div style="font-size:17px;font-weight:700;color:#25204a">사진첩</div>
+                <div style="width:44px;height:44px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center">✕</div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
+                <div style="height:140px;border-radius:12px;border:1px solid #e8e4f4;background:repeating-linear-gradient(135deg,#faf8ff 0 8px,#f1e9ff 8px 16px);display:flex;align-items:flex-end;padding:8px;font-size:10px;color:#585279;font-family:ui-monospace, monospace">사진</div>
+                <div style="height:140px;border-radius:12px;border:1px solid #e8e4f4;background:repeating-linear-gradient(135deg,#faf8ff 0 8px,#f1e9ff 8px 16px);display:flex;align-items:flex-end;padding:8px;font-size:10px;color:#585279;font-family:ui-monospace, monospace">사진</div>
+                <div style="height:140px;border-radius:12px;border:1px solid #e8e4f4;background:repeating-linear-gradient(135deg,#faf8ff 0 8px,#f1e9ff 8px 16px)"></div>
+                <div style="height:140px;border-radius:12px;border:1px solid #e8e4f4;background:repeating-linear-gradient(135deg,#faf8ff 0 8px,#f1e9ff 8px 16px)"></div>
+              </div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:520px">서랍이 화면을 다 덮으므로 카드도 모델 버튼도 보이지 않습니다. 따라서 이 폭에서는 <b style="color:#25204a">서랍과 시트가 동시에 열리는 상태가 없습니다</b> — 서랍을 ✕(44×44)로 닫으면 카드 줄로 돌아오고, 그때 모델 버튼을 누릅니다. 이 폭에서 서랍이 열려 있는 동안 시트를 여는 경로는 만들지 않습니다.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 보완 ④ -->
+    <div style="display:flex;flex-direction:column;gap:16px;padding:24px;border:1px solid #e8e4f4;border-radius:20px;background:#fff">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div style="font-size:17px;font-weight:700;color:#25204a">보완 ④ 시트를 닫는 길</div>
+        <div style="font-size:12px;color:#585279;line-height:1.6;max-width:1000px">닫는 길은 폭마다 셋입니다. 무엇으로 닫아도 고른 값은 이미 저장돼 있어, 「취소」는 없습니다.</div>
+      </div>
+      <div style="display:flex;gap:24px">
+        <div style="flex:1;padding:16px;border:1px solid #e8e4f4;border-radius:12px;display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:12px;font-weight:700;color:#25204a">1440 · 800</div>
+          <div style="font-size:12px;color:#585279;line-height:1.7">1. ✕ — 시트 헤더 오른쪽, 32×32<br>2. 바깥 누르기 — 시트·모델 버튼 밖 아무 곳(서랍 안을 눌러도 시트만 닫힘)<br>3. ESC<br>4. 같은 카드의 「모델 ⌄」 다시 누르기</div>
+        </div>
+        <div style="flex:1;padding:16px;border:1px solid #e8e4f4;border-radius:12px;display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:12px;font-weight:700;color:#25204a">520</div>
+          <div style="font-size:12px;color:#585279;line-height:1.7">1. ✕ — 시트 헤더 오른쪽, 44×44 (화면 안쪽, 상단에서 60px 아래)<br>2. 어두운 면 누르기 — 시트 위쪽 남은 영역<br>3. 손잡이(40×4)를 아래로 끌기<br>4. 기기 뒤로 가기 / ESC</div>
+        </div>
+        <div style="flex:1;padding:16px;border-radius:12px;background:#f1e9ff;display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:12px;font-weight:700;color:#25204a">서랍과 시트가 둘 다 열려 있을 때</div>
+          <div style="font-size:12px;color:#585279;line-height:1.7">ESC나 뒤로 가기는 <b style="color:#25204a">시트를 먼저</b> 닫습니다(나중에 열린 것이 먼저 닫힘). 한 번 더 누르면 서랍이 닫힙니다. 서랍의 ✕ 를 먼저 눌러도 시트는 남습니다 — 시트는 카드에 붙어 있고, 서랍과 서로 남남입니다.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 상태 -->
+    <div style="display:flex;flex-direction:column;gap:16px;padding:24px;border:1px solid #e8e4f4;border-radius:20px;background:#fff">
+      <div style="font-size:17px;font-weight:700;color:#25204a">상태 · 1440 기준</div>
+      <div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap">
+
+        <div style="display:flex;flex-direction:column;gap:8px;width:346px">
+          <div style="font-size:12px;font-weight:600;color:#585279">평소</div>
+          <div style="display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+            <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+              <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                <div style="font-size:12px;color:#6e6a8f">Gemini</div>
+              </div>
+              <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+            </div>
+            <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+            <div style="width:132px;display:flex;align-items:center;justify-content:center;flex:none">
+              <div style="height:32px;padding:0 12px;border-radius:999px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">3.6-flash<span style="font-size:10px">⌄</span></div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6">부제는 제공사 한 단어, 모델 이름은 오른쪽 알약. 카드가 비어 보이지 않는 이유는 무게가 좌우로 갈리기 때문입니다 — 왼쪽은 이름, 오른쪽은 값. 규격(Aa · 1:1 · 9:16)은 왼쪽 표식이 이미 말하고 있어 부제에서 반복할 필요가 없습니다.</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;width:346px">
+          <div style="font-size:12px;font-weight:600;color:#585279">시트 열림</div>
+          <div style="position:relative;width:346px;min-height:376px">
+            <div style="display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #7a3ff2;border-radius:16px;background:#fff">
+              <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+                <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                  <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                  <div style="font-size:12px;color:#6e6a8f">Gemini</div>
+                </div>
+                <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+              </div>
+              <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+              <div style="width:132px;height:100%;display:flex;align-items:center;justify-content:center;flex:none;background:#f1e9ff;border-radius:0 16px 16px 0">
+                <div style="height:32px;padding:0 12px;border-radius:999px;background:#7a3ff2;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">3.6-flash<span style="font-size:10px">⌃</span></div>
+              </div>
+            </div>
+            <div style="position:absolute;left:0;top:88px;width:346px;box-sizing:border-box;padding:16px;border:1px solid #e8e4f4;border-radius:16px;background:#fff;box-shadow:0 16px 40px rgba(37,32,74,0.16);z-index:2;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div style="font-size:14px;font-weight:600;color:#25204a">문구 모델</div>
+                <div style="width:32px;height:32px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">✕</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-radius:12px;background:#f1e9ff">
+                  <div style="display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:12px;font-weight:600;color:#25204a">gemini-3.6-flash</div>
+                    <div style="font-size:10px;color:#585279">빠름 · 기본값</div>
+                  </div>
+                  <div style="font-size:12px;color:#7a3ff2;font-weight:700">✓</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px">
+                  <div style="font-size:12px;font-weight:600;color:#25204a">gemini-3.6-pro</div>
+                  <div style="font-size:10px;color:#6e6a8f">긴 문구 · 표현 다양</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px">
+                  <div style="font-size:12px;font-weight:600;color:#25204a">gemini-2.9-flash</div>
+                  <div style="font-size:10px;color:#6e6a8f">이전 버전</div>
+                </div>
+              </div>
+              <div style="font-size:10px;color:#6e6a8f;line-height:1.6">고른 모델은 이 워크스페이스의 기본값으로 저장됩니다.</div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6">카드 왼쪽 끝 정렬, 카드 아래 12px. 열려 있는 동안 모델 칸이 연보라로 남아 어느 카드의 시트인지 보입니다.</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;width:346px">
+          <div style="font-size:12px;font-weight:600;color:#585279">고른 직후</div>
+          <div style="display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+            <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+              <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                <div style="font-size:12px;color:#6e6a8f">Gemini</div>
+              </div>
+              <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+            </div>
+            <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+            <div style="width:132px;display:flex;align-items:center;justify-content:center;flex:none">
+              <div style="height:32px;padding:0 12px;border-radius:999px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">3.6-pro<span style="font-size:10px">⌄</span></div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6">시트가 닫히고 모델 칸의 연보라도 풀립니다. 바뀐 것은 알약 하나 — 부제(Gemini)는 그대로입니다. 알약이 잠시 연보라에서 진한 테두리 없이 밝아지고, 되돌리기 토스트가 4초 뜹니다(위치는 오른쪽 그림).</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;width:800px">
+          <div style="font-size:12px;font-weight:600;color:#585279">되돌리기 토스트의 자리 · 화면 아래 고정</div>
+          <div style="position:relative;width:800px;height:376px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#faf8ff;overflow:hidden">
+            <div style="padding:24px;display:flex;flex-direction:column;gap:16px">
+              <div style="font-size:17px;font-weight:700;color:#25204a">작업 홈</div>
+              <div style="height:120px;border-radius:16px;border:1px solid #e8e4f4;background:#fff;display:flex;align-items:center;padding:0 24px;font-size:12px;color:#6e6a8f;font-family:ui-monospace, monospace">최근 홍보물 영역</div>
+              <div style="display:flex;gap:16px">
+                <div style="width:231px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+                  <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px">
+                    <div style="width:32px;height:32px;border-radius:8px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">Aa</div>
+                    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                      <div style="font-size:12px;font-weight:600;color:#25204a">문구 만들기</div>
+                      <div style="font-size:12px;color:#6e6a8f">Gemini</div>
+                    </div>
+                    <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                  </div>
+                  <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                  <div style="width:64px;display:flex;align-items:center;justify-content:center;flex:none">
+                    <div style="height:32px;padding:0 8px;border-radius:999px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">모델<span style="font-size:10px">⌄</span></div>
+                  </div>
+                </div>
+                <div style="width:231px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+                  <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px">
+                    <div style="width:32px;height:32px;border-radius:8px;background:#ffdfef;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">1:1</div>
+                    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                      <div style="font-size:12px;font-weight:600;color:#25204a">카드뉴스 만들기</div>
+                      <div style="font-size:12px;color:#6e6a8f">Pollinations.ai</div>
+                    </div>
+                    <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                  </div>
+                  <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                  <div style="width:64px;display:flex;align-items:center;justify-content:center;flex:none">
+                    <div style="height:32px;padding:0 8px;border-radius:999px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">모델<span style="font-size:10px">⌄</span></div>
+                  </div>
+                </div>
+                <div style="width:231px;display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+                  <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px">
+                    <div style="width:32px;height:32px;border-radius:8px;background:#e2f4d4;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">9:16</div>
+                    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                      <div style="font-size:12px;font-weight:600;color:#25204a">숏폼 만들기</div>
+                      <div style="font-size:12px;color:#6e6a8f">Shotstack</div>
+                    </div>
+                    <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+                  </div>
+                  <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+                  <div style="width:64px;display:flex;align-items:center;justify-content:center;flex:none">
+                    <div style="height:32px;padding:0 8px;border-radius:999px;background:#f5f4fa;color:#6e6a8f;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">MP4<span style="font-size:10px">⌄</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div style="position:absolute;left:24px;bottom:24px;width:376px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:12px 16px;border-radius:12px;background:#25204a">
+              <span style="font-size:12px;color:#fff">모델을 gemini-3.6-pro 로 바꿨습니다</span>
+              <span style="font-size:12px;color:#fff;font-weight:600;margin-left:auto">되돌리기</span>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:800px">화면 아래 왼쪽에 고정합니다 — 아래에서 24px, 왼쪽에서 24px, 376×44. 카드 근처(카드 바로 아래)에 띄우면 카드 줄이 화면 맨 아래에 있을 때 토스트가 화면 밖으로 나가고, 화면 위쪽에 띄우면 스크롤이 내려간 상태에서 안 보입니다. 화면에 고정하면 스크롤 위치와 무관하게 보이고, AI 카드가 원래 화면 아래쪽에 있어 시선 이동도 짧습니다. 520에서는 같은 자리(아래에서 24px, 좌우 24px)에 폭 472로 뜹니다 — 시트가 닫힌 뒤 그 자리를 이어받습니다.</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;width:346px">
+          <div style="font-size:12px;font-weight:600;color:#585279">카드뉴스 · 키 없음</div>
+          <div style="position:relative;width:346px;min-height:376px">
+            <div style="display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #7a3ff2;border-radius:16px;background:#fff">
+              <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+                <div style="width:40px;height:40px;border-radius:12px;background:#ffdfef;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">1:1</div>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                  <div style="font-size:14px;font-weight:600;color:#25204a">카드뉴스 만들기</div>
+                  <div style="font-size:12px;color:#6e6a8f">Pollinations.ai</div>
+                </div>
+                <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+              </div>
+              <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+              <div style="width:132px;height:100%;display:flex;align-items:center;justify-content:center;flex:none;background:#f1e9ff;border-radius:0 16px 16px 0">
+                <div style="height:32px;padding:0 12px;border-radius:999px;background:#7a3ff2;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">키 필요<span style="font-size:10px">⌃</span></div>
+              </div>
+            </div>
+            <div style="position:absolute;left:0;top:88px;width:346px;box-sizing:border-box;padding:16px;border:1px solid #e8e4f4;border-radius:16px;background:#fff;box-shadow:0 16px 40px rgba(37,32,74,0.16);z-index:2;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div style="font-size:14px;font-weight:600;color:#25204a">카드뉴스 모델</div>
+                <div style="width:32px;height:32px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">✕</div>
+              </div>
+              <div style="font-size:12px;color:#585279;line-height:1.6">Pollinations.ai 키를 넣으면 쓸 수 있는 모델 목록을 불러옵니다.</div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div style="height:44px;border:1px solid #e8e4f4;border-radius:8px;display:flex;align-items:center;padding:0 12px;font-size:12px;color:#6e6a8f">키를 붙여 넣으세요</div>
+                <div style="height:44px;border-radius:8px;background:#7a3ff2;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">키 저장하고 목록 불러오기</div>
+              </div>
+              <div style="font-size:10px;color:#6e6a8f;line-height:1.6">키는 이 워크스페이스에만 저장됩니다. 홍보물 만들기 화면의 설정과 같은 값입니다.</div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6"><b style="color:#25204a">「키 필요」는 알약에 넣었습니다</b> — 부제는 제공사 전용이고, 알약은 값과 상태를 담는 자리입니다. 값이 없으니 그 자리에 「키 필요」가 대신 섭니다. 입력칸과 버튼은 44px 높이.</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;width:346px">
+          <div style="font-size:12px;font-weight:600;color:#585279">숏폼 · 비활성 + 툴팁</div>
+          <div style="position:relative;width:346px;min-height:152px">
+            <div style="display:flex;align-items:center;height:75.1px;box-sizing:border-box;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+              <div style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px">
+                <div style="width:40px;height:40px;border-radius:12px;background:#e2f4d4;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">9:16</div>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                  <div style="font-size:14px;font-weight:600;color:#25204a">숏폼 만들기</div>
+                  <div style="font-size:12px;color:#6e6a8f">Shotstack</div>
+                </div>
+                <div style="font-size:12px;font-weight:600;color:#7a3ff2;flex:none">→</div>
+              </div>
+              <div style="width:1px;height:44px;background:#e8e4f4;flex:none"></div>
+              <div style="width:132px;display:flex;align-items:center;justify-content:center;flex:none">
+                <div style="height:32px;padding:0 12px;border-radius:999px;background:#f5f4fa;color:#6e6a8f;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px">MP4<span style="font-size:10px">⌄</span></div>
+              </div>
+            </div>
+            <div style="position:absolute;right:0;top:84px;width:256px;box-sizing:border-box;padding:8px 12px;border-radius:8px;background:#25204a;font-size:10px;color:#fff;line-height:1.6;z-index:2">선택할 수 있는 모델이 없습니다 · Shotstack 은 렌더링 서비스이고 MP4 는 출력 형식입니다</div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6"><b style="color:#25204a">MP4는 알약에 넣었습니다</b> — 알약은 「지금 이 카드가 무엇으로 뽑는가」를 담는 자리이고, 숏폼에서는 그 값이 모델이 아니라 출력 형식일 뿐입니다. 회색이라 고를 수 없다는 것이 보이고, 눌러도 시트 대신 툴팁만 뜹니다. 모델이 추가되면 이 알약이 모델 이름으로 바뀌고 색이 살아납니다.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding:48px;display:flex;flex-direction:column;gap:32px">
+  <div style="display:flex;flex-direction:column;gap:8px;max-width:880px">
+    <div style="font-size:12px;font-weight:600;color:#7a3ff2;letter-spacing:0.08em">TURN 1 · 작업 홈 AI 도구 카드 · 모델 선택</div>
+    <div style="font-size:32px;font-weight:700;color:#25204a">카드에서 바로 모델 바꾸기 — 채택안 1c</div>
+    <div style="font-size:14px;color:#585279;line-height:1.7;text-wrap:pretty">채택안입니다. 아래에 평소 / 고르는 중 / 고른 직후 / 키 없음 / 숏폼 상태와 1440 · 800 · 520 세 폭을 함께 놓았습니다. 채택한 1c만 남겼습니다.</div>
+  </div>
+
+  <div style="display:flex;align-items:flex-start;gap:48px">
+
+    <!-- ============ 1c ============ -->
+    <div id="1c" style="width:1360px;display:flex;flex-direction:column;gap:24px">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="display:inline-flex;align-items:center;height:24px;padding:0 12px;border-radius:999px;background:#7a3ff2;color:#fff;font-size:12px;font-weight:700">1c</div>
+          <div style="font-size:20px;font-weight:700;color:#25204a">오른쪽 모델 버튼 → 시트</div>
+        </div>
+        <div style="font-size:12px;color:#585279;line-height:1.7;max-width:840px;text-wrap:pretty">부제는 지금 모습 그대로 두고, 「만들기 →」 옆에 모델 전용 버튼을 하나 더 둡니다. 누르면 넉넉한 시트가 열려 모델 설명과 키 입력까지 한 자리에서 처리합니다. 세 카드의 구조가 같아 픽커가 없는 카드도 예외가 아닙니다.</div>
+        <div style="display:flex;gap:12px">
+          <div style="flex:1;padding:12px;border:1px solid #e8e4f4;border-radius:12px;background:#fff;display:flex;flex-direction:column;gap:4px">
+            <div style="font-size:10px;font-weight:700;color:#7a3ff2">① 높이 75.1px</div>
+            <div style="font-size:12px;font-weight:600;color:#25204a">유지</div>
+            <div style="font-size:12px;color:#585279;line-height:1.6">시트는 화면 오른쪽(520px에서는 아래)에 뜨므로 카드 줄에 영향이 없습니다.</div>
+          </div>
+          <div style="flex:1;padding:12px;border:1px solid #e8e4f4;border-radius:12px;background:#fff;display:flex;flex-direction:column;gap:4px">
+            <div style="font-size:10px;font-weight:700;color:#7a3ff2">② 카드뉴스 키 없음</div>
+            <div style="font-size:12px;font-weight:600;color:#25204a">⒜ 시트 안에서 키 입력</div>
+            <div style="font-size:12px;color:#585279;line-height:1.6">자리가 넓어 입력칸 · 설명 · 키 발급 링크를 함께 놓을 수 있습니다.</div>
+          </div>
+          <div style="flex:1;padding:12px;border:1px solid #e8e4f4;border-radius:12px;background:#fff;display:flex;flex-direction:column;gap:4px">
+            <div style="font-size:10px;font-weight:700;color:#7a3ff2">③ 숏폼</div>
+            <div style="font-size:12px;font-weight:600;color:#25204a">⒝ 버튼 비활성</div>
+            <div style="font-size:12px;color:#585279;line-height:1.6">버튼은 자리에 있으나 눌리지 않고, 이유를 툴팁으로 설명합니다.</div>
+          </div>
+        </div>
+        <div style="padding:12px;border-radius:12px;background:#f1e9ff;font-size:12px;color:#25204a;line-height:1.6;max-width:840px"><b>기존 동작</b> — 유지할 수 있습니다. 카드 면 클릭은 지금처럼 홍보물 만들기로 보내고(모델 자리 포커스는 빼도 됩니다), 모델 버튼만 시트를 엽니다. 세 안 중 기존 코드 변경이 가장 작습니다.</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:20px;padding:24px;border:1px solid #e8e4f4;border-radius:20px;background:#fff">
+        <div style="font-size:12px;font-weight:700;color:#6e6a8f;letter-spacing:0.06em">1440px · 카드 폭 346</div>
+
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:12px;font-weight:600;color:#585279">평소 모습</div>
+          <div style="display:flex;gap:24px">
+            <div style="width:346px;display:flex;align-items:center;gap:12px;height:75.1px;box-sizing:border-box;padding:12px 16px;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+              <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                <div style="font-size:12px;color:#6e6a8f">Gemini · gemini-3.6-flash</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex:none">
+                <div style="width:32px;height:32px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">⇅</div>
+                <div style="font-size:12px;font-weight:600;color:#7a3ff2">만들기 →</div>
+              </div>
+            </div>
+            <div style="width:346px;display:flex;align-items:center;gap:12px;height:75.1px;box-sizing:border-box;padding:12px 16px;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+              <div style="width:40px;height:40px;border-radius:12px;background:#ffdfef;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">1:1</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:14px;font-weight:600;color:#25204a">카드뉴스 만들기</div>
+                <div style="font-size:12px;color:#6e6a8f">Pollinations.ai · flux</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex:none">
+                <div style="width:32px;height:32px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">⇅</div>
+                <div style="font-size:12px;font-weight:600;color:#7a3ff2">만들기 →</div>
+              </div>
+            </div>
+            <div style="width:346px;display:flex;align-items:center;gap:12px;height:75.1px;box-sizing:border-box;padding:12px 16px;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+              <div style="width:40px;height:40px;border-radius:12px;background:#e2f4d4;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">9:16</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:14px;font-weight:600;color:#25204a">숏폼 만들기</div>
+                <div style="font-size:12px;color:#6e6a8f">Shotstack · MP4</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex:none">
+                <div style="width:32px;height:32px;border-radius:8px;background:#f5f4fa;color:#6e6a8f;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">⇅</div>
+                <div style="font-size:12px;font-weight:600;color:#7a3ff2">만들기 →</div>
+              </div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6">부제는 원래 문장 그대로. ⇅ 버튼(32px)만 새로 생기고 높이는 75.1px입니다. 숏폼의 버튼은 회색 · 비활성.</div>
+        </div>
+
+        <div style="display:flex;gap:24px;align-items:flex-start">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="font-size:12px;font-weight:600;color:#585279">모델을 고르는 중 (시트)</div>
+            <div style="position:relative;width:346px;min-height:376px">
+              <div style="display:flex;align-items:center;gap:12px;height:75.1px;box-sizing:border-box;padding:12px 16px;border:1px solid #7a3ff2;border-radius:16px;background:#fff">
+                <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                  <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                  <div style="font-size:12px;color:#6e6a8f">Gemini · gemini-3.6-flash</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex:none">
+                  <div style="width:32px;height:32px;border-radius:8px;background:#7a3ff2;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">⇅</div>
+                  <div style="font-size:12px;font-weight:600;color:#7a3ff2">만들기 →</div>
+                </div>
+              </div>
+              <div style="position:absolute;left:0;top:88px;width:346px;box-sizing:border-box;padding:16px;border:1px solid #e8e4f4;border-radius:16px;background:#fff;box-shadow:0 16px 40px rgba(37,32,74,0.16);z-index:2;display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;align-items:center;justify-content:space-between">
+                  <div style="font-size:14px;font-weight:600;color:#25204a">문구 모델</div>
+                  <div style="font-size:12px;color:#585279">닫기 ✕</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-radius:12px;background:#f1e9ff">
+                    <div style="display:flex;flex-direction:column;gap:4px">
+                      <div style="font-size:12px;font-weight:600;color:#25204a">gemini-3.6-flash</div>
+                      <div style="font-size:10px;color:#585279">빠름 · 기본값</div>
+                    </div>
+                    <div style="font-size:12px;color:#7a3ff2;font-weight:700">✓</div>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px">
+                    <div style="font-size:12px;font-weight:600;color:#25204a">gemini-3.6-pro</div>
+                    <div style="font-size:10px;color:#6e6a8f">긴 문구 · 표현 다양</div>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px">
+                    <div style="font-size:12px;font-weight:600;color:#25204a">gemini-2.9-flash</div>
+                    <div style="font-size:10px;color:#6e6a8f">이전 버전</div>
+                  </div>
+                </div>
+                <div style="font-size:10px;color:#6e6a8f;line-height:1.6">고른 모델은 이 워크스페이스의 기본값으로 저장됩니다.</div>
+              </div>
+            </div>
+            <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:346px">시트에는 모델마다 한 줄 설명이 들어갑니다. 세 안 중 고르는 근거를 가장 많이 보여줍니다.</div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="font-size:12px;font-weight:600;color:#585279">고른 직후</div>
+            <div style="width:346px;display:flex;align-items:center;gap:12px;height:75.1px;box-sizing:border-box;padding:12px 16px;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+              <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                <div style="font-size:12px;color:#25204a;font-weight:600">Gemini · gemini-3.6-pro</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex:none">
+                <div style="width:32px;height:32px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">⇅</div>
+                <div style="font-size:12px;font-weight:600;color:#7a3ff2">만들기 →</div>
+              </div>
+            </div>
+            <div style="width:346px;margin-top:8px;display:flex;align-items:center;gap:8px;padding:12px;border-radius:12px;background:#25204a">
+              <span style="font-size:12px;color:#fff">(1c 원본) 모델을 gemini-3.6-pro 로 바꿨습니다</span>
+              <span style="font-size:12px;color:#fff;font-weight:600;margin-left:auto">되돌리기</span>
+            </div>
+            <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:346px">시트는 곧바로 닫히고 부제가 새 모델로 바뀝니다. 부제 글자는 잠시 진한 색(#25204a)으로 강조되고, 되돌리기가 있는 토스트가 4초간 뜹니다.</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:24px;align-items:flex-start">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="font-size:12px;font-weight:600;color:#585279">카드뉴스 · API 키 없음</div>
+            <div style="position:relative;width:346px;min-height:356px">
+              <div style="display:flex;align-items:center;gap:12px;height:75.1px;box-sizing:border-box;padding:12px 16px;border:1px solid #7a3ff2;border-radius:16px;background:#fff">
+                <div style="width:40px;height:40px;border-radius:12px;background:#ffdfef;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">1:1</div>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                  <div style="font-size:14px;font-weight:600;color:#25204a">카드뉴스 만들기</div>
+                  <div style="font-size:12px;color:#6e6a8f">Pollinations.ai · 키 필요</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex:none">
+                  <div style="width:32px;height:32px;border-radius:8px;background:#7a3ff2;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">⇅</div>
+                  <div style="font-size:12px;font-weight:600;color:#7a3ff2">만들기 →</div>
+                </div>
+              </div>
+              <div style="position:absolute;left:0;top:88px;width:346px;box-sizing:border-box;padding:16px;border:1px solid #e8e4f4;border-radius:16px;background:#fff;box-shadow:0 16px 40px rgba(37,32,74,0.16);z-index:2;display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;align-items:center;justify-content:space-between">
+                  <div style="font-size:14px;font-weight:600;color:#25204a">카드뉴스 모델</div>
+                  <div style="font-size:12px;color:#585279">닫기 ✕</div>
+                </div>
+                <div style="font-size:12px;color:#585279;line-height:1.6">Pollinations.ai 키를 넣으면 쓸 수 있는 모델 목록을 불러옵니다.</div>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <div style="height:40px;border:1px solid #e8e4f4;border-radius:8px;display:flex;align-items:center;padding:0 12px;font-size:12px;color:#6e6a8f">키를 붙여 넣으세요</div>
+                  <div style="height:40px;border-radius:8px;background:#7a3ff2;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">키 저장하고 목록 불러오기</div>
+                </div>
+                <div style="font-size:10px;color:#6e6a8f;line-height:1.6">키는 이 워크스페이스에만 저장됩니다. 홍보물 만들기 화면의 설정과 같은 값입니다.</div>
+              </div>
+            </div>
+            <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:346px">부제는 「Pollinations.ai · 키 필요」로 바뀌어 카드만 봐도 상태를 알 수 있습니다.</div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="font-size:12px;font-weight:600;color:#585279">숏폼 카드 (버튼 비활성 + 툴팁)</div>
+            <div style="position:relative;width:346px;min-height:136px">
+              <div style="display:flex;align-items:center;gap:12px;height:75.1px;box-sizing:border-box;padding:12px 16px;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+                <div style="width:40px;height:40px;border-radius:12px;background:#e2f4d4;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">9:16</div>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                  <div style="font-size:14px;font-weight:600;color:#25204a">숏폼 만들기</div>
+                  <div style="font-size:12px;color:#6e6a8f">Shotstack · MP4</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex:none">
+                  <div style="width:32px;height:32px;border-radius:8px;background:#f5f4fa;color:#6e6a8f;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">⇅</div>
+                  <div style="font-size:12px;font-weight:600;color:#7a3ff2">만들기 →</div>
+                </div>
+              </div>
+              <div style="position:absolute;right:56px;top:80px;width:232px;padding:8px 12px;border-radius:8px;background:#25204a;font-size:10px;color:#fff;line-height:1.6;z-index:2">선택할 수 있는 모델이 없습니다 · Shotstack 은 렌더링 서비스이고 MP4 는 출력 형식입니다</div>
+            </div>
+            <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:346px">버튼 자리는 유지해 세 카드의 구조를 같게 두고, 모델이 추가되면 색만 살아납니다.</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:24px;align-items:flex-start">
+        <div style="display:flex;flex-direction:column;gap:12px;padding:24px;border:1px solid #e8e4f4;border-radius:20px;background:#fff">
+          <div style="font-size:12px;font-weight:700;color:#6e6a8f;letter-spacing:0.06em">800px · 카드 폭 231</div>
+          <div style="display:flex;gap:24px">
+            <div style="width:231px;display:flex;align-items:center;gap:8px;height:75.1px;box-sizing:border-box;padding:12px;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+              <div style="width:32px;height:32px;border-radius:8px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">Aa</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:12px;font-weight:600;color:#25204a">문구 만들기</div>
+                <div style="font-size:10px;color:#6e6a8f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Gemini · gemini-3.6-flash</div>
+              </div>
+              <div style="width:32px;height:32px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">⇅</div>
+            </div>
+            <div style="width:231px;display:flex;align-items:center;gap:8px;height:75.1px;box-sizing:border-box;padding:12px;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+              <div style="width:32px;height:32px;border-radius:8px;background:#ffdfef;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">1:1</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:12px;font-weight:600;color:#25204a">카드뉴스 만들기</div>
+                <div style="font-size:10px;color:#6e6a8f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Pollinations.ai · flux</div>
+              </div>
+              <div style="width:32px;height:32px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">⇅</div>
+            </div>
+            <div style="width:231px;display:flex;align-items:center;gap:8px;height:75.1px;box-sizing:border-box;padding:12px;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+              <div style="width:32px;height:32px;border-radius:8px;background:#e2f4d4;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#25204a;flex:none">9:16</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:12px;font-weight:600;color:#25204a">숏폼 만들기</div>
+                <div style="font-size:10px;color:#6e6a8f">Shotstack · MP4</div>
+              </div>
+              <div style="width:32px;height:32px;border-radius:8px;background:#f5f4fa;color:#6e6a8f;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">⇅</div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:741px">「만들기 →」 글자가 빠지고 카드 면 전체가 만들기 버튼이 됩니다. ⇅ 만 별도 누름 영역. 높이 75.1px 유지.</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;padding:24px;border:1px solid #e8e4f4;border-radius:20px;background:#fff">
+          <div style="font-size:12px;font-weight:700;color:#6e6a8f;letter-spacing:0.06em">520px · 아래 시트</div>
+          <div style="position:relative;width:472px;height:452px;border:1px solid #e8e4f4;border-radius:16px;background:#faf8ff;overflow:hidden">
+            <div style="padding:16px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;gap:12px;height:75.1px;box-sizing:border-box;padding:12px 16px;border:1px solid #7a3ff2;border-radius:16px;background:#fff">
+                <div style="width:40px;height:40px;border-radius:12px;background:#e9dcff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">Aa</div>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                  <div style="font-size:14px;font-weight:600;color:#25204a">문구 만들기</div>
+                  <div style="font-size:12px;color:#6e6a8f">Gemini · gemini-3.6-flash</div>
+                </div>
+                <div style="width:32px;height:32px;border-radius:8px;background:#7a3ff2;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">⇅</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;height:75.1px;box-sizing:border-box;padding:12px 16px;border:1px solid #e8e4f4;border-radius:16px;background:#fff">
+                <div style="width:40px;height:40px;border-radius:12px;background:#ffdfef;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#25204a;flex:none">1:1</div>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                  <div style="font-size:14px;font-weight:600;color:#25204a">카드뉴스 만들기</div>
+                  <div style="font-size:12px;color:#6e6a8f">Pollinations.ai · flux</div>
+                </div>
+                <div style="width:32px;height:32px;border-radius:8px;background:#f1e9ff;color:#25204a;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">⇅</div>
+              </div>
+            </div>
+            <div style="position:absolute;inset:0;background:rgba(37,32,74,0.32)"></div>
+            <div style="position:absolute;left:0;right:0;bottom:0;padding:16px;border-top:1px solid #e8e4f4;border-radius:20px 20px 0 0;background:#fff;display:flex;flex-direction:column;gap:12px">
+              <div style="width:40px;height:4px;border-radius:999px;background:#e8e4f4;align-self:center"></div>
+              <div style="font-size:14px;font-weight:600;color:#25204a">문구 모델</div>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-radius:12px;background:#f1e9ff">
+                  <div style="display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:12px;font-weight:600;color:#25204a">gemini-3.6-flash</div>
+                    <div style="font-size:10px;color:#585279">빠름 · 기본값</div>
+                  </div>
+                  <div style="font-size:12px;color:#7a3ff2;font-weight:700">✓</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px">
+                  <div style="font-size:12px;font-weight:600;color:#25204a">gemini-3.6-pro</div>
+                  <div style="font-size:10px;color:#6e6a8f">긴 문구 · 표현 다양</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px">
+                  <div style="font-size:12px;font-weight:600;color:#25204a">gemini-2.9-flash</div>
+                  <div style="font-size:10px;color:#6e6a8f">이전 버전</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6e6a8f;line-height:1.6;width:472px">좁은 폭에서는 같은 시트가 화면 아래에서 올라옵니다. 카드 줄은 그대로 75.1px.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+</x-dc>
+</body>
+</html>

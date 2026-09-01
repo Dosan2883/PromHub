@@ -3885,6 +3885,17 @@ html[data-screen="gallery"] #gallery-screen { margin-left: 273px; }
   line-height: var(--text-display-sm-leading);
   letter-spacing: var(--text-display-sm-tracking);
 }
+/* AI 카드가 346.7 → 231.7 로 좁아진다. 표식·여백·gap 을 줄여 글자칸을 21px 번다 —
+   그러지 않으면 「카드뉴스 만들기」(88px)가 더 많이 잘린다. 800 폭과 같은 규격이다.
+   ⚠️ min-width 로 감싼 이유: :has 는 특정도가 높아 아래 @media 규칙을 이긴다.
+      520 에서 서랍을 열어도 카드는 441 로 넓으니 이 규격이 가면 안 된다. */
+@media (min-width: 801px) {
+  .deck:has(.deck__drawer:not([hidden])) .deck-tool__go {
+    gap: 8px;
+    padding: var(--card-pad-sm) 4px var(--card-pad-sm) 12px;
+  }
+  .deck:has(.deck__drawer:not([hidden])) .deck-tool__mark { width: 32px; height: 32px; }
+}
 
 /* 361 = 시안 원문 320(안쪽) + 좌우 padding 20×2 + 경계선 1.
    시안은 자리표시자(320)와 절대배치 패널(361)이 41px 어긋나 있었다.
@@ -4570,19 +4581,63 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 
 /* ── 본문 — AI 도구 카드 ──────────────────────────────────── */
 .deck-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+/* 카드는 좌우 두 칸이다 — 왼쪽 「만들기」, 오른쪽 「모델」. 시안 1c(2턴 D안).
+   ⚠️ 카드 자체는 이제 버튼이 아니다. 여백은 안쪽 두 칸이 나눠 갖는다 —
+   그래야 두 누름 영역이 카드 높이 전체(75px)를 쓴다. */
 .deck-tool {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-card);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  box-shadow: 0 1px 3px var(--card-shadow-soft);
+  transition: background-color var(--duration-sm), border-color var(--duration-sm);
+}
+.deck-tool__go {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: 1;
   min-width: 0;
-  border: 1px solid var(--line-card);
-  border-radius: var(--radius-lg);
-  padding: var(--card-pad-sm);
-  background: var(--paper);
-  box-shadow: 0 1px 3px var(--card-shadow-soft);
+  padding: var(--card-pad-sm) 12px var(--card-pad-sm) var(--card-pad-sm);
+  border: 0;
+  background: none;
   text-align: left;
-  transition: background-color var(--duration-sm), border-color var(--duration-sm);
+  transition: background-color var(--duration-sm);
 }
+/* ⚠️ border 가 아니라 폭 1px 요소다 — 배율 175% 에서 border: 1px 은 0.571429px 로
+   스냅되지만 width 는 정확하다(함정 23). 시안도 <div style="width:1px"> 이다. */
+.deck-tool__divider { flex: none; align-self: center; width: 1px; height: 44px; background: var(--line-card); }
+/* ⚠️ 아직 아무 일도 안 한다 — disabled 다. 눌리는데 아무 일이 없으면
+   51절의 「눌러도 아무 일이 없는 자리」가 된다. 모델 선택은 다음 커밋이다. */
+.deck-tool__model {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 56px;
+  border: 0;
+  background: none;
+  transition: background-color var(--duration-sm);
+}
+.deck-tool__pill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--text-eyebrow-size);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.deck-tool__caret { font-size: 10px; }
 /* 글리프 예외 — 결정문 2절 예외 (1). 40px 상자 한가운데 놓인 표식이라 행간을 1로 못 박는다.
    1단계에서 "3단계로 넘긴다"고 적어 둔 세 자리가 여기다. */
 /* 카드가 <button> 인데 눌린다는 신호가 표식과 글자뿐이었다 — 시안이 준 어포던스다.
@@ -4612,8 +4667,11 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 .deck-tool__mark[data-tone="violet"] { background: var(--tone-violet-bg); color: var(--tone-violet-icon); }
 .deck-tool__mark[data-tone="pink"] { background: var(--sns-instagram-tint); color: var(--sns-instagram); }
 .deck-tool__mark[data-tone="mint"] { background: var(--tone-mint-bg); color: var(--tone-mint-mark); }
-.deck-tool__copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.deck-tool__label { font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); }
+.deck-tool__copy { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+/* ⚠️ nowrap 이 카드 높이를 폭과 무관하게 못 박는다. 이것이 없으면 「카드뉴스 만들기」가
+   글자칸 88px 미만에서 두 줄이 되어 카드가 75.1 → 99.1 로 자란다(800 서랍 열림에서 실제로 그랬다).
+   좁은 폭에서는 대신 잘리므로 title 로 전체 이름을 남긴다 — .shortform-pick__name 과 같은 방식. */
+.deck-tool__label { overflow: hidden; font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); text-overflow: ellipsis; white-space: nowrap; }
 .deck-tool__note { overflow: hidden; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── 본문 — TOP 3 ─────────────────────────────────────────── */
@@ -4916,8 +4974,12 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 
 @media (hover: hover) {
   .deck-rail__link:hover { background: var(--surface-soft); color: var(--accent); }
-  .deck-tool:hover,
   .deck-top__card:hover { background: var(--surface-soft); border-color: var(--accent-soft); }
+  /* 누른 칸만 물든다 — 어느 쪽을 눌렀는지 보이게. 테두리는 카드 것이라 카드가 받는다. */
+  .deck-tool:has(.deck-tool__go:hover),
+  .deck-tool:has(.deck-tool__model:not(:disabled):hover) { border-color: var(--accent-soft); }
+  .deck-tool__go:hover,
+  .deck-tool__model:not(:disabled):hover { background: var(--surface-soft); }
   .deck-top__more:hover { color: var(--accent-strong); }
   .deck-top__notice-action:hover,
   .deck-drawer__notice-action:hover,
@@ -4959,7 +5021,8 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   .deck-rail__link:hover,
   .deck-rail__account:hover,
   .deck-summary__card:hover,
-  .deck-tool:hover,
+  .deck-tool__go:hover,
+  .deck-tool__model:hover,
   .deck-top__card:hover,
   .deck-drawer__thumb:hover,
   .leaderboard-summary__card:hover { transition-duration: 0s; }
@@ -5044,6 +5107,11 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   }
 
   .deck__body { gap: 16px; padding: 20px; }
+
+  /* AI 카드가 237.7 로 좁다. 표식 40→32 · 안쪽 여백 16/12→12/4 · gap 12→8 로
+     글자칸을 21px 번다. 그래도 「카드뉴스 만들기」(88px)는 잘린다 — title 로 전체 이름을 남겼다. */
+  .deck-tool__go { gap: 8px; padding: var(--card-pad-sm) 4px var(--card-pad-sm) 12px; }
+  .deck-tool__mark { width: 32px; height: 32px; }
 
   /* ⚠️ 머리 띠의 음수 margin 은 본문 padding 과 짝이다. 1440 값(-32/-40)을 그대로
      두면 띠가 본문보다 넓어져 화면 밖으로 나간다 — 800 에서 오른쪽 5.1px 이었다.
@@ -5255,6 +5323,10 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   html[data-screen="deck"] .deck-topbar { padding: 0 16px; }
   .deck-summary { grid-template-columns: minmax(0, 1fr); }
   .deck-tools { grid-template-columns: minmax(0, 1fr); }
+  /* 1열이라 카드가 441~473 으로 도로 넓다 — 800 의 좁은 규격을 되돌린다.
+     이 폭에서는 제목 셋이 다 한 줄로 들어간다. */
+  .deck-tool__go { gap: 12px; padding: var(--card-pad-sm) 12px var(--card-pad-sm) var(--card-pad-sm); }
+  .deck-tool__mark { width: 40px; height: 40px; }
 
   /* 1열이라 첫 장도 폭이 같다 — 800 의 「첫 장만 크게」가 성립하지 않는다.
      셋을 25/32 로 통일한다(시안 6절). 스파크라인도 96 으로 되돌린다. */

@@ -484,16 +484,34 @@ function chartMarkup(state: DeckState, metric: LeaderboardMetric): string {
 
 /* ── AI 도구 · TOP 3 ─────────────────────────────────────────── */
 
+/**
+ * 카드는 좌우 두 칸이다 — 왼쪽 「만들기」, 오른쪽 「모델」. 시안 1c(2턴 D안).
+ *
+ * ⚠️ 카드가 `<button>` 하나였는데 칸마다 눌려야 해서 컨테이너로 바꿨다.
+ * 버튼 안에 버튼을 넣을 수 없다 — 이 구조 변경이 모델 선택의 선행 조건이다.
+ *
+ * ⚠️ 칸막이는 `border` 가 아니라 폭 1px 요소다. 배율 175% 에서 `border: 1px` 은
+ * 0.571429px 로 스냅되지만 `width` 는 정확하다.
+ *
+ * ⚠️ 모델 버튼은 아직 아무 일도 안 한다. `disabled` 로 둔다 —
+ * 눌리는데 아무 일이 없으면 51절의 「눌러도 아무 일이 없는 자리」가 된다.
+ */
 function toolsMarkup(): string {
   const cards = AI_TOOLS.map((tool) => `
-        <button class="deck-tool" type="button" data-screen="studio"${tool.slot ? ` data-model-slot="${tool.slot}"` : ""}>
-          <span class="deck-tool__mark" data-tone="${tool.tone}" aria-hidden="true">${escapeHtml(tool.mark)}</span>
-          <span class="deck-tool__copy">
-            <span class="deck-tool__label">${escapeHtml(tool.label)}</span>
-            <span class="deck-tool__note">${escapeHtml(storedModelNote(tool.slot, tool.note))}</span>
-          </span>
-          <span class="deck-tool__cta" aria-hidden="true">만들기 →</span>
-        </button>`).join("");
+        <div class="deck-tool">
+          <button class="deck-tool__go" type="button" data-screen="studio"${tool.slot ? ` data-model-slot="${tool.slot}"` : ""}>
+            <span class="deck-tool__mark" data-tone="${tool.tone}" aria-hidden="true">${escapeHtml(tool.mark)}</span>
+            <span class="deck-tool__copy">
+              <span class="deck-tool__label" title="${escapeHtml(tool.label)}">${escapeHtml(tool.label)}</span>
+              <span class="deck-tool__note">${escapeHtml(storedModelNote(tool.slot, tool.note))}</span>
+            </span>
+            <span class="deck-tool__cta" aria-hidden="true">만들기 →</span>
+          </button>
+          <span class="deck-tool__divider" aria-hidden="true"></span>
+          <button class="deck-tool__model" type="button" disabled>
+            <span class="deck-tool__pill">모델 <span class="deck-tool__caret" aria-hidden="true">⌄</span></span>
+          </button>
+        </div>`).join("");
   return `<section class="deck-tools" aria-label="AI 도구">${cards}
       </section>`;
 }
@@ -1046,7 +1064,7 @@ export function mountDeck(root: HTMLElement): void {
 
     // AI 카드는 스튜디오로 보낸다. ⚠️ 픽커는 800 에서 top 1681 · 520 에서 2021 이라
     // 첫 화면에 없다 — 어느 자리로 갈지 함께 실어 스튜디오가 스크롤하게 한다. 52절.
-    const tool = target.closest<HTMLElement>(".deck-tool[data-model-slot]");
+    const tool = target.closest<HTMLElement>(".deck-tool__go[data-model-slot]");
     if (tool) {
       window.dispatchEvent(new CustomEvent("promhub:studio-model-slot", {
         detail: { slot: tool.dataset.modelSlot },
