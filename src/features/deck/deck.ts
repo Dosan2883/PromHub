@@ -3,6 +3,9 @@ import { fetchPhotos } from "../gallery/gallery-api";
 import type { Photo } from "../gallery/types";
 import { fetchLeaderboard, fetchLeaderboardPost } from "../leaderboard/leaderboard-api";
 import { bindPostDialog, closePostDialog, openPostDialog } from "../leaderboard/post-dialog";
+// 저장·무효화는 공용 모듈이 맡는다 — 스튜디오와 같은 규칙을 써야 두 벌이 안 된다.
+import { storeModel } from "../model-catalog/model-store";
+import type { ModelOptions } from "../model-catalog/types";
 import {
   METRICS,
   PERIOD_OPTIONS,
@@ -752,6 +755,28 @@ export function mountDeck(root: HTMLElement): void {
 
   const closeSheet = (): void => { if (sheet.open) sheet.close(); };
 
+  const sheetBody = sheet.querySelector<HTMLElement>(".deck-model-sheet__body");
+  /**
+   * ⚠️ 캐시가 아니라 「방금 받은 답」이다. 시트를 열 때마다 다시 물어본다 —
+   * `CustomEvent` 는 동기라 요청이 네트워크가 아니라 함수 호출이고, 그래서
+   * 낡을 일이 없다. 캐시를 두면 스튜디오에서 키를 넣어 목록이 늘어도 옛 것을 본다.
+   */
+  let options: ModelOptions | undefined;
+  const currentOptions = (): ModelOptions | undefined => options;
+  let sheetSlot: "copy" | "cardNews" | undefined;
+  /**
+   * 응답이 영영 안 올 때 빠져나갈 길. ⚠️ **요청 취소가 아니라 화면 표시 전환이다** —
+   * deck 은 `fetch` 를 하지 않으므로 끊을 것이 없다. `AbortSignal` 을 찾지 말 것.
+   *
+   * 왜 8초인가 — `/api/content-studio/config` 응답이 실측 평균 32.9ms(901 byte)라
+   * 정상값의 240배로 잡았다. 3초는 짧다(느린 회선의 정상 응답을 실패로 표시한다).
+   * 30초는 길다(그 전에 시트를 닫아 「다시 시도」가 무의미해진다).
+   * ⚠️ 서버의 목록 조회 타임아웃 30초와 헷갈리지 말 것 — 그쪽은 바깥 API 를 기다리는 값이다.
+   */
+  const SHEET_WAIT_MS = 8000;
+  let sheetTimer: number | undefined;
+  let sheetLate = false;
+
   /**
    * 시트를 누른 카드에 붙인다 — 카드 왼쪽 끝 정렬, 카드 아래 8px.
    *
@@ -779,20 +804,123 @@ export function mountDeck(root: HTMLElement): void {
     sheet.style.top = `${cardRect.bottom + margin}px`;
   };
 
+  const renderSheetBody = (): void => {
+    if (!sheetBody) return;
+    if (!sheetSlot) {
+      // 숏폼. 고를 것이 없다는 사실과 왜 없는지를 그 자리에서 말한다 —
+      // 시트를 안 열면 「눌러도 아무 일이 없는 자리」가 된다(51절).
+      sheetBody.innerHTML = `<p class="deck-model-sheet__note">고를 수 있는 모델이 없습니다 —
+        Shotstack 은 렌더링 서비스이고 MP4 는 출력 형식입니다.</p>`;
+      return;
+    }
+    if (!options?.ready) {
+      sheetBody.innerHTML = sheetLate
+        ? `<p class="deck-model-sheet__note">모델 목록을 불러오지 못했습니다.</p>
+           <button class="deck-model-sheet__retry" type="button" data-action="sheet-retry">다시 시도</button>`
+        : `<p class="deck-model-sheet__note">불러오는 중…</p>`;
+      return;
+    }
+    const list = options[sheetSlot];
+    if (list.length === 0) {
+      sheetBody.innerHTML = `<p class="deck-model-sheet__note">서버에 쓸 수 있는 모델이 없습니다.</p>`;
+      return;
+    }
+    const now = storedModel(sheetSlot)?.model;
+    const rows = list.map((item) => {
+      const on = item.model === now;
+      return `
+        <button class="deck-model-sheet__option" type="button" role="option" aria-selected="${on}"
+          data-model-id="${escapeHtml(item.id)}" data-model="${escapeHtml(item.model)}">
+          <span class="deck-model-sheet__name">${escapeHtml(MODEL_LABELS[item.id] ?? item.provider)} · ${escapeHtml(item.model)}</span>
+          <span class="deck-model-sheet__check" aria-hidden="true">${on ? "✓" : ""}</span>
+        </button>`;
+    }).join("");
+    // ⚠️ 서버가 모델마다 설명을 주지 않는다(타입에도 응답에도 없다 — 57절 조사).
+    //    한 줄 설명을 프론트 상수표로 지어내지 않는다. 이름만 보인다.
+    sheetBody.innerHTML = `<div class="deck-model-sheet__list" role="listbox">${rows}</div>${
+      list.length === 1
+        ? `<p class="deck-model-sheet__note">지금 서버가 주는 모델이 이것뿐입니다.</p>`
+        : ""}`;
+  };
+
+  const clearSheetTimer = (): void => {
+    if (sheetTimer !== undefined) window.clearTimeout(sheetTimer);
+    sheetTimer = undefined;
+  };
+
+  /**
+   * 비우고 물어보고 그린다. 동기라 스튜디오가 이미 목록을 가졌으면 돌아왔을 때 채워져 있다.
+   *
+   * ⚠️ 비우는 것이 핵심이다. 안 비우면 스튜디오가 답을 못 줘도 **옛 목록이 그대로 보이고**
+   * 「불러오는 중」도 8초 제한도 영영 안 돈다 — 캐시를 없앤 목적이 무너진다.
+   *
+   * ⚠️ 비워도 깜빡이지 않는다. 비우는 줄과 요청 사이에 그리는 코드가 없고,
+   * 브라우저는 이 함수가 끝나기 전에 페인트하지 않는다. 실측으로 확인했다.
+   */
+  const askOptions = (): void => {
+    clearSheetTimer();
+    options = undefined;
+    window.dispatchEvent(new CustomEvent("promhub:model-options-request"));
+    renderSheetBody();
+    // ⚠️ 함수로 읽는다. 바로 위에서 undefined 로 비운 것을 동기 응답이 채우는데,
+    //    타입 검사기는 그 사이 변화를 못 보고 never 로 좁힌다.
+    if (!currentOptions()?.ready) {
+      sheetTimer = window.setTimeout(() => { sheetLate = true; renderSheetBody(); }, SHEET_WAIT_MS);
+    }
+  };
+
+  /**
+   * ⚠️ 마운트 때 한 번만 단다. 시트를 열 때 달면 여닫을 때마다 쌓여
+   * 한 번 고를 때 여러 번 반응한다.
+   *
+   * ⚠️⚠️ 방송이 오는 길이 셋인데 시트에 미치는 결과가 다르다. 실측으로 확인했다.
+   *
+   *   ㉠ 요청에 대한 즉답 — `storeModel` 을 안 탄다. 시트가 열린 채 그려진다.
+   *   ㉡ 목록 도착(`applyStudioConfig`) — ⚠️ **아래 다시 그리기가 안 닿는다.**
+   *      같은 함수 안 `showServerCardOptions()` → `selectServerCardOption()` 이
+   *      **무조건** `storeModel` 을 불러 `promhub:model-changed` 가 먼저 나가고,
+   *      그것을 이 화면이 받아 `render()` → `closeSheet()` 로 시트를 닫는다.
+   *      ⚠️ 어느 한쪽이 만든 것이 아니다 — 무조건 저장은 content-studio 의 기존 동작이고
+   *      `render()` → `closeSheet()` 는 시트 껍데기 커밋의 것이다. 둘이 만나 나는 결과다.
+   *      사용자에게는 「시트를 다시 열면 목록이 보인다」로 끝난다.
+   *   ㉢ 실패(`.catch`) — `showServer*Options` 를 안 부르므로 `storeModel` 을 안 탄다.
+   *      시트가 열린 채 「서버에 쓸 수 있는 모델이 없습니다」로 바뀐다. **이 길 때문에 아래가 필요하다.**
+   */
+  window.addEventListener("promhub:model-options", (event) => {
+    options = (event as CustomEvent<ModelOptions>).detail;
+    if (!sheet.open) return;
+    // 8초가 지나 「불러오지 못했습니다」가 떠 있어도 답이 오면 그것을 보여준다 —
+    // 그것은 최종 판정이 아니라 그 시점의 상태였다.
+    sheetLate = false;
+    clearSheetTimer();
+    renderSheetBody();
+  });
+
   const openSheet = (button: HTMLElement): void => {
     const card = button.closest(".deck-tool");
     const label = card?.querySelector(".deck-tool__label")?.textContent ?? "";
     const title = sheet.querySelector(".deck-model-sheet__title");
     if (title) title.textContent = `${label.replace(/\s*만들기$/, "")} 모델`;
+    sheetSlot = button.closest<HTMLElement>(".deck-tool")
+      ?.querySelector<HTMLElement>(".deck-tool__go")?.dataset.modelSlot as "copy" | "cardNews" | undefined;
+    sheetLate = false;
     button.setAttribute("aria-expanded", "true");
     sheet.showModal();
     placeSheet(button);
+    // ⚠️ 여는 순서가 중요하다. showModal() 뒤에 물어봐야 응답 리스너의 `sheet.open`
+    //    검사가 통과한다.
+    askOptions();
   };
 
   // ⚠️ 열림 표시를 내리는 자리는 여기 하나다. ✕ · ESC · 바깥 누르기 · render() 가
   //    전부 sheet.close() 로 모이므로 어느 길로 닫아도 어긋나지 않는다 — 55절 함정.
   sheet.addEventListener("close", () => {
     root.querySelector('.deck-tool__model[aria-expanded="true"]')?.setAttribute("aria-expanded", "false");
+    // ⚠️ 타이머 정리도 여기 하나다. sheet.close() 는 ✕ · 바깥 누르기 · ESC ·
+    //    render() 안 closeSheet() 어느 길로 불려도 close 이벤트를 낸다.
+    clearSheetTimer();
+    sheetSlot = undefined;
+    sheetLate = false;
   });
 
   // ✕ 와 바깥 누르기. ⚠️ matches 다, closest 가 아니다 — closest 로 하면 시트 안을
@@ -800,7 +928,16 @@ export function mountDeck(root: HTMLElement): void {
   sheet.addEventListener("click", (event) => {
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
-    if (target === sheet || target.closest('[data-action="sheet-close"]')) sheet.close();
+    if (target === sheet || target.closest('[data-action="sheet-close"]')) { sheet.close(); return; }
+    if (target.closest('[data-action="sheet-retry"]')) { sheetLate = false; askOptions(); return; }
+    const option = target.closest<HTMLElement>(".deck-model-sheet__option");
+    const id = option?.dataset.modelId;
+    const model = option?.dataset.model;
+    if (!sheetSlot || !id || !model) return;
+    // ⚠️ 시트를 여기서 닫지 않는다. storeModel 이 promhub:model-changed 를 쏘고
+    //    그것을 이 화면이 받아 render() 하며, render() 첫머리가 closeSheet() 를 부른다.
+    //    직접 닫기까지 넣으면 두 경로가 되어 「어느 쪽이 닫았나」가 흐려진다.
+    storeModel(sheetSlot, { scope: "server", provider: id, model });
   });
 
   const render = (): void => {

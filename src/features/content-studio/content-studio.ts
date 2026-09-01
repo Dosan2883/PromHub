@@ -1771,6 +1771,26 @@ export function mountContentStudio(root: HTMLElement): void {
     return true;
   };
 
+  /**
+   * 작업 홈이 같은 목록을 보이도록 지금 쓰는 서버 기본 목록을 알린다.
+   *
+   * ⚠️ 걸러진 것을 그대로 보낸다. `ready` 판정과 제공자 판정은 규칙이라 두 벌이 되면
+   * 갈린다 — 작업 홈이 응답을 직접 받아 거르게 하지 않는 이유다.
+   *
+   * ⚠️ 지금은 서버 기본 목록만 보낸다. 개인 키로 받은 목록(`runModelLookup`)은
+   * `<select>` 만 갈아 끼우고 여기 변수를 안 건드리므로 아직 안 실린다 — 키 입력 커밋에서 넓힌다.
+   */
+  let modelOptionsReady = false;
+  const broadcastModelOptions = (): void => {
+    const options = (list: ProviderStatus[]) =>
+      list.map((item) => ({ id: item.id, provider: item.provider, model: item.model }));
+    window.dispatchEvent(new CustomEvent("promhub:model-options", {
+      detail: { copy: options(serverCopyOptions), cardNews: options(serverCardOptions), ready: modelOptionsReady },
+    }));
+  };
+  // ⚠️ 마운트 때 동기로 단다. 요청이 동기로 오므로 늦게 달면 첫 요청을 놓친다.
+  window.addEventListener("promhub:model-options-request", broadcastModelOptions);
+
   const applyStudioConfig = (config: StudioConfig): void => {
     serverCopyOptions = config.copywriting.filter((item) => item.ready && isCopyProvider(item.id));
     serverCardOptions = config.cardNews.filter((item) => item.ready && isCardNewsProvider(item.id));
@@ -1800,6 +1820,8 @@ export function mountContentStudio(root: HTMLElement): void {
       ? `${config.shortForm.provider} · MP4`
       : "서버 API 키 설정 필요";
     videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
+    modelOptionsReady = true;
+    broadcastModelOptions();
   };
 
   const checkCopyModels = async (): Promise<boolean> => {
@@ -1958,6 +1980,9 @@ export function mountContentStudio(root: HTMLElement): void {
         setStatus(cardModelStatus, errorMessage(error), "error");
       }
       videoSlotModelDetail.textContent = "서버 AI 확인 실패";
+      // ⚠️ 실패도 알린다. 안 알리면 작업 홈 시트가 「불러오는 중」에서 안 벗어난다.
+      modelOptionsReady = true;
+      broadcastModelOptions();
     });
 
   /** 앱 전용 스와이프 위저드 화면 전환. 웹에서는 버튼 자체가 숨겨져 있다. */

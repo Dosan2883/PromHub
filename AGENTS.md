@@ -376,7 +376,7 @@ node scripts/verify/verify-tourism-place.ts  하나만 돌릴 때
   브라우저 없이 소스에서 함수와 CSS 규칙을 꺼내 확인하며,
   실패하면 종료 코드 1을 남긴다. 자세한 내용은 scripts/verify/README.md 참조.
 
-현재 쓰이는 이벤트 계약 — 코드에 있는 열 가지가 전부다:
+현재 쓰이는 이벤트 계약 — 코드에 있는 열두 가지가 전부다:
 
 | 이벤트 | detail | 발신 | 수신 |
 |---|---|---|---|
@@ -389,9 +389,19 @@ node scripts/verify/verify-tourism-place.ts  하나만 돌릴 때
 | `promhub:bookmark-changed` | **없음** | post-feed(담기/풀기) | my-page — 저장한 글 목록을 갱신한다 |
 | `promhub:model-changed` | `{ slot }` | content-studio(모델 선택을 저장할 때) | deck — AI 카드 부제를 다시 그린다 |
 | `promhub:studio-model-slot` | `{ slot }` | deck(AI 카드 클릭) | content-studio — 해당 모델 픽커로 스크롤한다 |
+| `promhub:model-options-request` | **없음** | deck(모델 시트를 열 때마다) | content-studio |
+| `promhub:model-options` | `{ copy, cardNews, ready }` | content-studio(요청받을 때 · 목록 도착 · 실패) | deck — 시트에 목록을 그린다 |
 | `promhub:toggle-app-menu` | 버튼 좌표 | 앱의 RN 헤더가 injectJavaScript로 | `main.ts` — "더 보기" 드로어를 그 자리에 연다 |
 
-`slot`은 `"copy" | "cardNews"`다.
+`slot`은 `"copy" | "cardNews"`다. 숏폼은 고를 모델이 하나뿐이라 슬롯이 없다.
+
+⚠️ **대부분 단방향이지만 둘은 아니다.** `promhub:model-options-request` /
+`promhub:model-options`가 요청과 응답 한 쌍이고, `promhub:model-changed`는
+content-studio와 deck **양쪽이 쏜다**. 새 연동을 붙일 때 「전부 단방향」으로 짐작하지 말 것.
+
+⚠️ `CustomEvent`는 **동기**다. `dispatchEvent`가 상대 리스너를 그 자리에서 부르고 돌아오므로,
+요청/응답 쌍은 캐시 없이 매번 물어봐도 비용이 네트워크가 아니라 함수 호출이다.
+다만 그러려면 **양쪽 리스너가 마운트 때 동기로 붙어 있어야 한다.**
 
 ⚠️ `promhub:studio-photo-selected`의 detail은 **배열이다**. 한 장이던 시절의
 `{ title, region, imageUrl, provider }`도 받도록 수신부가 남겨 두었지만
