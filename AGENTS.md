@@ -97,6 +97,12 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
   나중에 카드 안에 버튼이 하나라도 들어가면 중첩이 된다.
   <figcaption>은 <figure>의 첫째나 막내여야 유효하므로 버튼 뒤(막내)에 두고,
   클릭이 버튼에 닿도록 캡션의 pointer-events를 끈다.
+- <dialog>를 showModal()로 열면 top layer로 올라가 **컨테이너를 숨겨도 안 사라진다.**
+  root.innerHTML 안에 두면 재렌더가 열린 dialog를 떼어내 유령이 남으므로 document.body에
+  붙이는데, 그 대가가 "재렌더가 못 지운다"이다. 그래서 **화면 전환에서 스스로 닫아야 한다** —
+  promhub:navigate를 듣는 화면은 대개 "나에게 올 때"만 반응하므로 떠나는 쪽 처리가 따로 필요하다.
+  브라우저에서는 backdrop이 막아 거의 못 닿지만 **앱의 네이티브 헤더는 웹뷰 위에 있어 닿는다.**
+  결정문 59절·함정 (26).
 
 현재 feature 폴더:
 
