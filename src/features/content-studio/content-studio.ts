@@ -2012,6 +2012,36 @@ export function mountContentStudio(root: HTMLElement): void {
   if (cardApiKeyInput.value) void checkCardModels();
 
   /**
+   * 작업 홈 시트에서 친 키로 이 화면의 조회를 그대로 돌린다.
+   *
+   * ⚠️ **왜 저쪽이 직접 조회하지 않나** — 43절 (0)의 「성공했을 때만 저장」과 52절 (4)의
+   * 무효화가 두 벌이 되고, 무엇보다 이 화면이 키가 들어온 줄 몰라 서버 목록을 계속 보여
+   * 두 화면이 갈린다. ④-2 에서 실측한 것과 같은 병이다.
+   *
+   * ⚠️ **화면으로 좁히지 않는다.** 작업 홈에서 오는 요청이라 이 화면이 떠 있든 아니든 처리해야 한다.
+   *
+   * ⚠️ `input` 이벤트를 흉내내지 않는다. 그쪽은 「키를 비웠다」를 다루는 자리이고 여기는
+   * 값이 있는 경우다. 부르면 부제가 「개인 API 키 모델 확인 필요」로 잠깐 튄다.
+   *
+   * ⚠️ 실패해도 무엇 하나 저장되지 않으므로(`runModelLookup` 의 `catch`) 알릴 길이
+   * 이 응답뿐이다. 없으면 저쪽 시트가 「확인하고 있습니다…」에서 영영 멈춘다.
+   * 문구는 이 화면의 상태 줄에서 그대로 읽는다 — 두 벌로 만들지 않는다(2절).
+   */
+  window.addEventListener("promhub:model-key-submit", (event) => {
+    const { slot, apiKey } = (event as CustomEvent<{ slot?: unknown; apiKey?: unknown }>).detail ?? {};
+    if (slot !== "copy" && slot !== "cardNews") return;
+    if (typeof apiKey !== "string" || !apiKey.trim()) return;
+    const input = slot === "copy" ? apiKeyInput : cardApiKeyInput;
+    const status = slot === "copy" ? modelStatus : cardModelStatus;
+    input.value = apiKey.trim();
+    void (slot === "copy" ? checkCopyModels() : checkCardModels()).then((ok) => {
+      window.dispatchEvent(new CustomEvent("promhub:model-key-result", {
+        detail: { slot, ok, message: ok ? "" : status.textContent ?? "" },
+      }));
+    });
+  });
+
+  /**
    * 작업 홈 AI 카드를 눌러 왔을 때 그 픽커로 데려간다.
    *
    * ⚠️ 픽커는 스튜디오 위쪽이 아니다 — 실측 top 이 1440 에서 983(첫 화면에 걸침),

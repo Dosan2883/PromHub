@@ -4700,7 +4700,13 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 /* ⚠️ 스크롤은 시트가 아니라 본문에 건다. 시트에 걸면 끝까지 내렸을 때 머리가 함께 밀려
    ✕ 가 화면 밖으로 나간다(실측: 머리 top −1349.4). 본문에 걸면 머리가 제자리에 남는다.
    `min-height: 0` 이 있어야 flex 자식이 내용만큼 부풀지 않고 줄어든다. */
-.deck-model-sheet__body { flex: 1; min-height: 0; margin-top: 12px; overflow-y: auto; }
+/* ⚠️ 좌우 3px 은 포커스 표시가 설 자리다. overflow-y: auto 를 걸면 CSS 규칙상
+   overflow-x 도 auto 로 계산되어 **패딩 박스에서 잘린다.** 입력칸이 폭 100% 라 여유가
+   정확히 0 이었고 `box-shadow: 0 0 0 3px` 이 좌우로 잘렸다(실측 0/0 → 3/3).
+   ⚠️ 목록 항목의 포커스 테두리도 outline-offset: 0 이라 같이 잘리던 자리다.
+   ⚠️ 같은 크기의 음수 바깥여백이 짝이다. 이것이 없으면 목록이 3px 안으로 밀린다 —
+   넣고 재니 항목 폭 254.857 · 왼쪽 692.286 이 소수점까지 그대로였다. */
+.deck-model-sheet__body { flex: 1; min-height: 0; margin-top: 12px; margin-inline: -3px; padding-inline: 3px; overflow-y: auto; }
 .deck-model-sheet__list { display: flex; flex-direction: column; gap: 4px; }
 .deck-model-sheet__option {
   display: flex;
@@ -4722,7 +4728,8 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 .deck-model-sheet__check { flex: none; color: var(--accent-strong); font-weight: 700; }
 .deck-model-sheet__note { margin: 0; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 .deck-model-sheet__list + .deck-model-sheet__note { margin-top: 8px; }
-.deck-model-sheet__retry {
+.deck-model-sheet__retry,
+.deck-model-sheet__key-go {
   min-height: 44px;
   margin-top: 8px;
   padding: 0 16px;
@@ -4733,6 +4740,18 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   font-size: var(--text-caption-size);
   font-weight: 600;
 }
+.deck-model-sheet__key-go { align-self: flex-start; }
+.deck-model-sheet__key-go:disabled { color: var(--faint); }
+/* 목록과 키 칸을 줄 하나로 가른다. 목록 끝이 어디인지가 안 보이면 입력칸이 목록의
+   일부처럼 읽힌다. ⚠️ 폼 안쪽 간격은 .field 가 이미 8px 로 잡는다 — 겹쳐 주지 않는다. */
+.deck-model-sheet__key {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-card);
+}
+.deck-model-sheet__key-on { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-card); }
 /* 글리프 예외 — 결정문 2절 예외 (1). 40px 상자 한가운데 놓인 표식이라 행간을 1로 못 박는다.
    1단계에서 "3단계로 넘긴다"고 적어 둔 세 자리가 여기다. */
 /* 카드가 <button> 인데 눌린다는 신호가 표식과 글자뿐이었다 — 시안이 준 어포던스다.

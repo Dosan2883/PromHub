@@ -390,15 +390,22 @@ node scripts/verify/verify-tourism-place.ts  하나만 돌릴 때
 | `promhub:model-changed` | `{ slot }` | content-studio(모델 선택을 저장할 때) | deck — AI 카드 부제를 다시 그린다 |
 | `promhub:studio-model-slot` | `{ slot }` | deck(AI 카드 클릭) | content-studio — 해당 모델 픽커로 스크롤한다 |
 | `promhub:model-options-request` | **없음** | deck(모델 시트를 열 때마다) | content-studio |
-| `promhub:model-options` | `{ copy, cardNews, ready, keyed }` | content-studio(요청받을 때 · 목록 도착 · 실패) | deck — 시트에 목록을 그린다 |
+| `promhub:model-options` | `{ copy, cardNews, ready, keyed }` | content-studio(요청받을 때 · 목록 도착 · 실패 · 키 조회 성공) | deck — 시트에 목록을 그린다 |
+| `promhub:model-key-submit` | `{ slot, apiKey }` | deck(모델 시트의 키 칸) | content-studio — 그 칸의 키로 모델을 조회한다 |
+| `promhub:model-key-result` | `{ slot, ok, message }` | content-studio(조회가 끝난 뒤) | deck — 성공이면 시트를 다시 열고, 실패면 시트에 오류를 적는다 |
 | `promhub:social-oauth-starting` | **없음** | leaderboard(SNS 인증 페이지로 이동하기 직전) | auth — 일반 페이지 이탈 로그아웃을 건너뛰고, 콜백 뒤 첫 화면에서 세션을 복원한다 |
 | `promhub:toggle-app-menu` | 버튼 좌표 | 앱의 RN 헤더가 injectJavaScript로 | `main.ts` — "더 보기" 드로어를 그 자리에 연다 |
 
 `slot`은 `"copy" | "cardNews"`다. 숏폼은 고를 모델이 하나뿐이라 슬롯이 없다.
 
-⚠️ **대부분 단방향이지만 둘은 아니다.** `promhub:model-options-request` /
-`promhub:model-options`가 요청과 응답 한 쌍이고, `promhub:model-changed`는
-content-studio와 deck **양쪽이 쏜다**. 새 연동을 붙일 때 「전부 단방향」으로 짐작하지 말 것.
+⚠️ **대부분 단방향이지만 셋은 아니다.** `promhub:model-options-request` /
+`promhub:model-options`와 `promhub:model-key-submit` / `promhub:model-key-result`가
+각각 요청과 응답 한 쌍이고, `promhub:model-changed`는 content-studio와 deck
+**양쪽이 쏜다**. 새 연동을 붙일 때 「전부 단방향」으로 짐작하지 말 것.
+
+⚠️ 두 쌍의 성질이 다르다. `model-options`는 **동기다** — 요청을 쏘면 리스너가 그 자리에서
+돌아 답이 이미 와 있다. `model-key-*`는 **비동기다** — 사이에 바깥 API 조회가 있어
+답이 몇 초 뒤에 오고, 그동안 시트가 닫힐 수 있다.
 
 ⚠️ `CustomEvent`는 **동기**다. `dispatchEvent`가 상대 리스너를 그 자리에서 부르고 돌아오므로,
 요청/응답 쌍은 캐시 없이 매번 물어봐도 비용이 네트워크가 아니라 함수 호출이다.
