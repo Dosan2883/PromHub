@@ -4,8 +4,8 @@ import type { Photo } from "../gallery/types";
 import { fetchLeaderboard, fetchLeaderboardPost } from "../leaderboard/leaderboard-api";
 import { bindPostDialog, closePostDialog, openPostDialog } from "../leaderboard/post-dialog";
 // 저장·무효화는 공용 모듈이 맡는다 — 스튜디오와 같은 규칙을 써야 두 벌이 안 된다.
-import { storeModel } from "../model-catalog/model-store";
-import type { ModelOptions } from "../model-catalog/types";
+import { loadStoredModel, storeModel } from "../model-catalog/model-store";
+import type { ModelOptions, StoredModel } from "../model-catalog/types";
 import {
   METRICS,
   PERIOD_OPTIONS,
@@ -755,6 +755,102 @@ export function mountDeck(root: HTMLElement): void {
 
   const closeSheet = (): void => { if (sheet.open) sheet.close(); };
 
+  /**
+   * 되돌리기 토스트. **용도를 「되돌릴 수 있는 동작」으로 좁힌다** — 알림 전반은
+   * `.app-notice` 가 맡는다. 두 벌이 되는 대가를 받아들인 자리다: `.app-notice` 는
+   * `<p>` 라 단추를 담을 수 없고, 18곳이 쓰고 있어 고치면 전부가 회귀 대상이 된다.
+   *
+   * ⚠️ `root` 밖(`document.body`)에 둔다. 토스트를 띄우는 그 동작이 `storeModel` →
+   * `promhub:model-changed` → `render()` 를 부르므로, `root` 안에 두면 뜨자마자 지워진다.
+   * ⚠️ 그래서 **화면 전환에서 스스로 닫아야 한다** — AGENTS.md 의 top layer 규칙과
+   * 함정 (26) 이 적용되는 첫 자리다.
+   * ⚠️ 다만 `render()` 는 토스트를 **안 닫는다.** 시트(`closeSheet()`)와 다르다 —
+   * `render()` 가 **토스트를 만든 그 동작의 결과**이기 때문이다.
+   */
+  const toast = document.createElement("div");
+  toast.className = "deck-toast";
+  toast.hidden = true;
+  toast.setAttribute("role", "status");
+  toast.innerHTML = `
+    <span class="deck-toast__text"></span>
+    <button class="deck-toast__undo" type="button" data-action="toast-undo">되돌리기</button>`;
+  document.body.append(toast);
+  const toastText = toast.querySelector<HTMLElement>(".deck-toast__text");
+  const toastUndoButton = toast.querySelector<HTMLElement>(".deck-toast__undo");
+
+  /**
+   * ⚠️ 4초는 8초(58절 (7))와 **성격이 다르다.** 그쪽은 「응답이 오기를 기다리는 상한」이라
+   * 정상값 32.9ms 의 240배로 잡았고 끝나면 화면을 전환한다. 이것은 **사람이 읽고 결정할
+   * 시간**이라 기다리는 대상이 없고 끝나면 그냥 사라진다. 같은 종류로 묶지 말 것.
+   */
+  const TOAST_MS = 4000;
+  let toastTimer: number | undefined;
+  /**
+   * 되돌릴 직전 값. **`StoredModel` 통째로 담는다** — `scope` 까지 정확히 돌아가야
+   * 스튜디오의 규칙 ③(scope 불일치는 미적용)에 걸리지 않는다.
+   * ⚠️ `before` 가 `undefined` 인 것은 「저장값이 없던 상태」라 **유효한 값**이다.
+   * 되돌리면 지운다.
+   */
+  let toastUndo: { slot: "copy" | "cardNews"; before: StoredModel | undefined } | undefined;
+
+  const clearToastTimer = (): void => {
+    if (toastTimer !== undefined) window.clearTimeout(toastTimer);
+    toastTimer = undefined;
+  };
+  const startToastTimer = (): void => { clearToastTimer(); toastTimer = window.setTimeout(hideToast, TOAST_MS); };
+  function hideToast(): void {
+    clearToastTimer();
+    toast.hidden = true;
+    toastUndo = undefined;
+  }
+
+  /** 하나만 둔다. 또 바꾸면 쌓지 않고 갈아 끼우며 타이머가 다시 돈다 — 「직전 한 걸음」이다. */
+  const showToast = (text: string, undo?: { slot: "copy" | "cardNews"; before: StoredModel | undefined }): void => {
+    if (toastText) toastText.textContent = text;
+    if (toastUndoButton) toastUndoButton.hidden = !undo;
+    toastUndo = undo;
+    toast.hidden = false;
+    startToastTimer();
+  };
+
+  /**
+   * ⚠️ 포커스가 안에 있으면 타이머를 멈춘다. **시안을 벗어난 유일한 자리다** —
+   * 시안은 4초 고정인데, 키보드로 Tab 해 오는 동안 사라지면 되돌리기가 그 사람에게는
+   * **없는 것과 같다**(WCAG 2.2.1 시간 제한 조정). 시안이 마우스 기준으로 정한 값이라
+   * 보고 키보드 쪽만 늘린다 — 마우스 사용자의 4초는 그대로다.
+   */
+  toast.addEventListener("focusin", clearToastTimer);
+  toast.addEventListener("focusout", (event) => {
+    if (toast.contains(event.relatedTarget as Node | null)) return;
+    if (!toast.hidden) startToastTimer();
+  });
+
+  toast.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement) || !target.closest('[data-action="toast-undo"]')) return;
+    const undo = toastUndo;
+    if (!undo) return;
+    // ⚠️⚠️ `storeModel` 은 **판정을 안 한다.** 판정은 `pickStoredModel` 이 하므로 여기서
+    //    직접 확인한다 — 그냥 저장하면 52절 (4) 규칙 ①(목록에 없으면 폐기)을 우회해
+    //    카드 부제가 못 쓰는 모델을 가리킨다.
+    // ⚠️ 4초 안에 목록이 바뀌는 길이 실제로 있다: 스튜디오에서 키를 넣거나 지우거나,
+    //    앱을 켠 직후 `config` 가 늦게 도착할 때.
+    // ⚠️ 요청이 동기라 그 자리에서 답이 온다(58절 (6)). 시트가 닫혀 있으면 응답 리스너가
+    //    `sheet.open` 검사로 되돌아가 아무것도 다시 그리지 않는다.
+    window.dispatchEvent(new CustomEvent("promhub:model-options-request"));
+    const before = undo.before;
+    if (before && !currentOptions()?.[undo.slot].some((item) => item.model === before.model)) {
+      // ⚠️ 단추를 없앤다 — 남겨 두면 「눌러도 아무 일이 없는 자리」가 된다(51절).
+      //    타이머는 다시 돈다. 새 글자를 읽을 시간이 필요하고 4초가 거의 다 지났을 수 있다.
+      // ⚠️ 조사를 붙이지 않는다. 모델 이름이 영문·숫자라 받침을 알 수 없어
+      //    「zimage 은」처럼 틀린 조사가 나온다. 가운뎃점으로 가른다.
+      showToast(`${before.model} · 지금 목록에 없어 되돌릴 수 없습니다`);
+      return;
+    }
+    storeModel(undo.slot, before);
+    hideToast();
+  });
+
   const sheetBody = sheet.querySelector<HTMLElement>(".deck-model-sheet__body");
   /**
    * ⚠️ 캐시가 아니라 「방금 받은 답」이다. 시트를 열 때마다 다시 물어본다 —
@@ -1214,9 +1310,22 @@ export function mountDeck(root: HTMLElement): void {
     //    덮이고 두 화면이 갈렸다.
     // ⚠️ options 를 믿어도 되는 것은 keyed 가 상태 키에 있어서다. keyed 가 바뀌면
     //    반드시 다시 그려지므로 그려진 목록과 options 가 어긋날 수 없다.
-    storeModel(sheetSlot, {
-      scope: options?.keyed[sheetSlot] ? "key" : "server", provider: id, model,
-    });
+    // ⚠️ 슬롯과 직전 값을 **먼저** 지역 변수에 담는다. 아래 storeModel 이 동기로
+    //    render() 를 부르고, 그 뒤 `close` 이벤트가 `sheetSlot` 을 지운다.
+    const slot = sheetSlot;
+    const before = loadStoredModel(slot);
+    storeModel(slot, { scope: options?.keyed[slot] ? "key" : "server", provider: id, model });
+    // ⚠️ **여기서 띄운다. `promhub:model-changed` 를 듣지 않는다.**
+    //    그 이벤트는 「값이 바뀌었다」이지 「사람이 바꿨다」가 아니다 —
+    //    `applyStudioConfig` → `selectServerCardOption` 이 **무조건** 저장하므로
+    //    앱을 켜기만 해도 나가고, 그러면 시작하자마자 토스트가 뜬다(58절 (6) 과 같은 원인).
+    //    스튜디오에서 바꿀 때도 안 띄운다 — 그쪽은 `<select>` 가 화면에 있어 눈에 보인다.
+    // ⚠️ 되돌리기도 storeModel 을 부르지만 이 자리를 안 지나므로 토스트가 다시 안 뜬다.
+    // ⚠️ **이미 고른 것을 다시 고르면 안 띄운다.** 바뀐 것이 없는데 「바꿨습니다」는
+    //    거짓이고(④-3 의 「빈 입력칸은 「키가 없구나」로 읽힌다」와 같은 자리),
+    //    되돌려도 달라지는 것이 없어 단추가 **「눌러도 아무 일이 없는 자리」**가 된다(51절).
+    //    ⚠️ storeModel 은 그대로 부른다 — 안 부르면 model-changed 가 안 나가 시트가 안 닫힌다.
+    if (before?.model !== model) showToast(`모델을 ${model} 로 바꿨습니다`, { slot, before });
   });
 
   const render = (): void => {
@@ -1354,8 +1463,11 @@ export function mountDeck(root: HTMLElement): void {
       //    `render()` 는 여기서 안 돌므로(아래 screen 검사) 「다시 그리면 사라진다」가 안 통한다.
       //    ⚠️ 앱의 네이티브 헤더는 웹뷰 위에 있어 시트가 열린 채로도 눌린다. 닿는 길이다.
       // ⚠️ 친 키도 지운다. 다른 화면으로 갔으면 되살릴 이유가 없다.
+      // ⚠️ 토스트도 닫는다 — 시트와 같은 이유다(top layer 는 아니지만 `document.body` 라
+      //    화면을 숨겨도 안 사라진다). 남으면 딴 화면에 「모델을 바꿨습니다」가 떠 있다.
       closeSheet();
       forgetTypedKey();
+      hideToast();
       return;
     }
     queueMicrotask(loadIfOnDeck);
@@ -1366,7 +1478,12 @@ export function mountDeck(root: HTMLElement): void {
   // deck 에 있지도 않은데 두 번째 401 이 난다.
   // ⚠️ 친 키를 반드시 지운다. **여기가 「남의 키가 남는다」가 실제로 되는 자리다** —
   //    로그아웃하고 다른 사람이 같은 브라우저에 앉는다. 시트는 loadIfOnDeck → render() 가 닫는다.
-  window.addEventListener("promhub:auth-changed", () => { forgetTypedKey(); queueMicrotask(loadIfOnDeck); });
+  //    ⚠️ 토스트도 닫는다 — 앞 사람의 「모델을 바꿨습니다」를 뒷사람이 볼 이유가 없다.
+  window.addEventListener("promhub:auth-changed", () => {
+    forgetTypedKey();
+    hideToast();
+    queueMicrotask(loadIfOnDeck);
+  });
 
   // 스튜디오에서 모델을 바꾸면 AI 카드 부제가 따라온다 — 38절 「모델 이름 연동」.
   // 다시 불러오지 않는다. 부제는 localStorage 에서 읽으므로 그리기만 하면 된다.
