@@ -4660,10 +4660,20 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 /* 모델 시트. 카드에 붙어 아래로 열린다 — 자리는 deck.ts 의 placeSheet 가 잡는다.
    ⚠️ 팝오버지 모달이 아니라 뒤를 어둡게 하지 않는다. 520 만 어둡게 한다(아래).
       backdrop 은 투명해도 자리를 차지하므로 「바깥 누르기로 닫기」는 그대로 된다. */
+/* ⚠️ 높이 상한은 뒤집기(deck.ts 의 placeSheet)와 짝이다. 아래도 위도 모자라면
+   위에 붙는데, 그때 아래가 잘리지 않으려면 시트가 화면보다 작아야 한다.
+   키를 넣으면 목록이 51개(실측)까지 오므로 상한이 없으면 862px 이 된다.
+
+   ⚠️ 480 상한의 뜻은 「카드에 붙어 있다」가 보이게 하는 것이다 — 1080 화면에서
+   60vh 는 648px 이고, 그러면 팝오버가 아니라 패널로 보인다.
+   ≤520 은 화면 아래에 붙는 바텀시트라 이 제약이 없어 값이 다르다(아래 블록). */
 .deck-model-sheet {
+  display: flex;
+  flex-direction: column;
   position: fixed;
   width: 288px;
   max-width: calc(100vw - 32px);
+  max-height: min(60vh, 480px);
   margin: 0;
   padding: 16px;
   border: 1px solid var(--line-card);
@@ -4687,7 +4697,10 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   background: var(--surface-soft);
   color: var(--ink);
 }
-.deck-model-sheet__body { margin-top: 12px; }
+/* ⚠️ 스크롤은 시트가 아니라 본문에 건다. 시트에 걸면 끝까지 내렸을 때 머리가 함께 밀려
+   ✕ 가 화면 밖으로 나간다(실측: 머리 top −1349.4). 본문에 걸면 머리가 제자리에 남는다.
+   `min-height: 0` 이 있어야 flex 자식이 내용만큼 부풀지 않고 줄어든다. */
+.deck-model-sheet__body { flex: 1; min-height: 0; margin-top: 12px; overflow-y: auto; }
 .deck-model-sheet__list { display: flex; flex-direction: column; gap: 4px; }
 .deck-model-sheet__option {
   display: flex;
@@ -5430,10 +5443,14 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
     left: 0 !important;
     width: 100%;
     max-width: none;
+    /* ⚠️ 넓은 폭의 min(60vh, 480px) 과 값이 다르다. 여기는 화면 아래에 붙는 바텀시트라
+       `bottom: 0` 때문에 화면을 넘칠 수가 없다(실측 넘침 0). 상한의 목적이 「넘침 방지」가
+       아니라 「화면을 얼마나 덮을지」이고, 카드에 안 붙으므로 480 상한의 근거가 없다.
+       ⚠️ 실제로는 폰 높이에서 60vh 가 480 보다 작아 두 값이 같아지는 일이 흔하다
+       (375×667 → 400px). 큰 화면에서만 갈린다. */
     max-height: 60vh;
     border-width: 1px 0 0;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    overflow-y: auto;
   }
   .deck-model-sheet::backdrop { background: var(--dialog-scrim); }
   .deck-model-sheet__close { width: 44px; height: 44px; }

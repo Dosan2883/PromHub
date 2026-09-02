@@ -786,10 +786,26 @@ export function mountDeck(root: HTMLElement): void {
    * 이 한 줄이 1440(흐름 안)과 800(fixed) 두 구조를 함께 덮는다.
    *
    * ⚠️ 넘치면 오른쪽 맞춤으로 뒤집는다. 왼쪽 정렬은 첫째·둘째 카드에만 성립한다.
+   *
+   * ⚠️⚠️ 세로도 뒤집는다. 아래 공간이 모자라면 카드 위로 연다 —
+   * `positionModelPicker` 가 하는 것과 같다. 처음에 좌우 clamp 만 가져왔더니
+   * 800 에서 카드가 화면 아래쪽일 때 시트가 117.4px 넘쳐 **마지막 모델을 고를 수 없었다.**
+   * `showModal()` 이 바깥 스크롤을 막아 스크롤로도 못 본다. 함정 (24).
+   *
+   * ⚠️⚠️ 뒤집기만으로는 모자란다. 위도 아래도 안 들어가는 자리가 있다 —
+   * 실측에서 위 공간이 **1.7px** 모자라 안 뒤집혔고, 그대로 아래에 두어 149.4px 넘쳤다.
+   * 그래서 좌우와 **같은 규칙**을 세로에도 쓴다: 뒤집어 본 뒤 화면 안으로 clamp 한다.
+   * ⚠️ 그때 시트가 카드를 가릴 수 있다. 「고를 수 없는 모델이 생기는 것」보다 낫다고 봤다.
+   * ⚠️ clamp 가 늘 성립하는 것은 CSS 의 `max-height: min(60vh, 480px)` 덕이다 —
+   * 시트가 화면보다 작아야 어디로든 넣을 수 있다. 뒤집기·clamp·상한 셋이 짝이다.
    */
-  const placeSheet = (button: HTMLElement): void => {
+  let sheetAnchor: HTMLElement | undefined;
+  const placeSheet = (button?: HTMLElement): void => {
+    const anchor = button ?? sheetAnchor;
+    if (!anchor) return;
+    sheetAnchor = anchor;
     const margin = 8;
-    const card = button.closest(".deck-tool") ?? button;
+    const card = anchor.closest(".deck-tool") ?? anchor;
     const cardRect = card.getBoundingClientRect();
     const body = root.querySelector(".deck__body");
     const openDrawer = root.querySelector(".deck__drawer:not([hidden])");
@@ -799,12 +815,29 @@ export function mountDeck(root: HTMLElement): void {
       bodyRect ? bodyRect.right : window.innerWidth,
       openDrawer ? openDrawer.getBoundingClientRect().left : Number.POSITIVE_INFINITY,
     ) - margin;
-    const width = sheet.getBoundingClientRect().width;
+    const { width, height } = sheet.getBoundingClientRect();
     sheet.style.left = `${Math.max(left, Math.min(cardRect.left, right - width))}px`;
-    sheet.style.top = `${cardRect.bottom + margin}px`;
+    const openUpward = window.innerHeight - cardRect.bottom < height + margin
+      && cardRect.top > height + margin;
+    const top = openUpward ? cardRect.top - margin - height : cardRect.bottom + margin;
+    const bottomLimit = window.innerHeight - height - margin;
+    sheet.style.top = `${Math.max(margin, Math.min(top, bottomLimit))}px`;
   };
 
+  /**
+   * ⚠️ 그린 뒤에 자리를 다시 잡는다. 본문 높이가 바뀌면 뒤집기 판단이 달라지기 때문이다.
+   * 그리는 자리마다 부르지 않고 여기서 한 번 — 계기가 하나 더 늘어도 저절로 덮인다
+   * (`render()` 가 `closePostDialog` 를 한 곳에서 부르는 것과 같은 자리다).
+   *
+   * ⚠️ `openSheet` 가 `showModal()` 직후에 부르는 `placeSheet` 는 본문이 비었을 때의
+   * 높이로 잰다. 그 값은 여기서 덮인다.
+   */
   const renderSheetBody = (): void => {
+    drawSheetBody();
+    placeSheet();
+  };
+
+  const drawSheetBody = (): void => {
     if (!sheetBody) return;
     if (!sheetSlot) {
       // 숏폼. 고를 것이 없다는 사실과 왜 없는지를 그 자리에서 말한다 —
