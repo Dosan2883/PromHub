@@ -182,6 +182,7 @@ Node.js와 pnpm이 설치되어 있어야 합니다.
 | `PROMHUB_HOST` | Node.js 서버 바인딩 주소 | `0.0.0.0` |
 | `PROMHUB_ALLOWED_ORIGIN` | API 응답에 허용할 프런트엔드 Origin | `http://127.0.0.1:5173` |
 | `PROMHUB_PUBLIC_API_ORIGIN` | SNS 개발자 콘솔에 등록할 외부 API Origin | `http://127.0.0.1:3000` |
+| `PROMHUB_OAUTH_FRONTEND_ORIGIN` | SNS 인증 완료 후 이동할 프런트엔드 Origin | 미설정 시 `PROMHUB_ALLOWED_ORIGIN` |
 | `PROMHUB_SOCIAL_TOKEN_SECRET` | 저장되는 SNS 토큰 암호화 키 | 실제 연결 시 필수 |
 | `PROMHUB_INSTAGRAM_CLIENT_ID` | Instagram Login 앱 ID | Instagram 연결 시 필수 |
 | `PROMHUB_INSTAGRAM_CLIENT_SECRET` | Instagram Login 앱 Secret | Instagram 연결 시 필수 |
@@ -209,10 +210,24 @@ $env:TOURISM_AUDIO_API_KEY = "오디오_가이드_API_일반_인증키"
 $env:TOURISM_INFO_API_KEY = "국문_관광정보_API_일반_인증키"
 $env:PROMHUB_NAVER_MAP_NCP_KEY_ID = "네이버_지도_ncpKeyId"
 $env:PROMHUB_PUBLIC_API_ORIGIN = "http://127.0.0.1:3000"
+$env:PROMHUB_OAUTH_FRONTEND_ORIGIN = "http://localhost:5173"
 $env:PROMHUB_SOCIAL_TOKEN_SECRET = "충분히-긴-무작위-비밀값"
 ```
 
-각 SNS 개발자 콘솔에는 아래 콜백 URL을 정확히 등록합니다. 배포 환경에서는 두 Origin 환경변수를 모두 실제 HTTPS 주소로 바꿔야 합니다.
+공개 서버가 OAuth 콜백을 받고 로컬 Vite 화면으로 돌아오게 하려면 다음처럼 분리합니다.
+Meta 등 SNS 개발자 콘솔에는 로컬 주소가 아니라 `PROMHUB_PUBLIC_API_ORIGIN`으로 만든 공개 HTTPS 콜백 URL을 등록합니다.
+
+```powershell
+$env:PROMHUB_ALLOWED_ORIGIN = "http://localhost:5173"
+$env:PROMHUB_PUBLIC_API_ORIGIN = "https://api.example.com"
+$env:PROMHUB_OAUTH_FRONTEND_ORIGIN = "http://localhost:5173"
+$env:PROMHUB_API_TARGET = "https://api.example.com"
+```
+
+`localhost`와 `127.0.0.1`은 서로 다른 Origin이므로 브라우저에서 실제로 여는 주소와 정확히 맞춰야 합니다.
+Origin 환경변수는 `http://localhost:5173`처럼 프로토콜까지 포함해 입력합니다. 로컬 주소에서 프로토콜을 빠뜨린 경우 서버가 `http://`를 보정하지만, 배포 설정에는 완전한 URL을 저장하는 것이 안전합니다.
+
+각 SNS 개발자 콘솔에는 아래 콜백 URL을 정확히 등록합니다. `PROMHUB_PUBLIC_API_ORIGIN`은 SNS가 접근할 수 있는 실제 HTTPS 주소여야 하며, `PROMHUB_OAUTH_FRONTEND_ORIGIN`은 인증 후 돌아갈 로컬 또는 배포 프런트엔드 주소입니다.
 
 ```text
 {PROMHUB_PUBLIC_API_ORIGIN}/api/leaderboard/connections/instagram/callback
