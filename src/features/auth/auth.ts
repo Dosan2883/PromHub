@@ -3,6 +3,8 @@ import { fetchRegions, login, logoutOnPageExit, signup } from "./auth-api";
 import {
   getCurrentUser,
   isLoginPersistenceEnabled,
+  isSocialOAuthReturnPending,
+  markSocialOAuthReturnPending,
   setCurrentUser,
   setLoginPersistence,
 } from "./auth-state";
@@ -304,6 +306,8 @@ function render(root: HTMLElement, regions: Region[]): void {
 export function mountAuth(root: HTMLElement): void {
   let regions: Region[] = [];
 
+  window.addEventListener("promhub:social-oauth-starting", () => markSocialOAuthReturnPending());
+
   window.addEventListener("pagehide", (event) => {
     // pagehide는 탭을 닫을 때만 뜨는 게 아니다. 페이지가 bfcache로 들어갈 때도 뜨고,
     // 그때는 persisted가 true다. iOS Safari는 앱을 백그라운드로 보내거나 탭만 옮겨도
@@ -312,6 +316,7 @@ export function mountAuth(root: HTMLElement): void {
     if (event.persisted) return;
     if (!getCurrentUser()) return;
     if (isLoginPersistenceEnabled()) return;
+    if (isSocialOAuthReturnPending()) return;
     setCurrentUser(null);
     logoutOnPageExit();
   });

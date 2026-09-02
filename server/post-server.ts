@@ -149,10 +149,12 @@ const server = createServer(async (request, response) => {
         await readUsers(runtimeConfig.dataDirectory),
         runtimeConfig.sessionSecret,
       ),
+      getUserById: async (userId) => (await readUsers(runtimeConfig.dataDirectory))
+        .find((user) => user.id === userId),
       readPosts: () => readPosts(runtimeConfig.dataDirectory),
       sendJson,
       dataDirectory: runtimeConfig.dataDirectory,
-      frontendOrigin: runtimeConfig.allowedOrigin,
+      frontendOrigin: runtimeConfig.oauthFrontendOrigin,
       publicApiOrigin: runtimeConfig.publicApiOrigin,
       socialTokenSecret: runtimeConfig.socialTokenSecret,
     });

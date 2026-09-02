@@ -441,6 +441,7 @@ export function mountLeaderboard(root: HTMLElement): void {
           }
           const authorizationUrl = new URL(await beginSocialConnection(platform));
           if (authorizationUrl.protocol !== "https:") throw new Error("SNS 인증 주소가 안전하지 않습니다.");
+          window.dispatchEvent(new CustomEvent("promhub:social-oauth-starting"));
           window.location.assign(authorizationUrl.href);
         } catch (error) {
           window.dispatchEvent(new CustomEvent("promhub:notice", {
