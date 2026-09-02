@@ -12,7 +12,7 @@ import {
 // 고른 모델의 저장·무효화는 공용 모듈이 맡는다 — 작업 홈도 같은 규칙을 써야 하기
 // 때문이다. feature 간 직접 import 금지의 예외이고 AGENTS.md 에 적어 뒀다.
 import { dropKeyScopedModel, loadStoredModel, pickStoredModel, storeModel } from "../model-catalog/model-store";
-import type { ModelSlot, StoredModel } from "../model-catalog/types";
+import type { ModelOption, ModelSlot, StoredModel } from "../model-catalog/types";
 import { videoReadiness } from "./video-readiness";
 import type {
   CardNewsProvider,
@@ -1777,15 +1777,34 @@ export function mountContentStudio(root: HTMLElement): void {
    * ⚠️ 걸러진 것을 그대로 보낸다. `ready` 판정과 제공자 판정은 규칙이라 두 벌이 되면
    * 갈린다 — 작업 홈이 응답을 직접 받아 거르게 하지 않는 이유다.
    *
-   * ⚠️ 지금은 서버 기본 목록만 보낸다. 개인 키로 받은 목록(`runModelLookup`)은
-   * `<select>` 만 갈아 끼우고 여기 변수를 안 건드리므로 아직 안 실린다 — 키 입력 커밋에서 넓힌다.
+   * ⚠️ 키로 받은 목록이 있으면 **그 칸만** 그것을 싣는다. 전에는 서버 목록만 실어서,
+   * 키를 넣은 사람의 작업 홈 시트가 1개만 보이고 ✓ 도 아무 데도 안 떴다(실측).
    */
   let modelOptionsReady = false;
+  /**
+   * 내 API 키로 받은 목록. 슬롯마다 따로 둔다 — 저장 키가 `promhub:copyApiKey:auto` 와
+   * `promhub:cardNewsApiKey:auto` 로 갈려 있어 한쪽만 넣은 상태가 실제로 있다.
+   *
+   * ⚠️ 불변식 — **이것이 있다 ⇔ 저장된 키로 조회에 성공한 목록이 `<select>` 에 있다.**
+   * 그래서 지우는 자리는 `storeApiKey(scope, "auto", "")` 옆 한 곳뿐이다(키를 비울 때).
+   * ⚠️ **조회에 실패했을 때는 안 지운다.** 실패는 `storeApiKey` 를 안 타므로 저장된 옛 키가
+   * 그대로 유효하고 `<select>` 옵션도 그대로다. 여기만 지우면 스튜디오는 55개를 보는데
+   * 작업 홈은 서버 목록을 보게 되어 둘이 어긋난다.
+   */
+  let keyCopyOptions: ModelOption[] | undefined;
+  let keyCardOptions: ModelOption[] | undefined;
   const broadcastModelOptions = (): void => {
     const options = (list: ProviderStatus[]) =>
       list.map((item) => ({ id: item.id, provider: item.provider, model: item.model }));
     window.dispatchEvent(new CustomEvent("promhub:model-options", {
-      detail: { copy: options(serverCopyOptions), cardNews: options(serverCardOptions), ready: modelOptionsReady },
+      detail: {
+        copy: keyCopyOptions ?? options(serverCopyOptions),
+        cardNews: keyCardOptions ?? options(serverCardOptions),
+        ready: modelOptionsReady,
+        // ⚠️ 담아 두지 않고 여기서 파생시킨다. 따로 두면 목록과 어긋날 틈이 생기고,
+        //    「어느 쪽이 참인가」가 방송 경로마다 달라진다.
+        keyed: { copy: Boolean(keyCopyOptions), cardNews: Boolean(keyCardOptions) },
+      },
     }));
   };
   // ⚠️ 마운트 때 동기로 단다. 요청이 동기로 오므로 늦게 달면 첫 요청을 놓친다.
@@ -1866,6 +1885,13 @@ export function mountContentStudio(root: HTMLElement): void {
     copyProvider = resolved?.provider as ContentBrief["provider"] | undefined;
     copyModel = resolved?.model;
     if (resolved) {
+      // ⚠️ 먼저 목록을 담는다. 아래 applyStoredModel 이 규칙 ①로 폐기하면 그 자리에서
+      //    `promhub:model-changed` 가 나가는데, 그때 이미 새 목록이 서 있어야 한다.
+      // ⚠️ `<select>` 에서 꺼낸다 — runModelLookup 이 방금 채운 것이고 그것이 이 칸이
+      //    실제로 쓸 수 있는 목록이다. 라벨은 받는 쪽이 자기 규칙으로 만든다(25절).
+      keyCopyOptions = [...modelSelect.options].map((option) => ({
+        id: resolved.provider, provider: resolved.provider, model: option.value,
+      }));
       // 목록을 새로 받았다. 지난번에 고른 모델이 아직 있으면 그것으로, 없으면 받은 것으로.
       const restored = applyStoredModel(modelSelect, "copy", "key");
       copyModel = restored ? restored.model : resolved.model;
@@ -1873,6 +1899,13 @@ export function mountContentStudio(root: HTMLElement): void {
       const providerName = PROVIDER_LABELS[resolved.provider as ContentBrief["provider"]] ?? resolved.provider;
       const modelLabel = modelSelect.options[modelSelect.selectedIndex]?.textContent ?? copyModel;
       copySlotModelDetail.textContent = `${providerName} · ${modelLabel}`;
+      // ⚠️ 이 칸의 상태가 다 정해진 뒤에 한 번 방송한다.
+      //    「위 storeModel 이 시트를 닫으니 들을 사람이 없다」는 **작업 홈에 있을 때만** 참이다.
+      //    화면을 떠나면 deck 의 model-changed 리스너가 screen 검사로 되돌아가 render() 가
+      //    안 돌고, 시트가 top layer 에 그대로 남는다. 실측에서 그때 스튜디오는 55개인데
+      //    시트는 1개를 계속 보여줬다. 그 자리를 이 한 줄이 덮는다.
+      //    ⚠️ 시트가 닫혀 있으면 받는 쪽이 `sheet.open` 검사로 되돌아가 아무 일도 없다.
+      broadcastModelOptions();
     }
     return Boolean(resolved);
   };
@@ -1894,6 +1927,9 @@ export function mountContentStudio(root: HTMLElement): void {
     // ⚠️ 비울 때만 지운다. 저장은 runModelLookup 이 성공했을 때 한다 — 43절 (0).
     if (!apiKey) {
       storeApiKey("copy", "auto", "");
+      // ⚠️ 저장과 **같은 자리에서** 지운다. 불변식이 「키가 있다 ⇔ 키 목록이 있다」라
+      //    이 둘이 떨어지면 어느 쪽이 참인지가 흐려진다 — 43절 (0)·52절 (6) 과 같은 이유.
+      keyCopyOptions = undefined;
       // 키로 고른 모델은 키가 없으면 쓸 수 없다. 두면 작업 홈 부제가 못 쓰는 모델을 가리킨다.
       dropKeyScopedModel("copy");
     }
@@ -1926,12 +1962,18 @@ export function mountContentStudio(root: HTMLElement): void {
     cardProvider = resolved?.provider as CardNewsProvider | undefined;
     cardModel = resolved?.model;
     if (resolved) {
+      // ⚠️ 위 문구 칸과 같은 이유로 먼저 담는다.
+      keyCardOptions = [...cardModelSelect.options].map((option) => ({
+        id: resolved.provider, provider: resolved.provider, model: option.value,
+      }));
       const restored = applyStoredModel(cardModelSelect, "cardNews", "key");
       cardModel = restored ? restored.model : resolved.model;
       storeModel("cardNews", { scope: "key", provider: resolved.provider, model: cardModel });
       const providerName = CARD_PROVIDER_LABELS[resolved.provider as CardNewsProvider] ?? resolved.provider;
       const modelLabel = cardModelSelect.options[cardModelSelect.selectedIndex]?.textContent ?? cardModel;
       cardSlotModelDetail.textContent = `${providerName} · ${modelLabel}`;
+      // ⚠️ 위 문구 칸과 같은 이유다.
+      broadcastModelOptions();
     }
     return Boolean(resolved);
   };
@@ -1953,6 +1995,7 @@ export function mountContentStudio(root: HTMLElement): void {
     // ⚠️ 비울 때만 지운다 — 위 문구 칸과 같은 이유다.
     if (!apiKey) {
       storeApiKey("cardNews", "auto", "");
+      keyCardOptions = undefined;
       dropKeyScopedModel("cardNews");
     }
     cardProvider = undefined;

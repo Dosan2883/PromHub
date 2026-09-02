@@ -848,6 +848,11 @@ export function mountDeck(root: HTMLElement): void {
    * ⚠️ `id` 도 담는다. 라벨이 `MODEL_LABELS[id] ?? provider` 라 같은 모델 이름이라도
    * 제공자가 다르면 다르게 보인다.
    *
+   * ⚠️ `keyed` 도 담는다. 서버 목록과 키 목록이 **우연히 같은 집합**일 수 있는데,
+   * 그때 목록만 보면 구분되지 않는다 — `ready` 와 같은 성질의 자리다.
+   * ⚠️ 지금은 `keyed` 로 그리는 것이 갈리지 않는다. 키 입력칸이 붙는 커밋에서 갈리며,
+   * 그때 넣으면 「목록이 같으면 안 다시 그린다」가 **조용히 틀린다.** 미리 넣는다.
+   *
    * ⚠️ 고른 값은 담지 않는다. 그것만 바뀌면 다시 그리지 않고 `syncSheetChecks` 가 ✓ 만 옮긴다.
    *
    * 문자열 길이는 51개일 때 1000자 안팎이고 시트를 열 때 한 번 만든다. 잴 값어치가 없다.
@@ -855,9 +860,10 @@ export function mountDeck(root: HTMLElement): void {
   const sheetBodyKey = (): string => {
     if (!sheetSlot) return "shortform";
     if (!options?.ready) return sheetLate ? "late" : "loading";
+    const keyed = options.keyed[sheetSlot];
     const list = options[sheetSlot];
-    if (list.length === 0) return `empty:${sheetSlot}`;
-    return `list:${sheetSlot}:${list.map((item) => `${item.id}|${item.model}`).join(",")}`;
+    if (list.length === 0) return `empty:${sheetSlot}:${keyed}`;
+    return `list:${sheetSlot}:${keyed}:${list.map((item) => `${item.id}|${item.model}`).join(",")}`;
   };
   let drawnKey: string | undefined;
 
@@ -948,7 +954,7 @@ export function mountDeck(root: HTMLElement): void {
    * ⚠️ 마운트 때 한 번만 단다. 시트를 열 때 달면 여닫을 때마다 쌓여
    * 한 번 고를 때 여러 번 반응한다.
    *
-   * ⚠️⚠️ 방송이 오는 길이 셋인데 시트에 미치는 결과가 다르다. 실측으로 확인했다.
+   * ⚠️⚠️ 방송이 오는 길이 넷인데 시트에 미치는 결과가 다르다. 실측으로 확인했다.
    *
    *   ㉠ 요청에 대한 즉답 — `storeModel` 을 안 탄다. 시트가 열린 채 그려진다.
    *   ㉡ 목록 도착(`applyStudioConfig`) — ⚠️ **아래 다시 그리기가 안 닿는다.**
@@ -960,6 +966,9 @@ export function mountDeck(root: HTMLElement): void {
    *      사용자에게는 「시트를 다시 열면 목록이 보인다」로 끝난다.
    *   ㉢ 실패(`.catch`) — `showServer*Options` 를 안 부르므로 `storeModel` 을 안 탄다.
    *      시트가 열린 채 「서버에 쓸 수 있는 모델이 없습니다」로 바뀐다. **이 길 때문에 아래가 필요하다.**
+   *   ㉣ 키 조회 성공 — ⚠️ **작업 홈에 있으면 ㉡과 같다**(먼저 나간 `model-changed` 가 닫는다).
+   *      화면을 떠나 시트가 남았을 때만 닿는다. 그 자리가 실제로 있어 스튜디오가 방송한다 —
+   *      실측에서 스튜디오는 55개인데 시트는 1개를 계속 보여줬다.
    */
   window.addEventListener("promhub:model-options", (event) => {
     options = (event as CustomEvent<ModelOptions>).detail;
@@ -1012,7 +1021,15 @@ export function mountDeck(root: HTMLElement): void {
     // ⚠️ 시트를 여기서 닫지 않는다. storeModel 이 promhub:model-changed 를 쏘고
     //    그것을 이 화면이 받아 render() 하며, render() 첫머리가 closeSheet() 를 부른다.
     //    직접 닫기까지 넣으면 두 경로가 되어 「어느 쪽이 닫았나」가 흐려진다.
-    storeModel(sheetSlot, { scope: "server", provider: id, model });
+    // ⚠️ **어느 목록에서 골랐는지를 그대로 적는다.** 전에는 "server" 를 박아 넣었는데,
+    //    키 목록에서 고른 것을 그렇게 저장하면 규칙 ③(scope 가 다르면 적용 안 함)이
+    //    걸려 스튜디오 <select> 가 안 따라온다 — 실측에서 key·zimage 가 server·flux 로
+    //    덮이고 두 화면이 갈렸다.
+    // ⚠️ options 를 믿어도 되는 것은 keyed 가 상태 키에 있어서다. keyed 가 바뀌면
+    //    반드시 다시 그려지므로 그려진 목록과 options 가 어긋날 수 없다.
+    storeModel(sheetSlot, {
+      scope: options?.keyed[sheetSlot] ? "key" : "server", provider: id, model,
+    });
   });
 
   const render = (): void => {

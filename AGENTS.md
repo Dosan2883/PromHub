@@ -390,7 +390,7 @@ node scripts/verify/verify-tourism-place.ts  하나만 돌릴 때
 | `promhub:model-changed` | `{ slot }` | content-studio(모델 선택을 저장할 때) | deck — AI 카드 부제를 다시 그린다 |
 | `promhub:studio-model-slot` | `{ slot }` | deck(AI 카드 클릭) | content-studio — 해당 모델 픽커로 스크롤한다 |
 | `promhub:model-options-request` | **없음** | deck(모델 시트를 열 때마다) | content-studio |
-| `promhub:model-options` | `{ copy, cardNews, ready }` | content-studio(요청받을 때 · 목록 도착 · 실패) | deck — 시트에 목록을 그린다 |
+| `promhub:model-options` | `{ copy, cardNews, ready, keyed }` | content-studio(요청받을 때 · 목록 도착 · 실패) | deck — 시트에 목록을 그린다 |
 | `promhub:social-oauth-starting` | **없음** | leaderboard(SNS 인증 페이지로 이동하기 직전) | auth — 일반 페이지 이탈 로그아웃을 건너뛰고, 콜백 뒤 첫 화면에서 세션을 복원한다 |
 | `promhub:toggle-app-menu` | 버튼 좌표 | 앱의 RN 헤더가 injectJavaScript로 | `main.ts` — "더 보기" 드로어를 그 자리에 연다 |
 
