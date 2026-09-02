@@ -276,7 +276,7 @@ const server = createServer(async (request, response) => {
       return;
     }
 
-    // 관심은 일반 계정도 쓴다. 홍보물을 만들지 않는 사람이 모아 보는 자리라 역할을 가리지 않는다.
+    // 관심은 로그인한 사람이면 누구나 쓴다. 자기가 만들지 않은 홍보물을 모아 두는 자리다.
     const bookmarkMatch = requestUrl.pathname.match(/^\/api\/posts\/([^/]+)\/bookmark$/);
     if (request.method === "PATCH" && bookmarkMatch) {
       const users = await readUsers(runtimeConfig.dataDirectory);

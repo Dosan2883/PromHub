@@ -269,6 +269,8 @@ img, video { max-width: 100%; }
 .brief-form__hint { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.06em; text-align: center; }
 
 .brief-photo {
+  /* × 를 사진 모서리에 얹으려면 이 상자가 기준이어야 한다. */
+  position: relative;
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr);
   align-items: center;
@@ -283,12 +285,56 @@ img, video { max-width: 100%; }
 .brief-photo__image { display: block; width: 72px; height: 72px; border-radius: var(--radius-sm); background: var(--surface); object-fit: cover; }
 .brief-photo__body { display: grid; gap: 4px; min-width: 0; }
 /* 나머지 사진. 첫 장 아래 두 칸을 가로질러 깔고, 많으면 옆으로 넘긴다. */
-.brief-photo__rest { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+/* 한 장씩 이름을 달고 늘어선다. 열 장이면 줄바꿈보다 가로로 넘기는 편이 카드가 안 커진다. */
+.brief-photo__rest { grid-column: 1 / -1; display: flex; align-items: start; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
 .brief-photo__rest[hidden] { display: none; }
-.brief-photo__thumb { display: block; width: 44px; height: 44px; border-radius: var(--radius-sm); background: var(--surface); object-fit: cover; }
+.brief-photo__thumb { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: var(--radius-sm); background: var(--surface); object-fit: cover; }
+/* 이름. 긴 것이 카드를 밀어내지 않게 두 줄까지만 보이고 나머지는 「…」로 줄인다. */
+.brief-photo__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  min-height: calc(10px * 1.35 * 2);
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+/* 사진 한 장과 이름을 한 덩어리로 묶는다. */
+.brief-photo__slot { flex: none; display: grid; gap: 3px; width: 64px; }
+/* × 는 사진 모서리에만 얹는다 — 덩어리 전체에 걸면 이름 옆에 뜬다. */
+.brief-photo__frame { position: relative; display: block; }
+/* 사진을 빼는 단추. 사진 위 오른쪽 모서리에 얹어, 어느 사진을 빼는지 손가락으로 짚게 한다. */
+.brief-photo__drop {
+  position: absolute;
+  /* ⚠️ 사진 안쪽에 둔다. 밖으로 내밀면 가로로 넘기는 줄(overflow-x: auto)이 잘라낸다 —
+     한 축을 auto 로 두면 다른 축도 함께 잘리기 때문이다. */
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 0;
+  /* 사진 위에 얹히므로 살짝 비쳐야 뒤가 보이고, 글자는 진해야 읽힌다. */
+  background: var(--chip-veil);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+/* 대표 사진은 72px 짜리 칸이라 그 오른쪽 위에 맞춘다. */
+.brief-photo__drop--lead { top: 12px; left: 57px; right: auto; }
+.brief-photo__drop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) {
+  .brief-photo__drop:hover { border-color: var(--danger); color: var(--danger); }
+}
 /* 첫 장이 대표라는 안내. 사진을 고른 자리 바로 아래에 둔다. */
-.brief-photo__lead { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.6; word-break: keep-all; }
-.brief-photo__lead[hidden] { display: none; }
 .brief-photo__eyebrow { color: var(--accent); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.08em; }
 .brief-photo__title { overflow: hidden; color: var(--ink); font-size: var(--text-caption-size); text-overflow: ellipsis; white-space: nowrap; }
 .brief-photo__meta { color: var(--muted); font-size: var(--text-caption-size); line-height: 1.45; word-break: keep-all; }
@@ -367,8 +413,6 @@ html.native-shell .brief-ai-settings-slot:not(:empty) { margin-top: -6px; }
 /* 2·3단계에 남기는 읽기 전용 "지금 쓰는 모델" 한 줄. 웹은 AI 모델 섹션이 그대로 보이니 필요 없다. */
 .step-model-note { display: none; margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
 /* 여러 장을 담았을 때만 뜬다. 숏폼이 첫 장만 쓴다는 것을 버튼 누르기 전에 알린다. */
-.shortform-panel__source { margin: 0; color: var(--dim); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
-.shortform-panel__source[hidden] { display: none; }
 
 /* 영상에 넣을 사진 고르기. 담은 순서대로 늘어놓고 눌러서 넣고 뺀다. */
 .shortform-picks { display: grid; gap: 10px; }
@@ -2944,7 +2988,6 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   white-space: nowrap;
 }
 .app-nav__role-badge--creator { background: var(--accent-tint); color: var(--accent-strong); }
-.app-nav__role-badge--viewer { background: var(--surface-soft); color: var(--dim); }
 
 .app-nav__login,
 .app-nav__logout {
@@ -3291,74 +3334,23 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 /* fieldset의 테두리는 없앤다. 카드가 각자 테두리를 갖는데 바깥에 하나 더 두면
    상자 안의 상자가 된다. 카드는 안쪽 div에 담는다 — legend는 flex 항목으로
    취급되는 방식이 브라우저마다 달라서, fieldset 자체를 flex로 만들지 않는다. */
-.auth__role { display: block; border: 0; border-radius: 0; padding: 0; margin: 0; }
-.auth__role legend { padding: 0; margin-bottom: 10px; color: var(--muted); font-size: var(--text-caption-size); }
-.auth__role-cards { display: flex; gap: 12px; }
 
 /* 한 줄짜리 라디오였을 때는 어느 쪽을 고르는지가 남은 폼을 바꾼다는 게 안 보였다.
    카드로 키우고 설명을 붙여 고르는 순간을 만든다. */
-.role-card {
-  flex: 1;
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
-  padding: var(--card-pad-sm);
-  background: var(--paper);
-  cursor: pointer;
-  transition: border-color var(--duration-sm) ease, background var(--duration-sm) ease;
-}
 
 /* 진짜 라디오는 자리만 비우고 숨긴다. display:none으로 지우면 탭 순서에서도
    화살표 이동에서도 함께 빠져 버려서, 키보드로는 고를 수 없는 카드가 된다. */
-.role-card input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  opacity: 0;
-  pointer-events: none;
-}
 
-.role-card__dot {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 999px;
-  transition: border var(--duration-sm) ease;
-}
 
-.role-card__body { display: grid; gap: 4px; }
-.role-card__title { color: var(--ink); font-size: var(--text-body-size); font-weight: 600; }
-.role-card__desc { color: var(--muted); font-size: var(--text-caption-size); line-height: 1.55; word-break: keep-all; }
-
-@media (hover: hover) {
-  .role-card:hover { border-color: var(--accent-soft); }
-}
-
-.role-card:has(input:checked) {
-  border: 1px solid var(--accent);
-  background: var(--accent-tint);
-}
 
 /* 가운데를 비운 동그라미. 두꺼운 테두리로 만들면 크기가 그대로라 안 흔들린다. */
-.role-card:has(input:checked) .role-card__dot { border: 5px solid var(--accent); background: var(--paper); }
 
 /* 초점은 숨긴 라디오가 아니라 카드에 그린다. 라디오는 1px짜리라 테두리가 안 보인다. */
-.role-card:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.auth__role-hint { margin: -6px 0 0; color: var(--faint); font-size: var(--text-caption-size); }
-.auth__role-hint[hidden] { display: none; }
 
 .auth__region { display: grid; gap: 16px; }
 
-/* 체험 계정. 폼 아래 조용한 카드로 둔다 — 눈에는 띄되 화면을 지배하지 않게.
-   제작 계정이 먼저 볼 것이라 앞에 두고 테두리로만 살짝 세우고,
-   일반 계정은 곁들이는 정도로 글자를 줄인다. */
+/* 체험 계정. 폼 아래 조용한 카드로 둔다 — 눈에는 띄되 화면을 지배하지 않게. */
 .demo-accounts {
   display: grid;
   gap: 8px;
@@ -3385,12 +3377,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .demo-account:hover { border-color: var(--accent-soft); background: var(--accent-tint); }
 }
 .demo-account:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.demo-account[data-primary="true"] { border-color: var(--line-strong); }
 
 .demo-account__label { color: var(--ink); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 600; }
-.demo-account[data-primary="false"] .demo-account__label { color: var(--muted); font-weight: 500; }
 .demo-account__credential { color: var(--accent-strong); font-family: var(--mono); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: break-all; }
-.demo-account[data-primary="false"] .demo-account__credential { color: var(--muted); font-size: var(--text-caption-size); }
 .demo-account__note { color: var(--faint); font-size: var(--text-caption-size); line-height: 1.5; word-break: keep-all; }
 
 /* 지자체 검색. 시·도를 몰라도 시/군/구 이름만으로 찾게 하려는 자리다. */
@@ -3413,10 +3402,16 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .region-picker__input::placeholder { color: var(--faint); }
 
 /* 항목이 가장자리까지 닿아야 구분선이 목록 폭 전체를 지난다.
-   그래서 안쪽 padding과 gap을 두지 않고, 모서리는 overflow로 잘라낸다. */
+   그래서 안쪽 padding과 gap을 두지 않고, 모서리는 overflow로 잘라낸다.
+
+   ⚠️ 높이를 막고 목록이 스스로 구르게 한다. 「북구」처럼 여섯 곳이 걸리면 목록이
+   화면 밖까지 뻗는데, 자기 스크롤이 없으면 목록 위에서 휠을 굴려도 페이지가 통째로
+   움직인다. 게다가 이 목록은 흐름 안에 있어 아래 회원가입 단추까지 밀어낸다. */
 .region-picker__list {
   display: grid;
-  overflow: hidden;
+  max-height: 268px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   margin: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
@@ -3800,7 +3795,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
    기준값 design-reference/post-login-home-baseline.md
 
    이름을 home- 이 아니라 deck- 으로 둔 이유: 교체가 끝날 때까지
-   기존 홈(.home* 90규칙)과 함께 살아야 하고, 일반 계정은 계속
+   기존 홈(.home* 90규칙)과 함께 살아야 하고, 로그인하지 않은 사람은 계속
    기존 홈을 쓴다. 겹치면 서로 샌다. 교체가 끝나면 옛 규칙을 지운다.
    ────────────────────────────────────────────────────────────── */
 .deck { display: flex; min-height: 100vh; }
@@ -4747,6 +4742,9 @@ html.native-shell .deck-toast {
   background: var(--paper);
   box-shadow: 0 16px 40px var(--card-shadow-soft);
 }
+/* ⚠️ 위 display 가 브라우저 기본값(dialog:not([open]) { display: none })을 덮는다.
+   그대로 두면 닫힌 시트가 화면 왼쪽 아래에 빈 상자로 남아 어느 화면에서든 보인다. */
+.deck-model-sheet:not([open]) { display: none; }
 .deck-model-sheet::backdrop { background: transparent; }
 .deck-model-sheet__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .deck-model-sheet__title { margin: 0; font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); }
@@ -5775,22 +5773,19 @@ html.native-shell .deck-toast {
   .region-picker__input { height: 46px; }
   .auth__submit { height: 48px; font-size: var(--text-body-size); line-height: var(--text-body-leading); }
 
-  /* 체험 계정 안내가 폼을 화면 밖으로 밀지 않게 줄인다.
-     일반 계정은 설명을 접고 자격만 남긴다 — 계정이 있다는 사실은 알리되 자리는 덜 쓴다. */
+  /* 체험 계정 안내가 폼을 화면 밖으로 밀지 않게 줄인다. */
   .demo-accounts { gap: 4px; padding-top: 12px; }
   .demo-account { padding: 8px 10px; }
   .demo-account__note { font-size: var(--text-eyebrow-size); }
-  .demo-account[data-primary="false"] .demo-account__note { display: none; }
   .demo-accounts__hint { font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 
   /* 후보 목록이 화면을 가리지 않게 겹치지 않고 입력칸 아래로 이어진다. */
   /* 3.5개 높이에서 자른다. 항목이 반쯤 보여야 아래가 더 있다는 게 읽힌다.
      220px처럼 어중간하면 4번째 항목이 4px만 잘려서 오히려 깨진 것처럼 보인다. */
-  .region-picker__list { max-height: 184px; overflow-y: auto; }
+  /* 좁은 화면에서는 목록이 폼을 다 덮지 않게 더 낮춘다. */
+  .region-picker__list { max-height: 184px; }
   .region-picker__option { min-height: 52px; padding: 12px 14px; }
 
-  /* 카드 둘을 나란히 두면 한 장이 150px 남짓이라 설명이 네 줄로 접힌다. */
-  .auth__role-cards { flex-direction: column; }
   .account-menu__trigger { max-width: 150px; }
   .account-menu__panel { width: max(180px, 100%); }
   .auth-signed__actions { gap: 8px; }

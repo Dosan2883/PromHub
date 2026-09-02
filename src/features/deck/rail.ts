@@ -115,7 +115,7 @@ function accountMenuMarkup(open: boolean): string {
   const initial = [...user.name][0] ?? "·";
   const province = user.province ?? "";
   const district = user.district ?? user.name;
-  const roleName = user.role === "creator" ? "제작 계정" : "일반 계정";
+  const roleName = "제작 계정";
   return `
       <div class="deck-rail__account-wrap" data-open="${open}">
         <div class="deck-rail__menu" role="menu"${open ? "" : " hidden"}>

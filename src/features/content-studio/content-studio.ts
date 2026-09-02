@@ -566,13 +566,14 @@ export function mountContentStudio(root: HTMLElement): void {
           </p>
           <figure class="brief-photo" hidden>
             <img class="brief-photo__image" alt="" />
+            <!-- 대표 사진도 뺄 수 있어야 대표를 바꿀 수 있다. 다른 사진의 × 는 renderSelectedPhotos 가 그린다. -->
+            <button class="brief-photo__drop brief-photo__drop--lead" type="button" data-photo-remove="0" aria-label="대표 사진 빼기">×</button>
             <figcaption class="brief-photo__body">
               <span class="brief-photo__eyebrow">선택한 관광 사진</span>
               <strong class="brief-photo__title"></strong>
               <span class="brief-photo__meta"></span>
             </figcaption>
             <div class="brief-photo__rest" hidden></div>
-            <p class="brief-photo__lead" role="status" hidden></p>
           </figure>
           <label class="field">
             <span>독자</span>
@@ -723,7 +724,6 @@ export function mountContentStudio(root: HTMLElement): void {
             <p class="studio-eyebrow">04 · 숏폼 결과물</p>
           </div>
           <p class="step-model-note" data-step-model-note="shortForm"></p>
-          <p class="shortform-panel__source" role="status" hidden></p>
           <!-- 담은 사진이 두 장 이상일 때만 나온다. 한 장이면 고를 것이 없다. -->
           <div class="shortform-picks" hidden>
             <p class="shortform-picks__head">
@@ -900,7 +900,6 @@ export function mountContentStudio(root: HTMLElement): void {
   const briefPhoto = root.querySelector<HTMLElement>(".brief-photo");
   const briefPhotoImage = root.querySelector<HTMLImageElement>(".brief-photo__image");
   const briefPhotoRest = root.querySelector<HTMLElement>(".brief-photo__rest");
-  const briefPhotoLead = root.querySelector<HTMLElement>(".brief-photo__lead");
   const briefPhotoTitle = root.querySelector<HTMLElement>(".brief-photo__title");
   const briefPhotoMeta = root.querySelector<HTMLElement>(".brief-photo__meta");
   const draftPanel = root.querySelector<HTMLElement>(".draft-panel");
@@ -953,7 +952,6 @@ export function mountContentStudio(root: HTMLElement): void {
   const wizardBackToCardnews = root.querySelector<HTMLButtonElement>('[data-action="wizard-back-to-cardnews"]');
   const cardnewsPanel = root.querySelector<HTMLElement>(".cardnews-panel");
   const shortformPanel = root.querySelector<HTMLElement>(".shortform-panel");
-  const shortformSource = root.querySelector<HTMLElement>(".shortform-panel__source");
   const completePanel = root.querySelector<HTMLElement>(".complete-panel");
   const completeNote = root.querySelector<HTMLElement>(".complete-panel__note");
   const completeThumbs = root.querySelector<HTMLElement>(".complete-panel__thumbs");
@@ -982,7 +980,7 @@ export function mountContentStudio(root: HTMLElement): void {
     || !imageButton || !imageCount || !cardApiKeyInput || !cardProviderLabel
     || !checkCardModelsButton || !cardModelSelect || !cardModelSelectWrap || !cardModelStatus
     || !videoProviderSelect || !videoApiKeyInput
-    || !videoButton || !saveButton || !feedLink || !tagList || !tagAdd || !shortformSource
+    || !videoButton || !saveButton || !feedLink || !tagList || !tagAdd
     || !tagInput || !renderPanel || !renderElapsed || !renderStages || !stepsList
     || !promptInput || !scriptInput || !cutGrid || !publishPanel || !publishCopy || !publishSource
     || !publishTags || !publishThumbs || !publishChannels || !publishNote || !publishActions
@@ -1516,11 +1514,15 @@ export function mountContentStudio(root: HTMLElement): void {
         </li>`;
     }).join("");
     const total = videoSeconds(picked.length);
+    /**
+     * 한 줄로 끝낸다. 늘 떠 있는 안내라 길면 읽지 않게 된다.
+     *
+     * 「N장 중」은 담은 관광사진과 AI 그림이 함께 늘어서기 때문에 필요하다 —
+     * 안 적으면 담은 것보다 많아 보인다. 나머지는 고를 때마다 바뀌는 값만 남긴다.
+     */
     videoPicksNote.textContent = picked.length < 2
-      ? `${secondsText(total)} 영상이 됩니다.`
-      : `${secondsText(total)} 영상이 되고, 한 장이 ${secondsText(total / picked.length)}씩 비칩니다.`
-        + " 번호는 누른 순서입니다 — 순서를 바꾸려면 뺐다가 다시 누르세요."
-        + " 자막은 처음부터 끝까지 하나로 깔립니다.";
+      ? `${cuts.length}장 중 ${picked.length}장 · ${secondsText(total)} 영상`
+      : `${cuts.length}장 중 ${picked.length}장 · ${secondsText(total)} 영상 · 한 장 ${secondsText(total / picked.length)}씩 · 번호는 누른 순서입니다`;
   };
 
   /**
@@ -2448,13 +2450,7 @@ export function mountContentStudio(root: HTMLElement): void {
       briefPhotoRest.innerHTML = "";
       briefPhotoRest.hidden = true;
     }
-    if (briefPhotoLead) {
-      briefPhotoLead.textContent = "";
-      briefPhotoLead.hidden = true;
-    }
     briefPhotoMeta.textContent = "";
-    shortformSource.hidden = true;
-    shortformSource.textContent = "";
     feedLink.hidden = true;
     tagInput.hidden = true;
     videoButton.disabled = true;
@@ -2473,6 +2469,61 @@ export function mountContentStudio(root: HTMLElement): void {
     const { screen } = (event as CustomEvent<{ screen?: unknown }>).detail ?? {};
     if (screen === "studio" && saved) resetStudio();
   });
+
+  /** 담은 곳 이름을 주제로 삼는다. 같은 곳을 여러 장 담는 일이 흔해 이름이 겹치면 한 번만 적는다. */
+  const photoTopic = (photos: StudioPhotoSelection[]): string => (
+    [...new Set(photos.map((photo) => photo.title))].join(", ")
+  );
+
+  /**
+   * 담은 사진 카드를 그린다. 사진을 빼면 다시 그려야 하므로 한 곳에 모아 둔다.
+   * 첫 장이 대표라 목록 순서가 그대로 뜻을 가진다 — 빼면 그 다음 장이 대표가 된다.
+   */
+  const renderSelectedPhotos = (): void => {
+    const total = selectedPhotos.length;
+    if (total === 0) {
+      briefPhoto.hidden = true;
+      briefPhotoImage.removeAttribute("src");
+      briefPhotoImage.alt = "";
+      briefPhotoTitle.textContent = "";
+      briefPhotoMeta.textContent = "";
+      if (briefPhotoRest) {
+        briefPhotoRest.innerHTML = "";
+        briefPhotoRest.hidden = true;
+      }
+      headTopic.textContent = "주제 하나로 문구 · 카드뉴스 · 숏폼까지";
+      return;
+    }
+
+    const [first] = selectedPhotos;
+    briefPhotoImage.src = first.imageUrl;
+    briefPhotoImage.alt = `${first.title} 선택 사진`;
+    briefPhotoTitle.textContent = withExtraCount(first.title, total);
+    // 「원본」 뒤 문구는 한 장일 때 예전 그대로다. 여러 장일 때만 개수·지역 수가 붙는다.
+    briefPhotoMeta.textContent = total > 1
+      ? photoSourceLabel(selectedPhotos)
+      : (first.region ? `${first.provider} 원본 · ${first.region}` : `${first.provider} 원본`);
+    // 나머지 사진도 보여준다. 「외 3장」이라는 글자만으로는 무엇을 담았는지 확인할 길이 없다.
+    if (briefPhotoRest) {
+      briefPhotoRest.innerHTML = selectedPhotos.slice(1).map((photo, index) => {
+        const safeUrl = safeMediaUrl(photo.imageUrl);
+        if (!safeUrl) return "";
+        // 이름을 함께 보인다. 비슷한 바다 사진 아홉 장이 늘어서면 그림만으로는 무엇인지 모른다.
+        return `<span class="brief-photo__slot">`
+          + `<span class="brief-photo__frame">`
+          + `<img class="brief-photo__thumb" src="${escapeHtml(safeUrl)}" alt="" loading="lazy" />`
+          + `<button class="brief-photo__drop" type="button" data-photo-remove="${index + 1}" aria-label="${escapeHtml(photo.title)} 빼기">×</button>`
+          + `</span>`
+          + `<span class="brief-photo__name" title="${escapeHtml(photo.title)}">${escapeHtml(photo.title)}</span>`
+          + `</span>`;
+      }).join("");
+      briefPhotoRest.hidden = total <= 1;
+    }
+    briefPhoto.hidden = false;
+    headTopic.textContent = total > 1
+      ? `${first.title} 외 ${total - 1}장으로 홍보물 만들기`
+      : `${first.title} 사진으로 홍보물 만들기`;
+  };
 
   /**
    * 사진첩에서 넘어온다. 보내는 쪽이 둘이다.
@@ -2497,50 +2548,13 @@ export function mountContentStudio(root: HTMLElement): void {
 
     resetStudio();
     selectedPhotos = photos;
-    const [first] = photos;
-    const total = photos.length;
     // 여러 곳을 담았으면 담은 곳을 모두 주제에 넣는다. 첫 곳만 넣으면 사진과 글이 어긋나고,
     // 무엇이 빠졌는지 화면에서 알아볼 수도 없다. 고치고 싶으면 그대로 지우면 된다.
     // 같은 곳을 여러 장 담는 일이 흔하므로 이름이 겹치면 한 번만 적는다.
-    topicInput.value = [...new Set(photos.map((photo) => photo.title))].join(", ");
-    briefPhotoImage.src = first.imageUrl;
-    briefPhotoImage.alt = `${first.title} 선택 사진`;
-    briefPhotoTitle.textContent = withExtraCount(first.title, total);
-    // 「원본」 뒤 문구는 한 장일 때 예전 그대로다. 여러 장일 때만 개수·지역 수가 붙는다.
-    briefPhotoMeta.textContent = total > 1
-      ? photoSourceLabel(photos)
-      : (first.region ? `${first.provider} 원본 · ${first.region}` : `${first.provider} 원본`);
-    // 나머지 사진도 보여준다. 「외 3장」이라는 글자만으로는 무엇을 담았는지 확인할 길이 없다.
-    if (briefPhotoRest) {
-      briefPhotoRest.innerHTML = photos.slice(1).map((photo) => {
-        const safeUrl = safeMediaUrl(photo.imageUrl);
-        return safeUrl
-          ? `<img class="brief-photo__thumb" src="${escapeHtml(safeUrl)}" alt="${escapeHtml(photo.title)}" title="${escapeHtml(photo.title)}" loading="lazy" />`
-          : "";
-      }).join("");
-      briefPhotoRest.hidden = total <= 1;
-    }
-    briefPhoto.hidden = false;
-    headTopic.textContent = total > 1
-      ? `${first.title} 외 ${total - 1}장으로 홍보물 만들기`
-      : `${first.title} 사진으로 홍보물 만들기`;
-    // 첫 장이 대표라는 것과 바꾸는 방법을, 사진을 고른 자리에서 바로 알린다.
-    // 스튜디오에서는 대표를 고를 수 없으므로 담는 순서가 유일한 수단이고,
-    // 04단계까지 가서야 알면 처음부터 다시 담아야 한다.
-    if (briefPhotoLead) {
-      briefPhotoLead.textContent = total > 1
-        ? `첫 장 「${first.title}」이 대표입니다 — 피드 대표 사진과 숏폼 영상에 이 한 장이 쓰입니다. `
-          + `카드뉴스와 내려받기는 ${total}장을 모두 씁니다. `
-          + "대표를 바꾸려면 사진첩에서 그 사진을 먼저 담아 주세요."
-        : "";
-      briefPhotoLead.hidden = total <= 1;
-    }
-    shortformSource.textContent = total > 1
-      ? `숏폼은 첫 장 「${first.title}」만 사용합니다.`
-      : "";
-    shortformSource.hidden = total <= 1;
-    setStatus(formStatus, total > 1
-      ? `사진 ${total}장을 첨부했습니다. 글 주제를 확인한 뒤 문구를 만들어 주세요.`
+    topicInput.value = photoTopic(photos);
+    renderSelectedPhotos();
+    setStatus(formStatus, photos.length > 1
+      ? `사진 ${photos.length}장을 첨부했습니다. 글 주제를 확인한 뒤 문구를 만들어 주세요.`
       : "사진을 첨부했습니다. 글 주제를 확인한 뒤 문구를 만들어 주세요.", "success");
   });
 
@@ -2567,6 +2581,23 @@ export function mountContentStudio(root: HTMLElement): void {
       const index = Number(cutButton.dataset.cutIndex);
       if (cutButton.dataset.cutAction === "regenerate") regenerateCut(index);
       else uploadCut(index);
+      return;
+    }
+
+    // 담은 사진 빼기. 첫 장이 대표라 빼면 그 다음 장이 대표가 된다.
+    const dropButton = target.closest<HTMLElement>("[data-photo-remove]");
+    if (dropButton) {
+      const index = Number(dropButton.dataset.photoRemove);
+      if (!Number.isInteger(index) || index < 0 || index >= selectedPhotos.length) return;
+      const dropped = selectedPhotos[index];
+      const wasAuto = topicInput.value.trim() === photoTopic(selectedPhotos);
+      selectedPhotos = selectedPhotos.filter((_, at) => at !== index);
+      // 주제를 손대지 않은 상태에서만 따라 지운다. 직접 고쳐 쓴 글을 덮어쓰면 안 된다.
+      if (wasAuto) topicInput.value = photoTopic(selectedPhotos);
+      renderSelectedPhotos();
+      setStatus(formStatus, selectedPhotos.length > 0
+        ? `「${dropped.title}」을 뺐습니다. 사진 ${selectedPhotos.length}장이 남았습니다.`
+        : "담은 사진을 모두 뺐습니다. 사진첩에서 다시 담거나 주제만으로 만들 수 있습니다.", "success");
       return;
     }
 

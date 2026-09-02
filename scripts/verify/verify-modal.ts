@@ -139,11 +139,11 @@ check(html.includes('data-action="studio"'), "홍보물 만들기 버튼");
 check(html.includes('class="photo-place"') && html.includes("관광지 정보"), "사진 옆 관광지 정보 패널");
 check(html.includes('class="photo-map"') && html.includes("관광지 위치"), "관광지 정보 아래 지도 영역");
 check(html.includes('aria-live="polite"'), "관광지 상세 로딩 상태를 알림");
-// 로그인하지 않았거나 일반 계정이면 누르는 순간 모달이 닫히고 로그인 화면으로 간다.
+// 로그인하지 않았으면 누르는 순간 모달이 닫히고 로그인 화면으로 간다.
 // 그 사실을 버튼 이름이 미리 말해야 한다.
 const guest = M.photoDialogMarkup(LAND, false);
 check(html.includes(M.STUDIO_CTA_LABEL.creator), `홍보 계정 문구 "${M.STUDIO_CTA_LABEL.creator}"`);
-check(guest.includes(M.STUDIO_CTA_LABEL.guest), `비로그인·일반 계정 문구 "${M.STUDIO_CTA_LABEL.guest}"`);
+check(guest.includes(M.STUDIO_CTA_LABEL.guest), `비로그인 문구 "${M.STUDIO_CTA_LABEL.guest}"`);
 check(guest.includes('data-action="studio"'), "문구가 바뀌어도 동작은 그대로");
 check(!html.includes('class="photo-dialog__crop">') || html.includes("photo-dialog__crop\" hidden"), "크롭 가이드는 처음에 hidden");
 

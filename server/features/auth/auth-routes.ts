@@ -26,7 +26,7 @@ function isNonEmptyString(value: unknown): value is string {
 }
 
 function isUserRole(value: unknown): value is UserRole {
-  return value === "creator" || value === "viewer";
+  return value === "creator";
 }
 
 /** 영어·숫자·특수문자만 허용, 8~15자. 어떤 조합이든 상관없다. */
@@ -70,15 +70,6 @@ function parseSignupInput(value: unknown): SignupInput | undefined {
     || !isUserRole(candidate.role)
   ) {
     return undefined;
-  }
-
-  if (candidate.role === "viewer") {
-    return {
-      username: candidate.username.trim(),
-      name: candidate.name.trim(),
-      password: candidate.password,
-      role: "viewer",
-    };
   }
 
   if (
@@ -153,7 +144,8 @@ export async function handleAuthRoute(
       passwordHash: await hashPassword(input.password),
       role: input.role,
       createdAt: new Date().toISOString(),
-      ...(input.role === "creator" ? { province: input.province, district: input.district } : {}),
+      province: input.province,
+      district: input.district,
     };
     users.push(user);
     await saveUsers(runtimeConfig.dataDirectory, users);

@@ -1,4 +1,9 @@
-export type UserRole = "creator" | "viewer";
+/**
+ * 계정은 홍보물을 만드는 사람뿐이다.
+ * 구경만 하는 「일반 계정」이 있었지만, 로그인 없이도 피드를 볼 수 있어 쓸 일이 없었다.
+ * 값을 하나만 두고 필드는 남긴다 — 저장된 자료의 모양이 그대로고, 나중에 갈래가 생기면 여기만 늘리면 된다.
+ */
+export type UserRole = "creator";
 
 export type StoredUser = {
   id: string;

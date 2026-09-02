@@ -292,7 +292,7 @@ function isNativeShell(): boolean {
 /**
  * 로그인·세션 복원 뒤 착지할 화면.
  *
- * 오늘은 홍보 계정도 일반 계정도 홈이다 — 홈이 기능을 설명하는 화면이라
+ * 오늘은 로그인해도 홈이다 — 홈이 기능을 설명하는 화면이라
  * 작업 화면보다 먼저 보이는 편이 낫다는 판단이다(결정문 27절).
  *
  * 착지 규칙을 여기 한곳에 모아 둔다. 오늘 home 인 값이 나중에 바뀌어도 한 줄만 고친다.
@@ -331,7 +331,7 @@ function renderNavActions(): void {
     return;
   }
 
-  const roleName = user.role === "creator" ? "제작 계정" : "일반 계정";
+  const roleName = "제작 계정";
   const region = user.province && user.district
     ? `<span class="account-menu__province">${escapeHtml(user.province)}</span>`
       + `<span class="account-menu__district">${escapeHtml(user.district)}</span>`
@@ -354,7 +354,7 @@ function renderNavActions(): void {
     </div>`;
 
   appMenuAuth!.innerHTML = `<span class="app-nav__user">${escapeHtml(user.name)}</span>`
-    + `<span class="app-nav__role-badge app-nav__role-badge--${user.role}">${user.role === "creator" ? "제작" : "일반"}</span>`
+    + `<span class="app-nav__role-badge app-nav__role-badge--${user.role}">제작</span>`
     + `<button class="app-menu__link" type="button" data-screen="my-page">마이페이지</button>`
     + `<button class="app-nav__logout" type="button" data-account-action="logout">로그아웃</button>`;
 }
@@ -665,7 +665,7 @@ const restoredAuth = initAuthState();
 showScreen(isNativeShell() ? "feed" : landingScreenFor(), false);
 
 // 외부 SNS OAuth 콜백은 서버를 거쳐 이 주소로 돌아온다. 세션 복원이 끝난 뒤에만
-// 리더보드로 이동해야 일반 계정/비로그인 접근 제한과 충돌하지 않는다.
+// 리더보드로 이동해야 비로그인 접근 제한과 충돌하지 않는다.
 void restoredAuth.then(() => {
   const parameters = new URLSearchParams(window.location.search);
   const socialResult = parameters.get("social");
