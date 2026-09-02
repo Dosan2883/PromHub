@@ -837,8 +837,50 @@ export function mountDeck(root: HTMLElement): void {
     placeSheet();
   };
 
+  /**
+   * 지금 본문이 무엇을 그려야 하는지를 한 문자열로 적는다. 이것이 같으면 다시 그리지 않는다.
+   *
+   * ⚠️ `ready` 를 반드시 담아야 한다. 서버 목록이 0개일 때 「불러오는 중」과
+   * 「쓸 수 있는 모델이 없습니다」가 **둘 다 빈 목록**이라, 목록만 보면 구분되지 않는다.
+   * `loading` · `late` · `empty` 를 다른 글자로 둔 것이 그 자리다.
+   *
+   * ⚠️ 순서를 보존한다. `sort()` 하지 않는다 — 서버가 준 차례가 곧 화면 차례다.
+   * ⚠️ `id` 도 담는다. 라벨이 `MODEL_LABELS[id] ?? provider` 라 같은 모델 이름이라도
+   * 제공자가 다르면 다르게 보인다.
+   *
+   * ⚠️ 고른 값은 담지 않는다. 그것만 바뀌면 다시 그리지 않고 `syncSheetChecks` 가 ✓ 만 옮긴다.
+   *
+   * 문자열 길이는 51개일 때 1000자 안팎이고 시트를 열 때 한 번 만든다. 잴 값어치가 없다.
+   */
+  const sheetBodyKey = (): string => {
+    if (!sheetSlot) return "shortform";
+    if (!options?.ready) return sheetLate ? "late" : "loading";
+    const list = options[sheetSlot];
+    if (list.length === 0) return `empty:${sheetSlot}`;
+    return `list:${sheetSlot}:${list.map((item) => `${item.id}|${item.model}`).join(",")}`;
+  };
+  let drawnKey: string | undefined;
+
+  /** ✓ 만 옮긴다. 항목 요소는 그대로 두므로 포커스도 스크롤도 안 잃는다. */
+  const syncSheetChecks = (): void => {
+    if (!sheetBody || !sheetSlot) return;
+    const now = storedModel(sheetSlot)?.model;
+    for (const option of sheetBody.querySelectorAll<HTMLElement>(".deck-model-sheet__option")) {
+      const on = option.dataset.model === now;
+      option.setAttribute("aria-selected", String(on));
+      const check = option.querySelector(".deck-model-sheet__check");
+      if (check) check.textContent = on ? "✓" : "";
+    }
+  };
+
   const drawSheetBody = (): void => {
     if (!sheetBody) return;
+    // ⚠️ 그릴 것이 같으면 손대지 않는다. `innerHTML` 대입은 자식을 전부 새로 만들어
+    //    친 글자 · 포커스 · 커서 · IME 조합 · 스크롤 위치를 모두 버린다 —
+    //    56절이 서랍 검색칸에서 겪은 것과 같은 자리다. 시트에 입력칸이 들어올 자리를 미리 연다.
+    const key = sheetBodyKey();
+    if (key === drawnKey) { syncSheetChecks(); return; }
+    drawnKey = key;
     if (!sheetSlot) {
       // 숏폼. 고를 것이 없다는 사실과 왜 없는지를 그 자리에서 말한다 —
       // 시트를 안 열면 「눌러도 아무 일이 없는 자리」가 된다(51절).
