@@ -103,6 +103,13 @@ React/Vue 문법(JSX, useState, onClick prop 등)을 쓰지 않는다.
   promhub:navigate를 듣는 화면은 대개 "나에게 올 때"만 반응하므로 떠나는 쪽 처리가 따로 필요하다.
   브라우저에서는 backdrop이 막아 거의 못 닿지만 **앱의 네이티브 헤더는 웹뷰 위에 있어 닿는다.**
   결정문 59절·함정 (26).
+- ⚠️ **<dialog> 자신에게 display를 주지 말 것.** 브라우저 기본 dialog:not([open]) { display: none }을
+  덮어 **닫아도 상자가 화면에 남는다** — open은 false이고 aria도 0인데 보인다.
+  꼭 줘야 하면 .X:not([open]) { display: none }을 함께 둔다. 안쪽 감싸개(__body·__card)에 주는 것이
+  저장소 관례다. scripts/verify/verify-dialog.ts가 검사한다. 결정문 61절·함정 (30).
+- ⚠️ **"open이 false"는 "닫혔다"가 아니다.** 다이얼로그를 닫고 잴 때는 여섯을 다 읽는다 —
+  open false · computed display none · checkVisibility false · elementFromPoint가 그것이 아님 ·
+  스크린샷에 없음 · aria-expanded 0개. 함정 (30).
 
 현재 feature 폴더:
 
