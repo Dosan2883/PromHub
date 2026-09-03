@@ -206,13 +206,16 @@ fetch가 꼭 필요한 순수 함수는 **주입으로 받는다** — `checkTou
 - **소스 추출 형** (`verify-modal.ts` · `verify-gallery.ts` · `verify-a11y.ts` · `labels.ts`) —
   `src/`에서 필요한 함수만 중괄호 짝을 세어 떼어내 OS 임시 폴더에 `.mts`로 쓴 뒤 import한다.
   화면 코드는 mount 함수 안에 묶여 있어 그대로 import할 수 없기 때문이다.
+- **훑기 형** (`verify-dialog.ts`) — 검사 대상 목록을 손으로 적지 않고 `src/`를 훑어 뽑은 뒤
+  `styles.css` 규칙과 맞춘다. 새 대상이 생겨도 자동으로 걸린다.
+  ⚠️ **뽑힌 것이 0개면 실패시킨다.** 관용구가 바뀌면 말없이 빈 검사가 되기 때문이다(함정 (29)).
 
 **끝은 `console.log("… 통과")` 한 줄이다.** 실패는 assert가 던지게 두어 종료 코드 1이 남는다.
 
 **실행**
 
 ```
-pnpm verify                                여섯 개를 순서대로. 하나라도 실패하면 거기서 멈춘다
+pnpm verify                                여덟 개를 순서대로. 하나라도 실패하면 거기서 멈춘다
 node scripts/verify/verify-tourism-place.ts  하나만 돌릴 때
 ```
 
@@ -378,7 +381,7 @@ node scripts/verify/verify-tourism-place.ts  하나만 돌릴 때
 - 피드가 세 모드를 받는다. FeedMode는 "all" | "video" | "image"이고,
   앱 탭바의 글·숏폼·사진첩이 같은 피드를 걸러서 보여준다.
   all이 아닌 모드는 썸네일과 제목만 남긴 compact 카드로 그린다.
-- 화면 검증 스크립트를 scripts/verify/에 두었다. pnpm verify로 여섯 개를 돌린다.
+- 화면 검증 스크립트를 scripts/verify/에 두었다. pnpm verify로 여덟 개를 돌린다.
   브라우저 없이 소스에서 함수와 CSS 규칙을 꺼내 확인하며,
   실패하면 종료 코드 1을 남긴다. 자세한 내용은 scripts/verify/README.md 참조.
 

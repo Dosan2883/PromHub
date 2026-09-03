@@ -591,7 +591,7 @@ SNS 계정 연결 + 글 100개 초과가 있어야 드러난다. **「0건」이
 ### 검증
 
 ```
-pnpm verify              # 7종
+pnpm verify              # 8종
 pnpm exec tsc --noEmit
 ```
 
