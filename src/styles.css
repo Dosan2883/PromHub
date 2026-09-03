@@ -3942,6 +3942,33 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
   .deck__drawer:not([hidden]) { transform: translateX(100%); margin-inline-end: -361px; }
 }
 
+/* ⚠️⚠️ 서랍이 **자리를 차지해도 되는** 폭의 하한이다. 그 아래는 덮는다.
+   ⚠️ 1279 는 고른 값이 아니라 **계산된 값**이다 —
+      요약 3열이 「총 조회수」를 한 줄로 담으려면 카드가 177 이어야 하고(실측:
+      175.1 에서 두 줄 · 176.9 에서 한 줄), 3열이면 본문 안쪽 3×177+32 = 563,
+      본문 padding 32×2 를 더해 627, 레일 273 과 서랍 361 을 더해 **1261** 이다.
+      1280 미만에서는 밀어내기가 애초에 불가능하다.
+   ⚠️ 이 규칙이 없던 동안 801~1274 는 아무 대비 없이 밀어내고 있었다 —
+      801 에서 본문 안쪽이 **88** 이라 제목이 한 글자씩 세로로 쪼개졌다.
+      ⚠️ 800 → 801 에서 본문 안쪽이 **745 → 433** 으로 **줄어든다**(레일이 자리를
+      차지하기 시작하는데 열 수는 오히려 늘어서다). 함정 (31) · 결정문 62절.
+   ⚠️ 덮기는 새 방식이 아니다 — ≤800 이 이미 쓰던 것이고 경계만 옮겼다.
+      fixed 라 [hidden] 의 margin-inline-end 는 자리에 영향을 안 준다.
+      이 구간의 전환은 **transform 만** 돈다(56절).
+   ⚠️ 스크림은 여기서도 안 넣는다. 56절이 든 근거 둘 중
+      「전폭이라 스크림 밖이 없다」는 이 구간에서 **성립하지 않지만**(800 에서 밖이 439),
+      「본문이 계속 읽혀야 한다」는 그대로다. 결론이 같고 근거가 하나 줄었다. */
+@media (max-width: 1279px) {
+  .deck__drawer {
+    position: fixed;
+    z-index: 45;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    overflow-y: auto;
+  }
+}
+
 /* 상단바와 스크림은 800px 이하 전용이다. 넓은 폭에서는 레일이 늘 보이므로
    여는 단추도 덮개도 필요 없다. 기본을 none 으로 두어 1440 을 건드리지 않는다. */
 .deck-topbar { display: none; }
@@ -5281,18 +5308,6 @@ html.native-shell .deck-toast {
     transition: opacity var(--duration-lg) ease, visibility var(--duration-lg);
   }
   html[data-rail-open="true"] .deck__scrim { visibility: visible; opacity: 1; }
-
-  /* 서랍도 덮는다 — 스크림은 없다. 본문이 계속 읽혀야 하기 때문이다(시안 3c).
-     ⚠️ 덮기라 본문을 좁히지 않는다. 좁히면 열 때마다 요약·TOP 이 다시 배치되어
-     읽던 자리를 잃고, 스크림을 없앤 목적이 사라진다 — 결정문 31절. */
-  .deck__drawer {
-    position: fixed;
-    z-index: 45;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    overflow-y: auto;
-  }
 
   .deck__body { gap: 16px; padding: 20px; }
 
