@@ -3915,6 +3915,14 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
   width: 361px;
   border-left: 1px solid var(--line-strong);
   padding: var(--card-pad);
+  /* ⚠️ 배경이 없으면 800 이하에서 본문이 그대로 비친다 — 서랍이 fixed 로 본문 **위에**
+     뜨는데(아래 ≤800 블록) 자기 배경이 없어 요약 카드·제목·☰ 가 겹쳐 읽혔다.
+     1440 에서는 흐름 안 칸이라 안 드러났고, 그때 보이던 흰색은 **브라우저 기본 캔버스**다
+     (author 배경 선언이 body·#app·.deck·#deck-screen 어디에도 0줄, html 계산값 #ffffff).
+     --paper 도 #ffffff 라 1440 은 그대로다 — 폭마다 값을 가르지 않는 이유이기도 하다.
+     ⚠️ 그림자는 안 넣는다. 덮는 레일 드로어가 배경+경계선만 쓰고 box-shadow 가 0개다.
+     경계선은 위 border-left 가 이미 맡는다. 결정문 62절. */
+  background: var(--paper);
   /* 여닫을 때 미끄러진다. 레일 드로어와 같은 성격이다(아래 4734행 부근).
      ⚠️ display 를 함께 전환한다(allow-discrete). 닫힌 서랍은 반드시 display: none
         이어야 한다 — 서랍 내용(1041.4)이 본문(1002)보다 높아 .deck 높이를 끌어올리기
