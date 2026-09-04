@@ -141,8 +141,14 @@ const todayFormatter = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" })
 /**
  * 차트 좌우 여백을 폭에 따라 가른다. `styles.css` 의 `@media (max-width: 800px)` 와
  * 반드시 같은 경계여야 한다 — 어긋나면 그림만 넓어지고 블록은 안 따라온다.
+ *
+ * ⚠️ **이 숫자는 CSS 와 JS 두 곳에 있다.** CSS 쪽은 `styles.css` 의 `@media` 세 곳
+ * (`max-width: 800px` 하나 · `min-width: 801px` 둘)이고 JS 쪽은 여기 하나다.
+ * 한 벌 더 만들지 않으려고 `rail.ts` 도 이것을 import 해서 쓴다 —
+ * 그쪽은 이 경계에서 레일이 드로어로 바뀌는지를 알아야 `inert` 를 붙이고 뗀다(62절 · E).
+ * 경계를 바꾸면 **CSS 세 곳과 여기를 함께** 고칠 것.
  */
-const NARROW = window.matchMedia("(max-width: 800px)");
+export const NARROW = window.matchMedia("(max-width: 800px)");
 
 /** 로딩 막대 폭. 카드마다 조금씩 달라야 같은 그림 세 장으로 안 보인다. */
 const SKELETON_VALUE_WIDTHS = [160, 120, 140];

@@ -1,4 +1,7 @@
 import { getCurrentUser } from "../auth/auth-state";
+// ⚠️ 같은 feature 안(src/features/deck/)이라 직접 가져온다. 800 을 여기 다시 적지 않으려는 것이다 —
+//    숫자가 CSS 와 JS 두 곳에 있고, JS 쪽은 deck.ts 하나가 원본이다(deck.ts 의 NARROW 주석 참조).
+import { NARROW } from "./deck";
 import { fetchLeaderboard } from "../leaderboard/leaderboard-api";
 import { PLATFORM_MARKS } from "../leaderboard/leaderboard-metrics";
 import type { SocialAccount } from "../leaderboard/types";
@@ -171,12 +174,40 @@ export function mountRail(root: HTMLElement): void {
     return screen !== undefined && RAIL_SCREENS.has(screen);
   };
 
+  /**
+   * 레일의 여닫힘을 화면에 반영한다. **여닫는 자리는 전부 이것을 부른다.**
+   *
+   * ⚠️⚠️ `inert` 를 함께 붙인다. ≤800 에서 레일은 `transform: translateX(-100%)` 로만
+   * 숨어(styles.css 의 ≤800 블록) **화면 밖에 칠해진 채 남는다.** 그대로 두면 안에 있는
+   * 버튼 여덟이 탭 포커스를 받아 **키보드 사용자가 안 보이는 곳에 갇힌다**(실측: 400·520·800
+   * 세 폭 모두 `deck-rail__brand` 가 x −297 에서 포커스를 받았다).
+   *
+   * ⚠️ 서랍(56절)처럼 `display: none` 으로 지우지 않는 이유가 둘이다.
+   *   ① 서랍이 `none` 이어야 했던 까닭은 **높이**였다(내용 1041.4 가 본문 1002 보다 커서
+   *      `.deck` 를 끌어올린다). 레일은 `position: fixed` 라 흐름에 영향이 **0**이다.
+   *   ② `display` 를 `allow-discrete` 로 전환하면 **닫는 280ms 동안 포커스가 들어간다** —
+   *      값이 전환이 끝난 뒤에야 넘어가기 때문이다. `inert` 는 첫 프레임부터 끊는다.
+   * ⚠️ 그래서 여기서 재는 것은 「닫힘」이 아니라 **「안 닿음」**이다 —
+   *    `display` 는 그대로 `flex` 이고 사각형(313×900)도 남는 것이 정상이다.
+   * ⚠️ 저장소에서 `inert` 를 쓰는 **첫 자리**다.
+   *
+   * ⚠️⚠️ 폭이 넓어지면 반드시 떼야 한다. 넓은 폭 레일은 늘 보이는데 `inert` 가 남으면
+   *    **레일 전체가 「눌러도 아무 일이 없는 자리」**가 된다(51절) — 지금 결함보다 나쁘다.
+   *    그래서 아래에서 `NARROW` 의 `change` 도 듣는다.
+   */
+  const applyRail = (): void => {
+    document.documentElement.dataset.railOpen = String(railOpen);
+    const rail = root.querySelector<HTMLElement>(".deck__rail");
+    if (rail) rail.inert = NARROW.matches && !railOpen;
+  };
+
   const render = (): void => {
     root.innerHTML = `
       ${topbarMarkup()}
       <div class="deck__scrim" data-action="rail-close" aria-hidden="true"></div>
       <aside class="deck__rail">${railMarkup(accounts, currentScreen(), accountMenuOpen)}</aside>`;
-    document.documentElement.dataset.railOpen = String(railOpen);
+    // ⚠️ innerHTML 을 갈아 끼우면 레일이 새 요소가 되어 inert 가 날아간다. 그려진 뒤 다시 붙인다.
+    applyRail();
   };
 
   /**
@@ -256,12 +287,12 @@ export function mountRail(root: HTMLElement): void {
 
     if (target.closest('[data-action="rail-open"]')) {
       railOpen = true;
-      document.documentElement.dataset.railOpen = "true";
+      applyRail();
       return;
     }
     if (target.closest('[data-action="rail-close"]')) {
       railOpen = false;
-      document.documentElement.dataset.railOpen = "false";
+      applyRail();
       return;
     }
 
@@ -270,7 +301,7 @@ export function mountRail(root: HTMLElement): void {
     if (screen) {
       // 좁은 폭에서 레일은 덮개다. 눌러서 화면을 옮겼으면 덮개는 걷혀야 한다.
       railOpen = false;
-      document.documentElement.dataset.railOpen = "false";
+      applyRail();
       window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));
     }
   });
@@ -289,8 +320,16 @@ export function mountRail(root: HTMLElement): void {
     if (accountMenuOpen) { closeAccountMenu(); return; }
     if (!railOpen) return;
     railOpen = false;
-    document.documentElement.dataset.railOpen = "false";
+    applyRail();
   });
+
+  /**
+   * ⚠️ 폭이 경계를 넘나들 때 `inert` 를 다시 맞춘다.
+   * 넓어지는 쪽이 특히 중요하다 — 보이는 레일에 `inert` 가 남으면 레일 전체가
+   * 「눌러도 아무 일이 없는 자리」가 된다(51절).
+   * ⚠️ `NARROW` 는 `deck.ts` 것을 그대로 쓴다. 800 을 JS 에 한 벌 더 만들지 않는다.
+   */
+  NARROW.addEventListener("change", applyRail);
 
   void loadIfNeeded();
 }
