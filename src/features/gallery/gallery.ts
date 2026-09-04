@@ -1040,6 +1040,13 @@ export function mountGallery(root: HTMLElement): void {
   let searchTimer = 0;
   /** 그리드를 그릴 때 쓴 컨테이너 폭. 폭이 그대로면 앞쪽 행을 다시 그리지 않아도 된다. */
   let renderedWidth = 0;
+  /**
+   * 방금 불러온 쪽을 붙이기 직전의 장수.
+   * 원본이 사라진 사진을 걷어낸 뒤 이 값 그대로면, 그 쪽에서 건진 것이 하나도 없다는 뜻이다.
+   */
+  let photosBeforeLastPage = 0;
+  /** 목록에는 있었지만 원본이 사라져 걷어낸 장수. 왜 적게 보이는지 알리는 데 쓴다. */
+  let missingPhotoCount = 0;
 
   /** 담은 사진. 넣은 순서가 곧 컷 순서이고 첫 장이 대표가 되므로 Map으로 순서를 지킨다. */
   const basket = new Map<string, StudioPhotoSelection>();
@@ -1257,7 +1264,18 @@ export function mountGallery(root: HTMLElement): void {
     more.textContent = message ? "다시 시도" : `${dataMode === "photo" ? "사진" : "오디오"} 더 불러오기`;
     more.hidden = !message && page >= totalPages;
     const loaded = dataMode === "photo" ? photos.length : audioGuides.length;
-    progress.textContent = message ?? `${loaded} OF ${totalItems}`;
+    /**
+     * 걷어낸 것이 있으면 「몇 장이 남았는지」가 아니라 「왜 적은지」를 말한다.
+     *
+     * 관광공사가 사진 파일을 내렸는데 목록에는 그대로 남겨 두는 일이 있다. 그러면 목록 수는
+     * 뜻을 잃는다 — 71장이라고 하지만 63장은 열리지 않는다. 그 상태에서 「8 OF 71」 이라고만 하면
+     * 나머지 63장이 아직 안 불러온 것처럼 읽혀서, 더 눌러도 나오지 않는 이유를 알 수 없다.
+     * 걷어낼 것이 없으면 원래대로 남은 수를 알린다 — 더 불러올 것이 얼마인지가 그때는 쓸모 있다.
+     */
+    const dropped = dataMode === "photo" ? missingPhotoCount : 0;
+    progress.textContent = message ?? (dropped > 0
+      ? `사진 ${loaded}장 · 원본이 없어진 ${dropped}장은 뺐습니다`
+      : `${loaded} OF ${totalItems}`);
     progress.dataset.error = message ? "true" : "false";
     foot.hidden = loaded === 0;
 
@@ -1275,6 +1293,7 @@ export function mountGallery(root: HTMLElement): void {
     if (mode === "replace") {
       photos = [];
       audioGuides = [];
+      missingPhotoCount = 0;
       body.innerHTML = skeletonState(dataMode);
       foot.hidden = true;
       count.hidden = true;
@@ -1289,6 +1308,7 @@ export function mountGallery(root: HTMLElement): void {
         const photoPage = await fetchPhotos(target, query(), signal);
         await fillMissingSizes(photoPage.photos);
         if (signal.aborted) return;
+        photosBeforeLastPage = mode === "append" ? photos.length : 0;
         photos = mode === "append" ? [...photos, ...photoPage.photos] : photoPage.photos;
         page = photoPage.page;
         totalPages = photoPage.totalPages;
@@ -1332,6 +1352,7 @@ export function mountGallery(root: HTMLElement): void {
 
   const hideMissingPhoto = (photoId: string): void => {
     photos = photos.filter((photo) => photo.id !== photoId);
+    missingPhotoCount += 1;
     basket.delete(photoId);
     for (const card of photoCards(photoId)) {
       const row = card.closest<HTMLElement>(".gallery-row");
@@ -1341,14 +1362,24 @@ export function mountGallery(root: HTMLElement): void {
     syncBasket();
     renderFoot();
 
-    if (photos.length > 0) return;
+    // 방금 불러온 쪽에서 한 장이라도 건졌으면 화면에 보탤 것이 있으니 그대로 둔다.
+    //
+    // ⚠️ 예전에는 「화면에 한 장도 안 남았을 때」만 이어서 불러왔다. 그러면 앞쪽에서 한 장이라도
+    // 건진 뒤로는 영영 걸리지 않아, 「더 불러오기」를 눌러도 새로 온 것이 전부 사라진 사진이면
+    // 아무 일도 일어나지 않았다. 관광공사 목록에는 있는데 원본이 없는 사진이 지역에 따라 아주 많다
+    // (광주 서구는 71장 중 63장이 그렇다). 그래서 「이번 쪽에서 건진 것」으로 따진다.
+    if (photos.length > photosBeforeLastPage) return;
+
     if (page < totalPages) {
-      body.innerHTML = skeletonState("photo");
-      renderedWidth = 0;
+      // 한 장도 없을 때만 그리드를 비운다. 앞쪽에서 건진 것이 있으면 그대로 두고 뒤에 잇는다.
+      if (photos.length === 0) {
+        body.innerHTML = skeletonState("photo");
+        renderedWidth = 0;
+      }
       void load("append");
       return;
     }
-    renderBody("replace");
+    if (photos.length === 0) renderBody("replace");
   };
 
   /**
