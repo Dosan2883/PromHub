@@ -224,6 +224,12 @@ const SHORT_FORM_ATTRIBUTION: AttributionPlacement = { corner: "top-right", inse
  */
 const MAX_VIDEO_CUTS = 5;
 
+/**
+ * 한 홍보물에 담을 수 있는 관광 사진 수. 사진첩의 상한(gallery.ts 의 MAX_STUDIO_PHOTOS)과 같다.
+ * 여기서 더 담을 수 있게 되면서 이 쪽에서도 세어야 한다 — 사진첩만 막으면 더하기로 넘길 수 있다.
+ */
+const MAX_STUDIO_PHOTOS = 10;
+
 /** 사진 한 장이 화면에 머무는 시간과 영상 길이의 바닥. 서버의 계산과 같아야 안내가 맞다. */
 const VIDEO_SECONDS_PER_CUT = 5;
 const VIDEO_MINIMUM_SECONDS = 15;
@@ -574,6 +580,8 @@ export function mountContentStudio(root: HTMLElement): void {
               <span class="brief-photo__meta"></span>
             </figcaption>
             <div class="brief-photo__rest" hidden></div>
+            <!-- 만들다가 사진이 모자라면 여기서 관광 데이터로 건너간다. 담아 오면 지금 것에 더해진다. -->
+            <button class="brief-photo__more" type="button" data-action="more-photos" hidden>관광 데이터에서 사진 더 담기 →</button>
           </figure>
           <label class="field">
             <span>독자</span>
@@ -900,6 +908,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const briefPhoto = root.querySelector<HTMLElement>(".brief-photo");
   const briefPhotoImage = root.querySelector<HTMLImageElement>(".brief-photo__image");
   const briefPhotoRest = root.querySelector<HTMLElement>(".brief-photo__rest");
+  const briefPhotoMore = root.querySelector<HTMLElement>(".brief-photo__more");
   const briefPhotoTitle = root.querySelector<HTMLElement>(".brief-photo__title");
   const briefPhotoMeta = root.querySelector<HTMLElement>(".brief-photo__meta");
   const draftPanel = root.querySelector<HTMLElement>(".draft-panel");
@@ -2519,10 +2528,117 @@ export function mountContentStudio(root: HTMLElement): void {
       }).join("");
       briefPhotoRest.hidden = total <= 1;
     }
+    // 상한까지 찼으면 더 담을 데가 없다. 눌러서 다녀와도 하나도 못 담으니 아예 감춘다.
+    if (briefPhotoMore) briefPhotoMore.hidden = total >= MAX_STUDIO_PHOTOS;
     briefPhoto.hidden = false;
     headTopic.textContent = total > 1
       ? `${first.title} 외 ${total - 1}장으로 홍보물 만들기`
       : `${first.title} 사진으로 홍보물 만들기`;
+  };
+
+  /**
+   * 컷의 관광사진 부분을 담은 사진과 다시 맞춘다. AI 그림은 뒤에 그대로 남긴다.
+   *
+   * 컷은 문구를 만들 때 한 번 정해지고 끝이라, 그 뒤에 사진을 빼거나 더하면
+   * 카드뉴스·내려받기·배포 미리보기에 없는 사진이 남거나 새 사진이 안 들어간다.
+   * 주소를 하나씩 맞춰 지우는 대신 통째로 다시 세워, 어긋날 여지를 없앤다.
+   */
+  const syncCutsWithPhotos = (): void => {
+    if (cuts.length === 0) return;
+    const generated = cuts.filter((cut) => cut.source.kind !== "tourism-api");
+    cuts = [
+      ...selectedPhotos.map((photo) => ({
+        url: photo.imageUrl,
+        source: {
+          kind: "tourism-api" as const,
+          provider: photo.provider,
+          title: photo.title,
+          location: photo.region,
+        },
+      })),
+      ...generated,
+    ];
+    // 컷 번호가 밀리므로 영상에 고른 것도 되돌린다. 남은 번호가 다른 사진을 가리키게 된다.
+    videoPicks = undefined;
+    imageSource = cuts[0]?.source;
+    imageUrl = cuts[0]?.url;
+    if (!cuts.some((cut) => cut.url === shotstackImageUrl)) shotstackImageUrl = cuts[0]?.url;
+    // 03 카드뉴스 결과물을 그리는 곳이다. 이걸 빼먹으면 컷만 바뀌고 화면은 그대로 남는다.
+    renderCuts();
+    renderChannels();
+    if (phase === "publish") renderPublish();
+    syncState();
+  };
+
+  /**
+   * 사진은 그대로 두고 만들어 둔 결과만 지운다.
+   * 담은 곳이 달라지면 문구·카드뉴스·영상이 모두 그 곳들을 기준으로 다시 나와야 한다.
+   */
+  const restartFromTopic = (): void => {
+    brief = undefined;
+    draft = undefined;
+    imageSource = undefined;
+    imageUrl = undefined;
+    shotstackImageUrl = undefined;
+    attributedCopies.clear();
+    video = undefined;
+    cuts = [];
+    videoPicks = undefined;
+    tags = [];
+    cropSource = undefined;
+    canvasImages.clear();
+    saved = false;
+    savedPostId = undefined;
+    phase = "empty";
+    published = false;
+    publishResults = new Map();
+    videoElement.hidden = true;
+    videoElement.removeAttribute("src");
+    syncState();
+  };
+
+  /**
+   * 담은 사진에 더한다.
+   *
+   * 새로 담은 곳 이름이 이미 있는 것뿐이면 글은 그대로 둔다 — 주제에 이미 그 곳이 적혀 있어
+   * 만들어 둔 문구와 어긋나지 않는다. 처음 보는 곳이 섞이면 주제가 달라진 것이므로
+   * 문구부터 다시 만들게 되돌린다. 그러지 않으면 사진에는 있는데 글에는 없는 곳이 생긴다.
+   */
+  const addPhotos = (added: StudioPhotoSelection[]): void => {
+    const have = new Set(selectedPhotos.map((photo) => photo.imageUrl));
+    const fresh = added.filter((photo) => !have.has(photo.imageUrl));
+    if (fresh.length === 0) {
+      setStatus(formStatus, "이미 담은 사진입니다.", "info");
+      return;
+    }
+    const room = MAX_STUDIO_PHOTOS - selectedPhotos.length;
+    const taken = fresh.slice(0, Math.max(room, 0));
+    if (taken.length === 0) {
+      setStatus(formStatus, `사진은 ${MAX_STUDIO_PHOTOS}장까지 담을 수 있습니다. 빼고 다시 담아 주세요.`, "error");
+      return;
+    }
+
+    const knownPlaces = new Set(selectedPhotos.map((photo) => photo.title));
+    const newPlaces = [...new Set(taken.map((photo) => photo.title).filter((title) => !knownPlaces.has(title)))];
+    selectedPhotos = [...selectedPhotos, ...taken];
+
+    const dropped = fresh.length - taken.length;
+    const tail = dropped > 0 ? ` ${MAX_STUDIO_PHOTOS}장이 넘어 ${dropped}장은 담지 못했습니다.` : "";
+
+    if (newPlaces.length === 0) {
+      // 문구는 그대로 두지만 새로 담은 사진은 결과물에도 들어가야 한다.
+      syncCutsWithPhotos();
+      renderSelectedPhotos();
+      setStatus(formStatus, `사진 ${taken.length}장을 더 담았습니다. 이미 주제에 있는 곳이라 그대로 이어서 만드시면 됩니다.${tail}`, "success");
+      return;
+    }
+
+    // 새 곳이 생겼으니 주제를 늘리고 문구부터 다시 만든다.
+    topicInput.value = photoTopic(selectedPhotos);
+    restartFromTopic();
+    renderSelectedPhotos();
+    setStatus(formStatus, `「${newPlaces.join(", ")}」이(가) 새로 들어와 글 주제가 달라졌습니다. `
+      + `문구부터 다시 만들어 주세요.${tail}`, "info");
   };
 
   /**
@@ -2545,6 +2661,13 @@ export function mountContentStudio(root: HTMLElement): void {
       return title && imageUrl ? [{ title, region, imageUrl, provider }] : [];
     });
     if (photos.length === 0) return;
+
+    // 「사진 더 담기」로 다녀온 것이면 지금 담은 것에 더한다. 같은 사진을 두 번 담으면 한 번만 남긴다.
+    const appending = Boolean((detail as { append?: unknown } | undefined)?.append) && selectedPhotos.length > 0;
+    if (appending) {
+      addPhotos(photos);
+      return;
+    }
 
     resetStudio();
     selectedPhotos = photos;
@@ -2584,6 +2707,16 @@ export function mountContentStudio(root: HTMLElement): void {
       return;
     }
 
+    // 관광 데이터로 건너간다. 담아 오면 지금 것에 더해진다 — 사진첩이 그 신호를 기억한다.
+    if (target.closest('[data-action="more-photos"]')) {
+      // 이미 담은 사진을 알려 준다. 사진첩이 그것들을 「담김」으로 잠가 두 번 담기지 않게 한다.
+      window.dispatchEvent(new CustomEvent("promhub:studio-wants-more-photos", {
+        detail: { urls: selectedPhotos.map((photo) => photo.imageUrl) },
+      }));
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "gallery" } }));
+      return;
+    }
+
     // 담은 사진 빼기. 첫 장이 대표라 빼면 그 다음 장이 대표가 된다.
     const dropButton = target.closest<HTMLElement>("[data-photo-remove]");
     if (dropButton) {
@@ -2594,10 +2727,25 @@ export function mountContentStudio(root: HTMLElement): void {
       selectedPhotos = selectedPhotos.filter((_, at) => at !== index);
       // 주제를 손대지 않은 상태에서만 따라 지운다. 직접 고쳐 쓴 글을 덮어쓰면 안 된다.
       if (wasAuto) topicInput.value = photoTopic(selectedPhotos);
+      // 그 곳의 마지막 사진이었다면 글에는 남아 있는데 사진이 없어진다.
+      // 같은 곳을 여러 장 담았다면 한 장 빠져도 그 곳은 그대로라 문구를 다시 만들 이유가 없다.
+      const placeGone = !selectedPhotos.some((photo) => photo.title === dropped.title);
+      const remakeNeeded = Boolean(draft) && placeGone;
+      if (remakeNeeded) {
+        restartFromTopic();
+      } else {
+        // 문구는 그대로 두더라도 뺀 사진이 결과물에 남아 있으면 안 된다.
+        canvasImages.delete(dropped.imageUrl);
+        attributedCopies.delete(dropped.imageUrl);
+        syncCutsWithPhotos();
+      }
       renderSelectedPhotos();
-      setStatus(formStatus, selectedPhotos.length > 0
-        ? `「${dropped.title}」을 뺐습니다. 사진 ${selectedPhotos.length}장이 남았습니다.`
-        : "담은 사진을 모두 뺐습니다. 사진첩에서 다시 담거나 주제만으로 만들 수 있습니다.", "success");
+      setStatus(formStatus, remakeNeeded
+        ? `「${dropped.title}」을 빼서 글 주제가 달라졌습니다. 문구부터 다시 만들어 주세요.`
+        : selectedPhotos.length > 0
+          ? `「${dropped.title}」을 뺐습니다. 사진 ${selectedPhotos.length}장이 남았습니다.`
+          : "담은 사진을 모두 뺐습니다. 사진첩에서 다시 담거나 주제만으로 만들 수 있습니다.",
+      remakeNeeded ? "info" : "success");
       return;
     }
 

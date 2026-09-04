@@ -24,10 +24,58 @@ const REGIONS = ["전체", "서울", "부산", "강원", "충청", "전라", "�
 const STUDIO_CTA_LABEL = {
   creator: "이 사진으로 홍보물 만들기",
   guest: "로그인하고 이 사진으로 만들기",
+  /** 스튜디오에 이미 담은 사진이 있을 때. 새로 시작하는 것이 아니라 더하는 것이라 말이 달라야 한다. */
+  add: "이 사진을 추가하기",
 } as const;
 
 /** 모달은 열릴 때마다 새로 그려지므로 값 하나만 들고 있으면 된다. mountGallery가 갱신한다. */
 let isCreator = false;
+
+/**
+ * 스튜디오에서 「사진 더 담기」로 넘어왔는지. 그렇다면 담은 것을 갈아 끼우지 않고 더한다.
+ * 스튜디오가 이 화면을 직접 부를 수 없으므로 오가는 신호로만 알린다 — 기능 간 직접 import 금지.
+ */
+let addingToStudio = false;
+
+/**
+ * 이미 홍보물에 들어 있는 사진의 주소.
+ * 이것들은 「담김」으로 잠근다 — 다시 담아도 스튜디오가 걸러내므로 누를 수 있게 두면 헛손질이 된다.
+ */
+let studioPhotoUrls = new Set<string>();
+
+/** 이 신호로 들어온 걸음인지. 바로 뒤따라오는 navigate 가 이 표를 보고 잠금을 지킬지 정한다. */
+let arrivedFromStudio = false;
+
+window.addEventListener("promhub:studio-wants-more-photos", (event) => {
+  const detail = (event as CustomEvent<{ urls?: unknown }>).detail;
+  addingToStudio = true;
+  arrivedFromStudio = true;
+  studioPhotoUrls = new Set(
+    Array.isArray(detail?.urls) ? detail.urls.filter((url): url is string => typeof url === "string") : [],
+  );
+});
+
+/** 더하는 걸음이 끝났다. 잠금과 개수는 그 걸음 동안만 뜻이 있다. */
+function forgetStudioPhotos(): void {
+  addingToStudio = false;
+  arrivedFromStudio = false;
+  studioPhotoUrls = new Set();
+}
+
+/**
+ * 스튜디오를 거치지 않고 관광 데이터에 들어오면 잠금을 푼다.
+ * 안 풀면 지난번에 담았던 것이 계속 「담김」으로 잠겨, 새로 만들 때 그 사진을 못 담는다.
+ * ⚠️ 스튜디오는 이 신호를 먼저 보내고 navigate 를 보내므로 그 걸음은 표로 가려낸다.
+ */
+window.addEventListener("promhub:navigate", (event) => {
+  const screen = (event as CustomEvent<{ screen?: unknown }>).detail?.screen;
+  if (screen !== "gallery") return;
+  if (arrivedFromStudio) {
+    arrivedFromStudio = false;
+    return;
+  }
+  forgetStudioPhotos();
+});
 
 /**
  * 한 번에 담을 수 있는 사진 수. 카드뉴스 이미지 수 상한(10장)과 맞춘다 —
@@ -36,7 +84,8 @@ let isCreator = false;
 const MAX_STUDIO_PHOTOS = 10;
 
 /** 상세 모달이 담기 단추를 그리는 데 필요한 값. 모달은 사진첩 상태를 직접 보지 않는다. */
-type PickState = { picked: boolean; count: number; firstTitle?: string };
+/** inStudio 는 이미 홍보물에 들어 있는 장수다. 단추가 「홍보물에 들어갈 총 장수」를 보이려면 함께 세야 한다. */
+type PickState = { picked: boolean; count: number; firstTitle?: string; inStudio?: number };
 
 /** 지역 필터를 걸지 않는 값. 이 칩이 눌린 동안에는 region 파라미터를 아예 보내지 않는다. */
 const ALL_REGIONS = REGIONS[0];
@@ -398,6 +447,7 @@ function photoFrame(photo: Photo, ratioSum: number): string {
               class="gallery-photo__pick"
               type="button"
               data-pick="${escapeHtml(photo.id)}"
+              data-pick-url="${escapeHtml(safeMediaUrl(photo.imageUrl) ?? "")}"
               data-picked="false"
               aria-pressed="false"
               aria-label="${escapeHtml(photo.title)} 담기">담기</button>
@@ -605,24 +655,47 @@ function cropChip(photo: Photo, target: { key: string; ratio?: number }): string
 }
 
 /** 상세에서 여러 장을 담을 수 있다는 걸 알리는 문구. 담은 수를 상한과 함께 보여야 여유가 얼마인지 전달된다. */
-function pickLabel(pick: PickState): string {
-  if (pick.picked) return `담김 · ${pick.count}/${MAX_STUDIO_PHOTOS}`;
-  if (pick.count === 0) return "여러 장 담기";
-  return `담기 · ${pick.count}/${MAX_STUDIO_PHOTOS}`;
+/** 이미 홍보물에 들어 있는 사진인지. 주소는 양쪽 모두 safeMediaUrl 을 거친 절대 주소다. */
+function alreadyInStudio(photo: Photo): boolean {
+  const url = safeMediaUrl(photo.imageUrl);
+  return Boolean(url) && studioPhotoUrls.has(url as string);
+}
+
+/**
+ * 분수는 「홍보물에 들어갈 총 장수 / 상한」이다.
+ * 스튜디오에 이미 있는 것과 지금 담은 것을 함께 세야 상한에 얼마나 남았는지가 보인다.
+ */
+function pickLabel(pick: PickState, locked = false): string {
+  if (locked) return "담김";
+  const total = (pick.inStudio ?? 0) + pick.count;
+  if (pick.picked) return `담김 ${total}/${MAX_STUDIO_PHOTOS}`;
+  return total === 0 ? "여러 장 담기" : `담기 ${total}/${MAX_STUDIO_PHOTOS}`;
 }
 
 /**
  * 담은 것이 있으면 주된 단추가 담은 것을 데려간다.
  * 담아 놓고도 모달 안에서는 지금 사진 한 장만 보낼 수 있으면, 담은 의미를 알 수 없다.
  */
-function ctaLabel(creator: boolean, pick: PickState): string {
-  if (pick.count === 0) return creator ? STUDIO_CTA_LABEL.creator : STUDIO_CTA_LABEL.guest;
-  return creator
-    ? `담은 ${pick.count}장으로 홍보물 만들기`
-    : `로그인하고 담은 ${pick.count}장으로 만들기`;
+function ctaLabel(creator: boolean, pick: PickState, adding = false, locked = false): string {
+  // 이미 홍보물에 있는 사진이고 따로 담은 것도 없으면 눌러도 할 일이 없다.
+  if (locked && pick.count === 0) return "이미 담긴 사진입니다";
+  if (pick.count === 0) {
+    if (!creator) return STUDIO_CTA_LABEL.guest;
+    return adding ? STUDIO_CTA_LABEL.add : STUDIO_CTA_LABEL.creator;
+  }
+  if (!creator) return `로그인하고 담은 ${pick.count}장으로 만들기`;
+  return adding
+    ? `담은 ${pick.count}장 추가하기`
+    : `담은 ${pick.count}장으로 홍보물 만들기`;
 }
 
-function photoDialogMarkup(photo: Photo, creator: boolean, pick: PickState = { picked: false, count: 0 }): string {
+function photoDialogMarkup(
+  photo: Photo,
+  creator: boolean,
+  pick: PickState = { picked: false, count: 0 },
+  adding = false,
+  locked = false,
+): string {
   const ratio = photoRatio(photo);
   const imageUrl = safeMediaUrl(photo.imageUrl);
   // 값이 없는 조각은 줄째로 빼서 "· " 같은 구분자만 남지 않게 한다.
@@ -678,8 +751,18 @@ function photoDialogMarkup(photo: Photo, creator: boolean, pick: PickState = { p
             <span class="photo-dialog__provider">한국관광공사</span>
           </div>
           <div class="photo-dialog__cta-group">
-            <button class="photo-dialog__pick" type="button" data-action="pick" data-picked="${pick.picked}" aria-pressed="${pick.picked}">${escapeHtml(pickLabel(pick))}</button>
-            <button class="photo-dialog__cta" type="button" data-action="studio">${escapeHtml(ctaLabel(creator, pick))}</button>
+            <button
+              class="photo-dialog__pick"
+              type="button"
+              data-action="pick"
+              data-picked="${locked || pick.picked}"
+              aria-pressed="${locked || pick.picked}"
+              ${locked ? "disabled" : ""}>${escapeHtml(pickLabel(pick, locked))}</button>
+            <button
+              class="photo-dialog__cta"
+              type="button"
+              data-action="studio"
+              ${locked && pick.count === 0 ? "disabled" : ""}>${escapeHtml(ctaLabel(creator, pick, adding, locked))}</button>
           </div>
         </div>
       </div>
@@ -702,7 +785,7 @@ function openPhotoDialog(
   let placeController: AbortController | undefined;
   const dialog = document.createElement("dialog");
   dialog.className = "photo-dialog";
-  dialog.innerHTML = photoDialogMarkup(photo, isCreator, pick);
+  dialog.innerHTML = photoDialogMarkup(photo, isCreator, pick, addingToStudio, alreadyInStudio(photo));
 
   const frame = dialog.querySelector<HTMLElement>(".photo-dialog__frame");
   const crop = dialog.querySelector<HTMLElement>(".photo-dialog__crop");
@@ -795,15 +878,21 @@ function openPhotoDialog(
     }
 
     // 담기는 모달을 닫지 않는다. 담아 두고 계속 둘러보는 것이 이 단추의 목적이다.
-    const pickButton = target.closest<HTMLElement>('button[data-action="pick"]');
+    const pickButton = target.closest<HTMLButtonElement>('button[data-action="pick"]');
     if (pickButton) {
+      // 잠긴 단추는 브라우저가 클릭을 안 보내지만, 담기 자체를 막아 두어야 확실하다.
+      if (pickButton.disabled) return;
       picked = onPick();
       pickButton.dataset.picked = String(picked.picked);
       pickButton.setAttribute("aria-pressed", String(picked.picked));
       pickButton.textContent = pickLabel(picked);
       // 담은 수가 바뀌면 주된 단추가 데려갈 대상도, 대표가 어느 장인지도 바뀐다.
-      const cta = dialog.querySelector<HTMLElement>(".photo-dialog__cta");
-      if (cta) cta.textContent = ctaLabel(isCreator, picked);
+      const cta = dialog.querySelector<HTMLButtonElement>(".photo-dialog__cta");
+      if (cta) {
+        const locked = alreadyInStudio(photo);
+        cta.textContent = ctaLabel(isCreator, picked, addingToStudio, locked);
+        cta.disabled = locked && picked.count === 0;
+      }
       const lead = dialog.querySelector<HTMLElement>(".photo-dialog__lead");
       if (lead) lead.textContent = picked.firstTitle ? `첫 장 「${picked.firstTitle}」이 대표` : "";
       return;
@@ -831,7 +920,8 @@ function openPhotoDialog(
         imageUrl,
         provider: "한국관광공사 관광사진 API",
       };
-      window.dispatchEvent(new CustomEvent<StudioPhotoSelection>("promhub:studio-photo-selected", { detail }));
+      window.dispatchEvent(new CustomEvent("promhub:studio-photo-selected", { detail: { ...detail, append: addingToStudio } }));
+      forgetStudioPhotos();
       window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "studio" } }));
     }
   });
@@ -907,6 +997,13 @@ export function mountGallery(root: HTMLElement): void {
 
   // auth feature를 직접 import하지 않는다 — 판정에 필요한 값은 이 이벤트가 이미 싣고 온다.
   // 모달은 열 때마다 새로 그려지므로 이미 열린 것을 고칠 필요가 없다.
+  /**
+   * 스튜디오에서 「사진 더 담기」로 넘어오면 이미 담긴 것을 잠가야 한다.
+   * 이 화면은 들어올 때 다시 그리지 않으므로, 신호를 받은 자리에서 단추만 새로 맞춘다.
+   * ⚠️ 위쪽 같은 이름의 listener 가 먼저 등록되어 studioPhotoUrls 를 채운 뒤에 이것이 돈다.
+   */
+  window.addEventListener("promhub:studio-wants-more-photos", () => { syncBasket(); });
+
   window.addEventListener("promhub:auth-changed", (event) => {
     const { user } = (event as CustomEvent<GalleryAuthDetail>).detail ?? {};
     isCreator = user?.role === "creator";
@@ -944,29 +1041,42 @@ export function mountGallery(root: HTMLElement): void {
   const basketCount = root.querySelector<HTMLElement>(".gallery-basket__count");
   const basketHint = root.querySelector<HTMLElement>(".gallery-basket__hint");
   const basketGo = root.querySelector<HTMLButtonElement>(".gallery-basket__go");
+  const basketClear = root.querySelector<HTMLElement>(".gallery-basket__clear");
 
   const syncBasket = (): void => {
     // 카드는 "더 보기"로 다시 그려지므로, 담긴 표시는 그릴 때마다 상태에서 되살린다.
-    for (const button of root.querySelectorAll<HTMLElement>("button[data-pick]")) {
-      const picked = basket.has(button.dataset.pick ?? "");
+    for (const button of root.querySelectorAll<HTMLButtonElement>("button[data-pick]")) {
+      // 이미 홍보물에 들어 있으면 담김으로 잠근다. 다시 담아도 스튜디오가 걸러내므로 헛손질이 된다.
+      const locked = studioPhotoUrls.has(button.dataset.pickUrl ?? "");
+      const picked = locked || basket.has(button.dataset.pick ?? "");
+      button.disabled = locked;
       button.dataset.picked = String(picked);
       button.setAttribute("aria-pressed", String(picked));
       button.textContent = picked ? "담김" : "담기";
+      const title = button.getAttribute("aria-label")?.replace(/ (담기|이미 담김)$/, "") ?? "";
+      button.setAttribute("aria-label", `${title} ${locked ? "이미 담김" : "담기"}`);
     }
     if (!basketBar || !basketCount || !basketGo) return;
-    basketBar.hidden = basket.size === 0;
-    basketCount.textContent = `담김 ${basket.size}/${MAX_STUDIO_PHOTOS}`;
+    // 더 담으러 온 걸음이면 하나도 안 담아도 띠를 띄운다 — 담지 않고 돌아갈 길이 여기뿐이다.
+    basketBar.hidden = basket.size === 0 && !addingToStudio;
+    const leavingEmpty = addingToStudio && basket.size === 0;
+    if (basketClear) basketClear.hidden = leavingEmpty;
+    // 홍보물에 이미 들어 있는 것까지 세어야 상한에 얼마나 남았는지가 맞는다.
+    basketCount.textContent = `담김 ${studioPhotoUrls.size + basket.size}/${MAX_STUDIO_PHOTOS}`;
     // 어느 사진이 대표인지 이름으로 알린다. 여기서 알아야 순서를 고칠 수 있고,
     // 스튜디오로 넘어간 뒤에는 담는 순서 말고 대표를 바꿀 방법이 없다.
     if (basketHint) {
       const [first] = basket.values();
-      basketHint.textContent = first
-        ? `첫 장 「${first.title}」이 대표입니다 — 피드 대표 사진과 숏폼에 쓰입니다. 카드뉴스는 담은 것을 모두 씁니다.`
-        : "";
+      // 더하는 중이면 대표는 이미 홍보물에 있는 첫 장이다. 여기 첫 장은 뒤에 붙을 뿐이다.
+      basketHint.textContent = leavingEmpty ? "홍보물에 사진을 더 담는 중입니다. 담을 것을 고르거나 그냥 돌아가세요."
+        : !first ? ""
+          : studioPhotoUrls.size > 0
+            ? `담은 ${basket.size}장이 지금 홍보물 뒤에 붙습니다.`
+            : `첫 장 「${first.title}」이 대표입니다. 카드뉴스는 담은 것을 모두 씁니다.`;
     }
-    basketGo.textContent = isCreator
-      ? `담은 ${basket.size}장으로 홍보물 만들기`
-      : `로그인하고 담은 ${basket.size}장으로 만들기`;
+    basketGo.textContent = leavingEmpty
+      ? "담지 않고 돌아가기"
+      : ctaLabel(isCreator, { picked: false, count: basket.size, inStudio: studioPhotoUrls.size }, addingToStudio);
   };
 
   const togglePick = (photoId: string): void => {
@@ -974,9 +1084,15 @@ export function mountGallery(root: HTMLElement): void {
       syncBasket();
       return;
     }
-    if (basket.size >= MAX_STUDIO_PHOTOS) {
+    // 이미 홍보물에 들어 있는 것까지 세야 한다. 바구니만 세면 상한을 넘겨 담긴다.
+    if (studioPhotoUrls.size + basket.size >= MAX_STUDIO_PHOTOS) {
+      const room = MAX_STUDIO_PHOTOS - studioPhotoUrls.size;
       window.dispatchEvent(new CustomEvent("promhub:notice", {
-        detail: { message: `사진은 한 번에 ${MAX_STUDIO_PHOTOS}장까지 담을 수 있습니다.` },
+        detail: {
+          message: studioPhotoUrls.size > 0
+            ? `홍보물에 이미 ${studioPhotoUrls.size}장이 있어 ${Math.max(room, 0)}장까지 더 담을 수 있습니다.`
+            : `사진은 한 번에 ${MAX_STUDIO_PHOTOS}장까지 담을 수 있습니다.`,
+        },
       }));
       return;
     }
@@ -1000,7 +1116,8 @@ export function mountGallery(root: HTMLElement): void {
   const sendBasketToStudio = (): void => {
     if (basket.size === 0) return;
     const picked = [...basket.values()];
-    window.dispatchEvent(new CustomEvent("promhub:studio-photo-selected", { detail: { photos: picked } }));
+    window.dispatchEvent(new CustomEvent("promhub:studio-photo-selected", { detail: { photos: picked, append: addingToStudio } }));
+    forgetStudioPhotos();
     window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "studio" } }));
     basket.clear();
     syncBasket();
@@ -1243,6 +1360,13 @@ export function mountGallery(root: HTMLElement): void {
       return;
     }
     if (basketAction === "go") {
+      // 하나도 안 담았으면 보낼 것이 없다. 잠금만 풀고 만들던 자리로 되돌아간다.
+      if (addingToStudio && basket.size === 0) {
+        forgetStudioPhotos();
+        syncBasket();
+        window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "studio" } }));
+        return;
+      }
       sendBasketToStudio();
       return;
     }
@@ -1275,6 +1399,7 @@ export function mountGallery(root: HTMLElement): void {
           picked: basket.has(photo.id),
           count: basket.size,
           firstTitle: [...basket.values()][0]?.title,
+          inStudio: studioPhotoUrls.size,
         });
         openPhotoDialog(photo, pickState(), () => {
           togglePick(photo.id);
