@@ -95,6 +95,13 @@ function publicHttpsUrl(value: string | undefined, publicApiOrigin: string): str
   }
 }
 
+/**
+ * 서버가 직접 내려받아 YouTube로 흘려보낼 영상 주소. 우리가 만든 것만 받는다.
+ *
+ * ⚠️ `.amazonaws.com` 으로만 걸러서는 부족하다 — S3 버킷도 API Gateway 주소도 누구나 만들 수 있어
+ * 그 조건이면 남의 것도 통과한다. 렌더 서비스가 쓰는 이름까지 함께 본다.
+ * content-studio-routes.ts의 isRenderOutputUrl과 같은 기준이어야 한다.
+ */
 function uploadableVideoUrl(value: string | undefined, publicApiOrigin: string): string | undefined {
   const resolved = publicHttpsUrl(value, publicApiOrigin);
   if (!resolved) return undefined;
@@ -102,7 +109,7 @@ function uploadableVideoUrl(value: string | undefined, publicApiOrigin: string):
   const ownHost = new URL(publicApiOrigin).hostname;
   const allowed = url.hostname === ownHost
     || url.hostname.endsWith(".shotstack.io")
-    || url.hostname.endsWith(".amazonaws.com");
+    || (url.hostname.startsWith("shotstack-") && url.hostname.endsWith(".amazonaws.com"));
   return allowed ? url.href : undefined;
 }
 
@@ -223,7 +230,9 @@ async function publishYouTube(
   videoUrl: string,
 ): Promise<{ remoteId: string; remoteUrl: string }> {
   const transferSignal = AbortSignal.timeout(10 * 60_000);
-  const source = await fetch(videoUrl, { redirect: "follow", signal: transferSignal });
+  // ⚠️ 리다이렉트를 따라가면 위에서 호스트를 확인한 의미가 없어진다 —
+  // 허용된 주소가 다른 곳으로 넘겨 버리면 서버가 아무 데나 대신 요청하는 창구가 된다.
+  const source = await fetch(videoUrl, { redirect: "error", signal: transferSignal });
   if (!source.ok || !source.body) throw new Error(`숏폼 영상을 가져오지 못했습니다. (${source.status})`);
   const contentType = source.headers.get("content-type")?.split(";", 1)[0] || "video/mp4";
   if (!contentType.startsWith("video/") && contentType !== "application/octet-stream") {
