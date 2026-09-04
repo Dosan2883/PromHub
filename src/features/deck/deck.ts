@@ -330,12 +330,28 @@ function staleMarkup(data: LeaderboardData): string {
   if (stale.length === 0) return "";
   const names = stale.map((account: SocialAccount) => PLATFORM_LABELS[account.platform] ?? account.platform).join(" · ");
   const rest = data.accounts.filter((account) => account.connected).length - stale.length;
+  /**
+   * ⚠️ 연결된 채널이 **전부** 묵으면 문장 둘이 같이 거짓이 된다.
+   *   ① 제목의 「만」은 「나머지는 새 값이다」를 뜻하는데 나머지가 없다.
+   *   ② 「나머지 0개 채널은 … 들어온 값입니다」는 **가리킬 대상이 없는 문장**이다.
+   * 그래서 문구만 바꾸지 않고 ②는 **줄째로 뺀다** — 0을 다른 말로 적는 것이 아니라,
+   * 할 말이 없으면 안 하는 것이 맞다. 「다시 시도하거나 그대로 볼 수 있습니다」는
+   * 두 경우 다 필요해서 남긴다.
+   * ⚠️ 붉은 면으로 바꾸지도 않는다 — 전부 묵었어도 **값은 보인다**(위 주석·시안 5절).
+   *    아무것도 못 받은 오류(blockErrorMarkup)와는 여전히 다른 상태다.
+   */
+  const title = rest === 0
+    ? `${escapeHtml(names)} 채널이 예전 값입니다`
+    : `${escapeHtml(names)} 채널만 예전 값입니다`;
+  const restLine = rest === 0
+    ? ""
+    : `나머지 ${rest}개 채널은 ${escapeHtml(syncedRelative(data.generatedAt))} 들어온 값입니다. `;
   return `
       <section class="deck-stale" role="status">
         <span class="deck-stale__mark" aria-hidden="true">!</span>
         <div class="deck-stale__copy">
-          <p class="deck-stale__title">${escapeHtml(names)} 채널만 예전 값입니다</p>
-          <p class="deck-stale__text">나머지 ${rest}개 채널은 ${escapeHtml(syncedRelative(data.generatedAt))} 들어온 값입니다. 다시 시도하거나 그대로 볼 수 있습니다.</p>
+          <p class="deck-stale__title">${title}</p>
+          <p class="deck-stale__text">${restLine}다시 시도하거나 그대로 볼 수 있습니다.</p>
         </div>
         <div class="deck-stale__actions">
           <button class="deck-stale__retry" type="button" data-action="reload">다시 동기화</button>
