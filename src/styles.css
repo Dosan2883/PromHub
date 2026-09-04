@@ -166,6 +166,14 @@ body { margin: 0; min-width: 320px; }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.48; }
+/* ⚠️ select 도 누르는 것이다. 저장소의 select 스물하나 어디에도 cursor 규칙이 없어
+   전부 default 였다 — 한곳만 고치면 「일부만 있음」이 되어 새 select 를 만들 때
+   어느 쪽을 따를지 모르게 된다. 그래서 button 옆에 짝으로 둔다.
+   ⚠️ opacity 는 주지 않는다. button:disabled 는 0.48 을 함께 주지만, 그것까지 따라가면
+   화면이 눈에 띄게 바뀐다 — 여기서 바꾸는 것은 **커서뿐**이다.
+   ⚠️ disabled 인 select 가 실제로 있다(auth.ts:250 시·군 선택, auth.ts:526 이 토글한다). */
+select { cursor: pointer; }
+select:disabled { cursor: not-allowed; }
 img, video { max-width: 100%; }
 #app { overflow: hidden; }
 

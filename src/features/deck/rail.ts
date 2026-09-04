@@ -148,7 +148,11 @@ function topbarMarkup(): string {
   return `
     <div class="deck-topbar">
       <div class="deck-topbar__row">
-        <button class="deck-topbar__menu" type="button" data-action="rail-open" aria-label="메뉴 열기">☰</button>
+        <!-- ⚠️ aria-expanded 는 여기서 false 로 시작하고 applyRail() 이 갱신한다.
+             topbarMarkup 은 인자를 안 받아 railOpen 을 모른다 — 계정 메뉴가
+             applyAccountMenu() 에서 속성만 손대는 것과 같은 자리다(55절 관례). -->
+        <button class="deck-topbar__menu" type="button" data-action="rail-open"
+          aria-expanded="false" aria-label="메뉴 열기">☰</button>
         <button class="deck-topbar__brand" type="button" data-screen="home" aria-label="홈으로">
           <span class="deck-topbar__mark" aria-hidden="true"></span>
           <span class="deck-topbar__name">PromHub</span>
@@ -199,6 +203,9 @@ export function mountRail(root: HTMLElement): void {
     document.documentElement.dataset.railOpen = String(railOpen);
     const rail = root.querySelector<HTMLElement>(".deck__rail");
     if (rail) rail.inert = NARROW.matches && !railOpen;
+    // ⚠️ ☰ 는 여닫는 패널을 여는 단추다 — 55절 관례대로 상태를 알린다.
+    //    사진첩 단추 · 모델 단추 · 계정 메뉴가 이미 aria-expanded 를 쓴다.
+    root.querySelector('[data-action="rail-open"]')?.setAttribute("aria-expanded", String(railOpen));
   };
 
   const render = (): void => {
