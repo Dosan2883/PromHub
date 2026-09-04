@@ -1,5 +1,6 @@
 import { getCurrentUser } from "../auth/auth-state";
-import { fetchPhotos } from "../gallery/gallery-api";
+import { fetchPhotos, fetchTourismPhotoStatus } from "../gallery/gallery-api";
+import { GALLERY_REGIONS } from "../gallery/region-data";
 import type { Photo } from "../gallery/types";
 import { fetchLeaderboard, fetchLeaderboardPost } from "../leaderboard/leaderboard-api";
 import { bindPostDialog, closePostDialog, openPostDialog } from "../leaderboard/post-dialog";
@@ -119,12 +120,27 @@ function storedModelProvider(slot: "copy" | "cardNews" | undefined, fallback: st
 }
 
 /**
- * 서랍 지역 칩. 사진첩 본 화면(gallery.ts)의 REGIONS 와 같은 목록이다 —
+ * 서랍 지역 칩. 사진첩 본 화면(gallery.ts)과 **같은 목록을 그대로 가져다 쓴다** —
  * 같은 기능이 두 곳에서 다르게 걸리면 안 된다. 320px 폭에서 두 줄이 되는 것은 감수한다.
  * 시안이 3개만 그린 것은 자리표시자다(패널에 PLACEHOLDER 라고 적혀 있다).
+ *
+ * ⚠️ 예전에는 이름 일곱 개를 여기 따로 적어 두고 주석으로만 「사진첩과 같다」고 했다.
+ * 사진첩이 열일곱 곳으로 늘고 광주가 전남과 합쳐졌을 때 이쪽은 그대로 남아 조용히 갈라졌다.
+ * 베껴 적지 말고 가져다 쓴다.
+ *
+ * 시/군/구까지는 두지 않는다 — 서랍은 좁아 칩이 한 줄 더 늘면 사진 자리를 먹는다.
+ * 좁혀 찾는 일은 사진첩 본 화면이 맡고, 서랍은 소재를 훑는 자리다.
  */
-const DRAWER_REGIONS = ["전체", "서울", "부산", "강원", "충청", "전라", "경상", "제주"];
-const ALL_REGIONS = DRAWER_REGIONS[0];
+const ALL_REGIONS = "전체";
+const DRAWER_REGIONS: Array<{ label: string; query: string }> = [
+  { label: ALL_REGIONS, query: "" },
+  ...GALLERY_REGIONS.map((region) => ({ label: region.label, query: region.query })),
+];
+
+/** 칩에 보이는 이름으로 검색어를 찾는다. 「전체」이거나 모르는 이름이면 지역을 안 건다. */
+function drawerRegionQuery(label: string): string {
+  return DRAWER_REGIONS.find((item) => item.label === label)?.query ?? "";
+}
 
 /**
  * 한 번에 담을 수 있는 사진 수. 사진첩의 MAX_STUDIO_PHOTOS 와 같은 값이어야 한다 —
@@ -673,7 +689,7 @@ function drawerBodyMarkup(state: DrawerState, selected: Photo[], region: string,
 
 function drawerMarkup(state: DrawerState, selected: Photo[], region: string, keyword: string): string {
   const chips = DRAWER_REGIONS.map((item) => `
-            <button class="deck-drawer__chip" type="button" data-region="${escapeHtml(item)}" data-active="${item === region}" aria-pressed="${item === region}">${escapeHtml(item)}</button>`).join("");
+            <button class="deck-drawer__chip" type="button" data-region="${escapeHtml(item.label)}" data-active="${item.label === region}" aria-pressed="${item.label === region}">${escapeHtml(item.label)}</button>`).join("");
   const count = selected.length;
   return `
       <div class="deck-drawer__head">
@@ -1411,8 +1427,10 @@ export function mountDeck(root: HTMLElement): void {
     drawer = { kind: "loading" };
     render();
     try {
+      // 칩에 보이는 이름과 검색에 보낼 이름이 다른 곳이 있다 — 「충북」은 「충청북도」라야 잡힌다.
+      const regionQuery = drawerRegionQuery(drawerRegion);
       const page = await fetchPhotos(1, {
-        ...(drawerRegion === ALL_REGIONS ? {} : { region: drawerRegion }),
+        ...(regionQuery ? { region: regionQuery } : {}),
         ...(drawerKeyword ? { keyword: drawerKeyword } : {}),
       }, controller.signal);
       if (controller.signal.aborted) return;
@@ -1423,6 +1441,47 @@ export function mountDeck(root: HTMLElement): void {
     }
     render();
   };
+
+  /**
+   * 관광공사 목록에 있지만 원본이 사라진 사진을 서랍에서 뺀다.
+   *
+   * 지역에 따라 아주 많다 — 전라를 고르면 첫 열두 장 중 아홉 장이 그렇다. 안 빼면 깨진 그림이
+   * 그대로 늘어서고, 더 나쁜 것은 그것을 담아 홍보물까지 들고 갈 수 있다는 점이다.
+   * 사진첩 본 화면(gallery.ts)이 같은 일을 하고 있었는데 이 서랍에만 없었다.
+   */
+  const checkedPhotoIds = new Set<string>();
+
+  const dropMissingPhoto = (photoId: string): void => {
+    if (drawer.kind !== "ready") return;
+    const remaining = drawer.photos.filter((item) => item.id !== photoId);
+    if (remaining.length === drawer.photos.length) return;
+    drawer = { kind: "ready", photos: remaining };
+    // 담아 둔 것이면 함께 뺀다. 안 빼면 화면에서 사라진 사진이 홍보물로 넘어간다.
+    selected = selected.filter((item) => item.id !== photoId);
+    render();
+  };
+
+  /**
+   * 브라우저의 image error 에는 HTTP 상태가 없어 서버에 원본 상태만 물어본다.
+   * 404 면 목록에서 빼고, 그 밖의 실패(일시적인 것일 수 있다)는 그대로 둔다.
+   * ⚠️ error 는 버블링하지 않아 캡처 단계에서 받는다. render() 가 요소를 갈아 끼워도
+   * root 에 걸어 두면 계속 듣는다.
+   */
+  root.addEventListener("error", (event) => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || !image.classList.contains("deck-drawer__image")) return;
+    const photoId = image.closest<HTMLElement>(".deck-drawer__thumb")?.dataset.photoId;
+    const imageUrl = image.currentSrc || image.src;
+    if (!photoId || !imageUrl || checkedPhotoIds.has(photoId)) return;
+    checkedPhotoIds.add(photoId);
+
+    void fetchTourismPhotoStatus(imageUrl)
+      .then((result) => {
+        if (result.status === "missing" && result.statusCode === 404) dropMissingPhoto(photoId);
+      })
+      .catch(() => undefined)
+      .finally(() => checkedPhotoIds.delete(photoId));
+  }, true);
 
   /** 다시 누르면 풀린다. 순번은 담은 차례라 중간을 빼면 뒤가 앞으로 당겨진다. */
   const toggleSelected = (photoId: string): void => {
