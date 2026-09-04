@@ -1,62 +1,13 @@
 import heroCardNews from "../../assets/hero-cardnews.jpg";
-import type { HomeAuthDetail, HomeCard, HomeCardFoot, HomeCardIcon, HomeMockup, HomePhotoId, HomePhotoMockup, WorkflowStep } from "./types";
+import type { HomeAuthDetail, HomeBrowsePhoto, HomeFormat, WorkflowStep } from "./types";
 
 /**
- * 목업 사진.
- * feed는 사진첩의 관광공사 사진(고창 병바위)을 소재로 PromHub에서 만든 카드뉴스다.
- * import로 걸어야 빌드 때 해시 파일명으로 번들되어 배포 후에도 살아 있다.
- * short는 아직 Unsplash 임시 이미지이며, 숏폼 결과물이 나오면 같은 방식으로 교체한다.
+ * 히어로와 캐러셀에 쓰는 사진.
+ * heroCardNews는 관광공사 사진(고창 병바위)을 소재로 PromHub에서 만든 카드뉴스라 실제 자산이다.
+ * shortStreet는 아직 Unsplash 임시 이미지이며, 실제 생성된 홍보물이 쌓이면
+ * 캐러셀 목록을 그 게시물 API 응답으로 교체한다.
  */
-const MOCKUP_IMAGES: Record<HomePhotoId, string> = {
-  feed: heroCardNews,
-  short: "https://images.unsplash.com/photo-1533050487297-09b450131914?auto=format&fit=crop&w=900&q=80",
-};
-
-/**
- * 목업에 들어가는 더미 문구. "GANGNEUNG · 1/6" 같은 값은 실제 데이터가 아니라 시안용 라벨이며,
- * 관광 데이터 연동 시 이 배열을 API 응답으로 교체한다.
- */
-const MOCKUPS: HomeMockup[] = [
-  {
-    kind: "photo",
-    id: "feed",
-    imageUrl: MOCKUP_IMAGES.feed,
-    imageAlt: "고창 병바위와 그 아래 한옥 정자",
-    label: "GOCHANG · 1/3",
-    spec: "1080×1080",
-    headline: ["고창의 숨겨진", "보물, 병바위"],
-    sub: "바위 아래 정자에서 쉬어 가는 여름 산책길",
-    captionName: "인스타그램 피드",
-    ratio: "1:1",
-    source: "한국관광공사 실사진 기반",
-  },
-  {
-    kind: "photo",
-    id: "short",
-    imageUrl: MOCKUP_IMAGES.short,
-    imageAlt: "해 질 무렵의 거리",
-    label: "0:00 / 0:22 · 1080×1920",
-    headline: ["해 지는 순간에만", "열리는 야시장"],
-    captionName: "숏폼",
-    ratio: "9:16",
-    progress: 3,
-  },
-  {
-    kind: "text",
-    id: "text",
-    label: "GENERATED TEXT",
-    badge: "KO",
-    body: "해가 지면 바다가 켜집니다. 파도 소리 옆에서 열리는 여름 야시장, 8월의 저녁을 이곳에서 보내보세요.",
-    tags: [
-      { label: "#여름밤바다", tone: "violet" },
-      { label: "#야시장", tone: "pink" },
-      { label: "#로컬푸드", tone: "mint" },
-      { label: "#8월여행", tone: "amber" },
-    ],
-    captionName: "문구 · 해시태그",
-    ratio: "TXT",
-  },
-];
+const shortStreet = "https://images.unsplash.com/photo-1533050487297-09b450131914?auto=format&fit=crop&w=900&q=80";
 
 const WORKFLOW_STEPS: WorkflowStep[] = [
   { id: "brief", index: "01", name: "주제 입력", description: "축제명과 타깃, 톤만 선택합니다" },
@@ -65,137 +16,39 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
   { id: "publish", index: "04", name: "배포", description: "여러 채널로 한 번에 내보냅니다" },
 ];
 
-const HOME_CARDS: HomeCard[] = [
+const FORMATS: HomeFormat[] = [
   {
-    id: "studio",
-    index: "01 · 주력",
-    title: "홍보물 만들기",
-    description: "주제만 입력하면 문구·카드뉴스·숏폼을 자동 생성합니다.",
-    icon: "plus",
+    id: "text",
     tone: "violet",
-    status: "ready",
-    primary: true,
-    screen: "studio",
-    foot: { kind: "tags", tags: ["문구", "카드뉴스", "숏폼"] },
+    icon: "text",
+    title: "한 번에 완성되는<br>문구와 해시태그",
+    description: "축제명만 입력해도 채널 톤에 맞춘 게시글 문구와 해시태그가 자동으로 만들어집니다.",
   },
   {
-    id: "feed",
-    index: "02",
-    title: "홍보물 피드",
-    description: "저장된 홍보물 모아보기.",
-    icon: "grid",
+    id: "card-news",
     tone: "pink",
-    status: "ready",
-    primary: false,
-    screen: "feed",
-    foot: { kind: "swatches" },
+    icon: "image",
+    title: "채널 규격에 맞춘<br>카드뉴스 이미지",
+    description: "실제 한국관광공사 사진을 기반으로 2048×2048 정사각형 카드뉴스 이미지를 즉시 생성합니다.",
   },
   {
-    id: "dashboard",
-    index: "03",
-    title: "성과 대시보드",
-    description: "채널별 노출과 반응 추이.",
-    icon: "bars",
+    id: "short-form",
     tone: "mint",
-    status: "ready",
-    primary: false,
-    screen: "dashboard",
-    foot: { kind: "chart" },
+    icon: "play",
+    title: "완성도 높은<br>9:16 숏폼 영상",
+    description: "카드뉴스와 AI 대본을 이어 15초 분량의 9:16 숏폼 영상까지 자동으로 완성합니다.",
   },
-  {
-    id: "tourism-data",
-    index: "04",
-    title: "관광 데이터",
-    description: "관광공사 실사진과 오디오 해설.",
-    icon: "ring",
-    tone: "amber",
-    status: "ready",
-    primary: false,
-    screen: "gallery",
-    foot: { kind: "label", text: "KTO OPEN API" },
-  },
+];
+
+const BROWSE_PHOTOS: HomeBrowsePhoto[] = [
+  { id: "feed", src: heroCardNews, alt: "고창 병바위와 그 아래 한옥 정자", title: "고창의 숨겨진 보물, 병바위", tag: "카드뉴스" },
+  { id: "short", src: shortStreet, alt: "해 질 무렵의 거리", title: "해 지는 순간의 야시장", tag: "숏폼" },
 ];
 
 function escapeHtml(value: string): string {
   const element = document.createElement("span");
   element.textContent = value;
   return element.innerHTML;
-}
-
-function headline(lines: string[]): string {
-  return lines.map(escapeHtml).join("<br>");
-}
-
-function mockupImage(mockup: HomePhotoMockup): string {
-  return `<img class="home-mock__image" src="${escapeHtml(mockup.imageUrl)}" alt="${escapeHtml(mockup.imageAlt)}" loading="lazy" />`;
-}
-
-function mockupCaption(mockup: HomeMockup): string {
-  const source = mockup.kind === "photo" ? mockup.source : undefined;
-  const meta = source
-    ? `
-            <span class="home-mock__meta">
-              <span class="home-mock__source">${escapeHtml(source)}</span>
-              <span class="home-mock__ratio">${escapeHtml(mockup.ratio)}</span>
-            </span>`
-    : `<span class="home-mock__ratio">${escapeHtml(mockup.ratio)}</span>`;
-
-  return `
-          <figcaption class="home-mock__caption">
-            <span class="home-mock__name">${escapeHtml(mockup.captionName)}</span>${meta}
-          </figcaption>`;
-}
-
-function mockup(item: HomeMockup, position: number): string {
-  const reveal = `home-reveal home-reveal--${position}`;
-
-  if (item.kind === "photo" && item.id === "short") {
-    const bars = Array.from({ length: item.progress ?? 3 }, (_, index) =>
-      `<span class="home-mock__bar ${index === 0 ? "home-mock__bar--on" : ""}"></span>`).join("");
-    return `
-        <figure class="home-mock home-mock--short ${reveal}">
-          <div class="home-mock__frame">
-            ${mockupImage(item)}
-            <span class="home-mock__progress" aria-hidden="true">${bars}</span>
-            <div class="home-mock__body">
-              <span class="home-mock__time">${escapeHtml(item.label)}</span>
-              <p class="home-mock__headline">${headline(item.headline)}</p>
-            </div>
-          </div>${mockupCaption(item)}
-        </figure>`;
-  }
-
-  if (item.kind === "text") {
-    const chips = item.tags
-      .map((tag) => `<span class="home-mock__tag" data-tone="${escapeHtml(tag.tone)}">${escapeHtml(tag.label)}</span>`)
-      .join("");
-    return `
-        <figure class="home-mock home-mock--text ${reveal}">
-          <div class="home-mock__card">
-            <div class="home-mock__top">
-              <span class="home-mock__label home-mock__label--accent">${escapeHtml(item.label)} · ${item.body.length}자</span>
-              <span class="home-mock__badge">${escapeHtml(item.badge)}</span>
-            </div>
-            <p class="home-mock__text">${escapeHtml(item.body)}</p>
-            <div class="home-mock__tags">${chips}</div>
-          </div>${mockupCaption(item)}
-        </figure>`;
-  }
-
-  return `
-        <figure class="home-mock home-mock--feed ${reveal}">
-          <div class="home-mock__frame">
-            ${mockupImage(item)}
-            <div class="home-mock__top">
-              <span class="home-mock__label">${escapeHtml(item.label)}</span>
-              ${item.spec ? `<span class="home-mock__spec">${escapeHtml(item.spec)}</span>` : ""}
-            </div>
-            <div class="home-mock__body">
-              <p class="home-mock__headline">${headline(item.headline)}</p>
-              ${item.sub ? `<p class="home-mock__sub">${escapeHtml(item.sub)}</p>` : ""}
-            </div>
-          </div>${mockupCaption(item)}
-        </figure>`;
 }
 
 function workflow(): string {
@@ -209,119 +62,116 @@ function workflow(): string {
               </li>`).join("");
 
   return `
-        <div class="home-workflow home-reveal home-reveal--4">
+        <div class="home-workflow home-reveal home-reveal--3">
           <p class="home-workflow__label">WORKFLOW</p>
           <ol class="home-workflow__steps">${steps}
           </ol>
         </div>`;
 }
 
-/** 원형 아이콘. 도형 개수만 다르고 모양은 CSS가 만든다. */
-const ICON_GLYPHS: Record<HomeCardIcon, number> = { plus: 2, grid: 4, bars: 3, ring: 1 };
-
-function cardIcon(icon: HomeCardIcon): string {
-  const glyphs = Array.from({ length: ICON_GLYPHS[icon] }, () => '<span class="feature-card__glyph"></span>').join("");
-  return `<span class="feature-card__icon feature-card__icon--${escapeHtml(icon)}" aria-hidden="true">${glyphs}</span>`;
-}
-
-function cardFoot(foot: HomeCardFoot): string {
-  if (foot.kind === "tags") {
-    return `<span class="feature-card__tags">${foot.tags
-      .map((tag) => `<span class="feature-card__tag">${escapeHtml(tag)}</span>`)
-      .join("")}</span>`;
-  }
-  if (foot.kind === "swatches") {
+/** 형식 카드 아이콘. 도형은 흰색 자식 span으로 조합해 기존 feature-card 아이콘과 같은 방식을 쓴다. */
+function formatIcon(icon: HomeFormat["icon"]): string {
+  if (icon === "text") {
     return `
-            <span class="feature-card__swatches" aria-hidden="true">${MOCKUPS
-              .filter((item) => item.kind === "photo")
-              .map((item) => `
-              <span class="feature-card__swatch"><img src="${escapeHtml(item.imageUrl)}" alt="" loading="lazy" /></span>`)
-              .join("")}
-            </span>`;
+          <span class="home-format__icon home-format__icon--text" aria-hidden="true">
+            <span class="home-format__glyph"></span>
+            <span class="home-format__glyph"></span>
+            <span class="home-format__glyph"></span>
+          </span>`;
   }
-  if (foot.kind === "chart") {
+  if (icon === "image") {
     return `
-            <span class="feature-card__chart" aria-hidden="true">
-              <span class="feature-card__bar"></span>
-              <span class="feature-card__bar"></span>
-              <span class="feature-card__bar"></span>
-              <span class="feature-card__bar"></span>
-              <span class="feature-card__bar"></span>
-            </span>`;
+          <span class="home-format__icon home-format__icon--image" aria-hidden="true">
+            <span class="home-format__glyph"></span>
+          </span>`;
   }
-  return `<span class="feature-card__label">${escapeHtml(foot.text)}</span>`;
-}
-
-/**
- * 히어로 주 버튼 문구. 누르면 로그인 화면으로 간다는 사실을 이름이 미리 말한다.
- * "만들기"라고 해 놓고 로그인이 나오면 어긋나 보이고, 네비게이션에 없는
- * 메뉴가 홈에만 있는 것도 모순처럼 읽힌다.
- */
-const CTA_LABEL = {
-  creator: "홍보물 만들기",
-  guest: "로그인하고 시작하기",
-} as const;
-
-/**
- * 계정 상태를 화면에 반영한다. 홈 전체를 다시 그리지 않고 두 곳만 고쳐 쓴다 —
- * 다시 그리면 등장 애니메이션이 처음부터 재생되고 스크롤 위치도 흔들린다.
- */
-function syncAuthUi(root: HTMLElement, role?: string): void {
-  const isCreator = role === "creator";
-  const cta = root.querySelector<HTMLElement>(".home-hero__cta");
-  if (cta) cta.textContent = isCreator ? CTA_LABEL.creator : CTA_LABEL.guest;
-
-  const badge = root.querySelector<HTMLElement>("[data-auth-badge]");
-  if (badge) badge.hidden = isCreator;
-
-  const dashboardCard = root.querySelector<HTMLElement>('[data-card-id="dashboard"]');
-  if (dashboardCard) dashboardCard.hidden = role !== "creator";
-
-  const featureCount = root.querySelector<HTMLElement>(".home-features__count");
-  if (featureCount) featureCount.textContent = role === "creator" ? "04 ITEMS · ALL READY" : "03 ITEMS · ALL READY";
-}
-
-function featureCard(card: HomeCard, position: number): string {
-  const isReady = card.status === "ready";
-  const modifiers = [
-    `feature-card--${card.tone}`,
-    card.primary ? "feature-card--primary" : "",
-    isReady ? "" : "feature-card--preparing",
-  ].filter(Boolean).join(" ");
-
   return `
-        <button
-          class="feature-card ${modifiers} home-reveal home-reveal--${position}"
-          type="button"
-          data-card-id="${escapeHtml(card.id)}"
-          data-status="${escapeHtml(card.status)}"
-          ${isReady && card.screen ? `data-screen="${escapeHtml(card.screen)}"` : ""}
-          ${isReady ? "" : 'aria-disabled="true"'}>
-          <span class="feature-card__head">
-            ${cardIcon(card.icon)}
-            ${card.screen === "studio"
-              ? '<span class="feature-card__badge" data-auth-badge hidden>로그인 필요</span>'
-              : ""}
-            ${isReady
-              ? '<span class="feature-card__arrow" aria-hidden="true">→</span>'
-              : '<span class="feature-card__badge">준비 중</span>'}
-          </span>
-          <span class="feature-card__id">
-            <span class="feature-card__index">${escapeHtml(card.index)}</span>
-            <span class="feature-card__title">${escapeHtml(card.title)}</span>
-          </span>
-          <span class="feature-card__description">${escapeHtml(card.description)}</span>
-          <span class="feature-card__foot">${cardFoot(card.foot)}</span>
-        </button>`;
+          <span class="home-format__icon home-format__icon--play" aria-hidden="true">
+            <span class="home-format__glyph"></span>
+          </span>`;
+}
+
+function formatCard(format: HomeFormat, position: number): string {
+  return `
+        <div class="home-format home-format--${escapeHtml(format.tone)} home-reveal home-reveal--${position}">
+          <p class="home-format__title">${format.title}</p>
+          <p class="home-format__description">${escapeHtml(format.description)}</p>
+          ${formatIcon(format.icon)}
+        </div>`;
+}
+
+const STORY_DURATION_MS = 3_000;
+
+/** 상단 세그먼트 바. react-native-story-carousel의 진행바를 그대로 본떴다 — 스토리마다 칸 하나. */
+function storySegments(): string {
+  return BROWSE_PHOTOS.map(() => `
+          <span class="home-story__segment"><span class="home-story__fill" data-story-fill></span></span>`).join("");
+}
+
+/** 스토리 아래 캡슐형 페이지 인디케이터. 활성 점만 길쭉한 알약 모양으로 늘어난다. */
+function storyDots(): string {
+  return BROWSE_PHOTOS.map((_, index) => `
+          <span class="home-story-dots__dot" data-story-dot="${index}"></span>`).join("");
 }
 
 /**
- * 스크롤 등장. 히어로는 즉시, 기능 카드는 뷰포트에 들어올 때 재생한다.
+ * react-native-story-carousel과 같은 동작을 순수 DOM으로 구현한다:
+ * 한 번에 스토리 하나만 보여 주고, 그 스토리의 진행바가 다 채워지면 다음으로 넘어간다.
+ * duration이 지나면 자동 재생, 마지막 다음은 첫 스토리로 돌아간다.
+ */
+function startBrowseStory(root: HTMLElement): void {
+  const story = root.querySelector<HTMLElement>("[data-story]");
+  const image = root.querySelector<HTMLImageElement>("[data-story-image]");
+  const title = root.querySelector<HTMLElement>("[data-story-title]");
+  const tag = root.querySelector<HTMLElement>("[data-story-tag]");
+  const fills = Array.from(root.querySelectorAll<HTMLElement>("[data-story-fill]"));
+  const dots = Array.from(root.querySelectorAll<HTMLElement>("[data-story-dot]"));
+  if (!story || !image || !title || !tag || fills.length !== BROWSE_PHOTOS.length || fills.length === 0) return;
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let timer: number | undefined;
+
+  const setFill = (index: number, width: "0%" | "100%", animated: boolean): void => {
+    const fill = fills[index];
+    fill.style.transition = animated ? `width ${STORY_DURATION_MS}ms linear` : "none";
+    fill.style.width = width;
+  };
+
+  const activate = (index: number): void => {
+    const photo = BROWSE_PHOTOS[index];
+    image.src = photo.src;
+    image.alt = photo.alt;
+    title.textContent = photo.title;
+    tag.textContent = photo.tag;
+
+    fills.forEach((_, segmentIndex) => {
+      if (segmentIndex < index) setFill(segmentIndex, "100%", false);
+      else setFill(segmentIndex, "0%", false);
+    });
+    dots.forEach((dot, dotIndex) => { dot.classList.toggle("home-story-dots__dot--active", dotIndex === index); });
+
+    if (reduceMotion) {
+      setFill(index, "100%", false);
+    } else {
+      // 리플로우를 강제해 "0%"가 실제로 적용된 뒤에 "100%"로 트랜지션을 건다.
+      void fills[index].offsetWidth;
+      setFill(index, "100%", true);
+    }
+
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => activate((index + 1) % BROWSE_PHOTOS.length), STORY_DURATION_MS);
+  };
+
+  activate(0);
+}
+
+/**
+ * 스크롤 등장. 히어로는 즉시, 형식 카드는 뷰포트에 들어올 때 재생한다.
  * IntersectionObserver가 없거나 관찰이 끝내 발동하지 않아도 폴백 타이머가 전부 켜 준다.
  */
 function revealOnScroll(root: HTMLElement): void {
   const hero = Array.from(root.querySelectorAll<HTMLElement>(".home-hero .home-reveal"));
-  const cards = Array.from(root.querySelectorAll<HTMLElement>(".home-features__grid .home-reveal"));
+  const cards = Array.from(root.querySelectorAll<HTMLElement>(".home-formats__grid .home-reveal"));
   const show = (element: HTMLElement): void => { element.dataset.revealed = "true"; };
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -350,38 +200,93 @@ function revealOnScroll(root: HTMLElement): void {
   }, 1_800);
 }
 
+/**
+ * 히어로 주 버튼 문구. 누르면 로그인 화면으로 간다는 사실을 이름이 미리 말한다.
+ * "만들기"라고 해 놓고 로그인이 나오면 어긋나 보이고, 네비게이션에 없는
+ * 메뉴가 홈에만 있는 것도 모순처럼 읽힌다.
+ */
+const CTA_LABEL = {
+  creator: "홍보물 만들기",
+  guest: "로그인하고 시작하기",
+} as const;
+
+/**
+ * 계정 상태를 화면에 반영한다. 홈 전체를 다시 그리지 않고 필요한 곳만 고쳐 쓴다 —
+ * 다시 그리면 등장 애니메이션이 처음부터 재생되고 스크롤 위치도 흔들린다.
+ */
+function syncAuthUi(root: HTMLElement, role?: string): void {
+  const isCreator = role === "creator";
+  const ctaLabel = isCreator ? CTA_LABEL.creator : CTA_LABEL.guest;
+  root.querySelectorAll<HTMLElement>("[data-cta]").forEach((cta) => { cta.textContent = ctaLabel; });
+
+  const performance = root.querySelector<HTMLElement>("[data-performance-section]");
+  if (performance) performance.hidden = !isCreator;
+}
+
 export function mountHome(root: HTMLElement): void {
   root.innerHTML = `
     <div class="home">
-      <section class="home-hero home__band" aria-labelledby="home-title">
-        <div class="home-hero__text">
-          <p class="home-hero__eyebrow home-reveal home-reveal--0">TOURISM PROMOTION SUITE</p>
-          <h1 class="home-hero__title home-reveal home-reveal--1" id="home-title">홍보물 1건으로<br>여러 채널을 한 번에</h1>
-          <p class="home-hero__lead home-reveal home-reveal--2">축제나 관광지 주제만 입력하면 채널별 규격에 맞춘 문구와 카드뉴스, 숏폼 초안이 함께 만들어집니다. 검수하고 바로 배포하세요.</p>
-          <div class="home-hero__actions home-reveal home-reveal--3">
-            <button class="home-hero__cta" type="button" data-screen="studio">${escapeHtml(CTA_LABEL.guest)}</button>
-            <button class="home-hero__link" type="button" data-screen="feed">저장된 홍보물 보기</button>
-          </div>
-          ${workflow()}
+      <section class="home-hero" aria-labelledby="home-title">
+        <div class="home-hero__media" aria-hidden="true">
+          <img class="home-hero__image" src="${heroCardNews}" alt="" />
+          <div class="home-hero__scrim"></div>
         </div>
-
-        <div class="home-gallery">
-          <div class="home-gallery__rail" aria-hidden="true">
-            <span class="home-gallery__dot"></span>
-            <span class="home-gallery__axis">1 SOURCE → 3 FORMATS</span>
-          </div>
-          <div class="home-gallery__grid">${MOCKUPS.map((item, index) => mockup(item, index + 5)).join("")}
-          </div>
+        <div class="home-hero__inner home__band">
+          <h1 class="home-hero__title home-reveal home-reveal--0" id="home-title">하나의 주제로<br>모든 채널을 채우다</h1>
+          <p class="home-hero__lead home-reveal home-reveal--1">한국관광공사 관광 데이터를 기반으로, 축제와 관광지 홍보물을 자동으로 만듭니다.</p>
+          <button class="home-hero__cta home-reveal home-reveal--2" type="button" data-screen="studio" data-cta>${escapeHtml(CTA_LABEL.guest)}</button>
         </div>
       </section>
 
-      <section class="home-features home__band" aria-labelledby="home-features-title">
-        <div class="home-features__head">
-          <h2 class="home-features__title" id="home-features-title">기능</h2>
-          <p class="home-features__count">04 ITEMS · ALL READY</p>
+      <section class="home-generate home__band" aria-labelledby="home-generate-title">
+        <div class="home-generate__intro">
+          <h2 class="home-generate__title" id="home-generate-title">홍보물 제작하기</h2>
+          <p class="home-generate__lead">축제나 관광지 이름만 입력하면 채널별 규격에 맞춘 문구·카드뉴스·숏폼 초안이 한 번에 완성됩니다. 검수 후 바로 배포하세요.</p>
         </div>
-        <div class="home-features__grid">${HOME_CARDS.map(featureCard).join("")}
+        ${workflow()}
+      </section>
+
+      <section class="home-formats home__band" aria-label="한 번에 만들어지는 세 가지 형식">
+        <div class="home-formats__grid">${FORMATS.map((format, index) => formatCard(format, index)).join("")}
         </div>
+      </section>
+
+      <section class="home-browse home__band" aria-labelledby="home-browse-title">
+        <h2 class="home-browse__title" id="home-browse-title">홍보물 둘러보기</h2>
+        <button class="home-story" type="button" data-screen="feed" data-story aria-label="피드에서 모두 보기">
+          <span class="home-story__progress">${storySegments()}
+          </span>
+          <img class="home-story__image" data-story-image src="" alt="" />
+          <span class="home-story__scrim" aria-hidden="true"></span>
+          <span class="home-story__caption">
+            <span class="home-story__caption-title" data-story-title></span>
+            <span class="home-story__caption-tag" data-story-tag></span>
+          </span>
+        </button>
+        <span class="home-story-dots" data-story-dots role="presentation">${storyDots()}
+        </span>
+        <button class="home-browse__more" type="button" data-screen="feed">피드에서 모두 보기</button>
+      </section>
+
+      <section class="home-performance home__band" data-performance-section hidden>
+        <button class="feature-card feature-card--mint home-performance__card" type="button" data-screen="dashboard">
+          <span class="feature-card__head">
+            <span class="feature-card__index">성과 대시보드</span>
+            <span class="feature-card__arrow" aria-hidden="true">→</span>
+          </span>
+          <span class="feature-card__title">채널별 성과를 한눈에</span>
+          <span class="feature-card__description">연결한 채널의 노출·좋아요·팔로워 추이를 날짜별로 모아 봅니다.</span>
+          <span class="feature-card__foot">
+            <span class="feature-card__chart" aria-hidden="true">
+              <span class="feature-card__bar"></span>
+              <span class="feature-card__bar"></span>
+              <span class="feature-card__bar"></span>
+              <span class="feature-card__bar"></span>
+              <span class="feature-card__bar"></span>
+            </span>
+            <span class="home-performance__more">더보기 →</span>
+          </span>
+        </button>
       </section>
 
       <footer class="home-foot">
@@ -401,19 +306,11 @@ export function mountHome(root: HTMLElement): void {
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
     // <html>의 data-screen까지 올라가지 않도록 button으로 한정한다.
-    const trigger = target?.closest<HTMLElement>("button[data-screen], button[data-card-id]");
+    const trigger = target?.closest<HTMLElement>("button[data-screen]");
     if (!trigger) return;
 
     const screen = trigger.dataset.screen;
-    if (screen) {
-      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));
-      return;
-    }
-
-    const card = HOME_CARDS.find((item) => item.id === trigger.dataset.cardId);
-    const label = card?.title ?? trigger.textContent?.trim() ?? "이 기능";
-    const message = `${label} 기능은 준비 중입니다. 준비가 끝나는 대로 이 화면에서 바로 이용할 수 있습니다.`;
-    window.dispatchEvent(new CustomEvent("promhub:notice", { detail: { message } }));
+    if (screen) window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));
   });
 
   // 홈은 한 번만 그려지고 계속 떠 있으므로, 로그인·로그아웃이 일어나면 여기서 고쳐 준다.
@@ -425,4 +322,5 @@ export function mountHome(root: HTMLElement): void {
   });
 
   revealOnScroll(root);
+  startBrowseStory(root);
 }
