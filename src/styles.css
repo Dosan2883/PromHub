@@ -2382,8 +2382,23 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 
 .gallery-provider[data-ready="true"] { border-color: var(--accent-soft); color: var(--accent); }
 
-.gallery__filters { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 24px; }
+/* 시/도 줄과 개수는 한 줄에, 시/군/구 줄은 그 아래 통째로 놓는다(flex-basis: 100%). */
+.gallery__filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 24px; }
 .gallery-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+/* display: flex 가 [hidden] 의 display: none 을 이겨서, 감춰야 할 때 그대로 보인다. */
+.gallery-chips[hidden] { display: none; }
+
+/*
+ * 고른 시/도 안의 시/군/구. 위 줄에서 갈라져 나온 것이라 한 단 낮아 보여야 한다 —
+ * 같은 크기로 두면 두 줄 중 어느 것이 상위인지 읽히지 않는다.
+ */
+.gallery-chips--district {
+  flex-basis: 100%;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.gallery-chips--district .gallery-chip { padding: 6px 13px; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 
 .gallery-chip {
   flex: none;

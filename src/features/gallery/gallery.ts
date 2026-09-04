@@ -13,8 +13,13 @@ import type {
   TourismDataConfig,
   TourismPlaceDetail,
 } from "./types";
+import { GALLERY_REGIONS } from "./region-data";
 
-const REGIONS = ["전체", "서울", "부산", "강원", "충청", "전라", "경상", "제주"];
+/** 지역 필터를 걸지 않는 값. 이 칩이 눌린 동안에는 region 파라미터를 아예 보내지 않는다. */
+const ALL_REGIONS = "전체";
+
+/** 시/도를 고른 뒤 그 안에서 다시 「전체」를 뜻하는 값. 시/군/구를 좁히지 않고 시/도만 보낸다. */
+const ALL_DISTRICTS = "";
 
 /**
  * 상세 모달의 홍보물 버튼 문구. 홈 히어로와 같은 이유로 상태를 이름에 담는다 —
@@ -86,9 +91,6 @@ const MAX_STUDIO_PHOTOS = 10;
 /** 상세 모달이 담기 단추를 그리는 데 필요한 값. 모달은 사진첩 상태를 직접 보지 않는다. */
 /** inStudio 는 이미 홍보물에 들어 있는 장수다. 단추가 「홍보물에 들어갈 총 장수」를 보이려면 함께 세야 한다. */
 type PickState = { picked: boolean; count: number; firstTitle?: string; inStudio?: number };
-
-/** 지역 필터를 걸지 않는 값. 이 칩이 눌린 동안에는 region 파라미터를 아예 보내지 않는다. */
-const ALL_REGIONS = REGIONS[0];
 
 const ROW_GAP = 20;
 
@@ -486,7 +488,7 @@ function skeletonState(mode: DataMode): string {
 function emptyState(region: string, keyword: string, mode: DataMode): string {
   const conditions = [region === ALL_REGIONS ? "" : `'${region}'`, keyword ? `'${keyword}'` : ""].filter(Boolean);
   const hint = conditions.length > 0
-    ? `${conditions.join(" · ")} 조건에 맞는 ${mode === "photo" ? "사진" : "오디오 가이드"}를 찾지 못했습니다. 검색어를 지우거나 다른 지역을 선택해 보세요.`
+    ? `${conditions.join(" · ")} 조건에 맞는 ${mode === "photo" ? "사진을" : "오디오 가이드를"} 찾지 못했습니다. 검색어를 지우거나 다른 지역을 선택해 보세요.`
     : `불러올 ${mode === "photo" ? "사진" : "오디오 가이드"}가 아직 없습니다. 잠시 뒤 다시 확인해 주세요.`;
 
   return `
@@ -973,9 +975,12 @@ function shell(): string {
         <div class="gallery__provider-state">${providerState(undefined)}</div>
       </div>
       <div class="gallery__filters">
-        <div class="gallery-chips" role="group" aria-label="지역 선택">${REGIONS.map((region) => `
-          <button class="gallery-chip" type="button" data-region="${escapeHtml(region)}" data-active="${region === ALL_REGIONS}" aria-pressed="${region === ALL_REGIONS}">${escapeHtml(region)}</button>`).join("")}
+        <div class="gallery-chips" role="group" aria-label="시/도 선택">
+          <button class="gallery-chip" type="button" data-region="${escapeHtml(ALL_REGIONS)}" data-active="true" aria-pressed="true">${escapeHtml(ALL_REGIONS)}</button>${GALLERY_REGIONS.map((region) => `
+          <button class="gallery-chip" type="button" data-region="${escapeHtml(region.label)}" data-active="false" aria-pressed="false">${escapeHtml(region.label)}</button>`).join("")}
         </div>
+        <!-- 개수는 모든 필터가 적용된 결과라, 시/도·시/군/구 줄을 모두 지난 뒤에 둔다. -->
+        <div class="gallery-chips gallery-chips--district" role="group" aria-label="시/군/구 선택" hidden></div>
         <p class="gallery__count" hidden></p>
       </div>
       <div class="gallery__body"></div>
@@ -1024,6 +1029,8 @@ export function mountGallery(root: HTMLElement): void {
   let audioGuides: AudioGuide[] = [];
   let dataMode: DataMode = "photo";
   let region = ALL_REGIONS;
+  /** 고른 시/군/구. 시/도를 바꾸면 비운다 — 지난 시/도의 시/군/구가 남으면 없는 조합이 만들어진다. */
+  let district = ALL_DISTRICTS;
   let keyword = "";
   let page = 1;
   let totalPages = 1;
@@ -1123,14 +1130,82 @@ export function mountGallery(root: HTMLElement): void {
     syncBasket();
   };
 
+  const selectedRegion = (): (typeof GALLERY_REGIONS)[number] | undefined =>
+    GALLERY_REGIONS.find((entry) => entry.label === region);
+
+  /**
+   * 고른 시/도의 시/군/구 하나하나에 「이 칩을 누르면 무엇으로 찾을지」를 함께 매단다.
+   *
+   * 시/도 이름을 앞에 붙이는 이유: 붙이지 않으면 여러 시/도에 같은 이름이 있는
+   * 구(중구·동구·서구 …)가 뒤섞인다 — 「중구」만 보내면 서울·부산·대구·인천 것이 한꺼번에 나온다.
+   *
+   * 합쳐진 지역(merged)은 시/군/구마다 붙일 이름이 다르다. 화면에는 한 지역이지만
+   * 관광공사 자료에는 합치기 전 이름으로 남아 있어서다. 이름순으로 섞어 한 지역처럼 보이게 한다.
+   */
+  const districtEntries = (): Array<{ name: string; query: string }> => {
+    const entry = selectedRegion();
+    if (!entry) return [];
+    return [
+      ...entry.districts.map((name) => ({ name, query: `${entry.query} ${name}` })),
+      ...(entry.merged ?? []).flatMap((part) =>
+        part.districts.map((name) => ({ name, query: `${part.query} ${name}` }))),
+    ].sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  };
+
+  /**
+   * 합쳐진 지역의 「○○ 전체」 칩. 시/군/구 목록에 섞지 않고 앞에 세운다 —
+   * 이름순으로 섞으면 광산구와 광양시 사이에 끼어 시/군/구 중 하나처럼 보인다.
+   */
+  const mergedAllEntries = (): Array<{ name: string; query: string }> =>
+    (selectedRegion()?.merged ?? []).map((part) => ({ name: `${part.label} 전체`, query: part.query }));
+
+  /** 검색어로 보낼 지역 이름. 시/군/구를 골랐으면 그 칩이 들고 있는 이름을 그대로 쓴다. */
+  const regionQuery = (): string | undefined => {
+    const entry = selectedRegion();
+    if (!entry) return undefined;
+    if (!district) return entry.query;
+    const chosen = [...mergedAllEntries(), ...districtEntries()].find((item) => item.name === district);
+    return chosen?.query ?? entry.query;
+  };
+
+  /** 안내 문구에 쓸 이름. 검색어(regionQuery)와 달리 사람이 읽는 짧은 이름을 쓴다. */
+  const regionLabel = (): string => (district ? `${region} ${district}` : region);
+
   const query = (): { region?: string; keyword?: string } => ({
-    region: region === ALL_REGIONS ? undefined : region,
+    region: regionQuery(),
     keyword: keyword || undefined,
   });
 
+  const districtChips = root.querySelector<HTMLElement>(".gallery-chips--district");
+
+  /**
+   * 고른 시/도의 시/군/구 칩을 그린다. 시/도를 고르지 않았거나(전체)
+   * 나눌 시/군/구가 없는 곳(세종)은 줄째로 감춘다 — 빈 줄만 남으면 자리만 차지한다.
+   */
+  const renderDistrictChips = (): void => {
+    if (!districtChips) return;
+    const entry = selectedRegion();
+    const entries = districtEntries();
+    if (!entry || entries.length === 0) {
+      districtChips.hidden = true;
+      districtChips.innerHTML = "";
+      return;
+    }
+    districtChips.hidden = false;
+    districtChips.innerHTML = `
+          <button class="gallery-chip" type="button" data-district="${escapeHtml(ALL_DISTRICTS)}">${escapeHtml(entry.label)} 전체</button>${[...mergedAllEntries(), ...entries].map((item) => `
+          <button class="gallery-chip" type="button" data-district="${escapeHtml(item.name)}">${escapeHtml(item.name)}</button>`).join("")}`;
+  };
+
   const syncChips = (): void => {
-    for (const chip of root.querySelectorAll<HTMLElement>(".gallery-chip")) {
+    // 시/군/구 줄도 같은 gallery-chips 클래스를 쓰므로 그 줄은 빼고 고른다.
+    for (const chip of root.querySelectorAll<HTMLElement>(".gallery-chips:not(.gallery-chips--district) > .gallery-chip")) {
       const active = chip.dataset.region === region;
+      chip.dataset.active = String(active);
+      chip.setAttribute("aria-pressed", String(active));
+    }
+    for (const chip of root.querySelectorAll<HTMLElement>(".gallery-chips--district > .gallery-chip")) {
+      const active = (chip.dataset.district ?? "") === district;
       chip.dataset.active = String(active);
       chip.setAttribute("aria-pressed", String(active));
     }
@@ -1147,7 +1222,7 @@ export function mountGallery(root: HTMLElement): void {
   const renderBody = (mode: LoadMode): void => {
     const itemCount = dataMode === "photo" ? photos.length : audioGuides.length;
     if (itemCount === 0) {
-      body.innerHTML = emptyState(region, keyword, dataMode);
+      body.innerHTML = emptyState(regionLabel(), keyword, dataMode);
       renderedWidth = 0;
       return;
     }
@@ -1333,6 +1408,19 @@ export function mountGallery(root: HTMLElement): void {
     if (nextRegion) {
       if (nextRegion === region) return;
       region = nextRegion;
+      // 시/도가 바뀌면 지난 시/군/구는 그 안에 없다. 함께 비우지 않으면 없는 조합이 만들어진다.
+      district = ALL_DISTRICTS;
+      renderDistrictChips();
+      syncChips();
+      void load("replace");
+      return;
+    }
+
+    const districtButton = target.closest<HTMLElement>("button[data-district]");
+    if (districtButton) {
+      const nextDistrict = districtButton.dataset.district ?? ALL_DISTRICTS;
+      if (nextDistrict === district) return;
+      district = nextDistrict;
       syncChips();
       void load("replace");
       return;
@@ -1382,8 +1470,10 @@ export function mountGallery(root: HTMLElement): void {
     }
     if (action === "reset") {
       region = ALL_REGIONS;
+      district = ALL_DISTRICTS;
       keyword = "";
       search.value = "";
+      renderDistrictChips();
       syncChips();
       void load("replace");
       return;
