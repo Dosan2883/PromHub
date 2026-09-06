@@ -87,7 +87,7 @@ function railMarkup(accounts: AccountsState, activeScreen: string | undefined, m
             <span class="deck-rail__sns-mark" data-platform="${account.platform}">${escapeHtml(PLATFORM_MARKS[account.platform])}</span>`).join("")}
         </span>`
         : '<span class="deck-rail__sns-note">연결하면 성과가 채워집니다</span>'}
-      <button class="deck-rail__sns-manage" type="button" data-screen="dashboard">계정 관리 →</button>
+      <button class="deck-rail__sns-manage" type="button" data-action="manage-social-accounts">계정 관리 →</button>
     </div>
     <div class="deck-rail__foot">
       <p class="deck-rail__offline" role="status">
@@ -281,6 +281,14 @@ export function mountRail(root: HTMLElement): void {
     });
   });
 
+  window.addEventListener("promhub:social-accounts-changed", () => {
+    accounts = { kind: "idle" };
+    queueMicrotask(() => {
+      render();
+      void loadIfNeeded();
+    });
+  });
+
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
     if (!target) return;
@@ -300,6 +308,14 @@ export function mountRail(root: HTMLElement): void {
     if (target.closest('[data-action="rail-close"]')) {
       railOpen = false;
       applyRail();
+      return;
+    }
+    if (target.closest('[data-action="manage-social-accounts"]')) {
+      railOpen = false;
+      applyRail();
+      window.dispatchEvent(new CustomEvent("promhub:manage-social-accounts", {
+        detail: accounts.kind === "ready" ? { accounts: accounts.accounts } : {},
+      }));
       return;
     }
 

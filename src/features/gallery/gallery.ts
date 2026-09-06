@@ -767,8 +767,7 @@ function photoDialogMarkup(
               ${locked && pick.count === 0 ? "disabled" : ""}>${escapeHtml(ctaLabel(creator, pick, adding, locked))}</button>
           </div>
         </div>
-      </div>
-      <p class="photo-dialog__esc" aria-hidden="true">ESC</p>`;
+      </div>`;
 }
 
 /**

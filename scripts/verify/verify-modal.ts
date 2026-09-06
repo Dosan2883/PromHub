@@ -133,7 +133,7 @@ check(countOf(panoHtml, /data-heavy="true"/g) === 2, "파노라마에서는 1:1�
 check(html.includes("2048 × 2048".replace("2048 ×", "2048 ×").replace("× 2048", "× 1365")), "해상도 표기 2048 × 1365");
 check(html.includes("강원특별자치도 양양군 현남면 · 촬영 장정수"), "지역 · 촬영자");
 check(html.includes("한국관광공사"), "출처");
-check(html.includes('class="photo-dialog__esc"'), "ESC 힌트");
+check(!html.includes('class="photo-dialog__esc"'), "ESC 힌트를 표시하지 않음");
 check(html.includes('aria-label="닫기"'), "닫기 버튼 aria-label");
 check(html.includes('data-action="studio"'), "홍보물 만들기 버튼");
 check(html.includes('class="photo-place"') && html.includes("관광지 정보"), "사진 옆 관광지 정보 패널");
@@ -160,8 +160,8 @@ const stageW = CSS.match(/--stage-max-w:\s*min\((\d+)px,\s*calc\(100vw - (\d+)px
 const stageH = CSS.match(/--stage-max-h:\s*max\((\d+)px,\s*calc\(100dvh - (\d+)px\)\)/);
 console.log(`   --stage-max-w: min(${stageW[1]}px, 100vw−${stageW[2]}px)   --stage-max-h: max(${stageH[1]}px, 100dvh−${stageH[2]}px)`);
 console.log("\n   뷰포트          사진 비율   틀 크기            모달 총높이   뷰포트 대비");
-// 머리글 72 + 무대 여백 48 + 바닥글 84 + 안내 띠 41 + 로딩 줄 23 + ESC 19 + 뷰포트 여백 24
-const CHROME = 72 + 48 + 84 + 41 + 23 + 19 + 24;
+// 머리글 72 + 무대 여백 48 + 바닥글 84 + 안내 띠 41 + 로딩 줄 23 + 뷰포트 여백 24
+const CHROME = 72 + 48 + 84 + 41 + 23 + 24;
 for (const [vw, vh] of [[1920, 1080], [1440, 900], [1280, 720], [1024, 640]]) {
   for (const [name, r] of [["21:9", 21 / 9], ["3:2", 1.5], ["9:16", 0.5625]]) {
     const maxW = Math.min(+stageW[1], vw - +stageW[2]);

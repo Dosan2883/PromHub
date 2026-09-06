@@ -2882,7 +2882,6 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   .photo-dialog__pick:hover { border-color: var(--accent); color: var(--accent-strong); }
 }
 .photo-dialog__pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.photo-dialog__esc { margin: 6px 26px 0 0; color: var(--faint-mark); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.06em; text-align: right; }
 
 /* 그리드 사진은 눌러서 상세를 여는 자리다. 겉모습은 그대로 두고 커서와 포커스 링만 더한다. */
 /* 카드 전체를 덮는 히트 영역. 버튼 기본 모양을 모두 지워 카드 겉모습은 그대로 둔다.
@@ -5894,7 +5893,6 @@ html.native-shell .deck-toast {
   .crop-chip__loss { font-size: var(--text-eyebrow-size); }
   .photo-dialog__source { flex-direction: row; align-items: center; justify-content: space-between; }
   .photo-dialog__cta { width: 100%; }
-  .photo-dialog__esc { margin: 0; font-size: var(--text-eyebrow-size); }
   .gallery-audio-list { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .gallery-audio-card { grid-template-columns: 108px minmax(0, 1fr); }
   .gallery-audio-card__visual { min-height: 230px; }
