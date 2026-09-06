@@ -22,6 +22,41 @@ const ALL_REGIONS = "전체";
 const ALL_DISTRICTS = "";
 
 /**
+ * 계정 가입에 쓰는 시/도 이름(server/features/auth/region-data.ts) → 이 화면의 지역 칩 레이블.
+ * 두 목록은 서로 다른 이름을 쓴다("전북특별자치도" ↔ "전북") — region-data.ts 머리말 참고.
+ */
+const HOME_REGION_LABEL: Record<string, string> = {
+  "서울특별시": "서울",
+  "부산광역시": "부산",
+  "대구광역시": "대구",
+  "인천광역시": "인천",
+  "대전광역시": "대전",
+  "울산광역시": "울산",
+  "세종특별자치시": "세종",
+  "경기도": "경기",
+  "강원특별자치도": "강원",
+  "충청북도": "충북",
+  "충청남도": "충남",
+  "전북특별자치도": "전북",
+  "전남광주통합특별시": "전남·광주",
+  "경상북도": "경북",
+  "경상남도": "경남",
+  "제주특별자치도": "제주",
+};
+
+/**
+ * 가입할 때 고른 소속 지자체를 이 화면의 지역·시군구 필터로 옮긴다.
+ * 일치하는 시/도가 없으면(목록에 없는 값) undefined — 필터를 「전체」로 둔다.
+ */
+function homeRegionFilter(province?: string, district?: string): { region: string; district: string } | undefined {
+  const label = province ? HOME_REGION_LABEL[province] : undefined;
+  const entry = label ? GALLERY_REGIONS.find((item) => item.label === label) : undefined;
+  if (!entry) return undefined;
+  const districtNames = [...entry.districts, ...(entry.merged?.flatMap((part) => part.districts) ?? [])];
+  return { region: entry.label, district: district && districtNames.includes(district) ? district : ALL_DISTRICTS };
+}
+
+/**
  * 상세 모달의 홍보물 버튼 문구. 홈 히어로와 같은 이유로 상태를 이름에 담는다 —
  * 누르면 모달이 닫히고 화면이 바뀌므로, 로그인이 필요한 줄 모르고 누르면
  * 보던 사진을 놓치고 로그인 화면에 떨어진다. 고른 사진 자체는 그대로 넘어간다.
@@ -1013,6 +1048,18 @@ export function mountGallery(root: HTMLElement): void {
     isCreator = user?.role === "creator";
     // 담기 띠의 단추 문구가 로그인 여부에 따라 달라진다.
     syncBasket();
+
+    // 로그인한 사용자의 소속 지자체를 시작 지역으로 삼는다. 방문자가 이미 필터를
+    // 만졌다면(전체가 아니거나 검색어가 있으면) 그 선택을 존중하고 덮어쓰지 않는다.
+    if (appliedHomeRegion || region !== ALL_REGIONS || district !== ALL_DISTRICTS || keyword) return;
+    const home = homeRegionFilter(user?.province, user?.district);
+    if (!home) return;
+    appliedHomeRegion = true;
+    region = home.region;
+    district = home.district;
+    renderDistrictChips();
+    syncChips();
+    void load("replace");
   });
 
   const body = root.querySelector<HTMLElement>(".gallery__body");
@@ -1030,6 +1077,11 @@ export function mountGallery(root: HTMLElement): void {
   let region = ALL_REGIONS;
   /** 고른 시/군/구. 시/도를 바꾸면 비운다 — 지난 시/도의 시/군/구가 남으면 없는 조합이 만들어진다. */
   let district = ALL_DISTRICTS;
+  /**
+   * 로그인한 사용자의 소속 지자체를 한 번 적용했는지.
+   * 세션 중 로그인 상태가 다시 알려질 때마다 방문자가 이미 고른 필터를 덮어쓰지 않기 위한 표다.
+   */
+  let appliedHomeRegion = false;
   let keyword = "";
   let page = 1;
   let totalPages = 1;
