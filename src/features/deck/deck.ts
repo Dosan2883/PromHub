@@ -481,7 +481,7 @@ function chartMarkup(state: DeckState, metric: LeaderboardMetric): string {
           <div class="deck-chart__notice" role="status">
             <p class="deck-chart__notice-title">아직 연결된 채널이 없습니다</p>
             <p class="deck-chart__notice-text">인스타그램 · 유튜브 · 페이스북 · X 중 하나만 연결해도 이 자리에 추이가 그려집니다.</p>
-            <button class="deck-chart__notice-action" type="button" data-screen="dashboard">SNS 계정 연결</button>
+            <button class="deck-chart__notice-action" type="button" data-action="manage-social-accounts">SNS 계정 연결</button>
           </div>`;
     } else {
       const points = trends[0]?.points ?? [];
@@ -1834,11 +1834,20 @@ export function mountDeck(root: HTMLElement): void {
       return;
     }
 
+    const manageSocialAccounts = target.closest<HTMLButtonElement>('button[data-action="manage-social-accounts"]');
+    if (manageSocialAccounts) {
+      window.dispatchEvent(new CustomEvent("promhub:manage-social-accounts", {
+        detail: state.kind === "ready" ? { accounts: state.data.accounts } : {},
+        cancelable: true,
+      }));
+      return;
+    }
+
     // ⚠️ 요소 종류로 먼저 좁힌다. main.ts 가 <html> 에도 data-screen 을 박으므로
     // (showScreen), 속성만으로 훑으면 closest 가 거기까지 올라가 deck 안 아무 클릭이나
     // 자기 화면 이동을 부른다 — 포커스를 뺏기고 화면이 맨 위로 튄다.
     // 레일은 이제 rail.ts 몫이라, 여기 남은 이동 단추는 deck 본문 안의 것뿐이다 —
-    // 계정 관리 · SNS 연결 · AI 카드 3종 · 첫 홍보물 만들기 · 표 전체 보기.
+    // AI 카드 3종 · 첫 홍보물 만들기 · 표 전체 보기.
     const link = target.closest<HTMLElement>("button[data-screen]");
     const screen = link?.dataset.screen;
     if (screen) window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));

@@ -17,6 +17,18 @@ export const SECONDS_PER_IMAGE = 5;
 export const MINIMUM_SECONDS = 15;
 
 /**
+ * 영상 한 편에 넣을 수 있는 사진 수.
+ * 라우트와 화면과 대본 길이 계산이 모두 이 값을 봐야 해서 계산 쪽에 둔다 —
+ * 세 곳에 따로 적어 두면 한 곳만 바뀌었을 때 아무도 모른다.
+ */
+export const MAX_IMAGES = 5;
+
+/** 사진 장수로 영상이 몇 초가 되는지. 대본 길이를 여기에 맞춘다. */
+export function videoSeconds(count: number): number {
+  return Math.max(MINIMUM_SECONDS, SECONDS_PER_IMAGE * Math.min(count, MAX_IMAGES));
+}
+
+/**
  * 사진마다 언제부터 얼마나 보일지 정한다.
  * 나눗셈이 딱 떨어지지 않아도 마지막 장이 끝까지 채우게 해, 사진 없는 틈이 남지 않는다.
  */

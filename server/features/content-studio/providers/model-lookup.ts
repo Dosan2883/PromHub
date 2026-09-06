@@ -1,4 +1,4 @@
-import { ProviderError, providerErrorMessage } from "../provider-error.js";
+import { ProviderError, providerFailure } from "../provider-error.js";
 import type { CardNewsProvider, CopyProvider } from "../types.js";
 
 export type DetectedModel = { id: string; label: string };
@@ -53,7 +53,7 @@ async function listOpenAiModels(apiKey: string, filter: (id: string) => boolean)
     headers: { Authorization: `Bearer ${apiKey}` },
     signal: AbortSignal.timeout(30_000),
   });
-  if (!response.ok) throw new ProviderError(await providerErrorMessage(response, "OpenAI"));
+  if (!response.ok) throw await providerFailure(response, "OpenAI");
   const payload = await response.json() as { data?: Array<{ id: string }> };
   return (payload.data ?? [])
     .map((model) => model.id)
@@ -81,7 +81,7 @@ async function listAnthropicModels(apiKey: string): Promise<DetectedModel[]> {
     headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
     signal: AbortSignal.timeout(30_000),
   });
-  if (!response.ok) throw new ProviderError(await providerErrorMessage(response, "Anthropic"));
+  if (!response.ok) throw await providerFailure(response, "Anthropic");
   const payload = await response.json() as { data?: Array<{ id: string; display_name?: string }> };
   return (payload.data ?? [])
     .filter((model) => !nonCopyAnthropicModel.test(model.id))
@@ -113,7 +113,7 @@ async function listGeminiCatalog(apiKey: string): Promise<DetectedModel[]> {
     headers: { "x-goog-api-key": apiKey },
     signal: AbortSignal.timeout(30_000),
   });
-  if (!response.ok) throw new ProviderError(await providerErrorMessage(response, "Gemini"));
+  if (!response.ok) throw await providerFailure(response, "Gemini");
   const payload = await response.json() as {
     models?: Array<{ name: string; displayName?: string; supportedGenerationMethods?: string[] }>;
   };
@@ -182,7 +182,7 @@ async function listGeminiImageModels(apiKey: string): Promise<DetectedModel[]> {
  */
 async function listPollinationsImageModels(): Promise<DetectedModel[]> {
   const response = await fetch("https://gen.pollinations.ai/v1/models", { signal: AbortSignal.timeout(30_000) });
-  if (!response.ok) throw new ProviderError(await providerErrorMessage(response, "Pollinations.ai"));
+  if (!response.ok) throw await providerFailure(response, "Pollinations.ai");
   const payload = await response.json() as { data?: Array<{ id: string; output_modalities?: string[] }> };
   return (payload.data ?? [])
     .filter((model) => (model.output_modalities ?? []).includes("image"))

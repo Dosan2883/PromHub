@@ -44,8 +44,16 @@ function safeMediaUrl(value: string | undefined): string | undefined {
   }
 }
 
+function socialAccounts(value: unknown): SocialAccount[] | undefined {
+  return Array.isArray(value)
+    && value.every((account) => account && typeof account === "object"
+      && ["instagram", "youtube", "facebook", "x"].includes(String((account as { platform?: unknown }).platform)))
+    ? value as SocialAccount[]
+    : undefined;
+}
+
 function platformMark(platform: SocialPlatform): string {
-  return `<span class="leaderboard-platform__mark" data-platform="${platform}" aria-hidden="true">${PLATFORM_MARKS[platform]}</span>`;
+  return `<span class="leaderboard-platform__mark" data-platform="${escapeHtml(platform)}" aria-hidden="true">${escapeHtml(PLATFORM_MARKS[platform])}</span>`;
 }
 
 function accountStrip(accounts: SocialAccount[]): string {
@@ -252,7 +260,7 @@ function accountDialog(accounts: SocialAccount[]): string {
                 ? escapeHtml(account.handle)
                 : escapeHtml(account.statusMessage ?? (account.configured ? "연결된 계정 없음" : "서버 설정 필요"))}</span>
             </span>
-            <button type="button" data-account-platform="${account.platform}" data-account-action="${account.connected ? "disconnect" : "connect"}"${account.configured ? "" : " disabled"}>${account.connected ? "연결 해제" : account.configured ? "연결" : "설정 필요"}</button>
+            <button type="button" data-account-platform="${escapeHtml(account.platform)}" data-account-action="${account.connected ? "disconnect" : "connect"}"${account.configured ? "" : " disabled"}>${account.connected ? "연결 해제" : account.configured ? "연결" : "설정 필요"}</button>
           </article>`).join("")}
         </div>
       </div>
@@ -311,7 +319,6 @@ function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: Leaderb
       </section>
 
       ${postsSection(data.posts)}
-      ${accountDialog(data.accounts)}
     </main>`;
 }
 
@@ -351,19 +358,122 @@ export function mountLeaderboard(root: HTMLElement): void {
   let data: LeaderboardData | undefined;
   let controller: AbortController | undefined;
   let detailController: AbortController | undefined;
+  let accountDialogElement: HTMLDialogElement | undefined;
+  let accountDialogPending = false;
 
-  const load = async (): Promise<void> => {
+  const closeAccountDialog = (): void => {
+    accountDialogPending = false;
+    const dialog = accountDialogElement;
+    accountDialogElement = undefined;
+    if (!dialog) return;
+    if (dialog.open) dialog.close();
+    dialog.remove();
+  };
+
+  const load = async (): Promise<LeaderboardData | undefined> => {
     controller?.abort();
-    controller = new AbortController();
+    const currentController = new AbortController();
+    controller = currentController;
+    data = undefined;
     renderLoading(root);
     try {
-      const fetched = await fetchLeaderboard(periodDays, controller.signal);
+      const fetched = await fetchLeaderboard(periodDays, currentController.signal);
+      if (controller !== currentController || currentController.signal.aborted) return undefined;
       data = fetched;
       renderSuccess(root, data, metric);
+      window.dispatchEvent(new CustomEvent("promhub:social-accounts-loaded", {
+        detail: { accounts: fetched.accounts, source: "leaderboard" },
+      }));
+      return fetched;
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
+      if (controller !== currentController || currentController.signal.aborted
+        || (error instanceof DOMException && error.name === "AbortError")) return undefined;
       renderError(root, error);
+      window.dispatchEvent(new CustomEvent("promhub:social-accounts-failed", {
+        detail: {
+          message: error instanceof Error && error.message
+            ? error.message
+            : "SNS 연결 상태를 불러오지 못했습니다.",
+          source: "leaderboard",
+        },
+      }));
+      return undefined;
+    } finally {
+      if (controller === currentController) controller = undefined;
     }
+  };
+
+  const showAccountDialog = (accounts: SocialAccount[]): void => {
+    closeAccountDialog();
+    accountDialogPending = false;
+    const holder = document.createElement("div");
+    holder.innerHTML = accountDialog(accounts);
+    const dialog = holder.querySelector<HTMLDialogElement>(".leaderboard-connect");
+    if (!dialog) return;
+    accountDialogElement = dialog;
+    document.body.append(dialog);
+
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) {
+        dialog.close();
+        return;
+      }
+      const target = event.target instanceof HTMLElement ? event.target : undefined;
+      if (!target) return;
+      if (target.closest('[data-action="close-accounts"]')) {
+        dialog.close();
+        return;
+      }
+
+      const accountButton = target.closest<HTMLButtonElement>("[data-account-platform]");
+      const platform = accountButton?.dataset.accountPlatform;
+      if (!accountButton || (platform !== "instagram" && platform !== "youtube" && platform !== "facebook" && platform !== "x")) return;
+      const action = accountButton.dataset.accountAction;
+      if (action !== "connect" && action !== "disconnect") return;
+      accountButton.disabled = true;
+      void (async () => {
+        try {
+          if (action === "disconnect") {
+            await disconnectSocialAccount(platform);
+            closeAccountDialog();
+            accountDialogPending = true;
+            data = undefined;
+            window.dispatchEvent(new CustomEvent("promhub:social-accounts-changed"));
+            return;
+          }
+          const authorizationUrl = new URL(await beginSocialConnection(platform));
+          if (authorizationUrl.protocol !== "https:") throw new Error("SNS 인증 주소가 안전하지 않습니다.");
+          window.dispatchEvent(new CustomEvent("promhub:social-oauth-starting", {
+            detail: { returnScreen: document.documentElement.dataset.screen },
+          }));
+          window.location.assign(authorizationUrl.href);
+        } catch (error) {
+          window.dispatchEvent(new CustomEvent("promhub:notice", {
+            detail: { message: error instanceof Error ? error.message : "SNS 연결을 처리하지 못했습니다." },
+          }));
+          if (accountButton.isConnected) accountButton.disabled = false;
+        }
+      })();
+    });
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      if (accountDialogElement === dialog) accountDialogElement = undefined;
+    });
+    dialog.showModal();
+  };
+
+  const openAccountDialog = (accounts?: SocialAccount[]): void => {
+    if (accounts) {
+      showAccountDialog(accounts);
+      return;
+    }
+    if (data) {
+      showAccountDialog(data.accounts);
+      return;
+    }
+    // 레일 또는 성과 화면이 이미 가져오는 계정 응답을 기다린다. 여기서 다시 fetch하면
+    // 같은 /api/leaderboard 요청이 중복되고 먼저 시작한 요청이 취소된다.
+    accountDialogPending = true;
   };
 
   root.addEventListener("change", (event) => {
@@ -425,43 +535,56 @@ export function mountLeaderboard(root: HTMLElement): void {
       return;
     }
 
-    const accountButton = target.closest<HTMLButtonElement>("[data-account-platform]");
-    const platform = accountButton?.dataset.accountPlatform;
-    if (data && (platform === "instagram" || platform === "youtube" || platform === "facebook" || platform === "x")) {
-      const action = accountButton?.dataset.accountAction;
-      if (!accountButton || (action !== "connect" && action !== "disconnect")) return;
-      accountButton.disabled = true;
-      void (async () => {
-        try {
-          if (action === "disconnect") {
-            await disconnectSocialAccount(platform);
-            await load();
-            root.querySelector<HTMLDialogElement>(".leaderboard-connect")?.showModal();
-            return;
-          }
-          const authorizationUrl = new URL(await beginSocialConnection(platform));
-          if (authorizationUrl.protocol !== "https:") throw new Error("SNS 인증 주소가 안전하지 않습니다.");
-          window.dispatchEvent(new CustomEvent("promhub:social-oauth-starting"));
-          window.location.assign(authorizationUrl.href);
-        } catch (error) {
-          window.dispatchEvent(new CustomEvent("promhub:notice", {
-            detail: { message: error instanceof Error ? error.message : "SNS 연결을 처리하지 못했습니다." },
-          }));
-          if (accountButton.isConnected) accountButton.disabled = false;
-        }
-      })();
-      return;
-    }
-
     const action = target.closest<HTMLElement>("[data-action]")?.dataset.action;
     if (action === "refresh") void load();
-    if (action === "manage-accounts") root.querySelector<HTMLDialogElement>(".leaderboard-connect")?.showModal();
-    if (action === "close-accounts") root.querySelector<HTMLDialogElement>(".leaderboard-connect")?.close();
+    if (action === "manage-accounts") openAccountDialog(data?.accounts);
   });
 
   window.addEventListener("promhub:post-published", () => void load());
+  window.addEventListener("promhub:manage-social-accounts", (event) => {
+    if (event.defaultPrevented) return;
+    const candidate = (event as CustomEvent<{ accounts?: unknown }>).detail?.accounts;
+    const accounts = socialAccounts(candidate);
+    openAccountDialog(accounts);
+    // 성과 화면의 직전 요청이 실패한 뒤 다시 누른 경우에는 이 화면이 재시도를 맡는다.
+    // 이미 요청 중이면 그 결과 이벤트를 기다려 중복 호출하지 않는다.
+    if (!accounts && !data && !controller && document.documentElement.dataset.screen === "dashboard") {
+      void load();
+    }
+  });
+  window.addEventListener("promhub:social-accounts-loaded", (event) => {
+    if (!accountDialogPending) return;
+    const candidate = (event as CustomEvent<{ accounts?: unknown }>).detail?.accounts;
+    const accounts = socialAccounts(candidate);
+    if (accounts) showAccountDialog(accounts);
+  });
+  window.addEventListener("promhub:social-accounts-failed", (event) => {
+    if (!accountDialogPending) return;
+    accountDialogPending = false;
+    const message = (event as CustomEvent<{ message?: unknown }>).detail?.message;
+    window.dispatchEvent(new CustomEvent("promhub:notice", {
+      detail: {
+        message: typeof message === "string" && message
+          ? message
+          : "SNS 계정 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      },
+    }));
+  });
+  window.addEventListener("promhub:social-accounts-changed", () => {
+    data = undefined;
+    if (document.documentElement.dataset.screen === "dashboard") void load();
+  });
+  window.addEventListener("promhub:auth-changed", () => {
+    controller?.abort();
+    controller = undefined;
+    detailController?.abort();
+    detailController = undefined;
+    data = undefined;
+    closeAccountDialog();
+  });
   window.addEventListener("promhub:navigate", (event) => {
     const { screen } = (event as CustomEvent<{ screen?: unknown }>).detail ?? {};
+    closeAccountDialog();
     if (screen === "dashboard") {
       queueMicrotask(() => {
         if (document.documentElement.dataset.screen === "dashboard") void load();

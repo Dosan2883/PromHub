@@ -12,7 +12,7 @@
     "build": "tsc --noEmit && vite build && tsc --project tsconfig.server.json",
     "server:build": "tsc --project tsconfig.server.json",
     "start": "node server-dist/post-server.js",
-    "server": "pnpm run server:build && pnpm start",
+    "server": "pnpm run server:build && node server-dist/local-server.js",
     "posts:build": "tsc --project tsconfig.cli.json",
     "posts": "pnpm run posts:build && pnpm exec node cli-dist/post-console.js",
     "verify": "node scripts/verify/verify-gallery.ts && node scripts/verify/verify-modal.ts && node scripts/verify/verify-a11y.ts && node scripts/verify/labels.ts && node scripts/verify/verify-tourism-place.ts && node scripts/verify/verify-tourism-photo-status.ts && node scripts/verify/verify-short-form.ts && node scripts/verify/verify-dialog.ts && node scripts/verify/verify-gallery-regions.ts",

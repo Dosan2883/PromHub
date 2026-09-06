@@ -1,4 +1,4 @@
-import { ProviderError, providerErrorMessage, withRetry } from "../provider-error.js";
+import { ProviderError, providerFailure, withRetry } from "../provider-error.js";
 import { saveGeneratedImage } from "../generated-media-store.js";
 import { loadServerRuntimeConfig } from "../../deployment/runtime-config.js";
 
@@ -31,7 +31,7 @@ async function generateSingleCardNewsImage(
   });
 
   if (!response.ok) {
-    throw new ProviderError(await providerErrorMessage(response, "OpenAI"));
+    throw await providerFailure(response, "OpenAI");
   }
 
   const payload = await response.json() as OpenAiImageResponse;

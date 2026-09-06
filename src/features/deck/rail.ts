@@ -54,12 +54,24 @@ const RAIL_ITEMS: RailItem[] = [
 /** 레일이 실제로 화면에 걸쳐 있는 곳. main.ts의 CSS(`html[data-screen="…"] #app-rail`)와 같은 목록이어야 한다. */
 const RAIL_SCREENS = new Set(["deck", "studio", "feed", "dashboard", "gallery"]);
 
-type AccountsState = { kind: "idle" } | { kind: "loading" } | { kind: "ready"; accounts: SocialAccount[] } | { kind: "error" };
+type AccountsState =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "ready"; accounts: SocialAccount[] }
+  | { kind: "error"; message: string };
 
 function escapeHtml(value: string): string {
   const element = document.createElement("span");
   element.textContent = value;
   return element.innerHTML;
+}
+
+function socialAccounts(value: unknown): SocialAccount[] | undefined {
+  return Array.isArray(value)
+    && value.every((account) => account && typeof account === "object"
+      && ["instagram", "youtube", "facebook", "x"].includes(String((account as { platform?: unknown }).platform)))
+    ? value as SocialAccount[]
+    : undefined;
 }
 
 function railLinksMarkup(activeScreen: string | undefined): string {
@@ -72,6 +84,13 @@ function railLinksMarkup(activeScreen: string | undefined): string {
 function railMarkup(accounts: AccountsState, activeScreen: string | undefined, menuOpen: boolean): string {
   const list = accounts.kind === "ready" ? accounts.accounts : [];
   const connected = list.filter((account) => account.connected).length;
+  const connectionStatus = accounts.kind === "error"
+    ? `<span class="deck-rail__sns-note" data-kind="error" role="alert">${escapeHtml(accounts.message)}</span>`
+    : connected > 0
+      ? `<span class="deck-rail__sns-marks">${list.filter((account) => account.connected).map((account) => `
+          <span class="deck-rail__sns-mark" data-platform="${escapeHtml(account.platform)}">${escapeHtml(PLATFORM_MARKS[account.platform])}</span>`).join("")}
+        </span>`
+      : '<span class="deck-rail__sns-note">연결하면 성과가 채워집니다</span>';
 
   return `
     <button class="deck-rail__brand" type="button" data-screen="home" aria-label="홈으로">
@@ -81,13 +100,9 @@ function railMarkup(accounts: AccountsState, activeScreen: string | undefined, m
     <nav class="deck-rail__nav" aria-label="주요 기능">${railLinksMarkup(activeScreen)}</nav>
     <div class="deck-rail__sns">
       <span class="deck-rail__sns-label">SNS 연결</span>
-      <span class="deck-rail__sns-count">${connected} / ${list.length || 4} 채널</span>
-      ${connected > 0
-        ? `<span class="deck-rail__sns-marks">${list.filter((account) => account.connected).map((account) => `
-            <span class="deck-rail__sns-mark" data-platform="${account.platform}">${escapeHtml(PLATFORM_MARKS[account.platform])}</span>`).join("")}
-        </span>`
-        : '<span class="deck-rail__sns-note">연결하면 성과가 채워집니다</span>'}
-      <button class="deck-rail__sns-manage" type="button" data-screen="dashboard">계정 관리 →</button>
+      <span class="deck-rail__sns-count">${accounts.kind === "error" ? "연결 확인 필요" : `${connected} / ${list.length || 4} 채널`}</span>
+      ${connectionStatus}
+      <button class="deck-rail__sns-manage" type="button" data-action="manage-social-accounts">계정 관리 →</button>
     </div>
     <div class="deck-rail__foot">
       <p class="deck-rail__offline" role="status">
@@ -243,7 +258,9 @@ export function mountRail(root: HTMLElement): void {
   // 들어왔을 때만 부른다. queueMicrotask로 미룬 뒤 실제 착지 화면을 다시 본다 —
   // navigate는 "요청"이고, 홍보 계정이 아니면 main.ts가 홈으로 되돌린다.
   const loadIfNeeded = async (): Promise<void> => {
-    if (!onRailScreen() || accounts.kind === "loading" || accounts.kind === "ready") return;
+    // 성과 화면은 leaderboard가 같은 응답을 이미 가져온다. 레일까지 따로 요청하면
+    // 화면 진입마다 /api/leaderboard가 두 번 호출된다.
+    if (!onRailScreen() || currentScreen() === "dashboard" || accounts.kind === "loading" || accounts.kind === "ready") return;
     pending?.abort();
     const controller = new AbortController();
     pending = controller;
@@ -252,11 +269,22 @@ export function mountRail(root: HTMLElement): void {
       const data = await fetchLeaderboard(7, controller.signal);
       if (controller.signal.aborted) return;
       accounts = { kind: "ready", accounts: data.accounts };
-    } catch {
+      render();
+      window.dispatchEvent(new CustomEvent("promhub:social-accounts-loaded", {
+        detail: { accounts: data.accounts, source: "rail" },
+      }));
+      return;
+    } catch (error) {
       if (controller.signal.aborted) return;
-      accounts = { kind: "error" };
+      const message = error instanceof Error && error.message
+        ? error.message
+        : "SNS 연결 상태를 불러오지 못했습니다.";
+      accounts = { kind: "error", message };
+      render();
+      window.dispatchEvent(new CustomEvent("promhub:social-accounts-failed", {
+        detail: { message, source: "rail" },
+      }));
     }
-    render();
   };
 
   render();
@@ -281,6 +309,35 @@ export function mountRail(root: HTMLElement): void {
     });
   });
 
+  window.addEventListener("promhub:social-accounts-changed", () => {
+    accounts = { kind: "idle" };
+    queueMicrotask(() => {
+      render();
+      void loadIfNeeded();
+    });
+  });
+
+  window.addEventListener("promhub:social-accounts-loaded", (event) => {
+    const detail = (event as CustomEvent<{ accounts?: unknown; source?: unknown }>).detail;
+    if (detail?.source === "rail") return;
+    const loadedAccounts = socialAccounts(detail?.accounts);
+    if (!loadedAccounts) return;
+    accounts = { kind: "ready", accounts: loadedAccounts };
+    render();
+  });
+
+  window.addEventListener("promhub:social-accounts-failed", (event) => {
+    const detail = (event as CustomEvent<{ message?: unknown; source?: unknown }>).detail;
+    if (detail?.source === "rail") return;
+    accounts = {
+      kind: "error",
+      message: typeof detail?.message === "string" && detail.message
+        ? detail.message
+        : "SNS 연결 상태를 불러오지 못했습니다.",
+    };
+    render();
+  });
+
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
     if (!target) return;
@@ -300,6 +357,17 @@ export function mountRail(root: HTMLElement): void {
     if (target.closest('[data-action="rail-close"]')) {
       railOpen = false;
       applyRail();
+      return;
+    }
+    if (target.closest('[data-action="manage-social-accounts"]')) {
+      railOpen = false;
+      applyRail();
+      window.dispatchEvent(new CustomEvent("promhub:manage-social-accounts", {
+        detail: accounts.kind === "ready" ? { accounts: accounts.accounts } : {},
+        cancelable: true,
+      }));
+      if (accounts.kind === "error") accounts = { kind: "idle" };
+      void loadIfNeeded();
       return;
     }
 

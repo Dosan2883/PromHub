@@ -1,4 +1,4 @@
-import { ProviderError, providerErrorMessage } from "../provider-error.js";
+import { ProviderError, providerFailure } from "../provider-error.js";
 import type { ShotstackRenderStatus } from "../types.js";
 import { imageSlots } from "./shotstack-timeline.js";
 
@@ -138,7 +138,7 @@ export async function queueShortFormVideo(
   });
 
   if (!response.ok) {
-    throw new ProviderError(await providerErrorMessage(response, "Shotstack"));
+    throw await providerFailure(response, "Shotstack");
   }
 
   const payload = await response.json() as ShotstackResponse;
@@ -163,7 +163,7 @@ export async function getShortFormVideoStatus(
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) {
-    throw new ProviderError(await providerErrorMessage(response, "Shotstack"));
+    throw await providerFailure(response, "Shotstack");
   }
 
   const payload = await response.json() as ShotstackResponse;

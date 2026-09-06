@@ -5,7 +5,8 @@ export type CardNewsProvider = "pollinations" | "openai" | "gemini";
 export type ContentBrief = {
   topic: string;
   audience: string;
-  channel: string;
+  /** 관광공사가 쓴 공식 설명. 서버가 채운다 — 화면이 보내는 값이 아니다. */
+  placeOverviews?: Array<{ title: string; overview: string }>;
   tone: string;
   goal: string;
   provider: CopyProvider;
@@ -23,6 +24,8 @@ export type GeneratedCopy = {
   content: string;
   hashtags: string[];
   cardNewsPrompt: string;
+  /** 같은 장면을 한국어로 옮긴 것. 화면에 보이고 고치는 값이다 — 그림 AI 에는 영어를 보낸다. */
+  cardNewsPromptKo: string;
   shortFormScript: string;
   provider: CopyProvider;
   model: string;

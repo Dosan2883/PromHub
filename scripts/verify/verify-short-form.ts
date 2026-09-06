@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MINIMUM_SECONDS, SECONDS_PER_IMAGE, imageSlots } from "../../server/features/content-studio/providers/shotstack-timeline.ts";
+import { MAX_IMAGES, MINIMUM_SECONDS, SECONDS_PER_IMAGE, imageSlots, videoSeconds } from "../../server/features/content-studio/providers/shotstack-timeline.ts";
 import { videoReadiness } from "../../src/features/content-studio/video-readiness.ts";
 
 /**
@@ -28,7 +28,6 @@ for (let count = 1; count <= 5; count += 1) {
  * 화면 파일은 브라우저 것이라 불러올 수 없어 글자로 읽는다.
  */
 const studio = readFileSync(new URL("../../src/features/content-studio/content-studio.ts", import.meta.url), "utf8");
-const routes = readFileSync(new URL("../../server/features/content-studio/content-studio-routes.ts", import.meta.url), "utf8");
 const numberOf = (source: string, name: string): number => {
   const found = source.match(new RegExp(`${name} = ([0-9]+);`));
   assert.ok(found, `${name} 를 찾지 못했다`);
@@ -39,9 +38,19 @@ assert.equal(numberOf(studio, "VIDEO_SECONDS_PER_CUT"), SECONDS_PER_IMAGE, "장�
 assert.equal(numberOf(studio, "VIDEO_MINIMUM_SECONDS"), MINIMUM_SECONDS, "최소 길이가 화면과 서버가 다르다");
 assert.equal(
   numberOf(studio, "MAX_VIDEO_CUTS"),
-  numberOf(routes, "maximumVideoImages"),
+  MAX_IMAGES,
   "넣을 수 있는 장수가 화면과 서버가 다르다 — 화면에서 고른 것이 서버에서 튕긴다",
 );
+
+/**
+ * 대본 길이는 영상 길이를 따라가야 한다.
+ * 사진이 늘어 영상이 길어졌는데 대본이 그대로면 뒤쪽이 말없이 흘러간다.
+ */
+for (let count = 1; count <= 7; count += 1) {
+  const slots = imageSlots(Math.min(count, MAX_IMAGES));
+  const rendered = slots[slots.length - 1].start + slots[slots.length - 1].length;
+  assert.equal(videoSeconds(count), rendered, `${count}장: 대본이 잡는 길이와 실제 영상 길이가 다르다`);
+}
 
 /**
  * 사진을 못 불러왔을 때. 정상 경로만 눌러봐서는 열리지 않는 갈래라 여기서 지킨다.

@@ -1,6 +1,6 @@
-import { ProviderError, providerErrorMessage } from "../provider-error.js";
+import { ProviderError, providerFailure } from "../provider-error.js";
 import type { ContentBrief, GeneratedCopy } from "../types.js";
-import { COPY_PROMPT_LINES, isGeneratedCopyPayload, sourcePhotoPromptLines } from "./copy-schema.js";
+import { COPY_AVOID_LINES, COPY_PROMPT_LINES, briefPromptLines, placeOverviewPromptLines, isGeneratedCopyPayload, shortFormPromptLine, sourcePhotoPromptLines } from "./copy-schema.js";
 
 type AnthropicResponse = {
   content?: Array<{ type?: string; text?: string }>;
@@ -17,8 +17,12 @@ export async function generateCopyWithAnthropic(
 
   const prompt = [
     ...COPY_PROMPT_LINES,
+    ...COPY_AVOID_LINES,
+    ...briefPromptLines(brief),
+    shortFormPromptLine(brief),
     ...sourcePhotoPromptLines(brief),
-    "다른 설명 없이 다음 키를 가진 JSON 객체만 반환하세요: title, content, hashtags(문자열 배열), cardNewsPrompt, shortFormScript.",
+    ...placeOverviewPromptLines(brief),
+    "다른 설명 없이 다음 키를 가진 JSON 객체만 반환하세요: title, content, hashtags(문자열 배열), cardNewsPrompt, cardNewsPromptKo, shortFormScript.",
     `입력: ${JSON.stringify(brief)}`,
   ].join("\n");
 
@@ -38,7 +42,7 @@ export async function generateCopyWithAnthropic(
   });
 
   if (!response.ok) {
-    throw new ProviderError(await providerErrorMessage(response, "Anthropic"));
+    throw await providerFailure(response, "Anthropic");
   }
 
   const payload = await response.json() as AnthropicResponse;
@@ -61,6 +65,7 @@ export async function generateCopyWithAnthropic(
     content: generated.content.trim(),
     hashtags: generated.hashtags.map((tag) => tag.trim()).filter(Boolean),
     cardNewsPrompt: generated.cardNewsPrompt.trim(),
+    cardNewsPromptKo: generated.cardNewsPromptKo.trim(),
     shortFormScript: generated.shortFormScript.trim(),
     provider: "anthropic",
     model,

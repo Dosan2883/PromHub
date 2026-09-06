@@ -8,6 +8,9 @@ import { generateCardNewsImages } from "./providers/pollinations-card-news.js";
 import { generateCardNewsImagesWithOpenAi } from "./providers/openai-card-news.js";
 import { generateCardNewsImagesWithGemini } from "./providers/gemini-card-news.js";
 import { getShortFormVideoStatus, queueShortFormVideo } from "./providers/shotstack-short-form.js";
+import { MAX_IMAGES } from "./providers/shotstack-timeline.js";
+import { translatePromptToEnglish } from "./providers/prompt-translate.js";
+import { fetchTourismPlace } from "../tourism-data/tourism-data-provider.js";
 import { ingestRenderImage } from "./providers/shotstack-ingest.js";
 import { lookupCardNewsModels, lookupCopyModels } from "./providers/model-lookup.js";
 import type { CardNewsProvider, ContentBrief, CopyProvider } from "./types.js";
@@ -51,7 +54,7 @@ function isContentBrief(value: unknown): value is ContentBrief {
     && isSizedString(sourcePhoto.provider, 300)
   );
   return isSizedString(candidate.topic, 2_000)
-    && [candidate.audience, candidate.channel, candidate.tone, candidate.goal]
+    && [candidate.audience, candidate.tone, candidate.goal]
       .every((field) => isSizedString(field, 300))
     && hasValidSourcePhoto;
 }
@@ -59,11 +62,6 @@ function isContentBrief(value: unknown): value is ContentBrief {
 /** 브라우저가 출처를 새겨 올려보내는 사진의 상한. 본문을 읽기 전에 헤더로 먼저 걸러 디스크를 지킨다. */
 const maximumAttributedImageBytes = 8 * 1024 * 1024;
 
-/**
- * 영상 한 편에 넣을 수 있는 사진 수.
- * 더 넣을 수야 있지만 한 장이 스치는 시간이 짧아져, 어디를 봤는지 남지 않는다.
- */
-const maximumVideoImages = 5;
 
 /** 사진 여러 장이 한 요청에 실리므로 영상 경로만 상한을 따로 둔다. 서버 본문 상한 안이다. */
 const maximumVideoRequestBytes = 12 * 1024 * 1024;
@@ -187,6 +185,32 @@ async function keepRenderedVideo(renderId: string, url: string): Promise<string 
   }
 }
 
+/** 설명을 찾아볼 장소 수. 장소마다 바깥 API 를 두 번 부르므로 늘어날수록 문구가 늦게 나온다. */
+const MAX_OVERVIEW_PLACES = 3;
+
+/**
+ * 담은 장소의 공식 설명을 모은다.
+ * 실패해도 조용히 넘긴다 — 키가 없거나 그 장소가 관광정보에 없을 수 있고,
+ * 그때 문구 만들기까지 막으면 설명 하나 때문에 아무것도 못 만든다.
+ */
+async function placeOverviews(brief: ContentBrief): Promise<Array<{ title: string; overview: string }>> {
+  const photo = brief.sourcePhoto;
+  if (!photo) return [];
+  const seen = new Map<string, { title: string; location: string }>();
+  for (const place of [{ title: photo.title, location: photo.location }, ...(photo.others ?? [])]) {
+    if (place.title && !seen.has(place.title)) seen.set(place.title, place);
+  }
+  const found = await Promise.all([...seen.values()].slice(0, MAX_OVERVIEW_PLACES).map(async (place) => {
+    try {
+      const detail = await fetchTourismPlace({ title: place.title, location: place.location });
+      return detail?.overview ? { title: place.title, overview: detail.overview } : undefined;
+    } catch {
+      return undefined;
+    }
+  }));
+  return found.filter((item): item is { title: string; overview: string } => item !== undefined);
+}
+
 export async function handleContentStudioRoute(
   request: IncomingMessage,
   response: ServerResponse,
@@ -299,12 +323,14 @@ export async function handleContentStudioRoute(
       const brief: ContentBrief = {
         topic: input.topic,
         audience: input.audience,
-        channel: input.channel,
         tone: input.tone,
         goal: input.goal,
         provider,
         ...(input.sourcePhoto ? { sourcePhoto: input.sourcePhoto } : {}),
       };
+      // 담은 장소의 공식 설명을 함께 넘긴다. 없으면 AI 가 그 지역 일반론을 사실인 양 쓴다.
+      // 한꺼번에 가져오고, 못 가져와도 문구 만들기는 그대로 간다 — 설명은 있으면 좋은 것이지 필수가 아니다.
+      brief.placeOverviews = await placeOverviews(brief);
       const providerConfig = provider === "openai" ? config.openai : provider === "anthropic" ? config.anthropic : config.gemini;
       const apiKey = userApiKey || providerConfig.apiKey;
       const model = isNonEmptyString(candidate.model) ? candidate.model.trim() : providerConfig.model;
@@ -327,11 +353,13 @@ export async function handleContentStudioRoute(
       const provider = isCardNewsProvider(candidate.provider) ? candidate.provider : "pollinations";
       const userApiKey = isNonEmptyString(candidate.apiKey) ? candidate.apiKey.trim() : undefined;
       const requestedModel = isNonEmptyString(candidate.model) ? candidate.model.trim() : undefined;
+      // 그림 AI 에는 언제나 영어를 보낸다. 화면에서 한국어로 고쳤으면 여기서 옮긴다.
+      const prompt = await translatePromptToEnglish(input.prompt, config.gemini.apiKey, config.gemini.model);
       const generated = provider === "openai"
-        ? await generateCardNewsImagesWithOpenAi(input.prompt, userApiKey || config.openaiImage.apiKey, requestedModel || config.openaiImage.model, input.count)
+        ? await generateCardNewsImagesWithOpenAi(prompt, userApiKey || config.openaiImage.apiKey, requestedModel || config.openaiImage.model, input.count)
         : provider === "gemini"
-          ? await generateCardNewsImagesWithGemini(input.prompt, userApiKey || config.geminiImage.apiKey, requestedModel || config.geminiImage.model, input.count)
-          : await generateCardNewsImages(input.prompt, userApiKey || config.pollinations.apiKey, requestedModel || config.pollinations.model, input.count, Boolean(userApiKey));
+          ? await generateCardNewsImagesWithGemini(prompt, userApiKey || config.geminiImage.apiKey, requestedModel || config.geminiImage.model, input.count)
+          : await generateCardNewsImages(prompt, userApiKey || config.pollinations.apiKey, requestedModel || config.pollinations.model, input.count, Boolean(userApiKey));
       dependencies.sendJson(response, 200, generated);
       return true;
     }
@@ -362,8 +390,8 @@ export async function handleContentStudioRoute(
       const sent = Array.isArray(candidate.images) ? candidate.images
         : candidate.image !== undefined ? [candidate.image]
           : [];
-      if (sent.length > maximumVideoImages) {
-        dependencies.sendJson(response, 400, { message: `영상에는 사진을 ${maximumVideoImages}장까지 넣을 수 있습니다.` });
+      if (sent.length > MAX_IMAGES) {
+        dependencies.sendJson(response, 400, { message: `영상에는 사진을 ${MAX_IMAGES}장까지 넣을 수 있습니다.` });
         return true;
       }
       const images = sent.map((value) => readJpegDataUrl(value))
@@ -388,7 +416,7 @@ export async function handleContentStudioRoute(
         ? await Promise.all(images.map((value) => (
           ingestRenderImage(value, "image/jpeg", apiKey as string, config.shotstack.environment)
         )))
-        : fallbackUrls.slice(0, maximumVideoImages);
+        : fallbackUrls.slice(0, MAX_IMAGES);
       if (!imageUrls.length) {
         dependencies.sendJson(response, 400, { message: "영상에 넣을 사진이 필요합니다." });
         return true;
