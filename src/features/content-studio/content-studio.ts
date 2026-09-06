@@ -12,7 +12,7 @@ import {
 // 고른 모델의 저장·무효화는 공용 모듈이 맡는다 — 작업 홈도 같은 규칙을 써야 하기
 // 때문이다. feature 간 직접 import 금지의 예외이고 AGENTS.md 에 적어 뒀다.
 import { dropKeyScopedModel, loadStoredModel, pickStoredModel, storeModel } from "../model-catalog/model-store";
-import type { ModelSlot, StoredModel } from "../model-catalog/types";
+import type { ModelOption, ModelSlot, StoredModel } from "../model-catalog/types";
 import { videoReadiness } from "./video-readiness";
 import type {
   CardNewsProvider,
@@ -223,6 +223,12 @@ const SHORT_FORM_ATTRIBUTION: AttributionPlacement = { corner: "top-right", inse
  * 더 넣으면 한 장이 스치는 시간이 짧아져 어디를 봤는지 남지 않는다.
  */
 const MAX_VIDEO_CUTS = 5;
+
+/**
+ * 한 홍보물에 담을 수 있는 관광 사진 수. 사진첩의 상한(gallery.ts 의 MAX_STUDIO_PHOTOS)과 같다.
+ * 여기서 더 담을 수 있게 되면서 이 쪽에서도 세어야 한다 — 사진첩만 막으면 더하기로 넘길 수 있다.
+ */
+const MAX_STUDIO_PHOTOS = 10;
 
 /** 사진 한 장이 화면에 머무는 시간과 영상 길이의 바닥. 서버의 계산과 같아야 안내가 맞다. */
 const VIDEO_SECONDS_PER_CUT = 5;
@@ -566,13 +572,16 @@ export function mountContentStudio(root: HTMLElement): void {
           </p>
           <figure class="brief-photo" hidden>
             <img class="brief-photo__image" alt="" />
+            <!-- 대표 사진도 뺄 수 있어야 대표를 바꿀 수 있다. 다른 사진의 × 는 renderSelectedPhotos 가 그린다. -->
+            <button class="brief-photo__drop brief-photo__drop--lead" type="button" data-photo-remove="0" aria-label="대표 사진 빼기">×</button>
             <figcaption class="brief-photo__body">
               <span class="brief-photo__eyebrow">선택한 관광 사진</span>
               <strong class="brief-photo__title"></strong>
               <span class="brief-photo__meta"></span>
             </figcaption>
             <div class="brief-photo__rest" hidden></div>
-            <p class="brief-photo__lead" role="status" hidden></p>
+            <!-- 만들다가 사진이 모자라면 여기서 관광 데이터로 건너간다. 담아 오면 지금 것에 더해진다. -->
+            <button class="brief-photo__more" type="button" data-action="more-photos" hidden>관광 데이터에서 사진 더 담기 →</button>
           </figure>
           <label class="field">
             <span>독자</span>
@@ -723,7 +732,6 @@ export function mountContentStudio(root: HTMLElement): void {
             <p class="studio-eyebrow">04 · 숏폼 결과물</p>
           </div>
           <p class="step-model-note" data-step-model-note="shortForm"></p>
-          <p class="shortform-panel__source" role="status" hidden></p>
           <!-- 담은 사진이 두 장 이상일 때만 나온다. 한 장이면 고를 것이 없다. -->
           <div class="shortform-picks" hidden>
             <p class="shortform-picks__head">
@@ -900,7 +908,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const briefPhoto = root.querySelector<HTMLElement>(".brief-photo");
   const briefPhotoImage = root.querySelector<HTMLImageElement>(".brief-photo__image");
   const briefPhotoRest = root.querySelector<HTMLElement>(".brief-photo__rest");
-  const briefPhotoLead = root.querySelector<HTMLElement>(".brief-photo__lead");
+  const briefPhotoMore = root.querySelector<HTMLElement>(".brief-photo__more");
   const briefPhotoTitle = root.querySelector<HTMLElement>(".brief-photo__title");
   const briefPhotoMeta = root.querySelector<HTMLElement>(".brief-photo__meta");
   const draftPanel = root.querySelector<HTMLElement>(".draft-panel");
@@ -953,7 +961,6 @@ export function mountContentStudio(root: HTMLElement): void {
   const wizardBackToCardnews = root.querySelector<HTMLButtonElement>('[data-action="wizard-back-to-cardnews"]');
   const cardnewsPanel = root.querySelector<HTMLElement>(".cardnews-panel");
   const shortformPanel = root.querySelector<HTMLElement>(".shortform-panel");
-  const shortformSource = root.querySelector<HTMLElement>(".shortform-panel__source");
   const completePanel = root.querySelector<HTMLElement>(".complete-panel");
   const completeNote = root.querySelector<HTMLElement>(".complete-panel__note");
   const completeThumbs = root.querySelector<HTMLElement>(".complete-panel__thumbs");
@@ -982,7 +989,7 @@ export function mountContentStudio(root: HTMLElement): void {
     || !imageButton || !imageCount || !cardApiKeyInput || !cardProviderLabel
     || !checkCardModelsButton || !cardModelSelect || !cardModelSelectWrap || !cardModelStatus
     || !videoProviderSelect || !videoApiKeyInput
-    || !videoButton || !saveButton || !feedLink || !tagList || !tagAdd || !shortformSource
+    || !videoButton || !saveButton || !feedLink || !tagList || !tagAdd
     || !tagInput || !renderPanel || !renderElapsed || !renderStages || !stepsList
     || !promptInput || !scriptInput || !cutGrid || !publishPanel || !publishCopy || !publishSource
     || !publishTags || !publishThumbs || !publishChannels || !publishNote || !publishActions
@@ -1516,11 +1523,15 @@ export function mountContentStudio(root: HTMLElement): void {
         </li>`;
     }).join("");
     const total = videoSeconds(picked.length);
+    /**
+     * 한 줄로 끝낸다. 늘 떠 있는 안내라 길면 읽지 않게 된다.
+     *
+     * 「N장 중」은 담은 관광사진과 AI 그림이 함께 늘어서기 때문에 필요하다 —
+     * 안 적으면 담은 것보다 많아 보인다. 나머지는 고를 때마다 바뀌는 값만 남긴다.
+     */
     videoPicksNote.textContent = picked.length < 2
-      ? `${secondsText(total)} 영상이 됩니다.`
-      : `${secondsText(total)} 영상이 되고, 한 장이 ${secondsText(total / picked.length)}씩 비칩니다.`
-        + " 번호는 누른 순서입니다 — 순서를 바꾸려면 뺐다가 다시 누르세요."
-        + " 자막은 처음부터 끝까지 하나로 깔립니다.";
+      ? `${cuts.length}장 중 ${picked.length}장 · ${secondsText(total)} 영상`
+      : `${cuts.length}장 중 ${picked.length}장 · ${secondsText(total)} 영상 · 한 장 ${secondsText(total / picked.length)}씩 · 번호는 누른 순서입니다`;
   };
 
   /**
@@ -1777,15 +1788,34 @@ export function mountContentStudio(root: HTMLElement): void {
    * ⚠️ 걸러진 것을 그대로 보낸다. `ready` 판정과 제공자 판정은 규칙이라 두 벌이 되면
    * 갈린다 — 작업 홈이 응답을 직접 받아 거르게 하지 않는 이유다.
    *
-   * ⚠️ 지금은 서버 기본 목록만 보낸다. 개인 키로 받은 목록(`runModelLookup`)은
-   * `<select>` 만 갈아 끼우고 여기 변수를 안 건드리므로 아직 안 실린다 — 키 입력 커밋에서 넓힌다.
+   * ⚠️ 키로 받은 목록이 있으면 **그 칸만** 그것을 싣는다. 전에는 서버 목록만 실어서,
+   * 키를 넣은 사람의 작업 홈 시트가 1개만 보이고 ✓ 도 아무 데도 안 떴다(실측).
    */
   let modelOptionsReady = false;
+  /**
+   * 내 API 키로 받은 목록. 슬롯마다 따로 둔다 — 저장 키가 `promhub:copyApiKey:auto` 와
+   * `promhub:cardNewsApiKey:auto` 로 갈려 있어 한쪽만 넣은 상태가 실제로 있다.
+   *
+   * ⚠️ 불변식 — **이것이 있다 ⇔ 저장된 키로 조회에 성공한 목록이 `<select>` 에 있다.**
+   * 그래서 지우는 자리는 `storeApiKey(scope, "auto", "")` 옆 한 곳뿐이다(키를 비울 때).
+   * ⚠️ **조회에 실패했을 때는 안 지운다.** 실패는 `storeApiKey` 를 안 타므로 저장된 옛 키가
+   * 그대로 유효하고 `<select>` 옵션도 그대로다. 여기만 지우면 스튜디오는 55개를 보는데
+   * 작업 홈은 서버 목록을 보게 되어 둘이 어긋난다.
+   */
+  let keyCopyOptions: ModelOption[] | undefined;
+  let keyCardOptions: ModelOption[] | undefined;
   const broadcastModelOptions = (): void => {
     const options = (list: ProviderStatus[]) =>
       list.map((item) => ({ id: item.id, provider: item.provider, model: item.model }));
     window.dispatchEvent(new CustomEvent("promhub:model-options", {
-      detail: { copy: options(serverCopyOptions), cardNews: options(serverCardOptions), ready: modelOptionsReady },
+      detail: {
+        copy: keyCopyOptions ?? options(serverCopyOptions),
+        cardNews: keyCardOptions ?? options(serverCardOptions),
+        ready: modelOptionsReady,
+        // ⚠️ 담아 두지 않고 여기서 파생시킨다. 따로 두면 목록과 어긋날 틈이 생기고,
+        //    「어느 쪽이 참인가」가 방송 경로마다 달라진다.
+        keyed: { copy: Boolean(keyCopyOptions), cardNews: Boolean(keyCardOptions) },
+      },
     }));
   };
   // ⚠️ 마운트 때 동기로 단다. 요청이 동기로 오므로 늦게 달면 첫 요청을 놓친다.
@@ -1866,6 +1896,13 @@ export function mountContentStudio(root: HTMLElement): void {
     copyProvider = resolved?.provider as ContentBrief["provider"] | undefined;
     copyModel = resolved?.model;
     if (resolved) {
+      // ⚠️ 먼저 목록을 담는다. 아래 applyStoredModel 이 규칙 ①로 폐기하면 그 자리에서
+      //    `promhub:model-changed` 가 나가는데, 그때 이미 새 목록이 서 있어야 한다.
+      // ⚠️ `<select>` 에서 꺼낸다 — runModelLookup 이 방금 채운 것이고 그것이 이 칸이
+      //    실제로 쓸 수 있는 목록이다. 라벨은 받는 쪽이 자기 규칙으로 만든다(25절).
+      keyCopyOptions = [...modelSelect.options].map((option) => ({
+        id: resolved.provider, provider: resolved.provider, model: option.value,
+      }));
       // 목록을 새로 받았다. 지난번에 고른 모델이 아직 있으면 그것으로, 없으면 받은 것으로.
       const restored = applyStoredModel(modelSelect, "copy", "key");
       copyModel = restored ? restored.model : resolved.model;
@@ -1873,6 +1910,13 @@ export function mountContentStudio(root: HTMLElement): void {
       const providerName = PROVIDER_LABELS[resolved.provider as ContentBrief["provider"]] ?? resolved.provider;
       const modelLabel = modelSelect.options[modelSelect.selectedIndex]?.textContent ?? copyModel;
       copySlotModelDetail.textContent = `${providerName} · ${modelLabel}`;
+      // ⚠️ 이 칸의 상태가 다 정해진 뒤에 한 번 방송한다.
+      //    「위 storeModel 이 시트를 닫으니 들을 사람이 없다」는 **작업 홈에 있을 때만** 참이다.
+      //    화면을 떠나면 deck 의 model-changed 리스너가 screen 검사로 되돌아가 render() 가
+      //    안 돌고, 시트가 top layer 에 그대로 남는다. 실측에서 그때 스튜디오는 55개인데
+      //    시트는 1개를 계속 보여줬다. 그 자리를 이 한 줄이 덮는다.
+      //    ⚠️ 시트가 닫혀 있으면 받는 쪽이 `sheet.open` 검사로 되돌아가 아무 일도 없다.
+      broadcastModelOptions();
     }
     return Boolean(resolved);
   };
@@ -1894,6 +1938,9 @@ export function mountContentStudio(root: HTMLElement): void {
     // ⚠️ 비울 때만 지운다. 저장은 runModelLookup 이 성공했을 때 한다 — 43절 (0).
     if (!apiKey) {
       storeApiKey("copy", "auto", "");
+      // ⚠️ 저장과 **같은 자리에서** 지운다. 불변식이 「키가 있다 ⇔ 키 목록이 있다」라
+      //    이 둘이 떨어지면 어느 쪽이 참인지가 흐려진다 — 43절 (0)·52절 (6) 과 같은 이유.
+      keyCopyOptions = undefined;
       // 키로 고른 모델은 키가 없으면 쓸 수 없다. 두면 작업 홈 부제가 못 쓰는 모델을 가리킨다.
       dropKeyScopedModel("copy");
     }
@@ -1926,12 +1973,18 @@ export function mountContentStudio(root: HTMLElement): void {
     cardProvider = resolved?.provider as CardNewsProvider | undefined;
     cardModel = resolved?.model;
     if (resolved) {
+      // ⚠️ 위 문구 칸과 같은 이유로 먼저 담는다.
+      keyCardOptions = [...cardModelSelect.options].map((option) => ({
+        id: resolved.provider, provider: resolved.provider, model: option.value,
+      }));
       const restored = applyStoredModel(cardModelSelect, "cardNews", "key");
       cardModel = restored ? restored.model : resolved.model;
       storeModel("cardNews", { scope: "key", provider: resolved.provider, model: cardModel });
       const providerName = CARD_PROVIDER_LABELS[resolved.provider as CardNewsProvider] ?? resolved.provider;
       const modelLabel = cardModelSelect.options[cardModelSelect.selectedIndex]?.textContent ?? cardModel;
       cardSlotModelDetail.textContent = `${providerName} · ${modelLabel}`;
+      // ⚠️ 위 문구 칸과 같은 이유다.
+      broadcastModelOptions();
     }
     return Boolean(resolved);
   };
@@ -1953,6 +2006,7 @@ export function mountContentStudio(root: HTMLElement): void {
     // ⚠️ 비울 때만 지운다 — 위 문구 칸과 같은 이유다.
     if (!apiKey) {
       storeApiKey("cardNews", "auto", "");
+      keyCardOptions = undefined;
       dropKeyScopedModel("cardNews");
     }
     cardProvider = undefined;
@@ -1967,6 +2021,36 @@ export function mountContentStudio(root: HTMLElement): void {
   });
   cardApiKeyInput.value = loadStoredApiKey("cardNews", "auto");
   if (cardApiKeyInput.value) void checkCardModels();
+
+  /**
+   * 작업 홈 시트에서 친 키로 이 화면의 조회를 그대로 돌린다.
+   *
+   * ⚠️ **왜 저쪽이 직접 조회하지 않나** — 43절 (0)의 「성공했을 때만 저장」과 52절 (4)의
+   * 무효화가 두 벌이 되고, 무엇보다 이 화면이 키가 들어온 줄 몰라 서버 목록을 계속 보여
+   * 두 화면이 갈린다. ④-2 에서 실측한 것과 같은 병이다.
+   *
+   * ⚠️ **화면으로 좁히지 않는다.** 작업 홈에서 오는 요청이라 이 화면이 떠 있든 아니든 처리해야 한다.
+   *
+   * ⚠️ `input` 이벤트를 흉내내지 않는다. 그쪽은 「키를 비웠다」를 다루는 자리이고 여기는
+   * 값이 있는 경우다. 부르면 부제가 「개인 API 키 모델 확인 필요」로 잠깐 튄다.
+   *
+   * ⚠️ 실패해도 무엇 하나 저장되지 않으므로(`runModelLookup` 의 `catch`) 알릴 길이
+   * 이 응답뿐이다. 없으면 저쪽 시트가 「확인하고 있습니다…」에서 영영 멈춘다.
+   * 문구는 이 화면의 상태 줄에서 그대로 읽는다 — 두 벌로 만들지 않는다(2절).
+   */
+  window.addEventListener("promhub:model-key-submit", (event) => {
+    const { slot, apiKey } = (event as CustomEvent<{ slot?: unknown; apiKey?: unknown }>).detail ?? {};
+    if (slot !== "copy" && slot !== "cardNews") return;
+    if (typeof apiKey !== "string" || !apiKey.trim()) return;
+    const input = slot === "copy" ? apiKeyInput : cardApiKeyInput;
+    const status = slot === "copy" ? modelStatus : cardModelStatus;
+    input.value = apiKey.trim();
+    void (slot === "copy" ? checkCopyModels() : checkCardModels()).then((ok) => {
+      window.dispatchEvent(new CustomEvent("promhub:model-key-result", {
+        detail: { slot, ok, message: ok ? "" : status.textContent ?? "" },
+      }));
+    });
+  });
 
   /**
    * 작업 홈 AI 카드를 눌러 왔을 때 그 픽커로 데려간다.
@@ -2375,13 +2459,7 @@ export function mountContentStudio(root: HTMLElement): void {
       briefPhotoRest.innerHTML = "";
       briefPhotoRest.hidden = true;
     }
-    if (briefPhotoLead) {
-      briefPhotoLead.textContent = "";
-      briefPhotoLead.hidden = true;
-    }
     briefPhotoMeta.textContent = "";
-    shortformSource.hidden = true;
-    shortformSource.textContent = "";
     feedLink.hidden = true;
     tagInput.hidden = true;
     videoButton.disabled = true;
@@ -2400,6 +2478,168 @@ export function mountContentStudio(root: HTMLElement): void {
     const { screen } = (event as CustomEvent<{ screen?: unknown }>).detail ?? {};
     if (screen === "studio" && saved) resetStudio();
   });
+
+  /** 담은 곳 이름을 주제로 삼는다. 같은 곳을 여러 장 담는 일이 흔해 이름이 겹치면 한 번만 적는다. */
+  const photoTopic = (photos: StudioPhotoSelection[]): string => (
+    [...new Set(photos.map((photo) => photo.title))].join(", ")
+  );
+
+  /**
+   * 담은 사진 카드를 그린다. 사진을 빼면 다시 그려야 하므로 한 곳에 모아 둔다.
+   * 첫 장이 대표라 목록 순서가 그대로 뜻을 가진다 — 빼면 그 다음 장이 대표가 된다.
+   */
+  const renderSelectedPhotos = (): void => {
+    const total = selectedPhotos.length;
+    if (total === 0) {
+      briefPhoto.hidden = true;
+      briefPhotoImage.removeAttribute("src");
+      briefPhotoImage.alt = "";
+      briefPhotoTitle.textContent = "";
+      briefPhotoMeta.textContent = "";
+      if (briefPhotoRest) {
+        briefPhotoRest.innerHTML = "";
+        briefPhotoRest.hidden = true;
+      }
+      headTopic.textContent = "주제 하나로 문구 · 카드뉴스 · 숏폼까지";
+      return;
+    }
+
+    const [first] = selectedPhotos;
+    briefPhotoImage.src = first.imageUrl;
+    briefPhotoImage.alt = `${first.title} 선택 사진`;
+    briefPhotoTitle.textContent = withExtraCount(first.title, total);
+    // 「원본」 뒤 문구는 한 장일 때 예전 그대로다. 여러 장일 때만 개수·지역 수가 붙는다.
+    briefPhotoMeta.textContent = total > 1
+      ? photoSourceLabel(selectedPhotos)
+      : (first.region ? `${first.provider} 원본 · ${first.region}` : `${first.provider} 원본`);
+    // 나머지 사진도 보여준다. 「외 3장」이라는 글자만으로는 무엇을 담았는지 확인할 길이 없다.
+    if (briefPhotoRest) {
+      briefPhotoRest.innerHTML = selectedPhotos.slice(1).map((photo, index) => {
+        const safeUrl = safeMediaUrl(photo.imageUrl);
+        if (!safeUrl) return "";
+        // 이름을 함께 보인다. 비슷한 바다 사진 아홉 장이 늘어서면 그림만으로는 무엇인지 모른다.
+        return `<span class="brief-photo__slot">`
+          + `<span class="brief-photo__frame">`
+          + `<img class="brief-photo__thumb" src="${escapeHtml(safeUrl)}" alt="" loading="lazy" />`
+          + `<button class="brief-photo__drop" type="button" data-photo-remove="${index + 1}" aria-label="${escapeHtml(photo.title)} 빼기">×</button>`
+          + `</span>`
+          + `<span class="brief-photo__name" title="${escapeHtml(photo.title)}">${escapeHtml(photo.title)}</span>`
+          + `</span>`;
+      }).join("");
+      briefPhotoRest.hidden = total <= 1;
+    }
+    // 상한까지 찼으면 더 담을 데가 없다. 눌러서 다녀와도 하나도 못 담으니 아예 감춘다.
+    if (briefPhotoMore) briefPhotoMore.hidden = total >= MAX_STUDIO_PHOTOS;
+    briefPhoto.hidden = false;
+    headTopic.textContent = total > 1
+      ? `${first.title} 외 ${total - 1}장으로 홍보물 만들기`
+      : `${first.title} 사진으로 홍보물 만들기`;
+  };
+
+  /**
+   * 컷의 관광사진 부분을 담은 사진과 다시 맞춘다. AI 그림은 뒤에 그대로 남긴다.
+   *
+   * 컷은 문구를 만들 때 한 번 정해지고 끝이라, 그 뒤에 사진을 빼거나 더하면
+   * 카드뉴스·내려받기·배포 미리보기에 없는 사진이 남거나 새 사진이 안 들어간다.
+   * 주소를 하나씩 맞춰 지우는 대신 통째로 다시 세워, 어긋날 여지를 없앤다.
+   */
+  const syncCutsWithPhotos = (): void => {
+    if (cuts.length === 0) return;
+    const generated = cuts.filter((cut) => cut.source.kind !== "tourism-api");
+    cuts = [
+      ...selectedPhotos.map((photo) => ({
+        url: photo.imageUrl,
+        source: {
+          kind: "tourism-api" as const,
+          provider: photo.provider,
+          title: photo.title,
+          location: photo.region,
+        },
+      })),
+      ...generated,
+    ];
+    // 컷 번호가 밀리므로 영상에 고른 것도 되돌린다. 남은 번호가 다른 사진을 가리키게 된다.
+    videoPicks = undefined;
+    imageSource = cuts[0]?.source;
+    imageUrl = cuts[0]?.url;
+    if (!cuts.some((cut) => cut.url === shotstackImageUrl)) shotstackImageUrl = cuts[0]?.url;
+    // 03 카드뉴스 결과물을 그리는 곳이다. 이걸 빼먹으면 컷만 바뀌고 화면은 그대로 남는다.
+    renderCuts();
+    renderChannels();
+    if (phase === "publish") renderPublish();
+    syncState();
+  };
+
+  /**
+   * 사진은 그대로 두고 만들어 둔 결과만 지운다.
+   * 담은 곳이 달라지면 문구·카드뉴스·영상이 모두 그 곳들을 기준으로 다시 나와야 한다.
+   */
+  const restartFromTopic = (): void => {
+    brief = undefined;
+    draft = undefined;
+    imageSource = undefined;
+    imageUrl = undefined;
+    shotstackImageUrl = undefined;
+    attributedCopies.clear();
+    video = undefined;
+    cuts = [];
+    videoPicks = undefined;
+    tags = [];
+    cropSource = undefined;
+    canvasImages.clear();
+    saved = false;
+    savedPostId = undefined;
+    phase = "empty";
+    published = false;
+    publishResults = new Map();
+    videoElement.hidden = true;
+    videoElement.removeAttribute("src");
+    syncState();
+  };
+
+  /**
+   * 담은 사진에 더한다.
+   *
+   * 새로 담은 곳 이름이 이미 있는 것뿐이면 글은 그대로 둔다 — 주제에 이미 그 곳이 적혀 있어
+   * 만들어 둔 문구와 어긋나지 않는다. 처음 보는 곳이 섞이면 주제가 달라진 것이므로
+   * 문구부터 다시 만들게 되돌린다. 그러지 않으면 사진에는 있는데 글에는 없는 곳이 생긴다.
+   */
+  const addPhotos = (added: StudioPhotoSelection[]): void => {
+    const have = new Set(selectedPhotos.map((photo) => photo.imageUrl));
+    const fresh = added.filter((photo) => !have.has(photo.imageUrl));
+    if (fresh.length === 0) {
+      setStatus(formStatus, "이미 담은 사진입니다.", "info");
+      return;
+    }
+    const room = MAX_STUDIO_PHOTOS - selectedPhotos.length;
+    const taken = fresh.slice(0, Math.max(room, 0));
+    if (taken.length === 0) {
+      setStatus(formStatus, `사진은 ${MAX_STUDIO_PHOTOS}장까지 담을 수 있습니다. 빼고 다시 담아 주세요.`, "error");
+      return;
+    }
+
+    const knownPlaces = new Set(selectedPhotos.map((photo) => photo.title));
+    const newPlaces = [...new Set(taken.map((photo) => photo.title).filter((title) => !knownPlaces.has(title)))];
+    selectedPhotos = [...selectedPhotos, ...taken];
+
+    const dropped = fresh.length - taken.length;
+    const tail = dropped > 0 ? ` ${MAX_STUDIO_PHOTOS}장이 넘어 ${dropped}장은 담지 못했습니다.` : "";
+
+    if (newPlaces.length === 0) {
+      // 문구는 그대로 두지만 새로 담은 사진은 결과물에도 들어가야 한다.
+      syncCutsWithPhotos();
+      renderSelectedPhotos();
+      setStatus(formStatus, `사진 ${taken.length}장을 더 담았습니다. 이미 주제에 있는 곳이라 그대로 이어서 만드시면 됩니다.${tail}`, "success");
+      return;
+    }
+
+    // 새 곳이 생겼으니 주제를 늘리고 문구부터 다시 만든다.
+    topicInput.value = photoTopic(selectedPhotos);
+    restartFromTopic();
+    renderSelectedPhotos();
+    setStatus(formStatus, `「${newPlaces.join(", ")}」이(가) 새로 들어와 글 주제가 달라졌습니다. `
+      + `문구부터 다시 만들어 주세요.${tail}`, "info");
+  };
 
   /**
    * 사진첩에서 넘어온다. 보내는 쪽이 둘이다.
@@ -2422,52 +2662,22 @@ export function mountContentStudio(root: HTMLElement): void {
     });
     if (photos.length === 0) return;
 
+    // 「사진 더 담기」로 다녀온 것이면 지금 담은 것에 더한다. 같은 사진을 두 번 담으면 한 번만 남긴다.
+    const appending = Boolean((detail as { append?: unknown } | undefined)?.append) && selectedPhotos.length > 0;
+    if (appending) {
+      addPhotos(photos);
+      return;
+    }
+
     resetStudio();
     selectedPhotos = photos;
-    const [first] = photos;
-    const total = photos.length;
     // 여러 곳을 담았으면 담은 곳을 모두 주제에 넣는다. 첫 곳만 넣으면 사진과 글이 어긋나고,
     // 무엇이 빠졌는지 화면에서 알아볼 수도 없다. 고치고 싶으면 그대로 지우면 된다.
     // 같은 곳을 여러 장 담는 일이 흔하므로 이름이 겹치면 한 번만 적는다.
-    topicInput.value = [...new Set(photos.map((photo) => photo.title))].join(", ");
-    briefPhotoImage.src = first.imageUrl;
-    briefPhotoImage.alt = `${first.title} 선택 사진`;
-    briefPhotoTitle.textContent = withExtraCount(first.title, total);
-    // 「원본」 뒤 문구는 한 장일 때 예전 그대로다. 여러 장일 때만 개수·지역 수가 붙는다.
-    briefPhotoMeta.textContent = total > 1
-      ? photoSourceLabel(photos)
-      : (first.region ? `${first.provider} 원본 · ${first.region}` : `${first.provider} 원본`);
-    // 나머지 사진도 보여준다. 「외 3장」이라는 글자만으로는 무엇을 담았는지 확인할 길이 없다.
-    if (briefPhotoRest) {
-      briefPhotoRest.innerHTML = photos.slice(1).map((photo) => {
-        const safeUrl = safeMediaUrl(photo.imageUrl);
-        return safeUrl
-          ? `<img class="brief-photo__thumb" src="${escapeHtml(safeUrl)}" alt="${escapeHtml(photo.title)}" title="${escapeHtml(photo.title)}" loading="lazy" />`
-          : "";
-      }).join("");
-      briefPhotoRest.hidden = total <= 1;
-    }
-    briefPhoto.hidden = false;
-    headTopic.textContent = total > 1
-      ? `${first.title} 외 ${total - 1}장으로 홍보물 만들기`
-      : `${first.title} 사진으로 홍보물 만들기`;
-    // 첫 장이 대표라는 것과 바꾸는 방법을, 사진을 고른 자리에서 바로 알린다.
-    // 스튜디오에서는 대표를 고를 수 없으므로 담는 순서가 유일한 수단이고,
-    // 04단계까지 가서야 알면 처음부터 다시 담아야 한다.
-    if (briefPhotoLead) {
-      briefPhotoLead.textContent = total > 1
-        ? `첫 장 「${first.title}」이 대표입니다 — 피드 대표 사진과 숏폼 영상에 이 한 장이 쓰입니다. `
-          + `카드뉴스와 내려받기는 ${total}장을 모두 씁니다. `
-          + "대표를 바꾸려면 사진첩에서 그 사진을 먼저 담아 주세요."
-        : "";
-      briefPhotoLead.hidden = total <= 1;
-    }
-    shortformSource.textContent = total > 1
-      ? `숏폼은 첫 장 「${first.title}」만 사용합니다.`
-      : "";
-    shortformSource.hidden = total <= 1;
-    setStatus(formStatus, total > 1
-      ? `사진 ${total}장을 첨부했습니다. 글 주제를 확인한 뒤 문구를 만들어 주세요.`
+    topicInput.value = photoTopic(photos);
+    renderSelectedPhotos();
+    setStatus(formStatus, photos.length > 1
+      ? `사진 ${photos.length}장을 첨부했습니다. 글 주제를 확인한 뒤 문구를 만들어 주세요.`
       : "사진을 첨부했습니다. 글 주제를 확인한 뒤 문구를 만들어 주세요.", "success");
   });
 
@@ -2494,6 +2704,48 @@ export function mountContentStudio(root: HTMLElement): void {
       const index = Number(cutButton.dataset.cutIndex);
       if (cutButton.dataset.cutAction === "regenerate") regenerateCut(index);
       else uploadCut(index);
+      return;
+    }
+
+    // 관광 데이터로 건너간다. 담아 오면 지금 것에 더해진다 — 사진첩이 그 신호를 기억한다.
+    if (target.closest('[data-action="more-photos"]')) {
+      // 이미 담은 사진을 알려 준다. 사진첩이 그것들을 「담김」으로 잠가 두 번 담기지 않게 한다.
+      window.dispatchEvent(new CustomEvent("promhub:studio-wants-more-photos", {
+        detail: { urls: selectedPhotos.map((photo) => photo.imageUrl) },
+      }));
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "gallery" } }));
+      return;
+    }
+
+    // 담은 사진 빼기. 첫 장이 대표라 빼면 그 다음 장이 대표가 된다.
+    const dropButton = target.closest<HTMLElement>("[data-photo-remove]");
+    if (dropButton) {
+      const index = Number(dropButton.dataset.photoRemove);
+      if (!Number.isInteger(index) || index < 0 || index >= selectedPhotos.length) return;
+      const dropped = selectedPhotos[index];
+      const wasAuto = topicInput.value.trim() === photoTopic(selectedPhotos);
+      selectedPhotos = selectedPhotos.filter((_, at) => at !== index);
+      // 주제를 손대지 않은 상태에서만 따라 지운다. 직접 고쳐 쓴 글을 덮어쓰면 안 된다.
+      if (wasAuto) topicInput.value = photoTopic(selectedPhotos);
+      // 그 곳의 마지막 사진이었다면 글에는 남아 있는데 사진이 없어진다.
+      // 같은 곳을 여러 장 담았다면 한 장 빠져도 그 곳은 그대로라 문구를 다시 만들 이유가 없다.
+      const placeGone = !selectedPhotos.some((photo) => photo.title === dropped.title);
+      const remakeNeeded = Boolean(draft) && placeGone;
+      if (remakeNeeded) {
+        restartFromTopic();
+      } else {
+        // 문구는 그대로 두더라도 뺀 사진이 결과물에 남아 있으면 안 된다.
+        canvasImages.delete(dropped.imageUrl);
+        attributedCopies.delete(dropped.imageUrl);
+        syncCutsWithPhotos();
+      }
+      renderSelectedPhotos();
+      setStatus(formStatus, remakeNeeded
+        ? `「${dropped.title}」을 빼서 글 주제가 달라졌습니다. 문구부터 다시 만들어 주세요.`
+        : selectedPhotos.length > 0
+          ? `「${dropped.title}」을 뺐습니다. 사진 ${selectedPhotos.length}장이 남았습니다.`
+          : "담은 사진을 모두 뺐습니다. 사진첩에서 다시 담거나 주제만으로 만들 수 있습니다.",
+      remakeNeeded ? "info" : "success");
       return;
     }
 

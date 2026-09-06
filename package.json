@@ -15,7 +15,7 @@
     "server": "pnpm run server:build && pnpm start",
     "posts:build": "tsc --project tsconfig.cli.json",
     "posts": "pnpm run posts:build && pnpm exec node cli-dist/post-console.js",
-    "verify": "node scripts/verify/verify-gallery.ts && node scripts/verify/verify-modal.ts && node scripts/verify/verify-a11y.ts && node scripts/verify/labels.ts && node scripts/verify/verify-tourism-place.ts && node scripts/verify/verify-tourism-photo-status.ts && node scripts/verify/verify-short-form.ts",
+    "verify": "node scripts/verify/verify-gallery.ts && node scripts/verify/verify-modal.ts && node scripts/verify/verify-a11y.ts && node scripts/verify/labels.ts && node scripts/verify/verify-tourism-place.ts && node scripts/verify/verify-tourism-photo-status.ts && node scripts/verify/verify-short-form.ts && node scripts/verify/verify-dialog.ts && node scripts/verify/verify-gallery-regions.ts",
     "preview": "vite preview",
     "preview:mobile": "vite preview --host 0.0.0.0",
     "app": "pnpm --filter @promhub/mobile start --lan",

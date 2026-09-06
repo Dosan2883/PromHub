@@ -166,6 +166,14 @@ body { margin: 0; min-width: 320px; }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.48; }
+/* ⚠️ select 도 누르는 것이다. 저장소의 select 스물하나 어디에도 cursor 규칙이 없어
+   전부 default 였다 — 한곳만 고치면 「일부만 있음」이 되어 새 select 를 만들 때
+   어느 쪽을 따를지 모르게 된다. 그래서 button 옆에 짝으로 둔다.
+   ⚠️ opacity 는 주지 않는다. button:disabled 는 0.48 을 함께 주지만, 그것까지 따라가면
+   화면이 눈에 띄게 바뀐다 — 여기서 바꾸는 것은 **커서뿐**이다.
+   ⚠️ disabled 인 select 가 실제로 있다(auth.ts:250 시·군 선택, auth.ts:526 이 토글한다). */
+select { cursor: pointer; }
+select:disabled { cursor: not-allowed; }
 img, video { max-width: 100%; }
 #app { overflow: hidden; }
 
@@ -269,6 +277,8 @@ img, video { max-width: 100%; }
 .brief-form__hint { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.06em; text-align: center; }
 
 .brief-photo {
+  /* × 를 사진 모서리에 얹으려면 이 상자가 기준이어야 한다. */
+  position: relative;
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr);
   align-items: center;
@@ -283,12 +293,74 @@ img, video { max-width: 100%; }
 .brief-photo__image { display: block; width: 72px; height: 72px; border-radius: var(--radius-sm); background: var(--surface); object-fit: cover; }
 .brief-photo__body { display: grid; gap: 4px; min-width: 0; }
 /* 나머지 사진. 첫 장 아래 두 칸을 가로질러 깔고, 많으면 옆으로 넘긴다. */
-.brief-photo__rest { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+/* 한 장씩 이름을 달고 늘어선다. 열 장이면 줄바꿈보다 가로로 넘기는 편이 카드가 안 커진다. */
+.brief-photo__rest { grid-column: 1 / -1; display: flex; align-items: start; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
 .brief-photo__rest[hidden] { display: none; }
-.brief-photo__thumb { display: block; width: 44px; height: 44px; border-radius: var(--radius-sm); background: var(--surface); object-fit: cover; }
+.brief-photo__thumb { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: var(--radius-sm); background: var(--surface); object-fit: cover; }
+/* 이름. 긴 것이 카드를 밀어내지 않게 두 줄까지만 보이고 나머지는 「…」로 줄인다. */
+/* 만들다가 사진이 모자랄 때 관광 데이터로 건너가는 자리. 사진 줄 아래에 조용히 둔다. */
+.brief-photo__more {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 0;
+  border: 1px solid var(--accent-soft);
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: var(--paper);
+  color: var(--accent-strong);
+  font-size: var(--text-caption-size);
+  cursor: pointer;
+}
+.brief-photo__more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) {
+  .brief-photo__more:hover { border-color: var(--accent); background: var(--accent-tint); }
+}
+
+.brief-photo__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  min-height: calc(10px * 1.35 * 2);
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+/* 사진 한 장과 이름을 한 덩어리로 묶는다. */
+.brief-photo__slot { flex: none; display: grid; gap: 3px; width: 64px; }
+/* × 는 사진 모서리에만 얹는다 — 덩어리 전체에 걸면 이름 옆에 뜬다. */
+.brief-photo__frame { position: relative; display: block; }
+/* 사진을 빼는 단추. 사진 위 오른쪽 모서리에 얹어, 어느 사진을 빼는지 손가락으로 짚게 한다. */
+.brief-photo__drop {
+  position: absolute;
+  /* ⚠️ 사진 안쪽에 둔다. 밖으로 내밀면 가로로 넘기는 줄(overflow-x: auto)이 잘라낸다 —
+     한 축을 auto 로 두면 다른 축도 함께 잘리기 때문이다. */
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 0;
+  /* 사진 위에 얹히므로 살짝 비쳐야 뒤가 보이고, 글자는 진해야 읽힌다. */
+  background: var(--chip-veil);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+/* 대표 사진은 72px 짜리 칸이라 그 오른쪽 위에 맞춘다. */
+.brief-photo__drop--lead { top: 12px; left: 57px; right: auto; }
+.brief-photo__drop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) {
+  .brief-photo__drop:hover { border-color: var(--danger); color: var(--danger); }
+}
 /* 첫 장이 대표라는 안내. 사진을 고른 자리 바로 아래에 둔다. */
-.brief-photo__lead { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.6; word-break: keep-all; }
-.brief-photo__lead[hidden] { display: none; }
 .brief-photo__eyebrow { color: var(--accent); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.08em; }
 .brief-photo__title { overflow: hidden; color: var(--ink); font-size: var(--text-caption-size); text-overflow: ellipsis; white-space: nowrap; }
 .brief-photo__meta { color: var(--muted); font-size: var(--text-caption-size); line-height: 1.45; word-break: keep-all; }
@@ -367,8 +439,6 @@ html.native-shell .brief-ai-settings-slot:not(:empty) { margin-top: -6px; }
 /* 2·3단계에 남기는 읽기 전용 "지금 쓰는 모델" 한 줄. 웹은 AI 모델 섹션이 그대로 보이니 필요 없다. */
 .step-model-note { display: none; margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
 /* 여러 장을 담았을 때만 뜬다. 숏폼이 첫 장만 쓴다는 것을 버튼 누르기 전에 알린다. */
-.shortform-panel__source { margin: 0; color: var(--dim); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
-.shortform-panel__source[hidden] { display: none; }
 
 /* 영상에 넣을 사진 고르기. 담은 순서대로 늘어놓고 눌러서 넣고 뺀다. */
 .shortform-picks { display: grid; gap: 10px; }
@@ -2253,8 +2323,23 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 
 .gallery-provider[data-ready="true"] { border-color: var(--accent-soft); color: var(--accent); }
 
-.gallery__filters { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 24px; }
+/* 시/도 줄과 개수는 한 줄에, 시/군/구 줄은 그 아래 통째로 놓는다(flex-basis: 100%). */
+.gallery__filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 24px; }
 .gallery-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+/* display: flex 가 [hidden] 의 display: none 을 이겨서, 감춰야 할 때 그대로 보인다. */
+.gallery-chips[hidden] { display: none; }
+
+/*
+ * 고른 시/도 안의 시/군/구. 위 줄에서 갈라져 나온 것이라 한 단 낮아 보여야 한다 —
+ * 같은 크기로 두면 두 줄 중 어느 것이 상위인지 읽히지 않는다.
+ */
+.gallery-chips--district {
+  flex-basis: 100%;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.gallery-chips--district .gallery-chip { padding: 6px 13px; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 
 .gallery-chip {
   flex: none;
@@ -2733,6 +2818,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   transition: border-color var(--duration-sm) ease, color var(--duration-sm) ease;
 }
 .photo-dialog__pick[data-picked="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
+.photo-dialog__pick[data-picked="true"]:disabled { opacity: 1; }
 @media (hover: hover) {
   .photo-dialog__pick:hover { border-color: var(--accent); color: var(--accent-strong); }
 }
@@ -2785,6 +2871,9 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   cursor: pointer;
 }
 .gallery-photo__pick[data-picked="true"] { border-color: transparent; background: var(--accent); }
+/* 이미 홍보물에 들어 있어 잠긴 것. 못 누르지만 흐려지면 「담김」인지 「막힌 것」인지 헷갈린다 —
+   전역 button:disabled 의 흐리기를 걷어 담김과 같은 색으로 남긴다. */
+.gallery-photo__pick[data-picked="true"]:disabled { opacity: 1; }
 @media (hover: hover) {
   .gallery-photo__pick:hover { background: rgba(20, 18, 32, 0.82); }
   .gallery-photo__pick[data-picked="true"]:hover { background: var(--accent-strong); }
@@ -2793,7 +2882,6 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 /* 담은 사진 띠. 그리드 아래에 붙어 몇 장 담겼는지와 다음 걸음을 함께 보인다. */
 .gallery-basket {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 10px 16px;
   margin-top: 20px;
@@ -2803,9 +2891,21 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   background: var(--surface-soft);
 }
 .gallery-basket[hidden] { display: none; }
-.gallery-basket__count { font-weight: 700; font-variant-numeric: tabular-nums; }
-.gallery-basket__hint { color: var(--muted); font-size: var(--text-caption-size); }
+/* 「9/10」과 「10/10」은 글자 수가 달라, 그대로 두면 한 글자 늘어난 것만으로 단추가 아랫줄로 밀린다.
+   개수와 단추는 자리를 지키고, 길이가 남거나 모자란 몫은 가운데 안내문이 감당한다. */
+.gallery-basket__count { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gallery-basket__hint {
+  /* 좁으면 여기서 줄을 바꾼다. 잘라내면 무슨 말인지 알 수 없고,
+     띠 전체를 접으면 단추가 아랫줄로 밀려 자리가 흔들린다. */
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-caption-size);
+  line-height: 1.5;
+  word-break: keep-all;
+}
 .gallery-basket__clear {
+  flex: none;
   margin-left: auto;
   min-height: 0;
   border: 1px solid var(--line);
@@ -2817,6 +2917,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   cursor: pointer;
 }
 .gallery-basket__go {
+  flex: none;
   min-height: 0;
   border: 0;
   border-radius: 999px;
@@ -2885,7 +2986,6 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   white-space: nowrap;
 }
 .app-nav__role-badge--creator { background: var(--accent-tint); color: var(--accent-strong); }
-.app-nav__role-badge--viewer { background: var(--surface-soft); color: var(--dim); }
 
 .app-nav__login,
 .app-nav__logout {
@@ -3232,74 +3332,23 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 /* fieldset의 테두리는 없앤다. 카드가 각자 테두리를 갖는데 바깥에 하나 더 두면
    상자 안의 상자가 된다. 카드는 안쪽 div에 담는다 — legend는 flex 항목으로
    취급되는 방식이 브라우저마다 달라서, fieldset 자체를 flex로 만들지 않는다. */
-.auth__role { display: block; border: 0; border-radius: 0; padding: 0; margin: 0; }
-.auth__role legend { padding: 0; margin-bottom: 10px; color: var(--muted); font-size: var(--text-caption-size); }
-.auth__role-cards { display: flex; gap: 12px; }
 
 /* 한 줄짜리 라디오였을 때는 어느 쪽을 고르는지가 남은 폼을 바꾼다는 게 안 보였다.
    카드로 키우고 설명을 붙여 고르는 순간을 만든다. */
-.role-card {
-  flex: 1;
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
-  padding: var(--card-pad-sm);
-  background: var(--paper);
-  cursor: pointer;
-  transition: border-color var(--duration-sm) ease, background var(--duration-sm) ease;
-}
 
 /* 진짜 라디오는 자리만 비우고 숨긴다. display:none으로 지우면 탭 순서에서도
    화살표 이동에서도 함께 빠져 버려서, 키보드로는 고를 수 없는 카드가 된다. */
-.role-card input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  opacity: 0;
-  pointer-events: none;
-}
 
-.role-card__dot {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 999px;
-  transition: border var(--duration-sm) ease;
-}
 
-.role-card__body { display: grid; gap: 4px; }
-.role-card__title { color: var(--ink); font-size: var(--text-body-size); font-weight: 600; }
-.role-card__desc { color: var(--muted); font-size: var(--text-caption-size); line-height: 1.55; word-break: keep-all; }
-
-@media (hover: hover) {
-  .role-card:hover { border-color: var(--accent-soft); }
-}
-
-.role-card:has(input:checked) {
-  border: 1px solid var(--accent);
-  background: var(--accent-tint);
-}
 
 /* 가운데를 비운 동그라미. 두꺼운 테두리로 만들면 크기가 그대로라 안 흔들린다. */
-.role-card:has(input:checked) .role-card__dot { border: 5px solid var(--accent); background: var(--paper); }
 
 /* 초점은 숨긴 라디오가 아니라 카드에 그린다. 라디오는 1px짜리라 테두리가 안 보인다. */
-.role-card:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.auth__role-hint { margin: -6px 0 0; color: var(--faint); font-size: var(--text-caption-size); }
-.auth__role-hint[hidden] { display: none; }
 
 .auth__region { display: grid; gap: 16px; }
 
-/* 체험 계정. 폼 아래 조용한 카드로 둔다 — 눈에는 띄되 화면을 지배하지 않게.
-   제작 계정이 먼저 볼 것이라 앞에 두고 테두리로만 살짝 세우고,
-   일반 계정은 곁들이는 정도로 글자를 줄인다. */
+/* 체험 계정. 폼 아래 조용한 카드로 둔다 — 눈에는 띄되 화면을 지배하지 않게. */
 .demo-accounts {
   display: grid;
   gap: 8px;
@@ -3326,12 +3375,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   .demo-account:hover { border-color: var(--accent-soft); background: var(--accent-tint); }
 }
 .demo-account:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.demo-account[data-primary="true"] { border-color: var(--line-strong); }
 
 .demo-account__label { color: var(--ink); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 600; }
-.demo-account[data-primary="false"] .demo-account__label { color: var(--muted); font-weight: 500; }
 .demo-account__credential { color: var(--accent-strong); font-family: var(--mono); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: break-all; }
-.demo-account[data-primary="false"] .demo-account__credential { color: var(--muted); font-size: var(--text-caption-size); }
 .demo-account__note { color: var(--faint); font-size: var(--text-caption-size); line-height: 1.5; word-break: keep-all; }
 
 /* 지자체 검색. 시·도를 몰라도 시/군/구 이름만으로 찾게 하려는 자리다. */
@@ -3354,10 +3400,16 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .region-picker__input::placeholder { color: var(--faint); }
 
 /* 항목이 가장자리까지 닿아야 구분선이 목록 폭 전체를 지난다.
-   그래서 안쪽 padding과 gap을 두지 않고, 모서리는 overflow로 잘라낸다. */
+   그래서 안쪽 padding과 gap을 두지 않고, 모서리는 overflow로 잘라낸다.
+
+   ⚠️ 높이를 막고 목록이 스스로 구르게 한다. 「북구」처럼 여섯 곳이 걸리면 목록이
+   화면 밖까지 뻗는데, 자기 스크롤이 없으면 목록 위에서 휠을 굴려도 페이지가 통째로
+   움직인다. 게다가 이 목록은 흐름 안에 있어 아래 회원가입 단추까지 밀어낸다. */
 .region-picker__list {
   display: grid;
-  overflow: hidden;
+  max-height: 268px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   margin: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
@@ -3741,10 +3793,55 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
    기준값 design-reference/post-login-home-baseline.md
 
    이름을 home- 이 아니라 deck- 으로 둔 이유: 교체가 끝날 때까지
-   기존 홈(.home* 90규칙)과 함께 살아야 하고, 일반 계정은 계속
+   기존 홈(.home* 90규칙)과 함께 살아야 하고, 로그인하지 않은 사람은 계속
    기존 홈을 쓴다. 겹치면 서로 샌다. 교체가 끝나면 옛 규칙을 지운다.
    ────────────────────────────────────────────────────────────── */
 .deck { display: flex; min-height: 100vh; }
+
+/* ⚠️⚠️ deck 의 포커스 링. **저장소 관례를 여기만 안 따르고 있었다** —
+   `:focus-visible` 규칙이 저장소에 33건이고 전부 `2px solid var(--accent)` 인데
+   deck 계열은 셋뿐이었다(.deck-topbar__brand · .deck-rail__brand · .deck-toast__undo).
+   실측: Tab 으로 돌아 보니 포커스를 받는 클래스 **21개 중 관례 링은 하나**였고
+   나머지 스물은 브라우저 기본(1px 검정)이었다. 결정문 63절.
+
+   ⚠️ 컨테이너를 넷 적는 이유 — **시트·토스트·레일·상단바가 `.deck` 밖에 산다.**
+      서랍만 `.deck` 안이다(실측). 그래서 `.deck` 하나로는 절반도 못 덮는다.
+      토스트는 넷 어디에도 없다 — 어두운 면 위라 `--paper` 링을 따로 쓰기 때문이다.
+
+   ⚠️⚠️ **이 규칙의 자리에는 뜻이 있다. 옮기지 말 것.**
+      아래 세 규칙(.deck-topbar__brand :4013 · .deck-rail__brand :4043 ·
+      .deck-toast__undo :4761)과 **특정도가 같아 순서로만 갈린다.**
+      여기(그 셋보다 앞)에 있어야 그 셋이 제 값(자리에 맞춘 offset·색)을 지킨다.
+      아래로 옮기면 그 셋을 덮어 버린다.
+
+   ⚠️ offset 은 2px 하나로 고정한다. 한 규칙이라 값이 하나여야 하고, 33건 중
+      가장 많이 쓰인 값이다. 자리마다 2·3·4·5·−2 로 달랐던 것과 달라지는 대가는
+      받아들였다 — 잘림 0개를 실측으로 확인했다. */
+.deck :focus-visible,
+.deck__rail :focus-visible,
+.deck-topbar :focus-visible,
+.deck-model-sheet :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ⚠️⚠️ 안쪽에 그리는 예외 여섯 — **자르는 조상에 여유가 없는 자리**다.
+   실측한 여유(가장 좁은 쪽, 배율 175% 기준 CSS px):
+     .deck-tool__go · .deck-tool__model → `.deck-tool`(overflow: hidden) 사방 **0.57**
+     .deck-drawer__thumb               → `.deck-drawer__grid`(auto) 왼·위 **0**
+     .deck-model-sheet__option · __key-go → `.deck-model-sheet__body`(auto) 위·아래 **0**
+       (좌우 3 은 59절 (5) 가 넣은 여유다 — 세로는 그 여유가 없다)
+     .deck-topbar__menu                → `main`(overflow: clip) 위 **0**
+   바깥 링은 2px 이면 2.29px, offset 0 이어도 1.14px 이 필요해 **어느 쪽도 안 들어간다.**
+   ⚠️ `.deck-tool` 계열은 **이 커밋 전에도 잘리고 있었다**(브라우저 기본 1.14 > 여유 0.57).
+      새로 생긴 것이 아니라 드러난 것이다.
+   안쪽으로 그리면 잘릴 것이 없다. 저장소 선례를 따른다 —
+   `.my-page-tab`(:1273) · `.app-tabbar__item`(:1842) · `.account-menu__item`(:3157)이
+   같은 이유로 −2px 다. */
+.deck-tool__go:focus-visible,
+.deck-tool__model:focus-visible,
+.deck-drawer__thumb:focus-visible,
+.deck-topbar__menu:focus-visible,
+/* ⚠️ 시트 본문은 **안에 있는 것 전부**를 묶는다. 목록이 스크롤되면 어느 항목이든
+   위·아래 여유가 0 이 되기 때문이다 — 옵션만 적었더니 키 입력칸이 남았다(실측). */
+.deck-model-sheet__body :focus-visible { outline-offset: -2px; }
 
 /* 이 화면들에서는 레일이 상단 헤더의 역할을 한다. 둘을 함께 두면 같은 메뉴가
    두 번 보인다. 화면 전환이 <html data-screen>을 갱신하므로 JS는 건드리지 않는다.
@@ -3765,8 +3862,15 @@ html[data-screen="gallery"] .app-nav { display: none; }
    ⚠️ 시안 원문 숫자와 다른 것은 이 때문이다 — 결정문 24절.
    ⚠️ rail.ts(main.ts가 마운트)로 옮기며 position:fixed로 바꿨다 — 예전엔 .deck의
    flex 자식이라 자리를 차지했지만, 이제 studio 화면에도 걸쳐야 해서 화면 밖(main.ts
-   수준)에서 한 번만 그린다. 대신 studio·deck 각 화면 컨테이너에 margin-left: 273px를
-   준다(아래 html[data-screen] 규칙). */
+   수준)에서 한 번만 그린다. 대신 studio·deck 각 화면 컨테이너에 --deck-rail-width 만큼
+   margin-left 를 준다(아래 html[data-screen] 규칙). */
+/* ⚠️ 넓은 폭 레일이 **차지하는** 폭. 세 곳이 이 값을 봐야 한다 —
+   레일 자신(width) · 화면 컨테이너(margin-left) · 되돌리기 토스트(left).
+   따로 적으면 레일 폭을 바꿀 때 한 곳만 고쳐 조용히 어긋난다.
+   ⚠️ 800 이하의 313 은 여기 안 담는다 — 그쪽 레일은 드로어라 **자리를 안 차지하고**,
+   토스트도 그 값을 안 본다. 「같은 이름의 값」이라고 한 변수에 묶지 않는다(함정 24). */
+:root { --deck-rail-width: 273px; }
+
 .deck__rail {
   display: none;
   position: fixed;
@@ -3776,7 +3880,7 @@ html[data-screen="gallery"] .app-nav { display: none; }
   z-index: 30;
   flex-direction: column;
   gap: 32px;
-  width: 273px;
+  width: var(--deck-rail-width);
   overflow-y: auto;
   border-right: 1px solid var(--line-strong);
   padding: 24px 16px;
@@ -3797,9 +3901,14 @@ html[data-screen="deck"] #deck-screen,
 html[data-screen="studio"] #studio-screen,
 html[data-screen="feed"] #feed-screen,
 html[data-screen="dashboard"] #dashboard-screen,
-html[data-screen="gallery"] #gallery-screen { margin-left: 273px; }
+html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width); }
 
 .deck__body {
+  /* ⚠️ 안쪽 블록들이 「제 자리가 얼마인지」를 물어보는 기준점이다. 아래 @container 참조.
+     ⚠️ inline-size 만 담는다 — size 로 하면 높이까지 격리돼 본문이 자기 내용만큼
+        높아지지 않는다. 폭은 flex 부모(.deck)가 정하므로 이 선언이 폭을 바꾸지 않는다
+        (실측: 열두 상태에서 본문 폭·열 수·카드 폭이 한 자리까지 그대로였다). */
+  container-type: inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -3854,6 +3963,14 @@ html[data-screen="gallery"] #gallery-screen { margin-left: 273px; }
   width: 361px;
   border-left: 1px solid var(--line-strong);
   padding: var(--card-pad);
+  /* ⚠️ 배경이 없으면 800 이하에서 본문이 그대로 비친다 — 서랍이 fixed 로 본문 **위에**
+     뜨는데(아래 ≤800 블록) 자기 배경이 없어 요약 카드·제목·☰ 가 겹쳐 읽혔다.
+     1440 에서는 흐름 안 칸이라 안 드러났고, 그때 보이던 흰색은 **브라우저 기본 캔버스**다
+     (author 배경 선언이 body·#app·.deck·#deck-screen 어디에도 0줄, html 계산값 #ffffff).
+     --paper 도 #ffffff 라 1440 은 그대로다 — 폭마다 값을 가르지 않는 이유이기도 하다.
+     ⚠️ 그림자는 안 넣는다. 덮는 레일 드로어가 배경+경계선만 쓰고 box-shadow 가 0개다.
+     경계선은 위 border-left 가 이미 맡는다. 결정문 62절. */
+  background: var(--paper);
   /* 여닫을 때 미끄러진다. 레일 드로어와 같은 성격이다(아래 4734행 부근).
      ⚠️ display 를 함께 전환한다(allow-discrete). 닫힌 서랍은 반드시 display: none
         이어야 한다 — 서랍 내용(1041.4)이 본문(1002)보다 높아 .deck 높이를 끌어올리기
@@ -3871,6 +3988,33 @@ html[data-screen="gallery"] #gallery-screen { margin-left: 273px; }
 .deck__drawer[hidden] { display: none; transform: translateX(100%); margin-inline-end: -361px; }
 @starting-style {
   .deck__drawer:not([hidden]) { transform: translateX(100%); margin-inline-end: -361px; }
+}
+
+/* ⚠️⚠️ 서랍이 **자리를 차지해도 되는** 폭의 하한이다. 그 아래는 덮는다.
+   ⚠️ 1279 는 고른 값이 아니라 **계산된 값**이다 —
+      요약 3열이 「총 조회수」를 한 줄로 담으려면 카드가 177 이어야 하고(실측:
+      175.1 에서 두 줄 · 176.9 에서 한 줄), 3열이면 본문 안쪽 3×177+32 = 563,
+      본문 padding 32×2 를 더해 627, 레일 273 과 서랍 361 을 더해 **1261** 이다.
+      1280 미만에서는 밀어내기가 애초에 불가능하다.
+   ⚠️ 이 규칙이 없던 동안 801~1274 는 아무 대비 없이 밀어내고 있었다 —
+      801 에서 본문 안쪽이 **88** 이라 제목이 한 글자씩 세로로 쪼개졌다.
+      ⚠️ 800 → 801 에서 본문 안쪽이 **745 → 433** 으로 **줄어든다**(레일이 자리를
+      차지하기 시작하는데 열 수는 오히려 늘어서다). 함정 (31) · 결정문 62절.
+   ⚠️ 덮기는 새 방식이 아니다 — ≤800 이 이미 쓰던 것이고 경계만 옮겼다.
+      fixed 라 [hidden] 의 margin-inline-end 는 자리에 영향을 안 준다.
+      이 구간의 전환은 **transform 만** 돈다(56절).
+   ⚠️ 스크림은 여기서도 안 넣는다. 56절이 든 근거 둘 중
+      「전폭이라 스크림 밖이 없다」는 이 구간에서 **성립하지 않지만**(800 에서 밖이 439),
+      「본문이 계속 읽혀야 한다」는 그대로다. 결론이 같고 근거가 하나 줄었다. */
+@media (max-width: 1279px) {
+  .deck__drawer {
+    position: fixed;
+    z-index: 45;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    overflow-y: auto;
+  }
 }
 
 /* 상단바와 스크림은 800px 이하 전용이다. 넓은 폭에서는 레일이 늘 보이므로
@@ -4601,10 +4745,79 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 /* 모델 시트. 카드에 붙어 아래로 열린다 — 자리는 deck.ts 의 placeSheet 가 잡는다.
    ⚠️ 팝오버지 모달이 아니라 뒤를 어둡게 하지 않는다. 520 만 어둡게 한다(아래).
       backdrop 은 투명해도 자리를 차지하므로 「바깥 누르기로 닫기」는 그대로 된다. */
+/* ⚠️ 높이 상한은 뒤집기(deck.ts 의 placeSheet)와 짝이다. 아래도 위도 모자라면
+   위에 붙는데, 그때 아래가 잘리지 않으려면 시트가 화면보다 작아야 한다.
+   키를 넣으면 목록이 51개(실측)까지 오므로 상한이 없으면 862px 이 된다.
+
+   ⚠️ 480 상한의 뜻은 「카드에 붙어 있다」가 보이게 하는 것이다 — 1080 화면에서
+   60vh 는 648px 이고, 그러면 팝오버가 아니라 패널로 보인다.
+   ≤520 은 화면 아래에 붙는 바텀시트라 이 제약이 없어 값이 다르다(아래 블록). */
+/* 되돌리기 토스트 — 시안 그대로 화면 아래 왼쪽 고정(아래 24 · 왼쪽 24 · 376×44).
+   ⚠️ 카드 근처에 띄우면 카드 줄이 화면 맨 아래일 때 밖으로 나가고, 화면 위에 띄우면
+   스크롤이 내려간 상태에서 안 보인다 — 시안이 그 둘을 이미 버렸다.
+   ⚠️ 알림 전반은 `.app-notice` 가 맡는다. 이것은 **되돌릴 수 있는 동작 전용**이다 —
+   `.app-notice` 는 <p> 라 단추를 담을 수 없고 18곳이 쓰고 있다. 결정문 60절. */
+.deck-toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: fixed;
+  z-index: 30;
+  left: 24px;
+  bottom: 24px;
+  width: 376px;
+  max-width: calc(100vw - 48px);
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--paper);
+}
+.deck-toast[hidden] { display: none; }
+
+/* ⚠️⚠️ 시안이 「왼쪽 24」로 그린 그림에는 **레일이 없었다.** 그대로 두면 레일(폭 273)을
+   249px 덮어 계정 카드가 통째로 가려진다(실측). ⚠️ z 로 덮지 않는다 — 레일도 z 30 이라
+   지금 이기는 근거가 DOM 순서뿐이고, 무엇보다 4초 동안 남의 것을 가린다.
+   ⚠️ **시안의 의도는 「AI 카드 근처」다.** AI 카드는 본문 안이고 본문은 레일 오른쪽이니,
+   본문 왼쪽에 맞추는 것이 시안을 어기는 것이 아니라 지키는 것이다.
+   ⚠️ 800 이하는 이 규칙이 없다 — 그쪽 레일은 드로어라 자리를 안 차지하므로 본문 왼쪽이
+   곧 화면 왼쪽이고, 열렸을 때는 레일(z 40)이 토스트를 덮는 것이 드로어의 정상 동작이다. */
+@media (min-width: 801px) {
+  html[data-screen="deck"] .deck-toast { left: calc(var(--deck-rail-width) + 24px); }
+}
+/* ⚠️ 줄 높이를 토큰으로 못 박는다. 상속에 맡기면 높이가 44 가 아니라 38.3 이 된다(실측). */
+.deck-toast__text,
+.deck-toast__undo {
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+}
+.deck-toast__undo {
+  flex: none;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--paper);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.deck-toast__undo[hidden] { display: none; }
+.deck-toast__undo:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+
+/* ⚠️ 앱에는 화면 아래에 탭바가 있다(z 1000 · 60px + safe-area). 시안의 「아래 24」를
+   그대로 두면 토스트가 **탭바 뒤로 숨는다**(실측: 탭바 840~900, 토스트 837.7~876).
+   ⚠️ z 를 올려 덮지 않는다 — 탭바는 이동 수단이라 4초 동안 막으면 안 된다.
+   ⚠️ 브라우저에서는 탭바가 display: none 이라 이 결함이 안 드러난다. 함정 (26) 과 같은 성격. */
+html.native-shell .deck-toast {
+  bottom: calc(var(--app-tabbar-height) + env(safe-area-inset-bottom) + 24px);
+}
+
 .deck-model-sheet {
+  display: flex;
+  flex-direction: column;
   position: fixed;
   width: 288px;
   max-width: calc(100vw - 32px);
+  max-height: min(60vh, 480px);
   margin: 0;
   padding: 16px;
   border: 1px solid var(--line-card);
@@ -4612,6 +4825,9 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   background: var(--paper);
   box-shadow: 0 16px 40px var(--card-shadow-soft);
 }
+/* ⚠️ 위 display 가 브라우저 기본값(dialog:not([open]) { display: none })을 덮는다.
+   그대로 두면 닫힌 시트가 화면 왼쪽 아래에 빈 상자로 남아 어느 화면에서든 보인다. */
+.deck-model-sheet:not([open]) { display: none; }
 .deck-model-sheet::backdrop { background: transparent; }
 .deck-model-sheet__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .deck-model-sheet__title { margin: 0; font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); }
@@ -4628,7 +4844,16 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   background: var(--surface-soft);
   color: var(--ink);
 }
-.deck-model-sheet__body { margin-top: 12px; }
+/* ⚠️ 스크롤은 시트가 아니라 본문에 건다. 시트에 걸면 끝까지 내렸을 때 머리가 함께 밀려
+   ✕ 가 화면 밖으로 나간다(실측: 머리 top −1349.4). 본문에 걸면 머리가 제자리에 남는다.
+   `min-height: 0` 이 있어야 flex 자식이 내용만큼 부풀지 않고 줄어든다. */
+/* ⚠️ 좌우 3px 은 포커스 표시가 설 자리다. overflow-y: auto 를 걸면 CSS 규칙상
+   overflow-x 도 auto 로 계산되어 **패딩 박스에서 잘린다.** 입력칸이 폭 100% 라 여유가
+   정확히 0 이었고 `box-shadow: 0 0 0 3px` 이 좌우로 잘렸다(실측 0/0 → 3/3).
+   ⚠️ 목록 항목의 포커스 테두리도 outline-offset: 0 이라 같이 잘리던 자리다.
+   ⚠️ 같은 크기의 음수 바깥여백이 짝이다. 이것이 없으면 목록이 3px 안으로 밀린다 —
+   넣고 재니 항목 폭 254.857 · 왼쪽 692.286 이 소수점까지 그대로였다. */
+.deck-model-sheet__body { flex: 1; min-height: 0; margin-top: 12px; margin-inline: -3px; padding-inline: 3px; overflow-y: auto; }
 .deck-model-sheet__list { display: flex; flex-direction: column; gap: 4px; }
 .deck-model-sheet__option {
   display: flex;
@@ -4650,7 +4875,8 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 .deck-model-sheet__check { flex: none; color: var(--accent-strong); font-weight: 700; }
 .deck-model-sheet__note { margin: 0; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 .deck-model-sheet__list + .deck-model-sheet__note { margin-top: 8px; }
-.deck-model-sheet__retry {
+.deck-model-sheet__retry,
+.deck-model-sheet__key-go {
   min-height: 44px;
   margin-top: 8px;
   padding: 0 16px;
@@ -4661,6 +4887,18 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   font-size: var(--text-caption-size);
   font-weight: 600;
 }
+.deck-model-sheet__key-go { align-self: flex-start; }
+.deck-model-sheet__key-go:disabled { color: var(--faint); }
+/* 목록과 키 칸을 줄 하나로 가른다. 목록 끝이 어디인지가 안 보이면 입력칸이 목록의
+   일부처럼 읽힌다. ⚠️ 폼 안쪽 간격은 .field 가 이미 8px 로 잡는다 — 겹쳐 주지 않는다. */
+.deck-model-sheet__key {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-card);
+}
+.deck-model-sheet__key-on { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-card); }
 /* 글리프 예외 — 결정문 2절 예외 (1). 40px 상자 한가운데 놓인 표식이라 행간을 1로 못 박는다.
    1단계에서 "3단계로 넘긴다"고 적어 둔 세 자리가 여기다. */
 /* 카드가 <button> 인데 눌린다는 신호가 표식과 글자뿐이었다 — 시안이 준 어포던스다.
@@ -5080,11 +5318,74 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   .leaderboard-skeleton span { animation: none; }
 }
 
+/* ══ 본문이 실제로 얼마나 넓은지로 정하는 안전망 — 결정문 62절 · 함정 (31) ══════
+   ⚠️⚠️ 뷰포트로는 못 정한다. 본문 폭 = 뷰포트 − 레일(0 또는 273) − 서랍(0 또는 361)
+   이라 **같은 뷰포트에서도 본문이 두 값**이다. 뷰포트 규칙으로 쓰면 열림/닫힘 두 벌을
+   써야 하고, 레일·서랍 폭을 바꾸면 조용히 어긋난다 — 함정 (24) 의 자리다.
+   실제로 801~1279 에는 규칙이 아예 없어서 800 → 801 에서 본문 안쪽이 **745 → 433**
+   으로 **줄어드는데**(레일이 자리를 차지하기 시작하는데 열 수는 오히려 늘어서다)
+   요약 카드가 745.1 → 133.8 이 되어 「총 조회수」가 한 글자씩 세로로 쪼개졌다.
+
+   ⚠️⚠️ 임계는 고른 값이 아니다. **실측한 「한 줄로 읽히는 최소 카드 폭」에서 역산**했다.
+     · 요약 177 — 「총 조회수」가 175.1 에서 두 줄, 176.9 에서 한 줄이었다.
+       3열 = 3×177 + gap 16×2 = 563 → 562 이하면 2열. 2열 = 2×177+16 = 370 → 369 이하면 1열.
+     · AI 카드 좁은 규격 140 — 잘림 0 을 실측한 가장 좁은 카드가 139.1 이었다.
+       3열 = 3×140+32 = 452 → 451 이하면 2열. 2열 = 2×140+16 = 296 → 295 이하면 1열.
+     · AI 카드 넓은 규격 225 — 216.8 에서 8px 잘리고 226.7 에서 0 이었다.
+       3열 = 3×225+32 = 707 → **706 이하면 좁은 규격으로 바꾼다.** 열을 줄이기 전에
+       규격을 먼저 바꾸는 이유는, 규격만 바꿔도 452 까지는 3열이 성립하기 때문이다.
+     · TOP 카드 153 — 제목이 145 에서 다섯 줄, 153 에서 네 줄이었다. 네 줄은 1280 열림이
+       ⚠️ 이 「네 줄·다섯 줄」은 그때 들어와 있던 **글 제목**으로 잰 값이다. 2026-09-05
+       재측정에서는 122상태 전부 1~2줄이었다(2줄은 400·420 둘뿐). **제목이 그때와 달라서로
+       보이나 단정 못 한다 — 확인 못 했다.** ⚠️ 임계가 틀린 것이 아니다. 산술
+       (카드 = (안쪽 − 41 − gap) ÷ 열)은 제목 길이와 무관하고, 폭 훑기에서 어긋남 0건이다.
+       결정문 64절 ⓓ.
+       오늘 쓰는 값이라 기준선으로 두고, 다섯 줄부터 줄인다(줄 수 가변은 26절 미결).
+       ⚠️ TOP 만 산술이 다르다. .deck-top 자체 안여백 **41** 이 있어
+       카드 = (안쪽 − 41 − gap) ÷ 열 이다(실측: 안쪽 492 → 139.7 · 508 → 145 · 532 → 153).
+       3열 = 3×153 + 41 + 32 = 532 → 531 이하면 2열. 2열 = 2×153 + 41 + 16 = 363 → 362 이하면 1열.
+       ⚠️ AI 와 같은 값을 쓰지 않는다 — 처음에 451 로 묶었더니 820~860 에서 TOP 만
+       다섯 줄로 남았고, 482 로 올려도 840·860 이 남았다. 안여백을 안 세었기 때문이다.
+       **같은 이름의 값이라고 한 임계에 묶지 않는다** — 함정 (24).
+
+   ⚠️⚠️⚠️ **이 블록의 자리에는 뜻이 있다. 옮기지 말 것.**
+   @container 는 특정도를 안 바꾼다 — `.deck-summary` 는 어디에 있든 (0,1,0) 이다.
+   그래서 **순서가 이긴다.** 이 블록은 세 기본 규칙(`.deck-summary` · `.deck-tools` ·
+   `.deck-top__row` 의 `grid-template-columns: repeat(3, …)` 선언) **뒤**,
+   아래 @media (max-width: 800px)·520px **앞**에 있어야 한다. 그래야
+   ① 기본 3열을 덮고 ② 800·520 이 정한 열 수(2열·1열)는 그대로 이긴다.
+   아래로 옮기면 800 이 2열 대신 이 값을 쓰고, 위로 옮기면 아무 일도 안 한다.
+   ⚠️ 여기는 줄 번호 대신 **선택자 이름**으로 가리킨다 — 이 파일은 팀원과 함께 고쳐
+   번호가 자주 밀린다(하루에 세 번 밀린 적이 있다 — 결정문 64절 ⓐ).
+   **같은 파일 안이라 이름이면 검색 한 번에 찾힌다.**
+   ⚠️ 저장소에서 @container 를 쓰는 첫 자리다(cqw 단위는 .home-mock__frame 에 선례).
+      기준점은 .deck__body 의 container-type: inline-size 이고, 재는 값은 그 **content box**
+      — 곧 여기 임계와 같은 「본문 안쪽」이다. */
+@container (max-width: 562px) { .deck-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 369px) { .deck-summary { grid-template-columns: minmax(0, 1fr); } }
+
+/* ⚠️ 좁은 규격의 세 번째 사본이다. 나머지 둘과 조건이 달라 합칠 수 없다 —
+   위 @media (min-width: 801px) 의 :has(서랍 열림) 은 **1440 열림**(안쪽 727)도 덮어야 하고,
+   아래 @media (max-width: 800px) 는 안쪽이 745 여서 이 임계(706)에 안 걸린다.
+   셋을 하나로 묶으려면 세 조건의 합집합을 만들어야 하는데 그것이 곧 「본문이 좁은가」이고,
+   그 판정은 여기 하나뿐이다. 값이 바뀌면 셋을 함께 고칠 것. */
+@container (max-width: 706px) {
+  .deck-tool__go { gap: 8px; padding: var(--card-pad-sm) 4px var(--card-pad-sm) 12px; }
+  .deck-tool__mark { width: 32px; height: 32px; }
+  .deck-tool__model { width: 56px; }
+  .deck-tool__value { display: none; }
+  .deck-tool__short { display: inline; }
+}
+@container (max-width: 451px) { .deck-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 295px) { .deck-tools { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 531px) { .deck-top__row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 362px) { .deck-top__row { grid-template-columns: minmax(0, 1fr); } }
+
 @media (max-width: 800px) {
   /* ── deck — 레일을 걷고 본문이 화면을 다 쓴다. 결정문 31절 ──────────
      313 = 시안 원문 280(콘텐츠) + 좌우 16 + 경계 1. 레일 273 과 같은 보정이다
      (24절). 280 으로 적으면 안쪽이 248 로 줄어 시안과 다른 화면이 된다.
-     ⚠️ position: fixed 는 이제 기본 규칙에 있다(위 3332행 부근) — 여기서는
+     ⚠️ position: fixed 는 이제 기본 규칙(위쪽 `.deck__rail { … }`)에 있다 — 여기서는
      좁은 폭 전용 값(폭·닫힌 위치·전환)만 얹는다. 본문은 밀리지 않는다(시안 3b).
      studio·feed·dashboard·gallery 는 아직 좁은 폭 대응 전이라(작업요청 6-2단계)
      레일 자체를 끈다 — 남겨두면 열 방법이 없는 채로 화면 밖에 걸려 있게 된다. */
@@ -5118,18 +5419,6 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
     transition: opacity var(--duration-lg) ease, visibility var(--duration-lg);
   }
   html[data-rail-open="true"] .deck__scrim { visibility: visible; opacity: 1; }
-
-  /* 서랍도 덮는다 — 스크림은 없다. 본문이 계속 읽혀야 하기 때문이다(시안 3c).
-     ⚠️ 덮기라 본문을 좁히지 않는다. 좁히면 열 때마다 요약·TOP 이 다시 배치되어
-     읽던 자리를 잃고, 스크림을 없앤 목적이 사라진다 — 결정문 31절. */
-  .deck__drawer {
-    position: fixed;
-    z-index: 45;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    overflow-y: auto;
-  }
 
   .deck__body { gap: 16px; padding: 20px; }
 
@@ -5369,13 +5658,20 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
     left: 0 !important;
     width: 100%;
     max-width: none;
+    /* ⚠️ 넓은 폭의 min(60vh, 480px) 과 값이 다르다. 여기는 화면 아래에 붙는 바텀시트라
+       `bottom: 0` 때문에 화면을 넘칠 수가 없다(실측 넘침 0). 상한의 목적이 「넘침 방지」가
+       아니라 「화면을 얼마나 덮을지」이고, 카드에 안 붙으므로 480 상한의 근거가 없다.
+       ⚠️ 실제로는 폰 높이에서 60vh 가 480 보다 작아 두 값이 같아지는 일이 흔하다
+       (375×667 → 400px). 큰 화면에서만 갈린다. */
     max-height: 60vh;
     border-width: 1px 0 0;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    overflow-y: auto;
   }
   .deck-model-sheet::backdrop { background: var(--dialog-scrim); }
   .deck-model-sheet__close { width: 44px; height: 44px; }
+
+  /* 시안 6절 — 같은 자리(아래 24 · 좌우 24)에 폭 472. 좌우를 다 잡으면 폭이 따라온다. */
+  .deck-toast { right: 24px; width: auto; }
 
   /* 1열이라 첫 장도 폭이 같다 — 800 의 「첫 장만 크게」가 성립하지 않는다.
      셋을 25/32 로 통일한다(시안 6절). 스파크라인도 96 으로 되돌린다. */
@@ -5588,22 +5884,19 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   .region-picker__input { height: 46px; }
   .auth__submit { height: 48px; font-size: var(--text-body-size); line-height: var(--text-body-leading); }
 
-  /* 체험 계정 안내가 폼을 화면 밖으로 밀지 않게 줄인다.
-     일반 계정은 설명을 접고 자격만 남긴다 — 계정이 있다는 사실은 알리되 자리는 덜 쓴다. */
+  /* 체험 계정 안내가 폼을 화면 밖으로 밀지 않게 줄인다. */
   .demo-accounts { gap: 4px; padding-top: 12px; }
   .demo-account { padding: 8px 10px; }
   .demo-account__note { font-size: var(--text-eyebrow-size); }
-  .demo-account[data-primary="false"] .demo-account__note { display: none; }
   .demo-accounts__hint { font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 
   /* 후보 목록이 화면을 가리지 않게 겹치지 않고 입력칸 아래로 이어진다. */
   /* 3.5개 높이에서 자른다. 항목이 반쯤 보여야 아래가 더 있다는 게 읽힌다.
      220px처럼 어중간하면 4번째 항목이 4px만 잘려서 오히려 깨진 것처럼 보인다. */
-  .region-picker__list { max-height: 184px; overflow-y: auto; }
+  /* 좁은 화면에서는 목록이 폼을 다 덮지 않게 더 낮춘다. */
+  .region-picker__list { max-height: 184px; }
   .region-picker__option { min-height: 52px; padding: 12px 14px; }
 
-  /* 카드 둘을 나란히 두면 한 장이 150px 남짓이라 설명이 네 줄로 접힌다. */
-  .auth__role-cards { flex-direction: column; }
   .account-menu__trigger { max-width: 150px; }
   .account-menu__panel { width: max(180px, 100%); }
   .auth-signed__actions { gap: 8px; }

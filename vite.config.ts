@@ -1,14 +1,4 @@
-import { defineConfig, type Plugin } from "vite";
-
-const apiTarget = process.env.PROMHUB_API_TARGET?.trim() || "http://localhost:3000";
-
-/**
- * 관광 데이터 조회만 다른 API 서버로 보낼 때 쓰는 개발 전용 설정.
- * 로컬에는 관광공사 인증키가 없고 배포된 서버에는 아직 최신 기능이 없을 때,
- * 사진 목록만 원격에서 읽고 나머지는 로컬 서버가 처리하도록 나눈다.
- * 개인 API 키가 실리는 /api/content-studio 요청은 언제나 apiTarget으로만 간다.
- */
-const tourismApiTarget = process.env.PROMHUB_TOURISM_API_TARGET?.trim();
+import { defineConfig, loadEnv, type Plugin } from "vite";
 
 const mobileManifest = JSON.stringify({
   id: "/",
@@ -65,17 +55,39 @@ function mobileAssetsPlugin(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [mobileAssetsPlugin()],
-  server: {
-    proxy: {
-      // 더 구체적인 경로를 먼저 둔다. 설정하지 않으면 이 항목 자체가 생기지 않아
-      // 모든 /api 요청이 기존처럼 apiTarget 한 곳으로 간다.
-      ...(tourismApiTarget ? { "/api/tourism-data": { target: tourismApiTarget, changeOrigin: true } } : {}),
-      "/api": {
-        target: apiTarget,
-        changeOrigin: true,
+export default defineConfig(({ mode }) => {
+  /**
+   * 설정값은 셸 환경변수와 .env.local 양쪽에서 읽는다.
+   * 셸에만 두면 개발 서버를 어떻게 띄우느냐에 따라 켜지기도 하고 안 켜지기도 한다 —
+   * 편집기나 도구가 대신 띄우면 export 한 값이 넘어가지 않아 프록시가 조용히 빠진다.
+   * .env.local 은 .gitignore 대상이라 각자의 주소를 저장소에 올리지 않고 둘 수 있다.
+   */
+  const fileEnv = loadEnv(mode, process.cwd(), "PROMHUB_");
+  const read = (key: string): string | undefined =>
+    (process.env[key] ?? fileEnv[key])?.trim() || undefined;
+
+  const apiTarget = read("PROMHUB_API_TARGET") ?? "http://localhost:3000";
+
+  /**
+   * 관광 데이터 조회만 다른 API 서버로 보낼 때 쓰는 개발 전용 설정.
+   * 로컬에는 관광공사 인증키가 없고 배포된 서버에는 아직 최신 기능이 없을 때,
+   * 사진 목록만 원격에서 읽고 나머지는 로컬 서버가 처리하도록 나눈다.
+   * 개인 API 키가 실리는 /api/content-studio 요청은 언제나 apiTarget으로만 간다.
+   */
+  const tourismApiTarget = read("PROMHUB_TOURISM_API_TARGET");
+
+  return {
+    plugins: [mobileAssetsPlugin()],
+    server: {
+      proxy: {
+        // 더 구체적인 경로를 먼저 둔다. 설정하지 않으면 이 항목 자체가 생기지 않아
+        // 모든 /api 요청이 기존처럼 apiTarget 한 곳으로 간다.
+        ...(tourismApiTarget ? { "/api/tourism-data": { target: tourismApiTarget, changeOrigin: true } } : {}),
+        "/api": {
+          target: apiTarget,
+          changeOrigin: true,
+        },
       },
     },
-  },
+  };
 });

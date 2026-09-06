@@ -25,7 +25,8 @@ import type { SocialMetricSnapshot, SocialPostMetricSnapshot } from "./social-st
 type SendJson = (response: ServerResponse, statusCode: number, body: unknown) => void;
 
 type LeaderboardRouteDependencies = {
-  getAuthenticatedUser: () => Promise<{ id: string; role: "creator" | "viewer" } | undefined>;
+  getAuthenticatedUser: () => Promise<{ id: string; role: "creator" } | undefined>;
+  getUserById: (userId: string) => Promise<{ id: string; role: "creator" } | undefined>;
   readPosts: () => Promise<LeaderboardPost[]>;
   sendJson: SendJson;
   dataDirectory: string;
@@ -169,17 +170,49 @@ export async function handleLeaderboardRoute(
   );
   if (requestUrl.pathname !== "/api/leaderboard" && !detailMatch && !connectionMatch) return false;
 
-  const user = await dependencies.getAuthenticatedUser();
-  if (!user) {
-    if (connectionMatch?.[2] === "callback") {
-      redirectToFrontend(response, dependencies.frontendOrigin, { social: "error", message: "로그인 세션이 만료되었습니다." });
-    } else {
-      dependencies.sendJson(response, 401, { message: "리더보드를 보려면 로그인해야 합니다." });
+  if (connectionMatch?.[2] === "callback") {
+    if (request.method !== "GET") {
+      dependencies.sendJson(response, 405, { message: "지원하지 않는 요청입니다." });
+      return true;
+    }
+    const platformValue = connectionMatch[1];
+    if (!isSocialPlatform(platformValue)) {
+      dependencies.sendJson(response, 404, { message: "지원하지 않는 SNS입니다." });
+      return true;
+    }
+    const stateValue = requestUrl.searchParams.get("state") ?? "";
+    const pending = stateValue ? await consumePendingAuthorization(dependencies.dataDirectory, stateValue) : undefined;
+    const pendingUser = pending ? await dependencies.getUserById(pending.userId) : undefined;
+    if (!pending || pending.platform !== platformValue || pendingUser?.role !== "creator") {
+      redirectToFrontend(response, dependencies.frontendOrigin, { social: "error", message: "SNS 연결 요청이 만료되었거나 올바르지 않습니다." });
+      return true;
+    }
+    const providerError = requestUrl.searchParams.get("error");
+    const code = requestUrl.searchParams.get("code");
+    if (providerError || !code || !dependencies.socialTokenSecret) {
+      redirectToFrontend(response, dependencies.frontendOrigin, {
+        social: "error",
+        message: providerError ? "SNS 연결이 취소되었습니다." : "SNS 연결 설정을 확인해 주세요.",
+      });
+      return true;
+    }
+    try {
+      const providerConfigs = readSocialProviderConfigs(dependencies.publicApiOrigin, dependencies.socialTokenSecret);
+      const connection = await exchangeAuthorizationCode(providerConfigs[platformValue], pending, code);
+      await upsertSocialConnection(dependencies.dataDirectory, dependencies.socialTokenSecret, connection);
+      redirectToFrontend(response, dependencies.frontendOrigin, { social: "connected", platform: platformValue });
+    } catch (error) {
+      redirectToFrontend(response, dependencies.frontendOrigin, {
+        social: "error",
+        message: error instanceof Error ? error.message : "SNS 계정을 연결하지 못했습니다.",
+      });
     }
     return true;
   }
-  if (user.role !== "creator") {
-    dependencies.sendJson(response, 403, { message: "성과 리더보드는 홍보물 제작 계정만 이용할 수 있습니다." });
+
+  const user = await dependencies.getAuthenticatedUser();
+  if (!user) {
+    dependencies.sendJson(response, 401, { message: "리더보드를 보려면 로그인해야 합니다." });
     return true;
   }
 
@@ -204,39 +237,6 @@ export async function handleLeaderboardRoute(
         dependencies.sendJson(response, 200, { authorizationUrl: authorization.authorizationUrl });
       } catch (error) {
         dependencies.sendJson(response, 503, { message: error instanceof Error ? error.message : "SNS 연결을 시작하지 못했습니다." });
-      }
-      return true;
-    }
-
-    if (action === "callback") {
-      if (request.method !== "GET") {
-        dependencies.sendJson(response, 405, { message: "지원하지 않는 요청입니다." });
-        return true;
-      }
-      const stateValue = requestUrl.searchParams.get("state") ?? "";
-      const pending = stateValue ? await consumePendingAuthorization(dependencies.dataDirectory, stateValue) : undefined;
-      if (!pending || pending.userId !== user.id || pending.platform !== platformValue) {
-        redirectToFrontend(response, dependencies.frontendOrigin, { social: "error", message: "SNS 연결 요청이 만료되었거나 올바르지 않습니다." });
-        return true;
-      }
-      const providerError = requestUrl.searchParams.get("error");
-      const code = requestUrl.searchParams.get("code");
-      if (providerError || !code || !dependencies.socialTokenSecret) {
-        redirectToFrontend(response, dependencies.frontendOrigin, {
-          social: "error",
-          message: providerError ? "SNS 연결이 취소되었습니다." : "SNS 연결 설정을 확인해 주세요.",
-        });
-        return true;
-      }
-      try {
-        const connection = await exchangeAuthorizationCode(config, pending, code);
-        await upsertSocialConnection(dependencies.dataDirectory, dependencies.socialTokenSecret, connection);
-        redirectToFrontend(response, dependencies.frontendOrigin, { social: "connected", platform: platformValue });
-      } catch (error) {
-        redirectToFrontend(response, dependencies.frontendOrigin, {
-          social: "error",
-          message: error instanceof Error ? error.message : "SNS 계정을 연결하지 못했습니다.",
-        });
       }
       return true;
     }

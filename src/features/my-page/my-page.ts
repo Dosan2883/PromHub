@@ -8,11 +8,10 @@ import { fetchBookmarkedPosts, fetchMyPosts } from "./my-page-api";
 
 type Tab = "profile" | "posts" | "bookmarks";
 
-/** 홍보물을 만들지 않는 일반 계정에는 "내 게시물"이 늘 비어 있어 보여줄 이유가 없다. */
-function tabsFor(role: User["role"]): { id: Tab; label: string }[] {
+function tabs(): { id: Tab; label: string }[] {
   return [
     { id: "profile", label: "내 정보" },
-    ...(role === "creator" ? [{ id: "posts" as const, label: "내 게시물" }] : []),
+    { id: "posts", label: "내 게시물" },
     { id: "bookmarks", label: "관심목록" },
   ];
 }
@@ -58,11 +57,11 @@ function infoRow(label: string, value: string): string {
         </div>`;
 }
 
-function head(user: User, active: Tab, counts: Partial<Record<Tab, number>>): string {
+function head(active: Tab, counts: Partial<Record<Tab, number>>): string {
   return `
       <header class="settings-head my-page-head">
         <div class="my-page-tabs" role="tablist" aria-label="마이페이지">
-          ${tabsFor(user.role).map((tab) => `
+          ${tabs().map((tab) => `
           <button
             class="my-page-tab"
             type="button"
@@ -77,7 +76,6 @@ function head(user: User, active: Tab, counts: Partial<Record<Tab, number>>): st
 }
 
 function profilePanel(user: User): string {
-  const isCreator = user.role === "creator";
   const joined = formatDateTime(user.createdAt);
   const region = `${user.province ?? ""} ${user.district ?? ""}`.trim();
   return `
@@ -85,8 +83,8 @@ function profilePanel(user: User): string {
         <h2 class="settings-card__title">내 정보</h2>
         ${infoRow("아이디", user.username)}
         ${infoRow("이름", user.name)}
-        ${isCreator ? infoRow("소속", region || "소속 없음") : ""}
-        ${infoRow("계정 종류", isCreator ? "홍보물 제작 계정" : "일반 계정")}
+        ${infoRow("소속", region || "소속 없음")}
+        ${infoRow("계정 종류", "홍보물 제작 계정")}
         ${joined ? infoRow("가입일", joined) : ""}
         <p class="my-page-field__hint">
           이름과 소속은 가입할 때 정해지며 바꿀 수 없습니다. 고쳐야 한다면 관리자에게 문의해 주세요.
@@ -273,7 +271,7 @@ export function mountMyPage(root: HTMLElement): void {
     root.innerHTML = `
     <section class="settings-page" aria-labelledby="my-page-title">
       <h1 class="my-page-title--hidden" id="my-page-title">마이페이지</h1>
-      ${head(user, tab, {
+      ${head(tab, {
         posts: lists.posts.posts?.length,
         // 목록을 받기 전에도 개수는 로그인 정보에 들어 있다. 받은 뒤에는 그쪽이 더 정확하다 —
         // 지워진 글을 가리키는 id가 남아 있으면 목록에서는 빠지기 때문이다.
@@ -300,7 +298,7 @@ export function mountMyPage(root: HTMLElement): void {
   render();
   // 탭을 열기 전에도 개수가 보이도록 내 게시물은 미리 받아 둔다.
   // 관심 개수는 로그인 정보에 있어 따로 받지 않는다.
-  if (getCurrentUser()?.role === "creator") loadList("posts");
+  loadList("posts");
 
   root.addEventListener("click", async (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
@@ -374,14 +372,14 @@ export function mountMyPage(root: HTMLElement): void {
     lists.bookmarks = { loading: false };
     tab = "profile";
     render();
-    if (getCurrentUser()?.role === "creator") loadList("posts");
+    loadList("posts");
   });
 
   /** 목록을 비우고 지금 필요한 것만 다시 받는다. */
   const refresh = (kinds: ("posts" | "bookmarks")[]): void => {
     for (const kind of kinds) lists[kind] = { loading: false };
     render();
-    if (kinds.includes("posts") && getCurrentUser()?.role === "creator") loadList("posts");
+    if (kinds.includes("posts")) loadList("posts");
     if (kinds.includes("bookmarks") && tab === "bookmarks") loadList("bookmarks");
   };
 

@@ -1,4 +1,5 @@
-export type UserRole = "creator" | "viewer";
+/** 계정은 홍보물을 만드는 사람뿐이다. 서버 types.ts와 같은 값을 각자 선언한다. */
+export type UserRole = "creator";
 
 export type User = {
   id: string;

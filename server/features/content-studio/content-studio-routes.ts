@@ -11,7 +11,7 @@ import { getShortFormVideoStatus, queueShortFormVideo } from "./providers/shotst
 import { ingestRenderImage } from "./providers/shotstack-ingest.js";
 import { lookupCardNewsModels, lookupCopyModels } from "./providers/model-lookup.js";
 import type { CardNewsProvider, ContentBrief, CopyProvider } from "./types.js";
-import { readGeneratedImage, saveGeneratedImage } from "./generated-media-store.js";
+import { readGeneratedMedia, saveGeneratedImage, saveGeneratedVideo } from "./generated-media-store.js";
 import { loadServerRuntimeConfig } from "../deployment/runtime-config.js";
 
 const allowedOrigin = loadServerRuntimeConfig().allowedOrigin;
@@ -19,7 +19,7 @@ const allowedOrigin = loadServerRuntimeConfig().allowedOrigin;
 type RouteDependencies = {
   readBody(request: IncomingMessage): Promise<unknown>;
   sendJson(response: ServerResponse, statusCode: number, body: unknown): void;
-  getAuthenticatedUser(): Promise<{ id: string; role: "creator" | "viewer" } | undefined>;
+  getAuthenticatedUser(): Promise<{ id: string; role: "creator" } | undefined>;
 };
 
 function isNonEmptyString(value: unknown): value is string {
@@ -130,6 +130,63 @@ function isVideoRequest(value: unknown): value is { title: string; script: strin
   return Array.isArray(candidate.imageUrls) && candidate.imageUrls.every((url) => isHttpsUrl(url)) && candidate.imageUrls.length > 0;
 }
 
+/** 렌더 서비스가 만든 영상의 상한. 25초짜리가 5MB 안쪽이라 넉넉하다. */
+const maximumRenderedVideoBytes = 64 * 1024 * 1024;
+
+/**
+ * 영상을 받아 올 수 있는 곳. 렌더 서비스가 알려준 주소만 받는다.
+ *
+ * ⚠️ `.amazonaws.com` 으로만 걸러서는 부족하다 — S3 버킷은 누구나 만들 수 있어
+ * 그 조건이면 남의 버킷도 통과한다. 렌더 서비스가 쓰는 이름까지 함께 본다.
+ */
+function isRenderOutputUrl(url: URL): boolean {
+  if (url.protocol !== "https:") return false;
+  if (url.hostname.endsWith(".shotstack.io")) return true;
+  return url.hostname.startsWith("shotstack-") && url.hostname.endsWith(".amazonaws.com");
+}
+
+/**
+ * 같은 렌더를 두 번 받아 두지 않게 기억한다.
+ * 상태 조회는 여러 번 오는데 그때마다 내려받으면 같은 영상이 디스크에 쌓인다.
+ *
+ * ⚠️ 서버가 오래 떠 있으면 이 표도 계속 자란다. 오래된 것부터 버려 상한을 둔다 —
+ * 버려져도 다시 받아 둘 뿐이라 잃는 것이 없다.
+ */
+const storedRenders = new Map<string, string>();
+const maximumRememberedRenders = 200;
+
+/**
+ * 렌더된 영상을 받아 우리 저장소에 둔다. 돌려주는 값은 우리 주소다.
+ *
+ * ⚠️ 렌더 서비스가 알려준 주소만 받는다. 그 호스트가 아니면 손대지 않는다 —
+ * 서버가 아무 주소나 대신 내려받는 창구가 되면 안 된다.
+ */
+async function keepRenderedVideo(renderId: string, url: string): Promise<string | undefined> {
+  const already = storedRenders.get(renderId);
+  if (already) return already;
+  try {
+    const address = new URL(url);
+    if (!isRenderOutputUrl(address)) return undefined;
+    const response = await fetch(address, { redirect: "error", signal: AbortSignal.timeout(120_000) });
+    if (!response.ok) return undefined;
+    const length = Number(response.headers.get("content-length"));
+    if (length > maximumRenderedVideoBytes) return undefined;
+    const body = Buffer.from(await response.arrayBuffer());
+    if (body.byteLength > maximumRenderedVideoBytes) return undefined;
+    // 무엇을 받았는지는 헤더가 아니라 앞머리로 본다 — readJpegDataUrl 이 사진에 하는 것과 같다.
+    // 엉뚱한 것을 mp4 로 저장해 두면 우리 주소로 남의 내용을 내보내게 된다.
+    if (body.byteLength < 12 || body.subarray(4, 8).toString("latin1") !== "ftyp") return undefined;
+    const stored = await saveGeneratedVideo(body);
+    if (storedRenders.size >= maximumRememberedRenders) {
+      storedRenders.delete(storedRenders.keys().next().value as string);
+    }
+    storedRenders.set(renderId, stored);
+    return stored;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function handleContentStudioRoute(
   request: IncomingMessage,
   response: ServerResponse,
@@ -142,13 +199,16 @@ export async function handleContentStudioRoute(
   try {
     const mediaMatch = requestUrl.pathname.match(/^\/api\/content-studio\/media\/([^/]+)$/);
     if (request.method === "GET" && mediaMatch) {
-      const media = await readGeneratedImage(mediaMatch[1]);
+      const media = await readGeneratedMedia(mediaMatch[1]);
       if (!media) {
-        dependencies.sendJson(response, 404, { message: "생성된 이미지 파일을 찾을 수 없습니다." });
+        dependencies.sendJson(response, 404, { message: "생성된 파일을 찾을 수 없습니다." });
         return true;
       }
       response.writeHead(200, {
         "Content-Type": media.mediaType,
+        // 바깥에서 받아 온 파일도 여기로 나간다. 브라우저가 형식을 짐작하게 두면
+        // 내용에 따라 우리 주소에서 실행될 수 있다.
+        "X-Content-Type-Options": "nosniff",
         "Content-Length": media.body.byteLength,
         "Cache-Control": "public, max-age=31536000, immutable",
         "Access-Control-Allow-Origin": allowedOrigin,
@@ -192,10 +252,6 @@ export async function handleContentStudioRoute(
       const user = await dependencies.getAuthenticatedUser();
       if (!user) {
         dependencies.sendJson(response, 401, { message: "로그인이 필요합니다." });
-        return true;
-      }
-      if (user.role !== "creator") {
-        dependencies.sendJson(response, 403, { message: "홍보물 제작 계정만 사진을 올릴 수 있습니다." });
         return true;
       }
       // 본문을 통째로 버퍼에 담기 전에 길이부터 본다.
@@ -287,10 +343,6 @@ export async function handleContentStudioRoute(
         dependencies.sendJson(response, 401, { message: "로그인이 필요합니다." });
         return true;
       }
-      if (user.role !== "creator") {
-        dependencies.sendJson(response, 403, { message: "홍보물 제작 계정만 영상을 만들 수 있습니다." });
-        return true;
-      }
       // 사진을 여러 장 실어 보낼 수 있는 경로라 본문을 담기 전에 길이부터 본다.
       if (Number(request.headers["content-length"]) > maximumVideoRequestBytes) {
         dependencies.sendJson(response, 413, { message: "사진이 너무 큽니다." });
@@ -353,8 +405,18 @@ export async function handleContentStudioRoute(
 
     const statusMatch = requestUrl.pathname.match(/^\/api\/content-studio\/short-form\/([^/]+)$/);
     if (request.method === "GET" && statusMatch) {
+      // 우리 키로 렌더 서비스를 부르고 파일까지 받아 두는 경로다. 영상을 만든 사람만 들어온다.
+      if (!await dependencies.getAuthenticatedUser()) {
+        dependencies.sendJson(response, 401, { message: "로그인이 필요합니다." });
+        return true;
+      }
       const render = await getShortFormVideoStatus(statusMatch[1], config.shotstack.apiKey, config.shotstack.environment);
-      dependencies.sendJson(response, 200, render);
+      // 다 만들어졌으면 받아서 우리가 갖고 있는다 — 렌더 쪽 주소는 하루쯤 뒤 사라진다.
+      // 실패해도 렌더 자체는 성공한 것이라, 받아 오지 못하면 원래 주소를 그대로 돌려준다.
+      const stored = render.status === "done" && render.url
+        ? await keepRenderedVideo(statusMatch[1], render.url)
+        : undefined;
+      dependencies.sendJson(response, 200, stored ? { ...render, url: stored } : render);
       return true;
     }
 
