@@ -1,4 +1,4 @@
-import { ProviderError, providerErrorMessage } from "../provider-error.js";
+import { ProviderError, providerFailure } from "../provider-error.js";
 
 /**
  * 렌더 서버는 사진을 인터넷 너머에서 받아가므로, 주소를 알려주려면 우리 서버가
@@ -34,7 +34,7 @@ async function requestSignedUpload(
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) {
-    throw new ProviderError(await providerErrorMessage(response, "Shotstack"));
+    throw await providerFailure(response, "Shotstack");
   }
   const payload = await response.json() as UploadResponse;
   const id = payload.data?.attributes?.id;
@@ -69,7 +69,7 @@ async function waitForSource(
       signal: AbortSignal.timeout(30_000),
     });
     if (!response.ok) {
-      throw new ProviderError(await providerErrorMessage(response, "Shotstack"));
+      throw await providerFailure(response, "Shotstack");
     }
     const attributes = (await response.json() as SourceResponse).data?.attributes;
     if (attributes?.source) return attributes.source;

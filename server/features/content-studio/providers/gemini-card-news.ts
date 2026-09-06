@@ -1,4 +1,4 @@
-import { ProviderError, providerErrorMessage, withRetry } from "../provider-error.js";
+import { ProviderError, providerFailure, withRetry } from "../provider-error.js";
 import { saveGeneratedImage } from "../generated-media-store.js";
 import { loadServerRuntimeConfig } from "../../deployment/runtime-config.js";
 
@@ -38,7 +38,7 @@ async function generateSingleCardNewsImage(
   );
 
   if (!response.ok) {
-    throw new ProviderError(await providerErrorMessage(response, "Gemini"));
+    throw await providerFailure(response, "Gemini");
   }
 
   const payload = await response.json() as GeminiImageResponse;

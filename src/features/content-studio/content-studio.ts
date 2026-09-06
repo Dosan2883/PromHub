@@ -583,33 +583,56 @@ export function mountContentStudio(root: HTMLElement): void {
             <!-- 만들다가 사진이 모자라면 여기서 관광 데이터로 건너간다. 담아 오면 지금 것에 더해진다. -->
             <button class="brief-photo__more" type="button" data-action="more-photos" hidden>관광 데이터에서 사진 더 담기 →</button>
           </figure>
+          <!--
+            독자·말투·목표는 고르게 둔다. 빈 칸에 알아서 쓰라고 하면 대개 기본값을 그대로 두는데,
+            그 셋이 문구의 결을 정하는 값이라 그대로 두면 어느 홍보물이나 같은 말투가 된다.
+            목록에 없는 것은 「직접 입력」으로 쓴다 — 지자체마다 쓰는 말이 달라 목록으로 다 담기지 않는다.
+          -->
+          <!--
+            나이 칸은 두지 않는다. 나이가 바꾸는 것은 주로 말투인데 말투 칸이 따로 있어 겹쳤고,
+            겹치는 만큼 20~30대와 60대의 글이 거의 같게 나왔다.
+            동행은 다르다 — 아이가 있으면 놀 거리를, 혼자면 조용함을 쓰게 되어 내용 자체가 갈린다.
+          -->
           <label class="field">
-            <span>독자</span>
-            <input name="audience" required value="브랜드의 잠재 고객" />
+            <span>누구와 오는 사람</span>
+            <select name="audience" data-choice="audience">
+              <option>혼자</option>
+              <option>친구·연인과</option>
+              <option>아이 있는 가족</option>
+              <option>어르신과 함께</option>
+              <option>단체로</option>
+              <option value="">직접 입력</option>
+            </select>
+            <input class="field__custom" data-custom="audience" placeholder="예: 반려동물과 함께" hidden />
           </label>
-          <div class="field-row">
-            <label class="field">
-              <span>채널</span>
-              <select name="channel">
-                <option>인스타그램</option>
-                <option>뉴스레터</option>
-                <option>웹사이트</option>
-              </select>
-            </label>
-            <label class="field">
+          <label class="field">
               <span>말투</span>
-              <input name="tone" required value="친근하고 설득력 있게" list="tone-presets" placeholder="예: 사투리를 섞어 정겹게" />
-              <datalist id="tone-presets">
+              <select name="tone" data-choice="tone">
                 <option>친근하고 설득력 있게</option>
                 <option>전문적이고 신뢰감 있게</option>
                 <option>재치 있고 경쾌하게</option>
                 <option>간결하고 담백하게</option>
-              </datalist>
-            </label>
-          </div>
+                <option>차분하고 서정적으로</option>
+                <option>사투리를 섞어 정겹게</option>
+                <option value="">직접 입력</option>
+              </select>
+              <input class="field__custom" data-custom="tone" placeholder="예: 어르신께 말씀드리듯 공손하게" hidden />
+          </label>
           <label class="field">
             <span>목표</span>
-            <input name="goal" required value="관심과 행동 유도" />
+            <!--
+              전부 「읽은 사람이 무엇을 하나」로 통일한다.
+              「축제 알리기」처럼 무엇에 대한 글인지는 글 주제 칸이 이미 맡고 있어 목표가 아니다.
+              「예약 유도」는 뺐다 — 예약 방법을 지어내지 말라는 규칙과 부딪힌다.
+            -->
+            <select name="goal" data-choice="goal">
+              <option>방문하고 싶게 만들기</option>
+              <option>더 알아보고 싶게 만들기</option>
+              <option>남에게 알리고 싶게 만들기</option>
+              <option>이 지역을 기억하게 만들기</option>
+              <option value="">직접 입력</option>
+            </select>
+            <input class="field__custom" data-custom="goal" placeholder="예: 내년 축제 사전 홍보" hidden />
           </label>
           <label class="field">
             <span>작성자</span>
@@ -617,7 +640,6 @@ export function mountContentStudio(root: HTMLElement): void {
           </label>
           <p class="brief-form__divider" aria-hidden="true"></p>
           <button class="primary-action" type="submit">문구 만들기</button>
-          <button class="ghost-action" type="button" data-action="regen-brief">수정 후 재생성</button>
           <p class="brief-form__hint">문구 → 카드뉴스 → 숏폼 순서로 진행됩니다</p>
           <p class="studio-status" hidden role="status"></p>
           <button class="ghost-action brief-ai-toggle" type="button" data-action="toggle-ai-settings" aria-expanded="false">AI 설정</button>
@@ -677,16 +699,18 @@ export function mountContentStudio(root: HTMLElement): void {
                 <div class="edit-block">
                   <div class="edit-block__head">
                     <span class="edit-block__label">카드뉴스 프롬프트</span>
-                    <button class="edit-block__action" type="button" data-action="regen-prompt">수정 후 재생성</button>
+                    <button class="edit-block__action" type="button" data-action="regen-prompt">프롬프트 다시 만들기</button>
                   </div>
                   <textarea class="draft-image-prompt" rows="3"></textarea>
+                  <p class="edit-block__notice" role="status" hidden></p>
                 </div>
                 <div class="edit-block">
                   <div class="edit-block__head">
                     <span class="edit-block__label">숏폼 대본</span>
-                    <button class="edit-block__action" type="button" data-action="regen-script">수정 후 재렌더</button>
+                    <button class="edit-block__action" type="button" data-action="regen-script">대본 다시 만들기</button>
                   </div>
                   <textarea class="draft-script" rows="4"></textarea>
+                  <p class="edit-block__notice" role="status" hidden></p>
                 </div>
                 <p class="edit-block__hint">편집한 값은 저장에 반영됩니다. 이미 만들어진 이미지·영상은 그대로이며, 다시 만들려면 재생성이 필요합니다.</p>
               </div>
@@ -894,6 +918,7 @@ export function mountContentStudio(root: HTMLElement): void {
     </section>`;
 
   const form = root.querySelector<HTMLFormElement>(".brief-form");
+  const submitButton = form?.querySelector<HTMLButtonElement>('button[type="submit"]') ?? null;
   const formStatus = root.querySelector<HTMLElement>(".studio-status");
   const topicInput = root.querySelector<HTMLTextAreaElement>('[name="topic"]');
   const apiKeyInput = root.querySelector<HTMLInputElement>("[data-api-key-input]");
@@ -1052,17 +1077,54 @@ export function mountContentStudio(root: HTMLElement): void {
   let imageSource: PostImageSource | undefined;
 
   /**
-   * 백엔드 API가 준비되면 이 함수들의 본문만 교체하면 된다.
-   * 지금은 호출 지점만 만들어 두고 안내만 띄운다.
+   * 프롬프트·대본 글만 다시 뽑는다.
+   *
+   * 그림이나 영상은 건드리지 않는다 — 마음에 드는 글이 나올 때까지 몇 번 눌러 보는 자리이고,
+   * 누를 때마다 그림이 쌓이거나 렌더 비용이 나가면 그러기 어렵다.
+   * 만들어진 그림·영상을 바꾸는 것은 아래 「카드뉴스 만들기」·「숏폼 만들기」가 맡는다.
    */
-  const notReady = (element: HTMLElement, label: string): void => {
-    setStatus(element, `${label} 기능은 준비 중입니다. 백엔드 연동 후 사용할 수 있습니다.`);
+  const regenerateDraftText = async (
+    field: "cardNewsPromptKo" | "shortFormScript",
+    box: HTMLTextAreaElement,
+    button: HTMLButtonElement | null,
+    status: HTMLElement,
+  ): Promise<void> => {
+    if (!brief || !draft) {
+      setStatus(status, "먼저 문구를 만들어 주세요.", "error");
+      return;
+    }
+    const label = button?.textContent ?? "";
+    if (button) {
+      button.disabled = true;
+      button.textContent = "만드는 중입니다…";
+    }
+    setStatus(status, "다시 만들고 있습니다.");
+    try {
+      const key = apiKeyInput.value.trim();
+      const next = await generateCopy(brief, key || undefined, key ? copyModel : serverCopyModel);
+      // 글 두 벌만 갈아 끼운다. 제목·본문·해시태그는 이미 손봤을 수 있어 건드리지 않는다.
+      draft = { ...draft, cardNewsPrompt: next.cardNewsPrompt, cardNewsPromptKo: next.cardNewsPromptKo, shortFormScript: next.shortFormScript };
+      box.value = field === "cardNewsPromptKo" ? next.cardNewsPromptKo : next.shortFormScript;
+      // 새 글로 채웠으니 「되돌려 놓았습니다」는 더 이상 지금 이야기가 아니다.
+      clearNotice(box);
+      setStatus(status, "다시 만들었습니다. 마음에 들면 아래에서 만들어 주세요.", "success");
+    } catch (error) {
+      setStatus(status, errorMessage(error), "error");
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = label;
+      }
+    }
   };
-  const regenerateCut = (index: number): void => notReady(mediaStatus, `${index + 1}번 컷 재생성`);
-  const uploadCut = (index: number): void => notReady(mediaStatus, `${index + 1}번 컷 이미지 교체`);
-  const regenerateFromPrompt = (): void => notReady(mediaStatus, "프롬프트 수정 후 재생성");
-  const rerenderFromScript = (): void => notReady(mediaStatus, "대본 수정 후 재렌더");
-  const regenerateFromBrief = (): void => notReady(formStatus, "입력 수정 후 재생성");
+
+  const regenerateFromPrompt = (): void => {
+    void regenerateDraftText("cardNewsPromptKo", promptInput, root.querySelector('[data-action="regen-prompt"]'), cardnewsStatus);
+  };
+
+  const rerenderFromScript = (): void => {
+    void regenerateDraftText("shortFormScript", scriptInput, root.querySelector('[data-action="regen-script"]'), mediaStatus);
+  };
 
   const copyToClipboard = async (text: string, label: string): Promise<void> => {
     try {
@@ -1081,11 +1143,10 @@ export function mountContentStudio(root: HTMLElement): void {
       <figure class="cut">
         <img class="cut__image" alt="카드뉴스 ${index + 1}번째 컷"${applySrc && safeUrl ? ` src="${escapeHtml(safeUrl)}"` : ""} />
         <figcaption class="cut__meta">
-          <span class="cut__label">${cuts.length > 1 ? `CUT ${String(index + 1).padStart(2, "0")} · ` : ""}${escapeHtml(source.kind === "tourism-api" ? "관광사진" : "AI 생성")}</span>
+          <span class="cut__label">${cuts.length > 1 ? `CUT ${String(index + 1).padStart(2, "0")} · ` : ""}${escapeHtml(source.kind === "tourism-api" ? "관광사진" : "AI 생성")}</span>${source.kind === "tourism-api" ? "" : `
           <span class="cut__actions">
             <button class="cut__action" type="button" data-cut-action="regenerate" data-cut-index="${index}">재생성</button>
-            <button class="cut__action" type="button" data-cut-action="upload" data-cut-index="${index}">업로드</button>
-          </span>
+          </span>`}
         </figcaption>
       </figure>`;
     }).join("");
@@ -1707,6 +1768,15 @@ export function mountContentStudio(root: HTMLElement): void {
     renderPanel.hidden = busy !== "video";
     saveButton.disabled = !draft || busy === "video";
 
+    /**
+     * 초안이 있으면 이 단추는 「만들기」가 아니라 「다시 만들기」다. 이름으로 그렇게 말한다.
+     *
+     * 예전에는 이 아래에 「수정 후 재생성」이라는 단추를 따로 두고 눌리면 「준비 중입니다」라고 했다.
+     * 다시 만드는 일은 이 단추가 이미 하고 있었다 — 없는 기능이 아니라 이름이 없었을 뿐이다.
+     * 카드뉴스 단추도 같은 식으로 이름을 바꾼다.
+     */
+    if (submitButton) submitButton.textContent = draft ? "문구 다시 만들기" : "문구 만들기";
+
     // 검수 캡션. 사용자가 이미지를 실제로 확인하는 시점이라 배포 단계까지 기다리지 않고 여기서도 보여준다.
     // imageSource가 없는 옛 데이터는 아무것도 렌더하지 않는다.
     cardnewsSource.textContent = imageSource ? imageSourceLabel(imageSource) : "";
@@ -1922,6 +1992,25 @@ export function mountContentStudio(root: HTMLElement): void {
   };
 
   checkModelsButton.addEventListener("click", () => void checkCopyModels());
+  /**
+   * 「직접 입력…」을 고르면 그 자리에 글칸이 대신 선다.
+   * 이름표(name)를 옮겨 붙여, 폼이 읽을 때 둘 중 하나만 값을 낸다 —
+   * 둘 다 이름을 갖고 있으면 무엇이 보내질지 읽는 사람이 알 수 없다.
+   */
+  root.addEventListener("change", (event) => {
+    const select = event.target;
+    if (!(select instanceof HTMLSelectElement) || !select.dataset.choice) return;
+    const field = select.dataset.choice;
+    const custom = root.querySelector<HTMLInputElement>(`[data-custom="${field}"]`);
+    if (!custom) return;
+    const typing = select.value === "";
+    custom.hidden = !typing;
+    custom.name = typing ? field : "";
+    custom.required = typing;
+    select.name = typing ? "" : field;
+    if (typing) custom.focus();
+  });
+
   modelSelect.addEventListener("change", () => {
     if (!apiKeyInput.value.trim()) {
       selectServerCopyOption();
@@ -2159,7 +2248,6 @@ export function mountContentStudio(root: HTMLElement): void {
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
     const key = apiKeyInput.value.trim();
     if (!key) await studioConfigReady;
     if (key && !copyProvider) {
@@ -2175,7 +2263,6 @@ export function mountContentStudio(root: HTMLElement): void {
     brief = {
       topic: fieldValue(data, "topic"),
       audience: fieldValue(data, "audience"),
-      channel: fieldValue(data, "channel"),
       tone: fieldValue(data, "tone"),
       goal: fieldValue(data, "goal"),
       provider,
@@ -2218,8 +2305,10 @@ export function mountContentStudio(root: HTMLElement): void {
       tags = [...draft.hashtags];
       renderTags();
       tagInput.hidden = true;
-      promptInput.value = draft.cardNewsPrompt;
+      promptInput.value = draft.cardNewsPromptKo;
       scriptInput.value = draft.shortFormScript;
+      clearNotice(promptInput);
+      clearNotice(scriptInput);
       renderCuts();
       phase = "review";
       published = false;
@@ -2253,26 +2342,144 @@ export function mountContentStudio(root: HTMLElement): void {
     }
   });
 
+  /**
+   * 어느 그림 AI 로 보낼지 정한다. 내 키가 있으면 그쪽, 없으면 서버 것.
+   * 카드뉴스 만들기와 컷 하나 다시 그리기가 같은 판단을 해야 해서 한곳에 둔다 —
+   * 따로 적어 두면 한쪽만 고쳐졌을 때 같은 자리에서 다른 AI 가 그린다.
+   */
+  const chooseCardProvider = async (): Promise<{ provider: CardNewsProvider; key: string } | undefined> => {
+    const key = cardApiKeyInput.value.trim();
+    if (!key) await studioConfigReady;
+    if (key && !cardProvider) {
+      const resolved = await checkCardModels();
+      if (!resolved) return undefined;
+    }
+    if (!key && !serverCardProvider) {
+      setStatus(cardnewsStatus, "사용 가능한 서버 이미지 AI가 없습니다. 내 API 키를 입력하거나 서버 API 키를 설정해 주세요.", "error");
+      return undefined;
+    }
+    return { provider: key ? (cardProvider ?? "pollinations") : (serverCardProvider ?? "pollinations"), key };
+  };
+
+  /**
+   * 비워 둔 상자를 처음 만든 글로 되돌리고, 되돌렸다고 알린다.
+   *
+   * 비었다고 만들기를 막지는 않는다 — 실수로 지웠을 때 아무것도 못 만들게 되기 때문이다.
+   * 그래서 처음 글로 만들되, 그 글을 상자에 도로 채워 넣는다.
+   *
+   * 채워 넣는 것이 이 함수의 핵심이다. 예전에는 빈 상자를 그대로 두고 뒤에서 다른 글을 보냈다 —
+   * 화면에는 아무것도 없는데 그림은 나오니, 무엇으로 만들어졌는지 알 길이 없었다.
+   * 상자에 보이는 글이 곧 보낸 글이어야 한다.
+   */
+  const restoreIfEmpty = (box: HTMLTextAreaElement, original: string): void => {
+    const notice = box.parentElement?.querySelector<HTMLElement>(".edit-block__notice");
+    if (box.value.trim()) return;
+    box.value = original;
+    if (!notice) return;
+    notice.textContent = "비워 두셔서 처음 만든 글을 되돌려 놓았습니다. 이 글로 만듭니다.";
+    notice.hidden = false;
+  };
+
+  /** 다시 쓰기 시작하면 안내를 거둔다. 지난 이야기를 붙잡고 있으면 지금 상태를 잘못 읽게 된다. */
+  const clearNotice = (box: HTMLTextAreaElement): void => {
+    const notice = box.parentElement?.querySelector<HTMLElement>(".edit-block__notice");
+    if (notice) notice.hidden = true;
+  };
+
+  for (const [box, original] of [
+    [promptInput, () => draft?.cardNewsPromptKo],
+    [scriptInput, () => draft?.shortFormScript],
+  ] as [HTMLTextAreaElement, () => string | undefined][]) {
+    // 상자를 떠날 때 되돌린다. 단추를 누를 때까지 기다리면 빈 상자를 한참 보고 있게 된다.
+    box.addEventListener("blur", () => {
+      const value = original();
+      if (value) restoreIfEmpty(box, value);
+    });
+    box.addEventListener("input", () => clearNotice(box));
+  }
+
+  /**
+   * 그림 AI 에 보낼 프롬프트.
+   * 고치지 않았으면 AI 가 만든 영어를 그대로 보낸다 — 옮길 필요가 없다.
+   * 고쳤으면 고친 한국어를 보내고, 서버가 그림 AI 앞에서 영어로 옮긴다.
+   */
+  const imagePrompt = (current: GeneratedCopy): string => {
+    // 상자를 떠나지 않고 바로 단추를 눌렀을 수도 있다. 여기서 한 번 더 본다.
+    restoreIfEmpty(promptInput, current.cardNewsPromptKo);
+    const typed = promptInput.value.trim();
+    return !typed || typed === current.cardNewsPromptKo.trim() ? current.cardNewsPrompt : typed;
+  };
+
+  /**
+   * AI 그림 한 컷만 다시 그린다. 나머지 컷과 담아 둔 관광사진은 그대로 둔다.
+   *
+   * 관광사진에는 이 단추가 없다 — 한국관광공사가 준 사진은 「다시 만들」 수 있는 것이 아니고,
+   * 다시 만들면 본문에 붙은 출처 표기가 가리키는 사진이 사라진다.
+   */
+  const regenerateCut = async (index: number): Promise<void> => {
+    const target = cuts[index];
+    if (!draft || !target || target.source.kind === "tourism-api") return;
+    const chosen = await chooseCardProvider();
+    if (!chosen) return;
+    const button = cutGrid.querySelector<HTMLButtonElement>(`[data-cut-action="regenerate"][data-cut-index="${index}"]`);
+    if (button) {
+      button.disabled = true;
+      button.textContent = "만드는 중";
+    }
+    busy = "image";
+    syncState();
+    setStatus(cardnewsStatus, `${index + 1}번 컷을 다시 그리고 있습니다.`);
+    try {
+      const [image] = await generateImages(
+        imagePrompt(draft),
+        1,
+        chosen.provider,
+        chosen.key || undefined,
+        chosen.key ? cardModel : serverCardModel,
+      );
+      if (!image) throw new Error("이미지를 만들지 못했습니다.");
+      // 앞 그림에 붙여 둔 출처 사본을 놓아준다. 주소가 바뀌어 다시 쓰이지 않고 쌓이기만 한다.
+      attributedCopies.delete(target.url);
+      cuts = cuts.map((cut, at) => (at === index
+        ? { url: image.url, source: { kind: "ai-generated" as const, provider: CARD_PROVIDER_LABELS[image.provider] } }
+        : cut));
+      // 컷 수는 그대로라 영상에 고른 번호도 그대로 쓴다. 다만 첫 컷은 내려받기·피드가 함께 보므로 따라 바꾼다.
+      if (index === 0) {
+        imageSource = cuts[0].source;
+        imageUrl = cuts[0].url;
+      }
+      // 영상은 관광사진을 먼저 쓴다. 하나도 없어 이 그림이 쓰이고 있었다면 새 그림으로 옮긴다.
+      if (shotstackImageUrl === target.url) shotstackImageUrl = image.sourceUrl;
+      renderCuts();
+      renderVideoPicks();
+      renderChannels();
+      if (phase === "publish") renderPublish();
+      setStatus(cardnewsStatus, `${index + 1}번 컷을 다시 그렸습니다.`, "success");
+    } catch (error) {
+      setStatus(cardnewsStatus, errorMessage(error), "error");
+      // 다시 그리기에 실패하면 화면은 그대로다. 단추만 되돌려 다시 눌러 볼 수 있게 한다.
+      if (button) {
+        button.disabled = false;
+        button.textContent = "재생성";
+      }
+    } finally {
+      busy = "";
+      syncState();
+    }
+  };
+
   imageButton.addEventListener("click", async () => {
     if (!draft) return;
-    const cardKey = cardApiKeyInput.value.trim();
-    if (!cardKey) await studioConfigReady;
-    if (cardKey && !cardProvider) {
-      const resolved = await checkCardModels();
-      if (!resolved) return;
-    }
-    if (!cardKey && !serverCardProvider) {
-      setStatus(cardnewsStatus, "사용 가능한 서버 이미지 AI가 없습니다. 내 API 키를 입력하거나 서버 API 키를 설정해 주세요.", "error");
-      return;
-    }
-    const provider: CardNewsProvider = cardKey ? (cardProvider ?? "pollinations") : (serverCardProvider ?? "pollinations");
+    const chosen = await chooseCardProvider();
+    if (!chosen) return;
+    const { provider, key: cardKey } = chosen;
     imageButton.disabled = true;
     busy = "image";
     syncState();
     setStatus(cardnewsStatus, `${CARD_PROVIDER_LABELS[provider]}가 카드뉴스 이미지를 만들고 있습니다.`);
     try {
       const count = Number(imageCount.value);
-      const generated = await generateImages(draft.cardNewsPrompt, count, provider, cardKey || undefined, cardKey ? cardModel : serverCardModel);
+      const generated = await generateImages(imagePrompt(draft), count, provider, cardKey || undefined, cardKey ? cardModel : serverCardModel);
       // AI 그림은 담아 둔 관광 사진을 밀어내지 않고 뒤에 붙는다. 카드뉴스는 원래 여러 장이고,
       // 고른 사진이 사라지면 무엇을 골랐는지 확인할 길이 없어진다.
       const kept = cuts.filter((cut) => cut.source.kind === "tourism-api");
@@ -2316,6 +2523,8 @@ export function mountContentStudio(root: HTMLElement): void {
 
   videoButton.addEventListener("click", async () => {
     if (!draft || !shotstackImageUrl) return;
+    // 비운 채로 눌렀으면 처음 대본을 상자에 되돌린다 — 빈 상자를 두고 다른 대본을 읽히면 안 된다.
+    restoreIfEmpty(scriptInput, draft.shortFormScript);
     videoButton.disabled = true;
     busy = "video";
     syncState();
@@ -2335,7 +2544,8 @@ export function mountContentStudio(root: HTMLElement): void {
       const shortfall = readiness.note;
       const queued = await queueVideo({
         title: titleInput.value.trim() || draft.title,
-        script: draft.shortFormScript,
+        // 대본도 화면에서 고친 것을 쓴다.
+        script: scriptInput.value.trim() || draft.shortFormScript,
         imageUrl: shotstackImageUrl,
         ...(renderImages.length ? { images: renderImages } : {}),
       }, videoApiKeyInput.value.trim() || undefined);
@@ -2374,6 +2584,9 @@ export function mountContentStudio(root: HTMLElement): void {
 
   saveButton.addEventListener("click", async () => {
     if (!draft || !brief) return;
+    // 저장에 남는 것도 상자에 보이는 것과 같아야 한다. 나중에 「무엇으로 만들었지」 하고 볼 자리다.
+    restoreIfEmpty(promptInput, draft.cardNewsPromptKo);
+    restoreIfEmpty(scriptInput, draft.shortFormScript);
     const author = fieldValue(new FormData(form), "author");
     saveButton.disabled = true;
     setStatus(mediaStatus, "생성한 글을 서버에 저장하고 있습니다.");
@@ -2388,6 +2601,7 @@ export function mountContentStudio(root: HTMLElement): void {
           provider: draft.provider,
           model: draft.model,
           topic: brief.topic,
+          // 저장에는 그림 AI 에 보낸 값을 남긴다. 한국어는 화면에서 읽고 고치기 위한 것이다.
           cardNewsPrompt: promptInput.value.trim() || draft.cardNewsPrompt,
           shortFormScript: scriptInput.value.trim() || draft.shortFormScript,
           hashtags: tags,
@@ -2440,6 +2654,8 @@ export function mountContentStudio(root: HTMLElement): void {
     contentInput.value = "";
     promptInput.value = "";
     scriptInput.value = "";
+    clearNotice(promptInput);
+    clearNotice(scriptInput);
     renderCuts();
     renderTags();
     videoElement.removeAttribute("src");
@@ -2699,11 +2915,9 @@ export function mountContentStudio(root: HTMLElement): void {
       openToggle?.setAttribute("aria-expanded", "false");
     }
 
-    const cutButton = target.closest<HTMLElement>("[data-cut-action]");
+    const cutButton = target.closest<HTMLElement>('[data-cut-action="regenerate"]');
     if (cutButton) {
-      const index = Number(cutButton.dataset.cutIndex);
-      if (cutButton.dataset.cutAction === "regenerate") regenerateCut(index);
-      else uploadCut(index);
+      void regenerateCut(Number(cutButton.dataset.cutIndex));
       return;
     }
 
@@ -2863,8 +3077,6 @@ export function mountContentStudio(root: HTMLElement): void {
       regenerateFromPrompt();
     } else if (action === "regen-script") {
       rerenderFromScript();
-    } else if (action === "regen-brief") {
-      regenerateFromBrief();
     } else if (action === "toggle-model-picker") {
       const toggle = target.closest<HTMLButtonElement>('[data-action="toggle-model-picker"]');
       const panel = toggle?.closest<HTMLElement>(".model-dropdown")?.querySelector<HTMLElement>(".model-dropdown__panel");

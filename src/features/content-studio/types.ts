@@ -5,7 +5,6 @@ export type CardNewsProvider = "pollinations" | "openai" | "gemini";
 export type ContentBrief = {
   topic: string;
   audience: string;
-  channel: string;
   tone: string;
   goal: string;
   provider: CopyProvider;
@@ -21,6 +20,8 @@ export type GeneratedCopy = {
   content: string;
   hashtags: string[];
   cardNewsPrompt: string;
+  /** 같은 장면을 한국어로 옮긴 것. 화면에 보이고 고치는 값이다 — 그림 AI 에는 영어를 보낸다. */
+  cardNewsPromptKo: string;
   shortFormScript: string;
   provider: CopyProvider;
   model: string;

@@ -261,6 +261,10 @@ img, video { max-width: 100%; }
 .studio-body__stack { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 
 .brief-form { flex: 0 0 376px; display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 26px 28px 28px; border-right: 1px solid var(--line); }
+/* 「직접 입력…」을 고르면 고르는 칸 아래에 서는 글칸. 같은 자리에 이어 붙는 것처럼 보이게 둔다. */
+.field__custom { margin-top: 6px; }
+.field__custom[hidden] { display: none; }
+
 .brief-form__divider { margin: 2px 0 0; border-top: 1px dashed var(--line); }
 /* 입력한 글이 외부 AI로 그대로 나간다는 안내. 경고가 아니라 사실을 알리는 자리라
    --danger 계열을 쓰지 않는다. 입력칸 바로 아래에 두어야 적기 전에 읽힌다. */
@@ -388,7 +392,9 @@ img, video { max-width: 100%; }
 
 .field textarea { resize: vertical; line-height: 1.55; }
 .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-halo); }
-.field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+/* 위로 맞춘다. 늘리면 한쪽에만 「직접 입력」 글칸이 열렸을 때
+   반대쪽 고르는 칸이 그 높이만큼 늘어나 혼자 뚱뚱해진다. */
+.field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 12px; }
 
 .primary-action, .save-action {
   border: 1px solid var(--accent);
@@ -715,6 +721,19 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
 .edit-block__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .edit-block__label { color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 600; }
 .edit-block__hint { margin: 0; color: var(--faint); font-size: var(--text-caption-size); line-height: 1.55; word-break: keep-all; }
+/* 비워 둔 상자를 처음 글로 되돌렸을 때만 뜬다. 늘 있는 .edit-block__hint 와 섞이지 않게 색을 준다.
+   ⚠️ `.prompt-details p` 가 이 안의 모든 p 를 --muted 로 칠한다. 클래스 하나로는 그걸 못 이겨
+   글자색이 안내가 아니라 설명처럼 보였다(대비도 4.33:1 로 모자랐다). 자리까지 적어 이긴다. */
+.prompt-details .edit-block__notice {
+  margin: 0;
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: var(--text-caption-size);
+  line-height: 1.55;
+  word-break: keep-all;
+}
 
 /* 앱에서는 프롬프트/대본 편집 블록이 <details> 밖으로 나와 카드뉴스·숏폼 화면에 바로 붙으므로,
    원래 <details>가 주던 카드 테두리를 여기서 대신 준다. 웹은 이 셀렉터를 안 타 그대로다. */
@@ -771,6 +790,7 @@ html.native-shell .shortform-panel .edit-block {
    normal 을 0개로 만든 것은 「지금 값이 틀려서」가 아니라 「글꼴·브라우저에 맡기지
    않겠다」는 것이었다 — 결정문 49절. */
 .cut__label { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.06em; }
+/* AI 그림에만 붙는다 — 관광사진은 다시 만들 수 있는 것이 아니라 단추 자체가 없다. */
 .cut__actions { display: flex; gap: 4px; }
 
 /* 배포 패널 */

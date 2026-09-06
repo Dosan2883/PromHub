@@ -1,4 +1,4 @@
-import { ProviderError, providerErrorMessage, withRetry } from "../provider-error.js";
+import { ProviderError, providerErrorMessage, providerFailure, rateLimitMessage, upstreamStatus, withRetry } from "../provider-error.js";
 import { saveGeneratedImage } from "../generated-media-store.js";
 import { loadServerRuntimeConfig } from "../../deployment/runtime-config.js";
 
@@ -69,7 +69,7 @@ async function generateFreeImage(prompt: string): Promise<GeneratedImage> {
     signal: AbortSignal.timeout(120_000),
   });
   if (!response.ok) {
-    throw new ProviderError(await providerErrorMessage(response, "Pollinations.ai"));
+    throw await providerFailure(response, "Pollinations.ai");
   }
 
   const mediaType = (response.headers.get("content-type") ?? "").split(";")[0].trim();
@@ -113,7 +113,7 @@ async function uploadPublicImage(
     signal: AbortSignal.timeout(60_000),
   });
   if (!response.ok) {
-    throw new ProviderError(await providerErrorMessage(response, "Pollinations.ai 미디어 업로드"));
+    throw await providerFailure(response, "Pollinations.ai 미디어 업로드");
   }
 
   const payload = await response.json() as PollinationsUploadResponse;
@@ -159,7 +159,10 @@ async function generatePaidImage(
         402,
       );
     }
-    throw new ProviderError(message);
+    // 여기는 본문을 먼저 읽어 잔액 부족인지 보느라 providerFailure 를 못 쓴다.
+    // 한도 안내만 같은 말로 맞춘다 — 창구가 달라도 담당자가 보는 말은 같아야 한다.
+    if (response.status === 429) throw new ProviderError(rateLimitMessage("Pollinations.ai"), 429);
+    throw new ProviderError(message, upstreamStatus(response.status));
   }
 
   const payload = await response.json() as PollinationsResponse;
