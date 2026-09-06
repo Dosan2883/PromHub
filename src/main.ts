@@ -270,6 +270,7 @@ const screens: Record<Screen, HTMLElement> = {
 const navLinks = Array.from(document.querySelectorAll<HTMLElement>(".app-nav__link"));
 const tabBarItems = Array.from(document.querySelectorAll<HTMLElement>(".app-tabbar__item"));
 let pendingAuthenticatedScreen: "dashboard" | undefined;
+const SOCIAL_ACCOUNT_RETURN_SCREEN_KEY = "promhub:social-account-return-screen";
 
 /**
  * 잠금 표시를 붙일 곳. 웹 상단 메뉴와 앱 드로어 둘 다다. 같은 기능이
@@ -512,6 +513,16 @@ window.addEventListener("promhub:notice", (event) => {
   if (typeof message === "string" && message) showNotice(message);
 });
 
+window.addEventListener("promhub:social-oauth-starting", (event) => {
+  const { returnScreen } = (event as CustomEvent<{ returnScreen?: unknown }>).detail ?? {};
+  if (!isScreen(returnScreen)) return;
+  try {
+    window.sessionStorage.setItem(SOCIAL_ACCOUNT_RETURN_SCREEN_KEY, returnScreen);
+  } catch {
+    // 저장소를 쓸 수 없는 브라우저에서는 기존 동작대로 성과 화면으로 돌아간다.
+  }
+});
+
 window.addEventListener("promhub:auth-changed", () => {
   renderNavActions();
   syncNavVisibility();
@@ -665,18 +676,29 @@ const restoredAuth = initAuthState();
 showScreen(isNativeShell() ? "feed" : landingScreenFor(), false);
 
 // 외부 SNS OAuth 콜백은 서버를 거쳐 이 주소로 돌아온다. 세션 복원이 끝난 뒤에만
-// 리더보드로 이동해야 비로그인 접근 제한과 충돌하지 않는다.
+// 연결을 시작한 화면으로 돌아가 계정 관리창을 다시 열어야 비로그인 접근 제한과 충돌하지 않는다.
 void restoredAuth.then(() => {
   const parameters = new URLSearchParams(window.location.search);
   const socialResult = parameters.get("social");
   if (socialResult !== "connected" && socialResult !== "error") return;
   window.history.replaceState({}, "", `${window.location.pathname}${window.location.hash}`);
+  let returnScreen: Screen = "dashboard";
+  try {
+    const storedScreen = window.sessionStorage.getItem(SOCIAL_ACCOUNT_RETURN_SCREEN_KEY);
+    if (isScreen(storedScreen)) returnScreen = storedScreen;
+    window.sessionStorage.removeItem(SOCIAL_ACCOUNT_RETURN_SCREEN_KEY);
+  } catch {
+    // 저장소를 쓸 수 없으면 기존 기본값인 성과 화면을 쓴다.
+  }
   if (getCurrentUser()?.role === "creator") {
-    window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "dashboard" } }));
+    window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: returnScreen } }));
+    queueMicrotask(() => {
+      window.dispatchEvent(new CustomEvent("promhub:manage-social-accounts"));
+    });
   }
   queueMicrotask(() => showNotice(
     socialResult === "connected"
-      ? "SNS 계정 연결이 완료되었습니다. 실제 성과 데이터를 불러옵니다."
+      ? "SNS 계정 연결이 완료되었습니다."
       : parameters.get("message") ?? "SNS 계정을 연결하지 못했습니다.",
   ));
 });
