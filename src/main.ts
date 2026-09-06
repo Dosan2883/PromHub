@@ -513,6 +513,17 @@ window.addEventListener("promhub:notice", (event) => {
   if (typeof message === "string" && message) showNotice(message);
 });
 
+// SNS 계정 관리창은 body에 붙는 dialog라 어느 화면에서도 열 수 있다. 따라서 각 feature가
+// API를 부르거나 dialog를 만들기 전에 셸이 로그인 여부를 먼저 막아야 한다.
+window.addEventListener("promhub:manage-social-accounts", (event) => {
+  if (getCurrentUser()) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  pendingAuthenticatedScreen = undefined;
+  showScreen("login");
+  showNotice("SNS 계정을 연결하려면 먼저 로그인해 주세요.");
+});
+
 window.addEventListener("promhub:social-oauth-starting", (event) => {
   const { returnScreen } = (event as CustomEvent<{ returnScreen?: unknown }>).detail ?? {};
   if (!isScreen(returnScreen)) return;

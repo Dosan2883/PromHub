@@ -4214,6 +4214,7 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
 .deck-rail__sns-label { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: var(--text-eyebrow-tracking); }
 .deck-rail__sns-count { font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); }
 .deck-rail__sns-note { color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+.deck-rail__sns-note[data-kind="error"] { color: var(--danger); }
 .deck-rail__sns-marks { display: flex; flex-wrap: wrap; gap: 4px; }
 .deck-rail__sns-mark {
   border-radius: 999px;

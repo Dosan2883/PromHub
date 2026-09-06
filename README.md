@@ -264,6 +264,10 @@ pnpm install
 pnpm run server
 ```
 
+로컬 실행에서는 `PROMHUB_SESSION_SECRET`이 없으면 `data/.local-session-secret`을 한 번 생성해
+재사용합니다. 따라서 서버를 다시 시작해도 로그인 세션이 유지됩니다. 운영 서버의 `pnpm start`는
+환경변수로 전달한 세션 키를 계속 사용합니다.
+
 별도 터미널에서 웹 개발 서버를 실행합니다.
 
 ```bash
