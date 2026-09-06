@@ -74,14 +74,48 @@ function socialAccounts(value: unknown): SocialAccount[] | undefined {
     : undefined;
 }
 
-function railLinksMarkup(activeScreen: string | undefined): string {
+/** 펼침 화살표. 열림은 CSS가 `[data-open="true"]`로 180도 돌린다. */
+const CARET_ICON = icon('<path d="M5.5 8l4.5 4.5L14.5 8"/>');
+
+type FeedScope = "mine" | "all";
+
+/**
+ * 「피드」만 하위에 내 피드·전체 피드를 접었다 펼치는 그룹으로 그린다.
+ * 나머지 넷은 그대로 단일 버튼이다 — 이번 요청은 피드 하나만 다룬다.
+ */
+function feedGroupMarkup(item: RailItem, activeScreen: string | undefined, feedMenuOpen: boolean, feedScope: FeedScope): string {
+  const onFeed = activeScreen === item.screen;
+  // 피드 화면에 있는 동안은 펼친 상태로 보인다 — 지금 선택된 갈래가 무엇인지 늘 보여야 한다.
+  const open = feedMenuOpen || onFeed;
+  return `
+      <div class="deck-rail__group" data-open="${open}">
+        <button class="deck-rail__link deck-rail__link--parent${onFeed ? " deck-rail__link--active" : ""}" type="button"
+          data-action="toggle-feed-menu" aria-haspopup="true" aria-expanded="${open}">
+          ${item.icon}<span class="deck-rail__link-label">${escapeHtml(item.label)}</span>
+          <span class="deck-rail__caret" aria-hidden="true">${CARET_ICON}</span>
+        </button>
+        <div class="deck-rail__submenu" role="menu"${open ? "" : " hidden"}>
+          <button class="deck-rail__submenu-item${onFeed && feedScope === "mine" ? " deck-rail__submenu-item--active" : ""}" type="button" role="menuitem" data-feed-scope="mine">내 피드</button>
+          <button class="deck-rail__submenu-item${onFeed && feedScope === "all" ? " deck-rail__submenu-item--active" : ""}" type="button" role="menuitem" data-feed-scope="all">전체 피드</button>
+        </div>
+      </div>`;
+}
+
+function railLinksMarkup(activeScreen: string | undefined, feedMenuOpen: boolean, feedScope: FeedScope): string {
   return RAIL_ITEMS.map((item) => {
+    if (item.screen === "feed") return feedGroupMarkup(item, activeScreen, feedMenuOpen, feedScope);
     const active = item.screen === activeScreen;
     return `<button class="deck-rail__link${active ? " deck-rail__link--active" : ""}" type="button" data-screen="${escapeHtml(item.screen)}"${active ? ' aria-current="page"' : ""}>${item.icon}<span class="deck-rail__link-label">${escapeHtml(item.label)}</span></button>`;
   }).join("");
 }
 
-function railMarkup(accounts: AccountsState, activeScreen: string | undefined, menuOpen: boolean): string {
+function railMarkup(
+  accounts: AccountsState,
+  activeScreen: string | undefined,
+  menuOpen: boolean,
+  feedMenuOpen: boolean,
+  feedScope: FeedScope,
+): string {
   const list = accounts.kind === "ready" ? accounts.accounts : [];
   const connected = list.filter((account) => account.connected).length;
   const connectionStatus = accounts.kind === "error"
@@ -97,7 +131,7 @@ function railMarkup(accounts: AccountsState, activeScreen: string | undefined, m
       <span class="deck-rail__mark" aria-hidden="true"></span>
       <span class="deck-rail__name">PromHub</span>
     </button>
-    <nav class="deck-rail__nav" aria-label="주요 기능">${railLinksMarkup(activeScreen)}</nav>
+    <nav class="deck-rail__nav" aria-label="주요 기능">${railLinksMarkup(activeScreen, feedMenuOpen, feedScope)}</nav>
     <div class="deck-rail__sns">
       <span class="deck-rail__sns-label">SNS 연결</span>
       <span class="deck-rail__sns-count">${accounts.kind === "error" ? "연결 확인 필요" : `${connected} / ${list.length || 4} 채널`}</span>
@@ -185,6 +219,10 @@ export function mountRail(root: HTMLElement): void {
   let railOpen = false;
   // 계정 메뉴는 render() 가 통째로 다시 그려도 살아남아야 해서 여기 둔다.
   let accountMenuOpen = false;
+  // 피드 하위 메뉴를 손으로 펼쳤는지. 피드 화면에 있는 동안은 이 값과 무관하게 펼쳐 보인다.
+  let feedMenuOpen = false;
+  // 마지막으로 고른 갈래. 화면이 피드일 때만 활성 표시에 쓰인다 — post-feed.ts가 실제 필터를 기억한다.
+  let feedScope: "mine" | "all" = "all";
   let pending: AbortController | undefined;
 
   const currentScreen = (): string | undefined => document.documentElement.dataset.screen;
@@ -227,9 +265,23 @@ export function mountRail(root: HTMLElement): void {
     root.innerHTML = `
       ${topbarMarkup()}
       <div class="deck__scrim" data-action="rail-close" aria-hidden="true"></div>
-      <aside class="deck__rail">${railMarkup(accounts, currentScreen(), accountMenuOpen)}</aside>`;
+      <aside class="deck__rail">${railMarkup(accounts, currentScreen(), accountMenuOpen, feedMenuOpen, feedScope)}</aside>`;
     // ⚠️ innerHTML 을 갈아 끼우면 레일이 새 요소가 되어 inert 가 날아간다. 그려진 뒤 다시 붙인다.
     applyRail();
+  };
+
+  /**
+   * 계정 메뉴(applyAccountMenu)와 같은 이유로 render() 를 부르지 않는다 —
+   * 펼치고 접는 것은 속성만 바꾸고, 화면이 바뀔 때만 render() 가 다시 그린다.
+   */
+  const applyFeedMenu = (): void => {
+    const group = root.querySelector<HTMLElement>(".deck-rail__group");
+    if (!group) return;
+    const open = feedMenuOpen || currentScreen() === "feed";
+    group.dataset.open = String(open);
+    group.querySelector('[data-action="toggle-feed-menu"]')?.setAttribute("aria-expanded", String(open));
+    const submenu = group.querySelector<HTMLElement>(".deck-rail__submenu");
+    if (submenu) submenu.hidden = !open;
   };
 
   /**
@@ -293,6 +345,8 @@ export function mountRail(root: HTMLElement): void {
     // 메뉴 항목이 화면을 옮기는 것이라 옮긴 뒤에도 떠 있으면 안 된다. 레일은 공용이라
     // 화면이 바뀌어도 남는다 — 헤더 메뉴도 showScreen() 에서 같이 닫는다.
     accountMenuOpen = false;
+    // 손으로 펼친 것만 접는다 — 피드 화면 자체에 있는 동안은 render()가 다시 펼쳐 보인다.
+    feedMenuOpen = false;
     queueMicrotask(() => {
       render();
       void loadIfNeeded();
@@ -346,6 +400,31 @@ export function mountRail(root: HTMLElement): void {
       accountMenuOpen = !accountMenuOpen;
       applyAccountMenu();
       if (accountMenuOpen) root.querySelector<HTMLElement>(".account-menu__item")?.focus();
+      return;
+    }
+
+    if (target.closest('[data-action="toggle-feed-menu"]')) {
+      feedMenuOpen = !feedMenuOpen;
+      applyFeedMenu();
+      return;
+    }
+
+    const feedScopeButton = target.closest<HTMLElement>("button[data-feed-scope]");
+    if (feedScopeButton) {
+      const scope = feedScopeButton.dataset.feedScope === "mine" ? "mine" : "all";
+      // 내 피드는 계정이 있어야 뜻이 있다 — 스튜디오와 같은 방식으로 로그인 화면으로 보낸다.
+      if (scope === "mine" && !getCurrentUser()) {
+        railOpen = false;
+        applyRail();
+        window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "login" } }));
+        window.dispatchEvent(new CustomEvent("promhub:notice", { detail: { message: "내 피드는 로그인한 뒤 볼 수 있습니다." } }));
+        return;
+      }
+      feedScope = scope;
+      railOpen = false;
+      applyRail();
+      window.dispatchEvent(new CustomEvent("promhub:feed-scope-selected", { detail: { scope } }));
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "feed" } }));
       return;
     }
 

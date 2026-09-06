@@ -15,16 +15,17 @@ type PostListPayload =
       totalItems?: number;
     };
 
-export type PostQuery = { keyword?: string; field?: string; from?: string; to?: string; has?: string; limit?: number };
+export type PostQuery = { keyword?: string; field?: string; from?: string; to?: string; has?: string; limit?: number; mine?: boolean };
 
 export async function fetchPosts(page: number, signal?: AbortSignal, filters: PostQuery = {}): Promise<PostPage> {
-  const { keyword = "", field = "all", from = "", to = "", has = "", limit = POSTS_PER_PAGE } = filters;
+  const { keyword = "", field = "all", from = "", to = "", has = "", limit = POSTS_PER_PAGE, mine = false } = filters;
   const query = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (keyword) query.set("keyword", keyword);
   if (keyword && field !== "all") query.set("field", field);
   if (from) query.set("from", from);
   if (to) query.set("to", to);
   if (has) query.set("has", has);
+  if (mine) query.set("mine", "1");
   const response = await fetch(`${POST_API_PATH}?${query.toString()}`, {
     headers: { Accept: "application/json" },
     signal,

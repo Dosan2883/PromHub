@@ -486,6 +486,12 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
     return Math.min(Math.max(Math.trunc(value), 1), Math.max(last, 1));
   };
 
+  /**
+   * 레일의 「내 피드 / 전체 피드」 갈래. "all" 모드(홍보물 피드)에서만 뜻이 있다 —
+   * 숏폼·사진첩 탭은 이 갈래를 모른 채 지금처럼 전체를 본다.
+   */
+  let feedScope: "mine" | "all" = "all";
+
   /** 검색어와 뒤질 범위. 범위는 SEARCH_FIELDS 의 값 중 하나다. */
   let keyword = "";
   let searchField = "all";
@@ -529,10 +535,16 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
         to: dayStart(toDate, 1),
         has: mode === "all" ? "" : mode,
         limit: pageSize,
+        mine: mode === "all" && feedScope === "mine",
       });
       currentPage = postPage.page;
       lastPage = postPage;
       renderPosts(root, postPage, mode, keyword, searchField);
+      // 레일 드롭다운으로 고른 갈래를 제목에 그대로 반영한다 — "all" 모드에만 있는 개념이다.
+      if (mode === "all") {
+        const titleEl = root.querySelector<HTMLElement>(".feed-head__title");
+        if (titleEl) titleEl.textContent = feedScope === "mine" ? "내 피드" : "전체 피드";
+      }
     } catch (error) {
       // 새 검색이 앞선 요청을 끊은 것은 오류가 아니다. 화면은 새 요청이 채운다.
       if (controller.signal.aborted) return;
@@ -556,8 +568,26 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
    * 로그인 상태가 바뀌면 다시 그려야 버튼이 나타나고 사라진다.
    */
   window.addEventListener("promhub:auth-changed", () => {
+    // 내 피드를 보던 중 로그아웃하면 다음 새로고침·페이지 넘김에서 401로 걸린다.
+    // 로그인이 필요 없는 전체 피드로 미리 되돌린다.
+    if (mode === "all" && feedScope === "mine" && !getCurrentUser()) {
+      feedScope = "all";
+      void load(1);
+      return;
+    }
     if (lastPage) renderPosts(root, lastPage, mode, keyword, searchField);
   });
+
+  // 레일(rail.ts)이 「내 피드 / 전체 피드」를 고르면 쏘는 신호. 숏폼·사진첩 탭은 이 갈래가 없다.
+  if (mode === "all") {
+    window.addEventListener("promhub:feed-scope-selected", (event) => {
+      const scope = (event as CustomEvent<{ scope?: unknown }>).detail?.scope;
+      if ((scope !== "mine" && scope !== "all") || scope === feedScope) return;
+      feedScope = scope;
+      window.clearTimeout(searchTimer);
+      void load(1);
+    });
+  }
 
   // 글자마다 서버를 부르지 않고 잠깐 모았다 보낸다. 사진첩 검색과 같은 방식이다.
   const onKeywordChanged = (target: HTMLInputElement, immediate: boolean): void => {

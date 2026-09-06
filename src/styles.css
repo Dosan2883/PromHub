@@ -2123,7 +2123,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 
 /* ---------- 홍보물 둘러보기: 스토리 뷰어 ---------- */
 .home-browse { padding-top: 96px; }
-.home-browse__title { margin: 0 0 28px; font-size: var(--text-display-size); line-height: var(--text-display-leading); font-weight: 700; letter-spacing: -0.03em; word-break: keep-all; }
+.home-browse__title { margin: 0 0 28px; font-size: var(--text-display-size); line-height: var(--text-display-leading); font-weight: 700; letter-spacing: -0.03em; word-break: keep-all; text-align: center; }
 
 /* react-native-story-carousel과 같은 동작: 한 번에 하나만 보여 주고 상단 진행바가
    다 채워지면 다음 스토리로 자동 전환한다. fillColor는 accent, unfillColor는
@@ -4138,6 +4138,32 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
   color: var(--accent-strong);
   font-weight: 600;
   box-shadow: 0 1px 3px var(--card-shadow-soft);
+}
+
+/* 「피드」만 내 피드·전체 피드로 접었다 펼치는 그룹이다. 펼치면 두 갈래를 한 면 안에 묶는다. */
+.deck-rail__group { display: flex; flex-direction: column; gap: 2px; }
+.deck-rail__group[data-open="true"] { border-radius: var(--radius-md); padding-bottom: 4px; background: var(--accent-tint); }
+.deck-rail__link--parent { width: 100%; }
+/* 안의 svg가 .deck-rail__icon 을 공유해 20px로 이미 정해진다 — 여기서는 자리와 회전만 맡는다. */
+.deck-rail__caret { display: flex; flex: none; margin-left: auto; color: var(--faint); transition: transform var(--duration-sm); }
+.deck-rail__group[data-open="true"] .deck-rail__caret { transform: rotate(180deg); }
+
+.deck-rail__submenu { display: flex; flex-direction: column; gap: 2px; padding: 0 8px 0 44px; }
+.deck-rail__submenu-item {
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  background: none;
+  color: var(--dim);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  text-align: left;
+  transition: background-color var(--duration-sm), color var(--duration-sm);
+}
+.deck-rail__submenu-item--active { color: var(--accent-strong); font-weight: 600; }
+@media (hover: hover) {
+  .deck-rail__submenu-item:hover { background: var(--paper); color: var(--ink); }
+  .deck-rail__submenu-item--active:hover { color: var(--accent-strong); }
 }
 
 .deck-rail__sns {
