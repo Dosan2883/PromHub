@@ -29,8 +29,14 @@ const PASSWORD_PATTERN = "(?=.*[A-Za-z])(?=.*[0-9])(?=.*[!@#$%^&*()_+={}|;:,.<>/
 const USERNAME_REGEX = new RegExp(`^${USERNAME_PATTERN}$`);
 const PASSWORD_REGEX = new RegExp(`^${PASSWORD_PATTERN}$`);
 
-/** 후보를 한 화면에 담아 훑을 수 있는 수. 넘치면 더 입력해 좁히도록 안내한다. */
-const REGION_RESULT_LIMIT = 6;
+/**
+ * 맞는 후보는 **전부 보여 준다.** 목록 자체가 스크롤되므로(styles.css 의 max-height + overflow)
+ * 잘라 낼 이유가 없다.
+ *
+ * ⚠️ 예전에는 여섯 개로 잘라 두고 「이름을 더 입력하면 좁혀집니다」라고 안내했다. 그런데
+ * 찾는 것이 일곱 번째에 있으면 그것이 있는 줄도 모르고, 무엇을 더 쳐야 할지도 알 수 없다.
+ * 「구」로 75건이 걸리는 것이 그 경우다.
+ */
 
 type RegionMatch = { province: string; district: string };
 
@@ -56,7 +62,7 @@ function searchRegions(regions: Region[], query: string): { matches: RegionMatch
   }
 
   found.sort((a, b) => a.rank - b.rank || a.district.localeCompare(b.district, "ko"));
-  return { matches: found.slice(0, REGION_RESULT_LIMIT), total: found.length };
+  return { matches: found, total: found.length };
 }
 
 /**
@@ -362,6 +368,11 @@ export function mountAuth(root: HTMLElement): void {
     const input = root.querySelector<HTMLElement>(".region-picker__input");
     if (activeIndex >= 0) input?.setAttribute("aria-activedescendant", `region-option-${activeIndex}`);
     else input?.removeAttribute("aria-activedescendant");
+
+    // ⚠️ 목록이 스크롤되므로 짚은 항목을 따라가야 한다. 안 그러면 ↓ 를 눌러 내려간 항목이
+    // 화면 밖에 있어, 무엇이 짚혔는지 안 보인 채로 Enter 를 누르게 된다.
+    // nearest 라야 이미 보이는 항목에서 화면이 덜컥거리지 않는다.
+    if (activeIndex >= 0) options[activeIndex]?.scrollIntoView({ block: "nearest" });
   };
 
   const runSearch = (query: string): void => {
@@ -405,9 +416,9 @@ export function mountAuth(root: HTMLElement): void {
     list.hidden = false;
     input?.setAttribute("aria-expanded", "true");
 
-    const hidden = result.total - matches.length;
-    more.textContent = hidden > 0 ? `${result.total}건 · 이름을 더 입력하면 좁혀집니다` : "";
-    more.hidden = hidden <= 0;
+    // 이제 감추는 것이 없다. 몇 건인지만 알린다 — 많으면 스크롤해야 한다는 신호가 된다.
+    more.textContent = `${result.total}건`;
+    more.hidden = result.total <= 1;
     paintActive();
   };
 
