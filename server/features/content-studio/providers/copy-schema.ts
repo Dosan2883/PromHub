@@ -108,6 +108,38 @@ export function placeOverviewPromptLines(brief: ContentBrief): string[] {
 }
 
 /**
+ * 표준어를 쓰는 지역.
+ *
+ * ⚠️ 여기에 「사투리로 써 달라」를 그대로 넘기면 AI 가 없는 말씨를 지어낸다. 실제로
+ * 경기도 가평 자라섬 홍보물에 「길이여 · 좋아라 · 모른다니께」 같은 충청·전라 말이 붙어 나왔다.
+ * 표준어의 바탕이 되는 지역이라 흉내 낼 종결어미가 마땅치 않은 것이 원인이다.
+ *
+ * 촬영지 문구는 시·도 이름으로 시작한다("경기도 가평군 가평읍"). 그 앞머리로 가른다.
+ * 강원·충청은 넣지 않는다 — 그쪽은 실제로 제 말씨가 있다.
+ */
+const STANDARD_SPEECH_REGIONS = ["서울", "경기", "인천"];
+
+function usesStandardSpeech(location: string): boolean {
+  return STANDARD_SPEECH_REGIONS.some((name) => location.startsWith(name));
+}
+
+/**
+ * 사투리를 시키지 않으면서 정겨움은 남기는 지시문.
+ *
+ * ⚠️ 「표준어로 쓰세요」만 하면 사투리를 뺀 자리가 그냥 딱딱해진다. 부탁한 사람이 원한 것은
+ * 지역 말씨 자체가 아니라 **가까이서 말 거는 느낌**이므로, 그것을 무엇으로 낼지까지 적어 준다.
+ */
+function standardSpeechLines(place: string): string[] {
+  return [
+    `'${place}'는 표준어를 쓰는 지역입니다. 사투리 어미(-여, -당께, -니께, -데이, -수다 같은 것)를 `
+      + "지어내 붙이지 마세요. 그 지역에 없는 말씨를 쓰면 사는 사람이 먼저 알아봅니다.",
+    "대신 표준어를 쓰면서 정겹게 만드세요 — 읽는 사람에게 곁에서 말을 거는 듯한 어투, "
+      + "짧고 담백한 문장, 함께 걷자고 청하는 맺음말로 그 느낌을 냅니다. "
+      + "억지스러운 감탄사나 과장된 호들갑은 넣지 마세요.",
+  ];
+}
+
+/**
  * 고른 값을 지시문으로 풀어 쓴다.
  *
  * 브리프는 뒤에서 JSON 통째로 한 번 더 들어가지만, 거기서는 데이터 속 한 줄일 뿐이다.
@@ -133,9 +165,13 @@ export function briefPromptLines(brief: ContentBrief): string[] {
   // 제주 사진에 충청도 말이 붙는 식이다. 지역을 못 박거나, 모르면 표준어로 돌린다.
   if (brief.tone.includes("사투리")) {
     const place = brief.sourcePhoto?.location;
-    lines.push(place
-      ? `사투리는 촬영지인 '${place}' 지역의 말을 쓰세요. 다른 지역 사투리를 섞지 마세요.`
-      : "어느 지역인지 정해지지 않았으므로 사투리 대신 표준어로 쓰세요.");
+    if (!place) {
+      lines.push("어느 지역인지 정해지지 않았으므로 사투리 대신 표준어로 쓰세요.");
+    } else if (usesStandardSpeech(place)) {
+      lines.push(...standardSpeechLines(place));
+    } else {
+      lines.push(`사투리는 촬영지인 '${place}' 지역의 말을 쓰세요. 다른 지역 사투리를 섞지 마세요.`);
+    }
   }
   return lines;
 }
