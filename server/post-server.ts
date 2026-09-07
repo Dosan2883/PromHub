@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { randomUUID } from "node:crypto";
 import { WITHDRAWN_CREATOR_NAME, handleAuthRoute } from "./features/auth/auth-routes.js";
 import { getAuthenticatedUser } from "./features/auth/session.js";
-import { readUsers, saveUsers } from "./features/auth/users-store.js";
+import { readUsers } from "./features/auth/users-store.js";
 import { handleContentStudioRoute } from "./features/content-studio/content-studio-routes.js";
 import { handleLeaderboardRoute } from "./features/leaderboard/leaderboard-routes.js";
 import { startSocialPostInsightScheduler } from "./features/leaderboard/post-insight-sync.js";
@@ -163,18 +163,16 @@ const server = createServer(async (request, response) => {
     if (request.method === "GET" && requestUrl.pathname === "/api/posts") {
       const page = getPageParameter(requestUrl.searchParams.get("page"), 1);
       const limit = Math.min(getPageParameter(requestUrl.searchParams.get("limit"), 10), 100);
-      // mine=1은 내가 만든 것, bookmarked=1은 관심에 담은 것만 돌려준다.
+      // mine=1은 내가 만든 것만 돌려준다.
       // 누구 것인지는 로그인 정보로 정하므로, 남의 목록을 달라고 할 방법이 없다.
       const mine = requestUrl.searchParams.get("mine") === "1";
-      const bookmarked = requestUrl.searchParams.get("bookmarked") === "1";
-      const viewer = mine || bookmarked
+      const viewer = mine
         ? getAuthenticatedUser(request, await readUsers(runtimeConfig.dataDirectory), runtimeConfig.sessionSecret)
         : undefined;
-      if ((mine || bookmarked) && !viewer) {
+      if (mine && !viewer) {
         sendJson(response, 401, { message: "로그인이 필요합니다." });
         return;
       }
-      const bookmarkIds = new Set(viewer?.bookmarks ?? []);
       // 어디를 뒤질지 고를 수 있게 한다. "제주"가 지역인지 글에 나온 말인지에 따라
       // 찾고 싶은 것이 달라진다 — 전체로만 두면 지역을 찾는데 본문에 스친 글까지 걸린다.
       const keyword = (requestUrl.searchParams.get("keyword") ?? "").trim().toLowerCase();
@@ -223,7 +221,7 @@ const server = createServer(async (request, response) => {
         return true;
       };
       const posts = (await readPosts(runtimeConfig.dataDirectory))
-        .filter((post) => (!mine || post.creatorId === viewer?.id) && (!bookmarked || bookmarkIds.has(post.id)) && matches(post) && inRange(post) && hasAsset(post))
+        .filter((post) => (!mine || post.creatorId === viewer?.id) && matches(post) && inRange(post) && hasAsset(post))
         .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
       const totalItems = posts.length;
       const totalPages = Math.max(1, Math.ceil(totalItems / limit));
@@ -277,41 +275,6 @@ const server = createServer(async (request, response) => {
     }
 
     // 관심은 로그인한 사람이면 누구나 쓴다. 자기가 만들지 않은 홍보물을 모아 두는 자리다.
-    const bookmarkMatch = requestUrl.pathname.match(/^\/api\/posts\/([^/]+)\/bookmark$/);
-    if (request.method === "PATCH" && bookmarkMatch) {
-      const users = await readUsers(runtimeConfig.dataDirectory);
-      const viewer = getAuthenticatedUser(request, users, runtimeConfig.sessionSecret);
-      if (!viewer) {
-        sendJson(response, 401, { message: "로그인이 필요합니다." });
-        return;
-      }
-      const body = await readRequestBody(request);
-      const bookmarked = (body as Record<string, unknown> | null)?.bookmarked;
-      if (typeof bookmarked !== "boolean") {
-        sendJson(response, 400, { message: "bookmarked는 true 또는 false여야 합니다." });
-        return;
-      }
-      const postId = decodeURIComponent(bookmarkMatch[1] ?? "");
-      const posts = await readPosts(runtimeConfig.dataDirectory);
-      // 없는 글을 담아 두면 목록에 빈 자리가 생기므로 있는 것만 받는다.
-      if (bookmarked && !posts.some((post) => post.id === postId)) {
-        sendJson(response, 404, { message: "관심에 담을 홍보물을 찾을 수 없습니다." });
-        return;
-      }
-      const stored = users.find((existing) => existing.id === viewer.id);
-      if (!stored) {
-        sendJson(response, 401, { message: "로그인이 필요합니다." });
-        return;
-      }
-      const current = new Set(stored.bookmarks ?? []);
-      if (bookmarked) current.add(postId);
-      else current.delete(postId);
-      stored.bookmarks = [...current];
-      await saveUsers(runtimeConfig.dataDirectory, users);
-      sendJson(response, 200, { bookmarks: stored.bookmarks });
-      return;
-    }
-
     const deploymentMatch = requestUrl.pathname.match(/^\/api\/posts\/([^/]+)\/deployment$/);
     if (request.method === "PATCH" && deploymentMatch) {
       const user = getAuthenticatedUser(request, await readUsers(runtimeConfig.dataDirectory), runtimeConfig.sessionSecret);
