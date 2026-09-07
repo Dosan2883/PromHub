@@ -12,6 +12,15 @@ export type ServerRuntimeConfig = {
   publicApiOrigin: string;
   oauthFrontendOrigin: string;
   socialTokenSecret?: string;
+  /**
+   * 계정마다 맡아 둔 AI API 키를 잠그는 값(api-key-store.ts).
+   *
+   * ⚠️ 없으면 키를 맡아 두는 기능 자체가 꺼진다 — socialTokenSecret 과 같은 규칙이다.
+   * 임시로 만들어 쓰면 서버를 다시 켤 때마다 맡아 둔 키가 전부 못 읽는 값이 되므로,
+   * 「없으면 끈다」가 「없으면 아무 값이나 쓴다」보다 낫다.
+   * 로컬에서는 local-server.ts 가 파일에 만들어 두고 넣어 준다.
+   */
+  apiKeySecret?: string;
 };
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
@@ -85,6 +94,7 @@ export function loadServerRuntimeConfig(): ServerRuntimeConfig {
       allowedOrigin,
     ),
     socialTokenSecret: process.env.PROMHUB_SOCIAL_TOKEN_SECRET?.trim() || undefined,
+    apiKeySecret: process.env.PROMHUB_API_KEY_SECRET?.trim() || undefined,
   };
   return cachedConfig;
 }

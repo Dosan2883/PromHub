@@ -15,9 +15,36 @@ import { ingestRenderImage } from "./providers/shotstack-ingest.js";
 import { lookupCardNewsModels, lookupCopyModels } from "./providers/model-lookup.js";
 import type { CardNewsProvider, ContentBrief, CopyProvider } from "./types.js";
 import { readGeneratedMedia, saveGeneratedImage, saveGeneratedVideo } from "./generated-media-store.js";
+import {
+  deleteApiKey,
+  isApiKeySlot,
+  readApiKey,
+  readApiKeySummaries,
+  saveApiKey,
+  type ApiKeySlot,
+} from "./api-key-store.js";
 import { loadServerRuntimeConfig } from "../deployment/runtime-config.js";
 
-const allowedOrigin = loadServerRuntimeConfig().allowedOrigin;
+const runtimeConfig = loadServerRuntimeConfig();
+const allowedOrigin = runtimeConfig.allowedOrigin;
+
+/**
+ * 로그인한 사람이 맡겨 둔 키를 꺼낸다. 맡긴 것이 없으면 undefined —
+ * 부르는 쪽이 서버 기본 키로 넘어간다.
+ *
+ * ⚠️ 꺼낸 값은 여기서 생성 제공자에게만 넘기고 **응답에 절대 싣지 않는다.**
+ * 맡아 둔 키를 돌려주는 길이 하나라도 생기면 그 길로 남의 키가 새어 나간다.
+ */
+async function storedApiKey(
+  slot: ApiKeySlot,
+  getUser: () => Promise<{ id: string } | undefined>,
+): Promise<string | undefined> {
+  if (!runtimeConfig.apiKeySecret) return undefined;
+  const user = await getUser();
+  if (!user) return undefined;
+  const stored = await readApiKey(runtimeConfig.dataDirectory, runtimeConfig.apiKeySecret, user.id, slot);
+  return stored?.apiKey;
+}
 
 type RouteDependencies = {
   readBody(request: IncomingMessage): Promise<unknown>;
@@ -298,15 +325,82 @@ export async function handleContentStudioRoute(
       return true;
     }
 
+    /**
+     * 맡아 둔 AI API 키. 셋 다 로그인한 본인 것만 다룬다 —
+     * 사용자를 몸통이나 주소가 아니라 **세션에서만** 알아낸다. 몸통에서 받으면 남의 것을 지목할 수 있다.
+     */
+    if (requestUrl.pathname === "/api/content-studio/keys") {
+      const user = await dependencies.getAuthenticatedUser();
+      if (!user) {
+        dependencies.sendJson(response, 401, { message: "로그인이 필요합니다." });
+        return true;
+      }
+      if (!runtimeConfig.apiKeySecret) {
+        dependencies.sendJson(response, 503, {
+          message: "서버에 API 키 보관이 설정되지 않았습니다. PROMHUB_API_KEY_SECRET 을 지정해 주세요.",
+        });
+        return true;
+      }
+
+      if (request.method === "GET") {
+        // 키 자체는 실리지 않는다. 어느 슬롯에 무엇이 들어 있는지와 끝 네 자리뿐이다.
+        dependencies.sendJson(response, 200, {
+          keys: await readApiKeySummaries(runtimeConfig.dataDirectory, user.id),
+        });
+        return true;
+      }
+
+      if (request.method === "PUT") {
+        const body = await dependencies.readBody(request);
+        const candidate = body && typeof body === "object" ? body as Record<string, unknown> : {};
+        const slot = candidate.slot;
+        const apiKey = isNonEmptyString(candidate.apiKey) ? candidate.apiKey.trim() : undefined;
+        const provider = isNonEmptyString(candidate.provider) ? candidate.provider.trim() : undefined;
+        if (!isApiKeySlot(slot) || !apiKey || !provider) {
+          dependencies.sendJson(response, 400, { message: "저장할 자리와 제공자, API 키를 모두 보내 주세요." });
+          return true;
+        }
+        const summary = await saveApiKey(
+          runtimeConfig.dataDirectory,
+          runtimeConfig.apiKeySecret,
+          user.id,
+          slot,
+          provider,
+          apiKey,
+        );
+        dependencies.sendJson(response, 200, { key: summary });
+        return true;
+      }
+
+      if (request.method === "DELETE") {
+        const slot = requestUrl.searchParams.get("slot");
+        if (!isApiKeySlot(slot)) {
+          dependencies.sendJson(response, 400, { message: "지울 자리를 알려 주세요." });
+          return true;
+        }
+        await deleteApiKey(runtimeConfig.dataDirectory, user.id, slot);
+        dependencies.sendJson(response, 200, { ok: true });
+        return true;
+      }
+    }
+
     if (request.method === "POST" && requestUrl.pathname === "/api/content-studio/models") {
       const input = await dependencies.readBody(request);
       const candidate = input && typeof input === "object" ? input as Record<string, unknown> : {};
-      const apiKey = isNonEmptyString(candidate.apiKey) ? candidate.apiKey.trim() : undefined;
+      const slot: ApiKeySlot = candidate.scope === "cardNews" ? "cardNews" : "copy";
+      /**
+       * 키를 몸통에 실어 보내면 그것으로 본다 — 아직 안 맡긴 키를 「모델 확인」으로 시험하는 자리다.
+       * 안 실어 보내면 맡겨 둔 키로 본다. 맡긴 키는 돌려주지 않으므로 화면이 들고 있을 수 없고,
+       * 그래서 목록을 다시 받으려면 이 길이 있어야 한다.
+       */
+      const apiKey = isNonEmptyString(candidate.apiKey)
+        ? candidate.apiKey.trim()
+        : await storedApiKey(slot, dependencies.getAuthenticatedUser);
       if (!apiKey) {
         dependencies.sendJson(response, 400, { message: "API 키를 입력해 주세요." });
         return true;
       }
-      const result = candidate.scope === "cardNews" ? await lookupCardNewsModels(apiKey) : await lookupCopyModels(apiKey);
+      const result = slot === "cardNews" ? await lookupCardNewsModels(apiKey) : await lookupCopyModels(apiKey);
       dependencies.sendJson(response, 200, result);
       return true;
     }
@@ -332,7 +426,10 @@ export async function handleContentStudioRoute(
       // 한꺼번에 가져오고, 못 가져와도 문구 만들기는 그대로 간다 — 설명은 있으면 좋은 것이지 필수가 아니다.
       brief.placeOverviews = await placeOverviews(brief);
       const providerConfig = provider === "openai" ? config.openai : provider === "anthropic" ? config.anthropic : config.gemini;
-      const apiKey = userApiKey || providerConfig.apiKey;
+      // 맡겨 둔 키 > 서버 기본 키. (userApiKey 는 아직 키를 안 맡긴 예전 화면에서만 온다.)
+      const apiKey = userApiKey
+        || await storedApiKey("copy", dependencies.getAuthenticatedUser)
+        || providerConfig.apiKey;
       const model = isNonEmptyString(candidate.model) ? candidate.model.trim() : providerConfig.model;
       const generated = provider === "openai"
         ? await generateCopyWithOpenAi(brief, apiKey, model)
@@ -353,13 +450,15 @@ export async function handleContentStudioRoute(
       const provider = isCardNewsProvider(candidate.provider) ? candidate.provider : "pollinations";
       const userApiKey = isNonEmptyString(candidate.apiKey) ? candidate.apiKey.trim() : undefined;
       const requestedModel = isNonEmptyString(candidate.model) ? candidate.model.trim() : undefined;
+      // 맡겨 둔 키 > 서버 기본 키. (userApiKey 는 아직 키를 안 맡긴 예전 화면에서만 온다.)
+      const ownKey = userApiKey || await storedApiKey("cardNews", dependencies.getAuthenticatedUser);
       // 그림 AI 에는 언제나 영어를 보낸다. 화면에서 한국어로 고쳤으면 여기서 옮긴다.
       const prompt = await translatePromptToEnglish(input.prompt, config.gemini.apiKey, config.gemini.model);
       const generated = provider === "openai"
-        ? await generateCardNewsImagesWithOpenAi(prompt, userApiKey || config.openaiImage.apiKey, requestedModel || config.openaiImage.model, input.count)
+        ? await generateCardNewsImagesWithOpenAi(prompt, ownKey || config.openaiImage.apiKey, requestedModel || config.openaiImage.model, input.count)
         : provider === "gemini"
-          ? await generateCardNewsImagesWithGemini(prompt, userApiKey || config.geminiImage.apiKey, requestedModel || config.geminiImage.model, input.count)
-          : await generateCardNewsImages(prompt, userApiKey || config.pollinations.apiKey, requestedModel || config.pollinations.model, input.count, Boolean(userApiKey));
+          ? await generateCardNewsImagesWithGemini(prompt, ownKey || config.geminiImage.apiKey, requestedModel || config.geminiImage.model, input.count)
+          : await generateCardNewsImages(prompt, ownKey || config.pollinations.apiKey, requestedModel || config.pollinations.model, input.count, Boolean(ownKey));
       dependencies.sendJson(response, 200, generated);
       return true;
     }
@@ -383,7 +482,10 @@ export async function handleContentStudioRoute(
       }
       const candidate = input as Record<string, unknown>;
       const userApiKey = isNonEmptyString(candidate.apiKey) ? candidate.apiKey.trim() : undefined;
-      const apiKey = userApiKey || config.shotstack.apiKey;
+      // 맡겨 둔 키 > 서버 기본 키. (userApiKey 는 아직 키를 안 맡긴 예전 화면에서만 온다.)
+      const apiKey = userApiKey
+        || await storedApiKey("shortForm", dependencies.getAuthenticatedUser)
+        || config.shotstack.apiKey;
       // 사진을 함께 보냈으면 주소를 알려주는 대신 렌더 쪽에 직접 올린다.
       // 그래야 우리 서버가 밖에서 닿지 않는 곳에 있어도 렌더가 사진을 받아볼 수 있다.
       // 한 장만 보내던 옛 모양(image)도 여기서 한 장짜리 목록으로 받아 같은 길을 타게 한다.

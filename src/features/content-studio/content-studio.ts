@@ -1,4 +1,6 @@
 import {
+  deleteStoredApiKey,
+  fetchStoredApiKeys,
   fetchStudioConfig,
   fetchVideoStatus,
   generateCopy,
@@ -7,7 +9,9 @@ import {
   publishGeneratedPost,
   queueVideo,
   saveGeneratedPost,
+  storeApiKeyOnServer,
   storeAttributedImage,
+  type StoredApiKeySlot,
 } from "./content-studio-api";
 // 고른 모델의 저장·무효화는 공용 모듈이 맡는다 — 작업 홈도 같은 규칙을 써야 하기
 // 때문이다. feature 간 직접 import 금지의 예외이고 AGENTS.md 에 적어 뒀다.
@@ -396,15 +400,33 @@ function isCardNewsProvider(value: string): value is CardNewsProvider {
   return value === "pollinations" || value === "openai" || value === "gemini";
 }
 
-function apiKeyStorageKey(scope: string, provider: string): string {
-  return `promhub:${scope}ApiKey:${provider}`;
-}
 
-function loadStoredApiKey(scope: string, provider: string): string {
+/**
+ * 계정에 맡겨 둔 키가 있는 자리. 화면이 「설정됨」을 그리고, 목록을 다시 받을 때
+ * 「키 없이 조회해도 되는가」를 이걸로 정한다.
+ *
+ * ⚠️ 키 자체는 담지 않는다 — 서버가 돌려주지 않으므로 담을 수도 없다.
+ * 담을 수 있게 만들지도 말 것. 그 순간 키가 다시 브라우저로 내려온다.
+ */
+const storedKeySlots = new Map<StoredApiKeySlot, { provider: string; hint: string }>();
+
+/**
+ * 브라우저에 남아 있던 옛 키를 전부 지운다.
+ *
+ * ⚠️ API 키는 이제 세 자리 모두 계정마다 서버가 맡는다(api-key-store.ts). 예전에는 여기 두었는데,
+ * 그러면 키가 **계정이 아니라 브라우저**에 붙어 한 컴퓨터를 나눠 쓰면 계정을 바꿔도
+ * 앞사람 키가 그대로 남았다. 옮긴 뒤에도 남겨 두면 그 문제가 그대로라 지운다.
+ *
+ * ⚠️ 이름을 하나씩 짚지 않고 앞머리로 훑는다 — 숏폼은 제공자마다 이름이 갈려
+ * (`promhub:shortFormApiKey:shotstack`) 짚어서 지우면 안 쓰는 제공자 것이 남는다.
+ */
+function forgetBrowserApiKeys(): void {
   try {
-    return window.localStorage.getItem(apiKeyStorageKey(scope, provider)) ?? "";
+    const stale = Object.keys(window.localStorage)
+      .filter((name) => /^promhub:(copy|cardNews|shortForm)ApiKey:/.test(name));
+    for (const name of stale) window.localStorage.removeItem(name);
   } catch {
-    return "";
+    // 저장소가 막혀 있으면 애초에 남은 것도 없다.
   }
 }
 
@@ -425,15 +447,6 @@ function applyStoredModel(
   return saved;
 }
 
-function storeApiKey(scope: string, provider: string, value: string): void {
-  try {
-    if (value) window.localStorage.setItem(apiKeyStorageKey(scope, provider), value);
-    else window.localStorage.removeItem(apiKeyStorageKey(scope, provider));
-  } catch {
-    // 브라우저가 localStorage를 막아둔 경우 조용히 무시한다.
-  }
-}
-
 /** 키를 넣고 "모델 확인"을 누르면 제공자를 자동 판별하고 그 계정이 실제 쓸 수 있는 모델 목록을 불러온다. */
 async function runModelLookup(
   scope: "copy" | "cardNews",
@@ -448,25 +461,45 @@ async function runModelLookup(
   labelMap: Record<string, string>,
 ): Promise<{ provider: string; model: string } | undefined> {
   const { select, selectWrap, status, providerLabel, checkButton } = elements;
-  if (!apiKey) {
+  // 키를 새로 치지 않았어도 맡겨 둔 것이 있으면 그것으로 조회한다(서버가 대신 꺼내 쓴다).
+  const useStored = !apiKey && storedKeySlots.has(scope);
+  if (!apiKey && !useStored) {
     setStatus(status, "API 키를 입력해 주세요.", "error");
     return undefined;
   }
   checkButton.disabled = true;
   setStatus(status, "모델을 확인하고 있습니다…");
   try {
-    const result = await lookupModels(scope, apiKey);
+    const result = await lookupModels(scope, useStored ? undefined : apiKey);
     const providerName = labelMap[result.provider] ?? result.provider;
     select.innerHTML = result.models
       .map((model) => `<option value="${escapeHtml(model.id)}">${escapeHtml(model.label)}</option>`)
       .join("");
     selectWrap.hidden = false;
     providerLabel.textContent = ` · ${providerName}`;
-    setStatus(status, `${providerName} 키 확인됨 · 모델 ${result.models.length}개`, "success");
-    // ⚠️ 여기서 저장한다 — 서버가 받아 준 키만 남는다. 전에는 글자를 칠 때마다 저장해서
-    // 형식이 틀린 키도 남았고, 다음 방문에 자동 확인이 또 400 을 받아 매번 실패를 봤다.
-    // 43절 (0).
-    storeApiKey(scope, "auto", apiKey);
+    setStatus(
+      status,
+      useStored
+        ? `${providerName} · 맡겨 둔 키 · 모델 ${result.models.length}개`
+        : `${providerName} 키 확인됨 · 모델 ${result.models.length}개`,
+      "success",
+    );
+    /**
+     * ⚠️ 여기서 맡긴다 — 서버가 받아 준 키만 남는다. 전에는 글자를 칠 때마다 저장해서
+     * 형식이 틀린 키도 남았고, 다음 방문에 자동 확인이 또 400 을 받아 매번 실패를 봤다. 43절 (0).
+     *
+     * ⚠️ 맡기는 곳이 브라우저가 아니라 서버다 — 키가 계정에 붙어야 한다.
+     * 맡기지 못해도(로그인 안 함·보관 기능 꺼짐) 확인 자체는 성공한 것이므로 막지 않는다.
+     * 다만 그때는 이번 화면에서만 쓰이고 다음 방문에는 남지 않는다.
+     */
+    if (!useStored) {
+      try {
+        await storeApiKeyOnServer(scope, result.provider, apiKey);
+        storedKeySlots.set(scope, { provider: result.provider, hint: apiKey.slice(-4) });
+      } catch {
+        setStatus(status, `${providerName} 키 확인됨 · 이 브라우저에서만 쓰입니다(로그인하면 계정에 저장됩니다)`, "success");
+      }
+    }
     return { provider: result.provider, model: select.value };
   } catch (error) {
     selectWrap.hidden = true;
@@ -554,7 +587,6 @@ export function mountContentStudio(root: HTMLElement): void {
           <h1 class="studio-head__title" id="studio-title">콘텐츠 스튜디오</h1>
           <p class="studio-head__topic">주제 하나로 문구 · 카드뉴스 · 숏폼까지</p>
         </div>
-        <span class="studio-badge" data-kind="idle">IDLE · 시작 전</span>
       </header>
 
       <ol class="studio-steps"></ol>
@@ -838,6 +870,14 @@ export function mountContentStudio(root: HTMLElement): void {
             <h2 class="studio-models__title" id="studio-models-title">사용할 AI 모델</h2>
           </div>
           <p class="studio-models__hint">서버 기본 모델을 바로 사용하거나 내 API 키로 변경할 수 있습니다.</p>
+          <!--
+            맡겨 둔 키를 한자리에서 본다. 자리마다 패널을 열어 봐야 알 수 있으면
+            무엇을 어디에 넣어 뒀는지 헷갈린다. 여는 자리는 details 라 여닫는 코드가 없다.
+          -->
+          <details class="stored-keys" data-stored-keys hidden>
+            <summary class="stored-keys__summary">저장된 API 키 <span data-stored-keys-count></span></summary>
+            <ul class="stored-keys__list" data-stored-keys-list></ul>
+          </details>
         </div>
         <div class="studio-models__grid">
           <article class="studio-models__item">
@@ -851,15 +891,18 @@ export function mountContentStudio(root: HTMLElement): void {
               <div class="model-dropdown__panel" hidden>
                 <p class="model-dropdown__title">문구 AI 모델<span class="model-picker__current" data-provider-label></span></p>
                 <label class="field">
-                  <span>내 API 키 <small>(붙여넣고 확인하면 제공자·모델을 자동으로 찾습니다 · 비워두면 서버 키 사용, 이 브라우저에만 저장됨)</small></span>
+                  <span>내 API 키 <small>(붙여넣고 확인하면 제공자·모델을 자동으로 찾습니다 · 비워두면 서버 키 사용 · 확인하면 내 계정에만 저장되고 다시 볼 수 없습니다)</small></span>
                   <input type="password" autocomplete="off" spellcheck="false" placeholder="발급받은 API 키 붙여넣기" data-api-key-input />
                 </label>
+                <p class="model-picker__stored" data-stored-key="copy" hidden></p>
                 <div class="model-picker__row">
                   <label class="field" data-model-select-wrap hidden>
                     <span>모델</span>
                     <select data-model-select></select>
                   </label>
                   <button type="button" class="model-picker__check" data-check-models>모델 확인</button>
+                  <button type="button" class="model-picker__check" data-store-key="copy">키 저장</button>
+                  <button type="button" class="model-picker__forget" data-forget-key="copy" hidden>맡긴 키 지우기</button>
                 </div>
                 <p class="model-picker__status" data-model-status role="status" aria-live="polite" hidden></p>
               </div>
@@ -877,15 +920,18 @@ export function mountContentStudio(root: HTMLElement): void {
               <div class="model-picker__body">
                 <p class="model-dropdown__title">카드뉴스 AI 모델<span class="model-picker__current" data-card-provider-label></span></p>
                 <label class="field">
-                  <span>내 API 키 <small>(붙여넣고 확인하면 제공자·모델을 자동으로 찾습니다 · 비워두면 서버 키 사용)</small></span>
+                  <span>내 API 키 <small>(붙여넣고 확인하면 제공자·모델을 자동으로 찾습니다 · 비워두면 서버 키 사용 · 확인하면 내 계정에만 저장되고 다시 볼 수 없습니다)</small></span>
                   <input type="password" autocomplete="off" spellcheck="false" placeholder="발급받은 API 키 붙여넣기" data-card-api-key-input />
                 </label>
+                <p class="model-picker__stored" data-stored-key="cardNews" hidden></p>
                 <div class="model-picker__row">
                   <label class="field" data-card-model-select-wrap hidden>
                     <span>모델</span>
                     <select data-card-model-select></select>
                   </label>
                   <button type="button" class="model-picker__check" data-card-check-models>모델 확인</button>
+                  <button type="button" class="model-picker__check" data-store-key="cardNews">키 저장</button>
+                  <button type="button" class="model-picker__forget" data-forget-key="cardNews" hidden>맡긴 키 지우기</button>
                 </div>
                 <p class="model-picker__status" data-card-model-status role="status" aria-live="polite" hidden></p>
               </div>
@@ -908,9 +954,15 @@ export function mountContentStudio(root: HTMLElement): void {
                   </select>
                 </label>
                 <label class="field">
-                  <span>내 API 키 <small>(선택 입력 · 비워두면 서버 키 사용)</small></span>
+                  <span>내 API 키 <small>(선택 입력 · 비워두면 서버 키 사용 · 넣으면 내 계정에만 저장되고 다시 볼 수 없습니다)</small></span>
                   <input type="password" autocomplete="off" spellcheck="false" placeholder="발급받은 API 키 붙여넣기" data-video-api-key-input />
                 </label>
+                <p class="model-picker__stored" data-stored-key="shortForm" hidden></p>
+                <p class="model-picker__status" data-video-key-status role="status" aria-live="polite" hidden></p>
+                <div class="model-picker__row">
+                  <button type="button" class="model-picker__check" data-store-video-key>키 저장</button>
+                  <button type="button" class="model-picker__forget" data-forget-key="shortForm" hidden>맡긴 키 지우기</button>
+                </div>
               </div>
             </details>
           </article>
@@ -942,7 +994,6 @@ export function mountContentStudio(root: HTMLElement): void {
   const outputLabel = root.querySelector<HTMLElement>(".studio-output__label");
   const outputCount = root.querySelector<HTMLElement>(".studio-output__count");
   const headTopic = root.querySelector<HTMLElement>(".studio-head__topic");
-  const badge = root.querySelector<HTMLElement>(".studio-badge");
   const stepItems = Array.from(root.querySelectorAll<HTMLElement>(".studio-steps__item"));
   const titleInput = root.querySelector<HTMLInputElement>(".draft-title");
   const contentInput = root.querySelector<HTMLTextAreaElement>(".draft-content");
@@ -959,6 +1010,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const cardModelStatus = root.querySelector<HTMLElement>("[data-card-model-status]");
   const videoProviderSelect = root.querySelector<HTMLSelectElement>("[data-video-provider-select]");
   const videoApiKeyInput = root.querySelector<HTMLInputElement>("[data-video-api-key-input]");
+  const videoKeyStatus = root.querySelector<HTMLElement>("[data-video-key-status]");
   const videoButton = root.querySelector<HTMLButtonElement>('[data-action="video"]');
   const saveButton = root.querySelector<HTMLButtonElement>('[data-action="save"]');
   const feedLink = root.querySelector<HTMLButtonElement>('[data-action="feed"]');
@@ -1010,11 +1062,11 @@ export function mountContentStudio(root: HTMLElement): void {
     || !cardnewsStatus || !cardnewsSource || !publishStatus
     || !apiKeyInput || !providerLabel || !checkModelsButton || !modelSelect || !modelSelectWrap || !modelStatus
     || !briefPhoto || !briefPhotoImage || !briefPhotoTitle || !briefPhotoMeta || !draftPanel
-    || !emptyPanel || !outputLabel || !outputCount || !headTopic || !badge || !titleInput
+    || !emptyPanel || !outputLabel || !outputCount || !headTopic || !titleInput
     || !contentInput || !mediaStatus || !mediaPreview || !videoElement
     || !imageButton || !imageCount || !cardApiKeyInput || !cardProviderLabel
     || !checkCardModelsButton || !cardModelSelect || !cardModelSelectWrap || !cardModelStatus
-    || !videoProviderSelect || !videoApiKeyInput
+    || !videoProviderSelect || !videoApiKeyInput || !videoKeyStatus
     || !videoButton || !saveButton || !feedLink || !tagList || !tagAdd
     || !tagInput || !renderPanel || !renderElapsed || !renderStages || !stepsList
     || !promptInput || !scriptInput || !cutGrid || !publishPanel || !publishCopy || !publishSource
@@ -1732,17 +1784,6 @@ export function mountContentStudio(root: HTMLElement): void {
     return ["done", "done", "current", "pending"];
   };
 
-  const badgeState = (): { text: string; kind: string } => {
-    if (busy === "copy") return { text: "GENERATING · 문구", kind: "busy" };
-    if (busy === "image") return { text: "GENERATING · 카드뉴스", kind: "busy" };
-    if (busy === "video") return { text: "RENDERING · 숏폼", kind: "busy" };
-    if (published) return { text: "PUBLISHED · 배포 완료", kind: "saved" };
-    if (saved) return { text: "SAVED · 피드 등록됨", kind: "saved" };
-    if (!draft) return { text: "IDLE · 시작 전", kind: "idle" };
-    if (imageUrl && video?.url) return { text: "READY · 저장 안 됨", kind: "ready" };
-    return { text: "DRAFT · 저장 안 됨", kind: "draft" };
-  };
-
   /** 화면 상단 표시와 결과 영역 메타를 현재 상태에 맞춰 다시 그린다. */
   const syncState = (): void => {
     stepStates().forEach((state, index) => {
@@ -1750,9 +1791,6 @@ export function mountContentStudio(root: HTMLElement): void {
       if (item) item.dataset.state = state;
     });
 
-    const { text, kind } = badgeState();
-    badge.textContent = text;
-    badge.dataset.kind = kind;
 
     const assets = [draft, imageUrl, video?.url].filter(Boolean).length;
     outputLabel.textContent = assets === 0 ? "OUTPUT · 대기 중" : `OUTPUT · ${assets} / 3 완료`;
@@ -1864,12 +1902,12 @@ export function mountContentStudio(root: HTMLElement): void {
    */
   let modelOptionsReady = false;
   /**
-   * 내 API 키로 받은 목록. 슬롯마다 따로 둔다 — 저장 키가 `promhub:copyApiKey:auto` 와
-   * `promhub:cardNewsApiKey:auto` 로 갈려 있어 한쪽만 넣은 상태가 실제로 있다.
+   * 내 API 키로 받은 목록. 슬롯마다 따로 둔다 — 문구에만 키를 넣은 상태가 실제로 있다.
    *
-   * ⚠️ 불변식 — **이것이 있다 ⇔ 저장된 키로 조회에 성공한 목록이 `<select>` 에 있다.**
-   * 그래서 지우는 자리는 `storeApiKey(scope, "auto", "")` 옆 한 곳뿐이다(키를 비울 때).
-   * ⚠️ **조회에 실패했을 때는 안 지운다.** 실패는 `storeApiKey` 를 안 타므로 저장된 옛 키가
+   * ⚠️ 불변식 — **이것이 있다 ⇔ 그 키로 조회에 성공한 목록이 `<select>` 에 있다.**
+   * 그래서 지우는 자리는 키가 없어지는 곳 둘뿐이다 — 아직 안 맡긴 칸을 비울 때와
+   * 「맡긴 키 지우기」를 누를 때.
+   * ⚠️ **조회에 실패했을 때는 안 지운다.** 실패는 맡기는 데까지 가지 않으므로 맡아 둔 옛 키가
    * 그대로 유효하고 `<select>` 옵션도 그대로다. 여기만 지우면 스튜디오는 55개를 보는데
    * 작업 홈은 서버 목록을 보게 되어 둘이 어긋난다.
    */
@@ -1946,13 +1984,19 @@ export function mountContentStudio(root: HTMLElement): void {
     videoSlotModelDetail.textContent = serverVideoReady
       ? `${config.shortForm.provider} · MP4`
       : "서버 API 키 설정 필요";
-    videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
+    videoButton.disabled = !shotstackImageUrl
+      || (!videoApiKeyInput.value.trim() && !storedKeySlots.has("shortForm") && !serverVideoReady);
     modelOptionsReady = true;
     broadcastModelOptions();
   };
 
   const checkCopyModels = async (): Promise<boolean> => {
-    if (!apiKeyInput.value.trim()) {
+    /**
+     * ⚠️ 입력칸이 비었다고 서버 목록으로 넘어가면 안 된다 — 맡겨 둔 키가 있을 때
+     * 이 칸은 **늘 비어 있다**(서버가 키를 돌려주지 않는다). 그냥 넘기면 키를 맡겨 두고도
+     * 「서버 AI가 없습니다」만 보게 된다. 맡긴 것이 있으면 그것으로 조회한다.
+     */
+    if (!apiKeyInput.value.trim() && !storedKeySlots.has("copy")) {
       await studioConfigReady;
       copyProvider = undefined;
       copyModel = undefined;
@@ -1964,6 +2008,8 @@ export function mountContentStudio(root: HTMLElement): void {
       { select: modelSelect, selectWrap: modelSelectWrap, status: modelStatus, providerLabel, checkButton: checkModelsButton },
       PROVIDER_LABELS,
     );
+    // 「모델 확인」이 성공하면 그 자리에서 키까지 맡긴다 — 맡겨진 사실을 화면에도 반영한다.
+    paintStoredKey("copy");
     copyProvider = resolved?.provider as ContentBrief["provider"] | undefined;
     copyModel = resolved?.model;
     if (resolved) {
@@ -2013,22 +2059,28 @@ export function mountContentStudio(root: HTMLElement): void {
   });
 
   modelSelect.addEventListener("change", () => {
-    if (!apiKeyInput.value.trim()) {
+    /**
+     * ⚠️ 입력칸이 비었다고 서버 모델로 되돌리면 안 된다 — 키를 맡겨 두면 그 칸은 늘 비어 있어서
+     * (서버가 키를 돌려주지 않는다) 맡긴 키의 모델을 고를 때마다 서버 것으로 튕겨 나간다.
+     * 「내 키를 쓰는 중인가」는 칸이 아니라 맡긴 것이 있는지로 따진다.
+     */
+    if (!apiKeyInput.value.trim() && !storedKeySlots.has("copy")) {
+      // 서버 기본 모델은 고르는 즉시 정해진다 — 여기엔 정할 것이 이것뿐이라 둘로 나눌 이유가 없다.
       selectServerCopyOption();
       return;
     }
-    copyModel = modelSelect.value;
-    if (copyProvider) storeModel("copy", { scope: "key", provider: copyProvider, model: copyModel });
-    const providerName = copyProvider ? (PROVIDER_LABELS[copyProvider] ?? copyProvider) : "";
-    const modelLabel = modelSelect.options[modelSelect.selectedIndex]?.textContent ?? modelSelect.value;
-    copySlotModelDetail.textContent = providerName ? `${providerName} · ${modelLabel}` : modelLabel;
+    // 내 키 모델은 고르기만 한 상태다. 「모델 변경」을 눌러야 정해진다.
+    setStatus(modelStatus, "「모델 변경」을 눌러야 바뀝니다.");
   });
   apiKeyInput.addEventListener("input", () => {
     const apiKey = apiKeyInput.value.trim();
-    // ⚠️ 비울 때만 지운다. 저장은 runModelLookup 이 성공했을 때 한다 — 43절 (0).
-    if (!apiKey) {
-      storeApiKey("copy", "auto", "");
-      // ⚠️ 저장과 **같은 자리에서** 지운다. 불변식이 「키가 있다 ⇔ 키 목록이 있다」라
+    /**
+     * ⚠️ 입력칸을 비워도 **맡긴 키를 지우지 않는다.**
+     * 맡긴 뒤에는 이 칸이 늘 비어 있다(서버가 키를 돌려주지 않는다). 비었다고 지우면
+     * 칸을 한 번 건드리기만 해도 맡긴 키가 사라진다. 지우는 것은 「맡긴 키 지우기」만 한다.
+     */
+    if (!apiKey && !storedKeySlots.has("copy")) {
+      // ⚠️ 목록과 **같은 자리에서** 지운다. 불변식이 「키가 있다 ⇔ 키 목록이 있다」라
       //    이 둘이 떨어지면 어느 쪽이 참인지가 흐려진다 — 43절 (0)·52절 (6) 과 같은 이유.
       keyCopyOptions = undefined;
       // 키로 고른 모델은 키가 없으면 쓸 수 없다. 두면 작업 홈 부제가 못 쓰는 모델을 가리킨다.
@@ -2036,19 +2088,18 @@ export function mountContentStudio(root: HTMLElement): void {
     }
     copyProvider = undefined;
     copyModel = undefined;
-    if (!apiKey) showServerCopyOptions();
-    else {
+    if (!apiKey && !storedKeySlots.has("copy")) showServerCopyOptions();
+    else if (apiKey) {
       modelSelectWrap.hidden = true;
       providerLabel.textContent = "";
       copySlotModelDetail.textContent = "개인 API 키 모델 확인 필요";
       setStatus(modelStatus, "모델 확인을 누르면 개인 API 키의 AI를 불러옵니다.");
     }
   });
-  apiKeyInput.value = loadStoredApiKey("copy", "auto");
-  if (apiKeyInput.value) void checkCopyModels();
 
   const checkCardModels = async (): Promise<boolean> => {
-    if (!cardApiKeyInput.value.trim()) {
+    // ⚠️ 위 문구 칸과 같은 이유 — 맡겨 둔 키가 있으면 입력칸이 비어도 그것으로 조회한다.
+    if (!cardApiKeyInput.value.trim() && !storedKeySlots.has("cardNews")) {
       await studioConfigReady;
       cardProvider = undefined;
       cardModel = undefined;
@@ -2060,6 +2111,8 @@ export function mountContentStudio(root: HTMLElement): void {
       { select: cardModelSelect, selectWrap: cardModelSelectWrap, status: cardModelStatus, providerLabel: cardProviderLabel, checkButton: checkCardModelsButton },
       CARD_PROVIDER_LABELS,
     );
+    // 위 문구 칸과 같은 이유 — 확인이 성공하면 키도 맡겨졌다.
+    paintStoredKey("cardNews");
     cardProvider = resolved?.provider as CardNewsProvider | undefined;
     cardModel = resolved?.model;
     if (resolved) {
@@ -2081,36 +2134,263 @@ export function mountContentStudio(root: HTMLElement): void {
 
   checkCardModelsButton.addEventListener("click", () => void checkCardModels());
   cardModelSelect.addEventListener("change", () => {
-    if (!cardApiKeyInput.value.trim()) {
+    // ⚠️ 위 문구 칸과 같은 이유 — 맡긴 키가 있으면 칸이 비어도 내 키를 쓰는 중이다.
+    if (!cardApiKeyInput.value.trim() && !storedKeySlots.has("cardNews")) {
       selectServerCardOption();
       return;
     }
-    cardModel = cardModelSelect.value;
-    if (cardProvider) storeModel("cardNews", { scope: "key", provider: cardProvider, model: cardModel });
-    const providerName = cardProvider ? (CARD_PROVIDER_LABELS[cardProvider] ?? cardProvider) : "";
-    const modelLabel = cardModelSelect.options[cardModelSelect.selectedIndex]?.textContent ?? cardModelSelect.value;
-    cardSlotModelDetail.textContent = providerName ? `${providerName} · ${modelLabel}` : modelLabel;
+    // 위 문구 칸과 같은 이유 — 고르기만 한 상태다.
+    setStatus(cardModelStatus, "「모델 변경」을 눌러야 바뀝니다.");
   });
   cardApiKeyInput.addEventListener("input", () => {
     const apiKey = cardApiKeyInput.value.trim();
-    // ⚠️ 비울 때만 지운다 — 위 문구 칸과 같은 이유다.
-    if (!apiKey) {
-      storeApiKey("cardNews", "auto", "");
+    // ⚠️ 맡긴 키는 칸을 비워도 안 지운다 — 위 문구 칸과 같은 이유다.
+    if (!apiKey && !storedKeySlots.has("cardNews")) {
       keyCardOptions = undefined;
       dropKeyScopedModel("cardNews");
     }
     cardProvider = undefined;
     cardModel = undefined;
-    if (!apiKey) showServerCardOptions();
-    else {
+    if (!apiKey && !storedKeySlots.has("cardNews")) showServerCardOptions();
+    else if (apiKey) {
       cardModelSelectWrap.hidden = true;
       cardProviderLabel.textContent = "";
       cardSlotModelDetail.textContent = "개인 API 키 모델 확인 필요";
       setStatus(cardModelStatus, "모델 확인을 누르면 개인 API 키의 이미지 AI를 불러옵니다.");
     }
   });
-  cardApiKeyInput.value = loadStoredApiKey("cardNews", "auto");
-  if (cardApiKeyInput.value) void checkCardModels();
+
+  /**
+   * 계정에 맡겨 둔 키를 화면에 반영한다.
+   *
+   * ⚠️ 키를 입력칸에 되돌려 놓지 않는다 — 서버가 돌려주지 않고, 돌려받아서도 안 된다.
+   * 「맡겨 둠 ····1234」만 알리고, 모델 목록은 서버가 맡아 둔 키로 대신 조회해 준다.
+   * 브라우저에 남아 있던 옛 키는 여기서 함께 지운다.
+   */
+  /**
+   * 그 자리에 무슨 키가 맡겨져 있는지 **계속** 보여 준다.
+   *
+   * ⚠️ 상태 문구(model-picker__status)로는 부족하다 — 그 자리는 모델 조회 결과가 덮어써서
+   * 「맡겨 둔 키를 씁니다」가 곧 사라진다. 그러면 칸이 비어 있는 것과 구분이 안 돼
+   * 저장이 안 된 줄 안다. 그래서 덮이지 않는 줄을 따로 둔다.
+   *
+   * 끝 네 자리만 적는다. 어느 키를 넣어 뒀는지 알아보라는 것이지 키를 되돌려 주는 것이 아니다.
+   */
+  /** 자리 이름. 드롭다운에서 어느 AI 것인지 알아보라고 쓴다. */
+  const SLOT_LABELS: Record<StoredApiKeySlot, string> = {
+    copy: "문구",
+    cardNews: "카드뉴스",
+    shortForm: "숏폼",
+  };
+
+  /** 제공자 표시 이름. 세 자리가 각자 다른 표를 쓰고, 확인 전에 맡기면 아직 모른다("auto"). */
+  const providerLabelOf = (provider: string): string => {
+    if (provider === "auto") return "";
+    const labels: Record<string, string> = { ...PROVIDER_LABELS, ...CARD_PROVIDER_LABELS, shotstack: "Shotstack" };
+    return labels[provider] ?? provider;
+  };
+
+  /** 맡겨 둔 키를 한자리에 모아 보여 준다. 비어 있으면 여는 자리 자체를 감춘다. */
+  const paintStoredKeyList = (): void => {
+    const box = root.querySelector<HTMLElement>("[data-stored-keys]");
+    const list = root.querySelector<HTMLElement>("[data-stored-keys-list]");
+    const count = root.querySelector<HTMLElement>("[data-stored-keys-count]");
+    if (!box || !list || !count) return;
+
+    box.hidden = storedKeySlots.size === 0;
+    count.textContent = storedKeySlots.size > 0 ? `${storedKeySlots.size}개` : "";
+    list.innerHTML = (["copy", "cardNews", "shortForm"] as const)
+      .filter((slot) => storedKeySlots.has(slot))
+      .map((slot) => {
+        const item = storedKeySlots.get(slot)!;
+        const provider = providerLabelOf(item.provider);
+        return `
+          <li class="stored-keys__item">
+            <span class="stored-keys__slot">${escapeHtml(SLOT_LABELS[slot])}</span>
+            <span class="stored-keys__value">${provider ? `${escapeHtml(provider)} · ` : ""}끝자리 ${escapeHtml(item.hint)}</span>
+            <button type="button" class="model-picker__forget" data-forget-key="${slot}">지우기</button>
+          </li>`;
+      }).join("");
+  };
+
+  /**
+   * ⚠️ 무엇이 맡겨져 있는지를 **인자로 받지 않고 저장소에서 읽는다.** 받아 쓰면 부르는 자리마다
+   * 저장소와 다른 값을 넘길 수 있고, 그러면 같은 사실을 두 곳이 다르게 그린다.
+   * 그리는 곳도 두 곳(자리마다의 줄 · 위쪽 드롭다운)이라 한 번에 함께 맞춘다.
+   */
+  const paintStoredKey = (slot: StoredApiKeySlot): void => {
+    const summary = storedKeySlots.get(slot);
+    const line = root.querySelector<HTMLElement>(`[data-stored-key="${slot}"]`);
+    if (line) {
+      line.hidden = !summary;
+      if (summary) {
+        const provider = providerLabelOf(summary.provider);
+        line.textContent = `저장된 키 ${provider ? `${provider} · ` : ""}끝자리 ${summary.hint}`;
+      }
+    }
+    // 드롭다운 안에도 같은 이름의 단추가 있으므로 하나만 고르면 안 된다.
+    for (const forget of root.querySelectorAll<HTMLButtonElement>(`[data-forget-key="${slot}"]`)) {
+      forget.hidden = !summary;
+    }
+
+    /**
+     * 맡긴 키가 있으면 그 단추가 하는 일이 달라진다 — 새로 친 키를 확인하는 것이 아니라
+     * **맡긴 키로 모델 목록을 다시 받아 오는** 것이다. 이름도 그렇게 바꿔야 무엇을 누르는지 안다.
+     */
+    const check = slot === "copy" ? checkModelsButton : slot === "cardNews" ? checkCardModelsButton : undefined;
+    if (check) check.textContent = summary ? "모델 다시 불러오기" : "모델 확인";
+
+    /**
+     * 옆 단추도 하는 일이 달라진다 — 맡긴 키가 없으면 키를 맡기는 단추이고,
+     * 있으면 고른 모델을 정하는 단추다. 이름이 그대로면 무엇을 누르는지 알 수 없다.
+     */
+    const commit = root.querySelector<HTMLButtonElement>(`[data-store-key="${slot}"]`);
+    if (commit) commit.textContent = summary ? "모델 변경" : "키 저장";
+
+    paintStoredKeyList();
+  };
+
+  /**
+   * 목록에서 고른 모델을 실제로 정한다. 「모델 변경」을 눌렀을 때만 부른다.
+   *
+   * ⚠️ 고르는 즉시 정하지 않는 이유 — 목록을 훑어보며 이것저것 눌러 보는 동안 값이 계속
+   * 바뀌어 저장되고, 작업 홈 부제도 그때마다 흔들린다. 「무엇을 볼지」와 「무엇으로 정할지」는
+   * 다른 일이라 단추 하나를 사이에 둔다.
+   */
+  const applySelectedModel = (slot: "copy" | "cardNews"): void => {
+    const select = slot === "copy" ? modelSelect : cardModelSelect;
+    const status = slot === "copy" ? modelStatus : cardModelStatus;
+    const detail = slot === "copy" ? copySlotModelDetail : cardSlotModelDetail;
+    const labels: Record<string, string> = slot === "copy" ? PROVIDER_LABELS : CARD_PROVIDER_LABELS;
+
+    const model = select.value;
+    if (!model) {
+      setStatus(status, "고를 수 있는 모델이 없습니다. 모델을 먼저 불러와 주세요.", "error");
+      return;
+    }
+
+    // 제공자를 모르면(목록을 못 받았으면) 맡길 때 적어 둔 값을 쓴다. 그것도 모르면 저장하지 않는다.
+    const known = slot === "copy" ? copyProvider : cardProvider;
+    const storedProvider = storedKeySlots.get(slot)?.provider;
+    const provider = known ?? (storedProvider && storedProvider !== "auto" ? storedProvider : undefined);
+
+    if (slot === "copy") copyModel = model;
+    else cardModel = model;
+    if (provider) storeModel(slot, { scope: "key", provider, model });
+
+    const modelLabel = select.options[select.selectedIndex]?.textContent ?? model;
+    const providerName = provider ? (labels[provider] ?? provider) : "";
+    detail.textContent = providerName ? `${providerName} · ${modelLabel}` : modelLabel;
+    setStatus(status, `모델을 '${modelLabel}'로 바꿨습니다.`, "success");
+  };
+
+  const applyStoredApiKeys = async (): Promise<void> => {
+    forgetBrowserApiKeys();
+    let stored: Awaited<ReturnType<typeof fetchStoredApiKeys>>;
+    try {
+      stored = await fetchStoredApiKeys();
+    } catch {
+      /**
+       * 로그인 전이거나(401) 보관 기능이 꺼져 있다(503).
+       *
+       * ⚠️ 그냥 물러나면 안 된다 — 물러나면 **앞사람 것이 화면에 그대로 남는다.**
+       * 로그아웃도 이 길로 오기 때문이다. 쓸 수 없는 키는 없는 것으로 지우고 그린다.
+       */
+      stored = [];
+    }
+    storedKeySlots.clear();
+    for (const item of stored) storedKeySlots.set(item.slot, item);
+
+    // 맡긴 것이 없어진 자리는 줄을 지운다 — 계정을 바꾸면 앞사람 것이 남아 보이면 안 된다.
+    for (const slot of ["copy", "cardNews", "shortForm"] as const) {
+      paintStoredKey(slot);
+    }
+    for (const item of stored) {
+      // 숏폼은 모델을 고르는 자리가 아니라 확인할 것이 없다 — 맡겨 둔 사실만 알린다.
+      if (item.slot === "shortForm") continue;
+      const status = item.slot === "copy" ? modelStatus : cardModelStatus;
+      setStatus(status, "맡겨 둔 키로 모델을 확인하고 있습니다…");
+    }
+    if (storedKeySlots.has("copy")) void checkCopyModels();
+    if (storedKeySlots.has("cardNews")) void checkCardModels();
+    if (storedKeySlots.has("shortForm")) videoButton.disabled = !shotstackImageUrl;
+  };
+
+  /**
+   * 「키 저장」. 「모델 확인」도 성공하면 함께 맡기지만, 그것만 있으면 **맡겨졌는지가 안 보인다** —
+   * 버튼 이름이 확인이라 저장까지 된 줄 모르고, 맡긴 뒤 칸이 비는 것을 「안 저장됐다」로 읽는다.
+   * 그래서 저장이라고 적힌 길을 따로 둔다. 누르면 맡기고, 이어서 그 키로 모델까지 받아 온다.
+   */
+  root.addEventListener("click", (event) => {
+    const slot = (event.target instanceof HTMLElement
+      ? event.target.closest<HTMLElement>("[data-store-key]")
+      : undefined)?.dataset.storeKey;
+    if (slot !== "copy" && slot !== "cardNews") return;
+
+    const input = slot === "copy" ? apiKeyInput : cardApiKeyInput;
+    const status = slot === "copy" ? modelStatus : cardModelStatus;
+    const provider = slot === "copy" ? copyProvider : cardProvider;
+    const apiKey = input.value.trim();
+
+    /**
+     * 키를 새로 치지 않았으면 **고른 모델을 적용하는** 단추다.
+     * 목록에서 고르기만 해서는 안 바뀌고 이 단추를 눌러야 바뀐다 — 고르는 도중에 값이
+     * 왔다 갔다 저장되지 않게, 「고르기」와 「정하기」를 나눠 둔 것이다.
+     */
+    if (!apiKey) {
+      if (storedKeySlots.has(slot)) {
+        applySelectedModel(slot);
+        return;
+      }
+      setStatus(status, "저장할 API 키를 입력해 주세요.", "error");
+      return;
+    }
+    setStatus(status, "저장하고 있습니다…");
+    // 제공자를 아직 모르면(확인 전이면) 서버가 키를 보고 판별한다. 그 전까지는 잠정값을 적어 둔다.
+    void storeApiKeyOnServer(slot, provider ?? "auto", apiKey)
+      .then((summary) => {
+        storedKeySlots.set(slot, summary);
+        // 맡겼으면 칸을 비운다 — 화면에 남겨 두면 다음 사람이 그대로 본다.
+        input.value = "";
+        paintStoredKey(slot);
+        setStatus(status, `계정에 저장했습니다 (끝자리 ${summary.hint}) · 모델을 확인하고 있습니다…`);
+        // 맡긴 키로 모델을 받아 온다. 키가 잘못됐으면 여기서 바로 드러난다.
+        void (slot === "copy" ? checkCopyModels() : checkCardModels());
+      })
+      .catch((error: unknown) => setStatus(status, errorMessage(error), "error"));
+  });
+
+  root.addEventListener("click", (event) => {
+    const slot = (event.target instanceof HTMLElement
+      ? event.target.closest<HTMLElement>("[data-forget-key]")
+      : undefined)?.dataset.forgetKey;
+    if (slot !== "copy" && slot !== "cardNews" && slot !== "shortForm") return;
+    void deleteStoredApiKey(slot).then(() => {
+      storedKeySlots.delete(slot);
+      paintStoredKey(slot);
+      if (slot === "shortForm") {
+        videoApiKeyInput.value = "";
+        setStatus(videoKeyStatus, "맡긴 키를 지웠습니다. 서버 키가 있으면 그것을 씁니다.");
+        videoButton.disabled = !shotstackImageUrl && !serverVideoReady;
+      } else if (slot === "copy") {
+        keyCopyOptions = undefined;
+        dropKeyScopedModel("copy");
+        apiKeyInput.value = "";
+        showServerCopyOptions();
+        setStatus(modelStatus, "맡긴 키를 지웠습니다. 서버 기본 모델을 씁니다.");
+      } else {
+        keyCardOptions = undefined;
+        dropKeyScopedModel("cardNews");
+        cardApiKeyInput.value = "";
+        showServerCardOptions();
+        setStatus(cardModelStatus, "맡긴 키를 지웠습니다. 서버 기본 모델을 씁니다.");
+      }
+    });
+  });
+
+  void applyStoredApiKeys();
+  // 로그인·로그아웃하면 맡겨 둔 키가 달라진다. 앞사람 키가 남아 보이지 않도록 다시 맞춘다.
+  window.addEventListener("promhub:auth-changed", () => { void applyStoredApiKeys(); });
 
   /**
    * 작업 홈 시트에서 친 키로 이 화면의 조회를 그대로 돌린다.
@@ -2159,13 +2439,33 @@ export function mountContentStudio(root: HTMLElement): void {
     });
   });
 
-  videoApiKeyInput.value = loadStoredApiKey("shortForm", videoProviderSelect.value);
-  videoProviderSelect.addEventListener("change", () => {
-    videoApiKeyInput.value = loadStoredApiKey("shortForm", videoProviderSelect.value);
-  });
+  /**
+   * ⚠️ 맡겨 둔 키를 입력칸에 되돌려 놓지 않는다. 예전에는 그렇게 했는데, 그러면 키가
+   * 계정이 아니라 브라우저에 붙어 한 컴퓨터를 나눠 쓸 때 앞사람 키가 그대로 채워져 있었다.
+   * 문구·카드뉴스와 같은 규칙이다 — 맡긴 뒤에는 아무도(본인도) 다시 못 본다.
+   */
   videoApiKeyInput.addEventListener("input", () => {
-    storeApiKey("shortForm", videoProviderSelect.value, videoApiKeyInput.value.trim());
-    videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
+    videoButton.disabled = !shotstackImageUrl
+      || (!videoApiKeyInput.value.trim() && !storedKeySlots.has("shortForm") && !serverVideoReady);
+  });
+
+  root.querySelector('[data-store-video-key]')?.addEventListener("click", () => {
+    const apiKey = videoApiKeyInput.value.trim();
+    if (!apiKey) {
+      setStatus(videoKeyStatus, "저장할 API 키를 입력해 주세요.", "error");
+      return;
+    }
+    setStatus(videoKeyStatus, "저장하고 있습니다…");
+    void storeApiKeyOnServer("shortForm", videoProviderSelect.value, apiKey)
+      .then((summary) => {
+        storedKeySlots.set("shortForm", summary);
+        // 맡겼으면 칸을 비운다 — 화면에 남겨 두면 다음 사람이 그대로 본다.
+        videoApiKeyInput.value = "";
+        paintStoredKey("shortForm");
+        setStatus(videoKeyStatus, `계정에 저장했습니다 (끝자리 ${summary.hint})`, "success");
+        videoButton.disabled = !shotstackImageUrl;
+      })
+      .catch((error: unknown) => setStatus(videoKeyStatus, errorMessage(error), "error"));
   });
 
   studioConfigReady = fetchStudioConfig()
@@ -2250,16 +2550,22 @@ export function mountContentStudio(root: HTMLElement): void {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const key = apiKeyInput.value.trim();
+    /**
+     * ⚠️ 맡겨 둔 키도 「내 키가 있다」로 친다. 입력칸만 보면 안 된다 — 맡기고 나면 그 칸은
+     * 늘 비어 있어서(서버가 키를 돌려주지 않는다), 키를 맡겨 두고도 「서버 AI가 없다」로 막힌다.
+     * 키 자체는 화면이 들고 있지 않고 서버가 꺼내 쓰므로, 여기서는 **있다는 사실만** 알면 된다.
+     */
+    const hasOwnKey = Boolean(key) || storedKeySlots.has("copy");
     if (!key) await studioConfigReady;
     if (key && !copyProvider) {
       const resolved = await checkCopyModels();
       if (!resolved) return;
     }
-    if (!key && !serverCopyProvider) {
+    if (!hasOwnKey && !serverCopyProvider) {
       setStatus(formStatus, "사용 가능한 서버 문구 AI가 없습니다. 내 API 키를 입력하거나 서버 API 키를 설정해 주세요.", "error");
       return;
     }
-    const provider: ContentBrief["provider"] = key ? (copyProvider ?? "gemini") : (serverCopyProvider ?? "gemini");
+    const provider: ContentBrief["provider"] = hasOwnKey ? (copyProvider ?? "gemini") : (serverCopyProvider ?? "gemini");
     const data = new FormData(form);
     brief = {
       topic: fieldValue(data, "topic"),
@@ -2350,16 +2656,18 @@ export function mountContentStudio(root: HTMLElement): void {
    */
   const chooseCardProvider = async (): Promise<{ provider: CardNewsProvider; key: string } | undefined> => {
     const key = cardApiKeyInput.value.trim();
+    // ⚠️ 위 문구 칸과 같은 이유 — 맡겨 둔 키도 「내 키가 있다」로 친다.
+    const hasOwnKey = Boolean(key) || storedKeySlots.has("cardNews");
     if (!key) await studioConfigReady;
     if (key && !cardProvider) {
       const resolved = await checkCardModels();
       if (!resolved) return undefined;
     }
-    if (!key && !serverCardProvider) {
+    if (!hasOwnKey && !serverCardProvider) {
       setStatus(cardnewsStatus, "사용 가능한 서버 이미지 AI가 없습니다. 내 API 키를 입력하거나 서버 API 키를 설정해 주세요.", "error");
       return undefined;
     }
-    return { provider: key ? (cardProvider ?? "pollinations") : (serverCardProvider ?? "pollinations"), key };
+    return { provider: hasOwnKey ? (cardProvider ?? "pollinations") : (serverCardProvider ?? "pollinations"), key };
   };
 
   /**

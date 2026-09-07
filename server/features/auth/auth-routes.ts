@@ -7,6 +7,7 @@ import { buildClearCookieHeader, buildSessionCookieHeader, createSessionToken, g
 import { readUsers, saveUsers } from "./users-store.js";
 import { toPublicUser, type StoredUser, type UserRole } from "./types.js";
 import { readPosts, savePosts } from "../posts/posts-store.js";
+import { deleteApiKeysForUser } from "../content-studio/api-key-store.js";
 
 const runtimeConfig = loadServerRuntimeConfig();
 /**
@@ -237,6 +238,8 @@ export async function handleAuthRoute(
     }
 
     await saveUsers(runtimeConfig.dataDirectory, users.filter((existing) => existing.id !== user.id));
+    // 맡아 둔 AI API 키도 함께 지운다. 계정이 없어졌는데 남의 키만 서버에 남아 있으면 안 된다.
+    await deleteApiKeysForUser(runtimeConfig.dataDirectory, user.id);
 
     const posts = await readPosts(runtimeConfig.dataDirectory);
     let postsChanged = false;

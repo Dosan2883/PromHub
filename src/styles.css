@@ -190,22 +190,6 @@ img, video { max-width: 100%; }
 .studio-head__title { margin: 0; font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); font-weight: 700; letter-spacing: -0.01em; }
 .studio-head__topic { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
 
-.studio-badge {
-  flex: none;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 5px 12px;
-  color: var(--faint);
-  font-family: var(--mono);
-  font-size: var(--text-eyebrow-size);
-  line-height: var(--text-eyebrow-leading);
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-}
-
-.studio-badge[data-kind="busy"] { border-color: var(--accent-soft); color: var(--accent); }
-.studio-badge[data-kind="ready"], .studio-badge[data-kind="saved"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
-
 /* 4단계 스텝. 홈 워크플로와 같은 번호 + 점선 언어를 쓴다. */
 .studio-steps {
   display: grid;
@@ -721,6 +705,84 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
   .model-picker__check:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 }
 .model-picker__check:disabled { opacity: 0.6; cursor: default; }
+
+/* 맡겨 둔 키를 한자리에서 보는 곳. 자리마다 패널을 열어 봐야 알면 무엇을 어디에 넣어
+   뒀는지 헷갈린다. details 라 여닫는 코드가 없다. */
+.stored-keys { flex-basis: 100%; }
+.stored-keys[hidden] { display: none; }
+
+.stored-keys__summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  color: var(--muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .stored-keys__summary:hover { color: var(--accent); }
+}
+.stored-keys__summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.stored-keys__list {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  list-style: none;
+}
+
+.stored-keys__item { display: flex; align-items: center; gap: 10px; }
+/* 자리 이름을 같은 폭으로 묶어 값이 세로로 나란히 선다 — 훑어보기 쉬우라고. */
+.stored-keys__slot {
+  flex: none;
+  min-width: 4.5em;
+  color: var(--ink);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  font-weight: 600;
+}
+.stored-keys__value {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+}
+
+/* 그 자리에 맡겨 둔 키. 상태 문구와 달리 덮이지 않고 계속 남는다 —
+   키를 맡기면 입력칸이 비어서, 이 줄이 없으면 저장이 안 된 것처럼 읽힌다. */
+.model-picker__stored {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+}
+.model-picker__stored[hidden] { display: none; }
+
+/* 맡긴 키 지우기. 되돌릴 수 없으니 「모델 확인」보다 뒤로 물러나 보여야 한다 —
+   .app-nav__withdraw 와 같은 결로 테두리 없는 작은 글자 링크로 둔다. */
+.model-picker__forget {
+  border: 0;
+  padding: 4px 2px;
+  background: transparent;
+  color: var(--faint);
+  font: inherit;
+  font-size: var(--text-eyebrow-size);
+  line-height: var(--text-eyebrow-leading);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .model-picker__forget:hover { color: var(--danger); }
+}
+.model-picker__forget[hidden] { display: none; }
 .media-actions .model-picker { flex-basis: 100%; order: -1; }
 
 .media-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1377,7 +1439,7 @@ html.native-shell .shortform-panel .edit-block {
 .my-post__body { display: grid; gap: 3px; min-width: 0; }
 /* 알약이지만 글리프 예외가 아니다. 판별 기준은 상자가 아니라 내용이고
    「배포됨」·「초안」은 읽는 글자다(2절 예외 (1)). 999px 배지의 선례도 전부
-   역할 행간을 쓴다 — .studio-badge · .edit-block__action · .deck-drawer__chip. */
+   역할 행간을 쓴다 — .edit-block__action · .deck-drawer__chip. */
 .my-post__state {
   justify-self: start;
   border-radius: 999px;

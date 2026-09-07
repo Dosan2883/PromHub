@@ -50,11 +50,48 @@ export async function fetchStudioConfig(): Promise<StudioConfig> {
   };
 }
 
-export function lookupModels(scope: "copy" | "cardNews", apiKey: string): Promise<ModelLookupResult> {
+/** apiKey 를 안 넘기면 서버가 맡아 둔 그 계정의 키로 조회한다. */
+export function lookupModels(scope: "copy" | "cardNews", apiKey?: string): Promise<ModelLookupResult> {
   return requestJson<ModelLookupResult>("/api/content-studio/models", {
     method: "POST",
-    body: JSON.stringify({ scope, apiKey }),
+    body: JSON.stringify({ scope, ...(apiKey ? { apiKey } : {}) }),
   });
+}
+
+/**
+ * 계정마다 맡아 두는 AI API 키.
+ *
+ * ⚠️ 키 자체는 **받아 올 수 없다.** 서버가 돌려주지 않는다 — 어느 자리에 무엇이 들어 있는지와
+ * 끝 네 자리만 온다. 그래서 화면은 「설정됨」만 보이고, 바꾸려면 새로 넣는다.
+ */
+/** 서버의 ApiKeySlot 과 같은 값이어야 한다(api-key-store.ts). 서로 import 하지 않고 각자 적는다. */
+export type StoredApiKeySlot = "copy" | "cardNews" | "shortForm";
+
+export type StoredApiKeySummary = {
+  slot: StoredApiKeySlot;
+  provider: string;
+  hint: string;
+  updatedAt: string;
+};
+
+export function fetchStoredApiKeys(): Promise<StoredApiKeySummary[]> {
+  return requestJson<{ keys: StoredApiKeySummary[] }>("/api/content-studio/keys").then((payload) => payload.keys);
+}
+
+export function storeApiKeyOnServer(
+  slot: StoredApiKeySlot,
+  provider: string,
+  apiKey: string,
+): Promise<StoredApiKeySummary> {
+  return requestJson<{ key: StoredApiKeySummary }>("/api/content-studio/keys", {
+    method: "PUT",
+    body: JSON.stringify({ slot, provider, apiKey }),
+  }).then((payload) => payload.key);
+}
+
+export function deleteStoredApiKey(slot: StoredApiKeySlot): Promise<void> {
+  return requestJson<{ ok: boolean }>(`/api/content-studio/keys?slot=${slot}`, { method: "DELETE" })
+    .then(() => undefined);
 }
 
 /** 출처를 새긴 사본을 서버에 두고, 게시물이 원본 대신 그 주소를 가리키게 한다. */
