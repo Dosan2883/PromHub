@@ -157,6 +157,95 @@
   --duration-sm: 150ms;   /* 색 · 테두리 */
   --duration-md: 200ms;   /* 그림자 · 필터 */
   --duration-lg: 280ms;   /* 레이아웃 · 큰 이동 */
+
+  /* ──────────────────────────────────────────────────────────────
+     홈 전용 토큰 — 69절. 랜딩 + 로그인 후 홈이 쓴다.
+     ⚠️ 도구 화면은 쓰지 않는다. --home- 접두사가 그 경계다(33절 (1)).
+     ⚠️ 이 커밋에서는 참조하는 규칙이 하나도 없다. 값만 있고 화면은 그대로다.
+        ②(라우팅 + 랜딩)부터 쓰인다. 타이포 토큰 27개가 2단계에서 같은 방식으로
+        먼저 들어온 선례를 따른다(위 「타이포 토큰」 주석).
+     ⚠️ 반경은 여기 없다 — 시안 15종을 --radius-sm/md/lg/xl 넷으로 전부 흡수했다.
+        여백도 없다 — 여백은 토큰이 아니라 규칙마다 적는 값이고, 적용 커밋에서
+        4의 배수로 맞춘다.
+     ────────────────────────────────────────────────────────────── */
+
+  /* 보라 — 시안이 8단을 쓴다. --accent 계열은 3단(accent · strong · soft)이라 못 담아
+     계열째 새로 둔다.
+     ⚠️⚠️ #6e4bff 는 --accent(#7a3ff2)와 **다른 색**이다. 눈으로는 비슷한데 값이 달라
+           한쪽만 고치면 조용히 갈린다. 홈 밖에서 이 계열을 쓰지 말 것. */
+  --home-violet: #6e4bff;          /* 로고 · 주요 액센트 */
+  --home-violet-bright: #7c5cff;   /* 그라디언트 시작 · 활성 도트 */
+  --home-violet-light: #9b6bff;    /* 그라디언트 끝 */
+  --home-violet-pale: #c3b0ff;     /* 다크 배경 위 Hub */
+  --home-violet-strong: #5b3be0;
+  --home-violet-deep: #4b37d6;
+  --home-violet-deepest: #3e2bc0;  /* 섹션 배지 글자 */
+
+  /* 하늘 — 지금 팔레트에 없다. --sns-facebook 으로 흡수하면 안 된다:
+     그쪽은 「어느 채널인가」를 뜻해서, 한쪽을 고치면 다른 쪽이 따라온다. */
+  --home-sky: #5aa9ff;
+  --home-sky-icon: #3e7fd8;
+  --home-sky-ink: #2b6bc4;
+
+  /* 분홍 — --danger-tint 로 흡수하면 「오류」로 읽힌다. 뜻이 달라 따로 둔다.
+     하늘과 같은 이유다 — 의미가 다른 두 가지를 한 변수에 묶지 않는다. */
+  --home-rose: #ff7fb0;
+  --home-rose-soft: #ffc4dc;
+  --home-rose-ink: #c0417b;
+  --home-rose-ink-strong: #b02f6b;
+  --home-rose-tint: #fff1f7;
+
+  /* 잉크 — 히어로 베이스와 헤딩. --ink(#25204a)보다 어둡다. */
+  --home-ink: #14121c;             /* 히어로 베이스 · 본문 강조 */
+  --home-ink-heading: #191527;
+  --home-ink-base: #241e3a;        /* 워드마크 Prom */
+
+  /* 워시 — 랜딩·히어로의 겹 레이어와 페이지 배경. 지금 --wash 와 다른 값이다.
+     ⚠️ 랜딩 어둠막이 히어로보다 한 단 진하다(0.66/0.54/0.88 대 0.62/0.5/0.86).
+        시안이 일부러 가른 것이라 두 벌로 둔다.
+     ⚠️ 비네트는 랜딩 46%/0.52 · 히어로 44%/0.5 로 갈렸으나 눈에 안 띄어 하나로 모았다. */
+  --home-wash:
+    radial-gradient(120% 62% at 4% -6%, #e9e2ff 0%, rgba(233, 226, 255, 0) 58%),
+    radial-gradient(110% 58% at 98% -4%, #ffe4ef 0%, rgba(255, 228, 239, 0) 56%),
+    radial-gradient(90% 46% at 50% 8%, #eaf1ff 0%, rgba(234, 241, 255, 0) 62%),
+    radial-gradient(140% 40% at 50% 104%, #f3eeff 0%, rgba(243, 238, 255, 0) 60%);
+  --home-scrim: linear-gradient(180deg, rgba(12, 9, 26, 0.62) 0%, rgba(12, 9, 26, 0.5) 45%, rgba(12, 9, 26, 0.86) 100%);
+  --home-scrim-landing: linear-gradient(180deg, rgba(12, 9, 26, 0.66) 0%, rgba(12, 9, 26, 0.54) 45%, rgba(12, 9, 26, 0.88) 100%);
+  --home-hero-vignette: radial-gradient(58% 52% at 50% 45%, rgba(10, 7, 22, 0.51), transparent 72%);
+  --home-hero-tint: linear-gradient(120deg, rgba(124, 92, 255, 0.2), rgba(90, 169, 255, 0.08) 48%, rgba(255, 127, 176, 0.16));
+
+  /* 홈 디스플레이 타이포 — 여섯. 지금 최대가 --text-display(32px)라 담기지 않는다.
+     ⚠️ 예외 사유 — 홈은 랜딩이라 첫 화면에서 크기로 말한다. 도구 화면의 32는 작업
+        밀도를 위한 값이고 랜딩에는 그 근거가 없다(33절 (1)이 홈을 움직임 규칙에서
+        뺀 것과 같은 결).
+     ⚠️ --text-home-og-h1 은 OG 이미지(1200×630)의 값이다. 지금 og-image.png 는 이미
+        구워져 있어 이 토큰을 참조할 CSS 가 없다. 값을 잃지 않으려고 함께 둔다.
+     ⚠️ 흡수한 것 — 15.5 · 13.5 · 12.5 를 포함해 스물한 종은 기존 일곱 단으로 갔다. */
+  --text-home-h1-size: 64px;        --text-home-h1-weight: 800;        --text-home-h1-tracking: -0.045em;
+  --text-home-og-h1-size: 58px;     --text-home-og-h1-weight: 800;     --text-home-og-h1-tracking: -0.045em;
+  --text-home-auth-h2-size: 38px;   --text-home-auth-h2-weight: 800;   --text-home-auth-h2-tracking: -0.04em;
+  --text-home-h2-size: 36px;        --text-home-h2-weight: 800;        --text-home-h2-tracking: -0.035em;
+  --text-home-wordmark-size: 34px;  --text-home-wordmark-weight: 700;  --text-home-wordmark-tracking: -0.03em;
+  --text-home-h3-size: 27px;        --text-home-h3-weight: 800;        --text-home-h3-tracking: -0.03em;
+
+  /* 행간 — 위 행간 토큰과 같은 규칙이다. 절대 행간을 4의 배수 px 에 떨어뜨리고
+     배수는 그 결과로 둔다. 시안이 적은 배수(1.18 · 1.16 · 1.24)와 최대 0.5px 차이다. */
+  --text-home-h1-leading: 1.1875;       /* 64px → 76px */
+  --text-home-og-h1-leading: 1.1724;    /* 58px → 68px */
+  --text-home-auth-h2-leading: 1.2632;  /* 38px → 48px */
+  --text-home-h2-leading: 1.2222;       /* 36px → 44px */
+  --text-home-wordmark-leading: 1.1765; /* 34px → 40px */
+  --text-home-h3-leading: 1.1852;       /* 27px → 32px */
+
+  /* 그림자 — 지금 방식대로 「색만 토큰, 형태는 규칙마다」다.
+     ⚠️ 다만 표현이 다르다 — 지금은 진한 색 + 큰 음수 spread(-24px)로 좁히고,
+        시안은 옅은 색 + spread 없음이다. 홈은 시안 방식을 그대로 쓴다.
+     ⚠️ --glow-violet 만 --home- 접두사가 없다. 홈 전용이 아니라 「보라 발광」이라는
+        종류이기 때문이다. --accent-shadow 와 값이 다르다 — 그쪽은 --accent(#7a3ff2)의
+        발광이고 이것은 --home-violet-bright(#7c5cff)의 것이다. 섞지 말 것. */
+  --home-shadow: rgba(30, 22, 70, 0.08);         /* 카드 · 패널 — 시안 25회 */
+  --home-shadow-strong: rgba(60, 40, 140, 0.12); /* 갤러리 카드 · 목업 — 10회 */
+  --glow-violet: rgba(124, 92, 255, 0.48);       /* CTA 보라 발광 — 18회 */
 }
 
 * { box-sizing: border-box; }
