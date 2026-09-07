@@ -171,6 +171,21 @@ function listPanel(kind: "posts" | "bookmarks", state: ListState): string {
 }
 
 /**
+ * 비밀번호 칸 위에 겹쳐 놓는 「보기」 단추.
+ * ⚠️ label 밖에 둔다 — label 안의 button 은 라벨이 가리키는 칸이 무엇인지 흐린다.
+ *    감싼 .my-page-password 가 단추 자리를 잡아준다.
+ * ⚠️ auth 화면에도 같은 단추가 있지만 feature 를 넘어 가져다 쓰지 않는다(AGENTS.md).
+ */
+function passwordToggle(): string {
+  return `<button
+            class="my-page-password__toggle"
+            type="button"
+            data-password-toggle
+            aria-pressed="false"
+            aria-label="비밀번호 보기">보기</button>`;
+}
+
+/**
  * 비밀번호를 바꾸는 창. 자주 쓰는 일이 아니라 카드에 펼쳐 두면 자리만 차지한다.
  * 탈퇴가 확인 창을 띄우는 것과 같은 결로 맞춘다.
  */
@@ -181,18 +196,27 @@ function openPasswordDialog(): void {
       <form class="confirm-dialog__body" data-form="password">
         <h2 class="password-dialog__title">비밀번호 변경</h2>
         <p class="password-dialog__desc">10~64자이면서 영어·숫자·특수문자를 각각 하나 이상 넣어 주세요.</p>
-        <label class="my-page-field">
-          <span class="my-page-field__label">현재 비밀번호</span>
-          <input class="my-page-field__input" type="password" name="currentPassword" autocomplete="current-password" required />
-        </label>
-        <label class="my-page-field">
-          <span class="my-page-field__label">새 비밀번호</span>
-          <input class="my-page-field__input" type="password" name="newPassword" autocomplete="new-password" required />
-        </label>
-        <label class="my-page-field">
-          <span class="my-page-field__label">새 비밀번호 확인</span>
-          <input class="my-page-field__input" type="password" name="confirmPassword" autocomplete="new-password" required />
-        </label>
+        <div class="my-page-password">
+          <label class="my-page-field">
+            <span class="my-page-field__label">현재 비밀번호</span>
+            <input class="my-page-field__input" type="password" name="currentPassword" autocomplete="current-password" required />
+          </label>
+          ${passwordToggle()}
+        </div>
+        <div class="my-page-password">
+          <label class="my-page-field">
+            <span class="my-page-field__label">새 비밀번호</span>
+            <input class="my-page-field__input" type="password" name="newPassword" autocomplete="new-password" required />
+          </label>
+          ${passwordToggle()}
+        </div>
+        <div class="my-page-password">
+          <label class="my-page-field">
+            <span class="my-page-field__label">새 비밀번호 확인</span>
+            <input class="my-page-field__input" type="password" name="confirmPassword" autocomplete="new-password" required />
+          </label>
+          ${passwordToggle()}
+        </div>
         <p class="my-page-status" data-status="password" hidden role="status"></p>
         <div class="confirm-dialog__actions">
           <button type="button" class="confirm-dialog__cancel" data-action="close">취소</button>
@@ -203,6 +227,23 @@ function openPasswordDialog(): void {
   const status = dialog.querySelector<HTMLElement>('[data-status="password"]')!;
   const form = dialog.querySelector<HTMLFormElement>("form")!;
   const submit = dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+
+  // 칸이 셋이라 각각에 붙이지 않고 창 하나에서 받는다. 누른 단추가 감싼 상자 안의 칸만 뒤집는다.
+  dialog.addEventListener("click", (event) => {
+    const button = event.target instanceof HTMLElement
+      ? event.target.closest<HTMLElement>("[data-password-toggle]")
+      : undefined;
+    const input = button?.closest(".my-page-password")?.querySelector<HTMLInputElement>("input");
+    if (!button || !input) return;
+    const showing = input.type === "text";
+    input.type = showing ? "password" : "text";
+    button.textContent = showing ? "보기" : "숨기기";
+    button.setAttribute("aria-pressed", showing ? "false" : "true");
+    button.setAttribute("aria-label", showing ? "비밀번호 보기" : "비밀번호 숨기기");
+    // 치던 자리를 잃지 않게 커서를 끝으로 되돌린다. type 을 바꾸면 커서가 앞으로 튄다.
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  });
 
   dialog.querySelector('[data-action="close"]')?.addEventListener("click", () => dialog.close());
   // 바깥을 눌러도 닫는다. 안쪽 클릭은 form에서 멈춘다.

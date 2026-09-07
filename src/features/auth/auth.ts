@@ -125,6 +125,20 @@ function demoAccounts(): string {
           </div>`;
 }
 
+/**
+ * 비밀번호 칸 위에 겹쳐 놓는 「보기」 단추.
+ * ⚠️ label 밖에 둔다 — label 안의 button 은 라벨이 가리키는 칸이 무엇인지 흐린다.
+ *    대신 감싼 .auth__password 가 단추 자리를 잡아준다.
+ */
+function passwordToggle(): string {
+  return `<button
+              class="auth__password-toggle"
+              type="button"
+              data-password-toggle
+              aria-pressed="false"
+              aria-label="비밀번호 보기">보기</button>`;
+}
+
 function render(root: HTMLElement, regions: Region[]): void {
   const user = getCurrentUser();
   if (user) {
@@ -166,10 +180,13 @@ function render(root: HTMLElement, regions: Region[]): void {
             <span>아이디</span>
             <input type="text" name="username" autocomplete="username" required />
           </label>
-          <label class="auth__field">
-            <span>비밀번호</span>
-            <input type="password" name="password" autocomplete="current-password" required />
-          </label>
+          <div class="auth__password">
+            <label class="auth__field">
+              <span>비밀번호</span>
+              <input type="password" name="password" autocomplete="current-password" required />
+            </label>
+            ${passwordToggle()}
+          </div>
           <label class="auth__remember">
             <input type="checkbox" name="keepSignedIn" />
             <span>
@@ -200,18 +217,21 @@ function render(root: HTMLElement, regions: Region[]): void {
               maxlength="15"
               title="영어, 숫자, 특수문자로 8~15자" />
           </label>
-          <label class="auth__field">
-            <span>비밀번호</span>
-            <small class="auth__hint">10~64자 · 영어, 숫자, 특수문자를 각각 1개 이상 포함</small>
-            <input
-              type="password"
-              name="password"
-              autocomplete="new-password"
-              required
-              minlength="10"
-              maxlength="64"
-              title="영어, 숫자, 특수문자를 각각 1개 이상 포함한 10~64자" />
-          </label>
+          <div class="auth__password">
+            <label class="auth__field">
+              <span>비밀번호</span>
+              <small class="auth__hint">10~64자 · 영어, 숫자, 특수문자를 각각 1개 이상 포함</small>
+              <input
+                type="password"
+                name="password"
+                autocomplete="new-password"
+                required
+                minlength="10"
+                maxlength="64"
+                title="영어, 숫자, 특수문자를 각각 1개 이상 포함한 10~64자" />
+            </label>
+            ${passwordToggle()}
+          </div>
           <!-- 계정은 제작 계정 하나뿐이라 고르는 칸이 없다. 지자체는 처음부터 보인다. -->
           <div class="auth__region">
             <!-- 서버는 이 두 값만 본다. 검색으로 고르든 시·도부터 훑든 여기에 담긴다. -->
@@ -445,6 +465,24 @@ export function mountAuth(root: HTMLElement): void {
 
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
+    const passwordToggleButton = target?.closest<HTMLElement>("[data-password-toggle]");
+    if (passwordToggleButton) {
+      const input = passwordToggleButton
+        .closest(".auth__password")
+        ?.querySelector<HTMLInputElement>('input[name="password"]');
+      if (input) {
+        const showing = input.type === "text";
+        input.type = showing ? "password" : "text";
+        passwordToggleButton.textContent = showing ? "보기" : "숨기기";
+        passwordToggleButton.setAttribute("aria-pressed", showing ? "false" : "true");
+        passwordToggleButton.setAttribute("aria-label", showing ? "비밀번호 보기" : "비밀번호 숨기기");
+        // 치던 자리를 잃지 않게 커서를 끝으로 되돌린다. type 을 바꾸면 커서가 앞으로 튄다.
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+      return;
+    }
+
     const tab = target?.closest<HTMLElement>("[data-tab]")?.dataset.tab;
     if (tab === "login" || tab === "signup") {
       showTab(tab);

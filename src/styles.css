@@ -1537,6 +1537,32 @@ html.native-shell .shortform-panel .edit-block {
 @media (hover: hover) {
   .my-page-field__input:hover { border-color: var(--accent-soft); }
 }
+/* 비밀번호 칸 + 「보기」 단추. 단추는 label 밖에 있으므로 이 상자가 자리를 잡는다.
+   ⚠️ 아래에서 띄운다(top 이 아니라 bottom) — 위에 라벨이 한 줄 있어 위에서 재면 칸을 벗어난다.
+   .my-page-field__input 은 높이를 padding 으로 만들므로 높이를 못박지 않고 위아래 6px 만 띄운다. */
+.my-page-password { position: relative; display: grid; }
+.my-page-password .my-page-field__input { padding-right: 68px; }
+
+.my-page-password__toggle {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--dim);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.my-page-password__toggle:hover { border-color: var(--line-strong); color: var(--ink); }
+.my-page-password__toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 눌린 동안(비밀번호가 보이는 동안)은 켜져 있음을 색으로도 알린다. */
+.my-page-password__toggle[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
 .my-page-field__value { margin: 0; color: var(--ink); font-size: var(--text-body-size); line-height: var(--text-body-leading); word-break: keep-all; }
 .my-page-field__hint { margin: 0; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
 .my-page-actions { margin-top: 4px; }
@@ -3412,6 +3438,32 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 }
 .auth__field input:focus-visible,
 .auth__field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 비밀번호 칸 + 「보기」 단추. 단추는 label 밖에 있으므로 이 상자가 자리를 잡는다.
+   ⚠️ 아래에서 띄운다(top 이 아니라 bottom) — 회원가입 칸에는 위에 안내 문구가 한 줄 더 있어
+   위에서 재면 단추가 입력칸을 벗어난다. 입력칸 높이는 48px로 못박혀 있다. */
+.auth__password { position: relative; display: grid; }
+.auth__password .auth__field input { padding-right: 68px; }
+
+.auth__password-toggle {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--dim);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth__password-toggle:hover { border-color: var(--line-strong); color: var(--ink); }
+.auth__password-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 눌린 동안(비밀번호가 보이는 동안)은 켜져 있음을 색으로도 알린다. */
+.auth__password-toggle[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 
 .auth__remember {
   display: inline-flex;
