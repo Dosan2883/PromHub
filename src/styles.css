@@ -666,12 +666,37 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
 .prompt-details p:last-child { margin-bottom: 0; }
 .prompt-details strong { color: var(--ink); font-size: var(--text-eyebrow-size); }
 
-.model-picker { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); }
-.model-picker__summary { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; list-style: none; color: var(--dim); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 700; }
-.model-picker__summary { transition: color var(--duration-sm) ease; }
-@media (hover: hover) {
-  .model-picker__summary:hover { color: var(--accent); }
+/*
+ * 카드뉴스·숏폼의 펼침 단추(summary)를 문구의 .studio-slot__change와 같은 알약 모양으로
+ * 맞춘다. 접혀 있을 때는 문구처럼 단추 하나만 보이고, 펼치면(그때만) 안쪽 필드를 담는
+ * 테두리 상자가 나타난다 — 문구의 뜨는 패널과는 여닫는 방식이 다르지만(자리 차지 vs 위에 뜸),
+ * 닫힌 모습만큼은 같은 단추로 보이는 것이 이번 요청의 목적이다.
+ */
+.model-picker { border-radius: var(--radius-sm); }
+.model-picker[open] { border: 1px solid var(--line); background: var(--paper); }
+.model-picker__summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 10px 22px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  text-align: center;
+  transition: border-color var(--duration-sm) ease, color var(--duration-sm) ease;
 }
+@media (hover: hover) {
+  .model-picker__summary:hover { border-color: var(--accent-soft); color: var(--accent-strong); }
+}
+.model-picker[open] > .model-picker__summary { border-color: var(--accent); color: var(--accent-strong); }
 .model-picker__summary::-webkit-details-marker { display: none; }
 .model-picker__current { color: var(--ink); }
 .model-picker__body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 14px; }
@@ -4140,12 +4165,36 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
   box-shadow: 0 1px 3px var(--card-shadow-soft);
 }
 
-/* 「피드」만 내 피드·전체 피드로 접었다 펼치는 그룹이다. 펼치면 두 갈래를 한 면 안에 묶는다. */
+/*
+ * 「피드」·「워크스페이스」만 하위 항목으로 접었다 펼치는 그룹이다. 펼치면 하위를 한 면 안에 묶는다.
+ * 피드는 라벨 단추 하나가 이동할 곳이 없어 그 자체로 펼침까지 맡지만, 워크스페이스는
+ * 스스로 갈 수 있는 화면이라 라벨 단추(이동)와 화살표 단추(펼침)를 한 줄에 나란히 둔다
+ * (.deck-rail__parent-row) — 한 단추가 두 역할을 동시에 받을 수 없어서다.
+ */
 .deck-rail__group { display: flex; flex-direction: column; gap: 2px; }
 .deck-rail__group[data-open="true"] { border-radius: var(--radius-md); padding-bottom: 4px; background: var(--accent-tint); }
 .deck-rail__link--parent { width: 100%; }
+.deck-rail__parent-row { display: flex; align-items: center; gap: 2px; }
+.deck-rail__parent-row .deck-rail__link--parent { flex: 1; width: auto; }
+.deck-rail__caret-toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--faint);
+  transition: background-color var(--duration-sm), color var(--duration-sm);
+}
+@media (hover: hover) {
+  .deck-rail__caret-toggle:hover { background: var(--paper); color: var(--accent-strong); }
+}
 /* 안의 svg가 .deck-rail__icon 을 공유해 20px로 이미 정해진다 — 여기서는 자리와 회전만 맡는다. */
 .deck-rail__caret { display: flex; flex: none; margin-left: auto; color: var(--faint); transition: transform var(--duration-sm); }
+.deck-rail__caret-toggle .deck-rail__caret { margin-left: 0; color: inherit; }
 .deck-rail__group[data-open="true"] .deck-rail__caret { transform: rotate(180deg); }
 
 .deck-rail__submenu { display: flex; flex-direction: column; gap: 2px; padding: 0 8px 0 44px; }
@@ -4160,10 +4209,10 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
   text-align: left;
   transition: background-color var(--duration-sm), color var(--duration-sm);
 }
-.deck-rail__submenu-item--active { color: var(--accent-strong); font-weight: 600; }
+.deck-rail__submenu-item--active { background: var(--paper); color: var(--accent-strong); font-weight: 600; }
 @media (hover: hover) {
   .deck-rail__submenu-item:hover { background: var(--paper); color: var(--ink); }
-  .deck-rail__submenu-item--active:hover { color: var(--accent-strong); }
+  .deck-rail__submenu-item--active:hover { background: var(--paper); color: var(--accent-strong); }
 }
 
 .deck-rail__sns {

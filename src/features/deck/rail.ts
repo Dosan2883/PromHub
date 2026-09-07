@@ -43,9 +43,6 @@ const RAIL_ITEMS: RailItem[] = [
   // 길이가 다른 가로 줄 — 흘러가는 목록
   { label: "피드", screen: "feed",
     icon: icon('<path d="M3.25 5.25h13.5M3.25 10h9.5M3.25 14.75h6.5"/>') },
-  // 막대 그래프
-  { label: "성과", screen: "dashboard",
-    icon: icon('<path d="M4.25 16v-4.5M10 16V4.5M15.75 16v-7.5"/>') },
   // 지구 — 지역 데이터
   { label: "관광 데이터", screen: "gallery",
     icon: icon('<circle cx="10" cy="10" r="7.25"/><path d="M2.9 10h14.2"/><ellipse cx="10" cy="10" rx="3.1" ry="7.25"/>') },
@@ -88,7 +85,7 @@ function feedGroupMarkup(item: RailItem, activeScreen: string | undefined, feedM
   // 피드 화면에 있는 동안은 펼친 상태로 보인다 — 지금 선택된 갈래가 무엇인지 늘 보여야 한다.
   const open = feedMenuOpen || onFeed;
   return `
-      <div class="deck-rail__group" data-open="${open}">
+      <div class="deck-rail__group" data-group="feed" data-open="${open}">
         <button class="deck-rail__link deck-rail__link--parent${onFeed ? " deck-rail__link--active" : ""}" type="button"
           data-action="toggle-feed-menu" aria-haspopup="true" aria-expanded="${open}">
           ${item.icon}<span class="deck-rail__link-label">${escapeHtml(item.label)}</span>
@@ -101,8 +98,37 @@ function feedGroupMarkup(item: RailItem, activeScreen: string | undefined, feedM
       </div>`;
 }
 
-function railLinksMarkup(activeScreen: string | undefined, feedMenuOpen: boolean, feedScope: FeedScope): string {
+/**
+ * 「워크스페이스」는 그 자체로 갈 수 있는 화면이라(피드와 달리) 눌렀을 때 그대로 이동해야
+ * 한다. 그래서 라벨 단추는 지금처럼 data-screen 이동을 맡고, 펼치고 접는 것은 옆의
+ * 작은 화살표 단추가 따로 맡는다 — 한 단추가 「이동」과 「펼치기」를 동시에 받을 수는 없다.
+ */
+function workspaceGroupMarkup(item: RailItem, activeScreen: string | undefined, workspaceMenuOpen: boolean): string {
+  const onWorkspace = activeScreen === item.screen;
+  const onDashboard = activeScreen === "dashboard";
+  // 피드와 달리 워크스페이스·성과 화면에 있다고 저절로 펼치지 않는다 — 손으로 눌러야만 펼쳐진다.
+  const open = workspaceMenuOpen;
+  return `
+      <div class="deck-rail__group" data-group="workspace" data-open="${open}">
+        <div class="deck-rail__parent-row">
+          <button class="deck-rail__link deck-rail__link--parent${onWorkspace ? " deck-rail__link--active" : ""}" type="button"
+            data-screen="${escapeHtml(item.screen)}"${onWorkspace ? ' aria-current="page"' : ""}>
+            ${item.icon}<span class="deck-rail__link-label">${escapeHtml(item.label)}</span>
+          </button>
+          <button class="deck-rail__caret-toggle" type="button" data-action="toggle-workspace-menu"
+            aria-haspopup="true" aria-expanded="${open}" aria-label="워크스페이스 하위 메뉴 펼치기">
+            <span class="deck-rail__caret" aria-hidden="true">${CARET_ICON}</span>
+          </button>
+        </div>
+        <div class="deck-rail__submenu" role="menu"${open ? "" : " hidden"}>
+          <button class="deck-rail__submenu-item${onDashboard ? " deck-rail__submenu-item--active" : ""}" type="button" role="menuitem" data-screen="dashboard">성과</button>
+        </div>
+      </div>`;
+}
+
+function railLinksMarkup(activeScreen: string | undefined, feedMenuOpen: boolean, feedScope: FeedScope, workspaceMenuOpen: boolean): string {
   return RAIL_ITEMS.map((item) => {
+    if (item.screen === "deck") return workspaceGroupMarkup(item, activeScreen, workspaceMenuOpen);
     if (item.screen === "feed") return feedGroupMarkup(item, activeScreen, feedMenuOpen, feedScope);
     const active = item.screen === activeScreen;
     return `<button class="deck-rail__link${active ? " deck-rail__link--active" : ""}" type="button" data-screen="${escapeHtml(item.screen)}"${active ? ' aria-current="page"' : ""}>${item.icon}<span class="deck-rail__link-label">${escapeHtml(item.label)}</span></button>`;
@@ -115,6 +141,7 @@ function railMarkup(
   menuOpen: boolean,
   feedMenuOpen: boolean,
   feedScope: FeedScope,
+  workspaceMenuOpen: boolean,
 ): string {
   const list = accounts.kind === "ready" ? accounts.accounts : [];
   const connected = list.filter((account) => account.connected).length;
@@ -131,7 +158,7 @@ function railMarkup(
       <span class="deck-rail__mark" aria-hidden="true"></span>
       <span class="deck-rail__name">PromHub</span>
     </button>
-    <nav class="deck-rail__nav" aria-label="주요 기능">${railLinksMarkup(activeScreen, feedMenuOpen, feedScope)}</nav>
+    <nav class="deck-rail__nav" aria-label="주요 기능">${railLinksMarkup(activeScreen, feedMenuOpen, feedScope, workspaceMenuOpen)}</nav>
     <div class="deck-rail__sns">
       <span class="deck-rail__sns-label">SNS 연결</span>
       <span class="deck-rail__sns-count">${accounts.kind === "error" ? "연결 확인 필요" : `${connected} / ${list.length || 4} 채널`}</span>
@@ -223,6 +250,9 @@ export function mountRail(root: HTMLElement): void {
   let feedMenuOpen = false;
   // 마지막으로 고른 갈래. 화면이 피드일 때만 활성 표시에 쓰인다 — post-feed.ts가 실제 필터를 기억한다.
   let feedScope: "mine" | "all" = "all";
+  // 워크스페이스 하위 메뉴(성과)를 손으로 펼쳤는지. 워크스페이스·성과 화면에 있는 동안은
+  // 이 값과 무관하게 펼쳐 보인다 — feedMenuOpen과 같은 규칙이다.
+  let workspaceMenuOpen = false;
   let pending: AbortController | undefined;
 
   const currentScreen = (): string | undefined => document.documentElement.dataset.screen;
@@ -265,7 +295,7 @@ export function mountRail(root: HTMLElement): void {
     root.innerHTML = `
       ${topbarMarkup()}
       <div class="deck__scrim" data-action="rail-close" aria-hidden="true"></div>
-      <aside class="deck__rail">${railMarkup(accounts, currentScreen(), accountMenuOpen, feedMenuOpen, feedScope)}</aside>`;
+      <aside class="deck__rail">${railMarkup(accounts, currentScreen(), accountMenuOpen, feedMenuOpen, feedScope, workspaceMenuOpen)}</aside>`;
     // ⚠️ innerHTML 을 갈아 끼우면 레일이 새 요소가 되어 inert 가 날아간다. 그려진 뒤 다시 붙인다.
     applyRail();
   };
@@ -275,11 +305,22 @@ export function mountRail(root: HTMLElement): void {
    * 펼치고 접는 것은 속성만 바꾸고, 화면이 바뀔 때만 render() 가 다시 그린다.
    */
   const applyFeedMenu = (): void => {
-    const group = root.querySelector<HTMLElement>(".deck-rail__group");
+    const group = root.querySelector<HTMLElement>('.deck-rail__group[data-group="feed"]');
     if (!group) return;
     const open = feedMenuOpen || currentScreen() === "feed";
     group.dataset.open = String(open);
     group.querySelector('[data-action="toggle-feed-menu"]')?.setAttribute("aria-expanded", String(open));
+    const submenu = group.querySelector<HTMLElement>(".deck-rail__submenu");
+    if (submenu) submenu.hidden = !open;
+  };
+
+  /** applyFeedMenu와 같은 이유로 render()를 부르지 않는다 — 워크스페이스 그룹판이다. */
+  const applyWorkspaceMenu = (): void => {
+    const group = root.querySelector<HTMLElement>('.deck-rail__group[data-group="workspace"]');
+    if (!group) return;
+    const open = workspaceMenuOpen;
+    group.dataset.open = String(open);
+    group.querySelector('[data-action="toggle-workspace-menu"]')?.setAttribute("aria-expanded", String(open));
     const submenu = group.querySelector<HTMLElement>(".deck-rail__submenu");
     if (submenu) submenu.hidden = !open;
   };
@@ -347,6 +388,7 @@ export function mountRail(root: HTMLElement): void {
     accountMenuOpen = false;
     // 손으로 펼친 것만 접는다 — 피드 화면 자체에 있는 동안은 render()가 다시 펼쳐 보인다.
     feedMenuOpen = false;
+    workspaceMenuOpen = false;
     queueMicrotask(() => {
       render();
       void loadIfNeeded();
@@ -406,6 +448,34 @@ export function mountRail(root: HTMLElement): void {
     if (target.closest('[data-action="toggle-feed-menu"]')) {
       feedMenuOpen = !feedMenuOpen;
       applyFeedMenu();
+      return;
+    }
+
+    if (target.closest('[data-action="toggle-workspace-menu"]')) {
+      workspaceMenuOpen = !workspaceMenuOpen;
+      applyWorkspaceMenu();
+      return;
+    }
+
+    // 라벨 단추 자체를 눌러도 하위 메뉴가 펼쳐진다 — 화살표까지 따로 안 눌러도 된다.
+    // ⚠️ 아래 범용 button[data-screen] 처리에 맡기면 안 된다: 그게 쏘는 promhub:navigate를
+    // 이 파일 자신의 리스너가 받아 workspaceMenuOpen을 도로 false로 되돌리기 때문이다
+    // (다른 화면으로 옮길 때 손으로 펼친 메뉴를 접는 그 규칙에 이 클릭도 걸린다).
+    // 그래서 이동을 직접 보내고, 리스너가 끝난 다음 다시 켠다 — 여기서 return한다.
+    if (target.closest('.deck-rail__parent-row button[data-screen="deck"]')) {
+      railOpen = false;
+      applyRail();
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "deck" } }));
+      workspaceMenuOpen = true;
+      return;
+    }
+
+    // 하위 항목(성과)도 같은 함정이 있다 — 눌러서 옮기면 그 navigate가 스스로 펼침을 접는다.
+    if (target.closest('.deck-rail__submenu button[data-screen="dashboard"]')) {
+      railOpen = false;
+      applyRail();
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "dashboard" } }));
+      workspaceMenuOpen = true;
       return;
     }
 

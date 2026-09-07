@@ -873,8 +873,9 @@ export function mountContentStudio(root: HTMLElement): void {
               <small data-slot-model-detail="cardNews">서버 AI를 확인하고 있습니다…</small>
             </div>
             <details class="model-picker studio-models__control">
-              <summary class="model-picker__summary">카드뉴스 AI 모델 변경<span class="model-picker__current" data-card-provider-label></span></summary>
+              <summary class="model-picker__summary">카드뉴스 AI 모델 변경</summary>
               <div class="model-picker__body">
+                <p class="model-dropdown__title">카드뉴스 AI 모델<span class="model-picker__current" data-card-provider-label></span></p>
                 <label class="field">
                   <span>내 API 키 <small>(붙여넣고 확인하면 제공자·모델을 자동으로 찾습니다 · 비워두면 서버 키 사용)</small></span>
                   <input type="password" autocomplete="off" spellcheck="false" placeholder="발급받은 API 키 붙여넣기" data-card-api-key-input />
@@ -898,7 +899,7 @@ export function mountContentStudio(root: HTMLElement): void {
               <small data-slot-model-detail="shortForm">서버 AI를 확인하고 있습니다…</small>
             </div>
             <details class="model-picker studio-models__control">
-              <summary class="model-picker__summary">숏폼 AI 모델 변경 · <span class="model-picker__current">Shotstack</span></summary>
+              <summary class="model-picker__summary">숏폼 AI 모델 변경</summary>
               <div class="model-picker__body">
                 <label class="field">
                   <span>영상 AI</span>

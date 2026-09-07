@@ -28,7 +28,6 @@ const NAV_ITEMS: NavItem[] = [
   { label: "워크스페이스", screen: "deck" },
   { label: "홍보물 만들기", screen: "studio" },
   { label: "피드", screen: "feed" },
-  { label: "성과", screen: "dashboard" },
   { label: "관광 데이터", screen: "gallery" },
 ];
 

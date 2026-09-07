@@ -540,11 +540,6 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
       currentPage = postPage.page;
       lastPage = postPage;
       renderPosts(root, postPage, mode, keyword, searchField);
-      // 레일 드롭다운으로 고른 갈래를 제목에 그대로 반영한다 — "all" 모드에만 있는 개념이다.
-      if (mode === "all") {
-        const titleEl = root.querySelector<HTMLElement>(".feed-head__title");
-        if (titleEl) titleEl.textContent = feedScope === "mine" ? "내 피드" : "전체 피드";
-      }
     } catch (error) {
       // 새 검색이 앞선 요청을 끊은 것은 오류가 아니다. 화면은 새 요청이 채운다.
       if (controller.signal.aborted) return;
