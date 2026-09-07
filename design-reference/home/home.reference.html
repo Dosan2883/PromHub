@@ -18,8 +18,9 @@
   @keyframes screenIn { from { opacity:0; transform:scale(1.012); } to { opacity:1; transform:none; } }
   @keyframes barDrop { from { opacity:0; transform:translateY(-100%); } to { opacity:1; transform:none; } }
   @keyframes floatSoft { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-7px); } }
+  @keyframes panelDrop { from { opacity:0; transform:translateY(-6px) scale(0.985); } to { opacity:1; transform:none; } }
 </style>
-<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#EFEAFF"/><circle cx="100" cy="84" r="26" fill="url(#g)"/><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFF"/><stop offset="0.5" stop-color="#5AA9FF"/><stop offset="1" stop-color="#FF7FB0"/></linearGradient></defs><text x="100" y="140" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="700" fill="#241E3A">PromHub D</text></svg></template>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#EFEAFF"/><circle cx="100" cy="84" r="26" fill="url(#g)"/><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFF"/><stop offset="0.5" stop-color="#5AA9FF"/><stop offset="1" stop-color="#FF7FB0"/></linearGradient></defs><text x="100" y="140" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="700" fill="#241E3A">PromHub E</text></svg></template>
 </helmet>
 <div style="width:100%; position:relative; color:#14121C; background:#FFFFFF; background-image:radial-gradient(120% 62% at 4% -6%, #E9E2FF 0%, rgba(233,226,255,0) 58%), radial-gradient(110% 58% at 98% -4%, #FFE4EF 0%, rgba(255,228,239,0) 56%), radial-gradient(90% 46% at 50% 8%, #EAF1FF 0%, rgba(234,241,255,0) 62%), radial-gradient(140% 40% at 50% 104%, #F3EEFF 0%, rgba(243,238,255,0) 60%);">
 
@@ -51,7 +52,7 @@
           </sc-for>
         </div>
         <div style="position:absolute; left:44px; right:44px; bottom:30px; display:flex; align-items:center; gap:16px;">
-          <div style="font-family:ui-monospace,Menlo,monospace; font-size:11.5px; font-weight:500; letter-spacing:0.1em; color:rgba(255,255,255,0.95); text-shadow:0 1px 6px rgba(8,5,20,0.75);">{{ heroCaption }}</div>
+          <div style="flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:ui-monospace,Menlo,monospace; font-size:11.5px; font-weight:500; letter-spacing:0.1em; color:rgba(255,255,255,0.95); text-shadow:0 1px 6px rgba(8,5,20,0.75);">{{ heroCaption }}</div>
           <div style="flex:1;"></div>
           <div style="display:flex; align-items:center; gap:8px;">
             <sc-for list="{{ heroDots }}" as="d" hint-placeholder-count="4">
@@ -70,11 +71,47 @@
         <svg width="22" height="25" viewBox="0 0 100 112" style="display:block;"><rect x="16" y="8" width="17" height="96" rx="5" fill="#6E4BFF"></rect><path d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z" fill="#6E4BFF"></path><rect x="42" y="26" width="36" height="36" rx="8" fill="#FFFFFF"></rect><rect x="47" y="31" width="14" height="5" rx="2.5" fill="#6E4BFF"></rect><rect x="64" y="31" width="7" height="5" rx="2.5" fill="#6E4BFF"></rect><circle cx="60" cy="47" r="6.5" fill="#6E4BFF"></circle><path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="#6E4BFF"></path></svg>
         <span style="font-size:17px; font-weight:700; letter-spacing:-0.02em; color:#241E3A;">Prom<span style="color:#6E4BFF;">Hub</span></span>
       </a>
-      <div style="display:flex; align-items:center; gap:26px; font-size:14px; font-weight:500; flex:0 0 auto; white-space:nowrap;">
+      <div style="display:flex; align-items:center; gap:22px; font-size:14px; font-weight:500; flex:0 0 auto; white-space:nowrap;">
         <a href="#home" style="color:#14121C;">홈</a>
-        <a href="#workspace" style="color:#78748A;">워크스페이스</a>
-        <a href="#analytics" style="color:#78748A;">성과 데이터</a>
-        <a href="#feed" style="color:#78748A;">피드</a>
+
+        <sc-for list="{{ navWorkspace }}" as="g" hint-placeholder-count="1">
+          <div onMouseEnter="{{ g.open }}" onMouseLeave="{{ g.close }}" style="position:relative; display:flex; align-items:center; gap:4px;">
+            <a href="{{ g.href }}" style="color: {{ g.labelColor }}; font-weight: {{ g.labelWeight }};">{{ g.label }}</a>
+            <button onClick="{{ g.toggle }}" onKeyDown="{{ g.onKey }}" aria-expanded="{{ g.expanded }}" aria-label="{{ g.aria }}" style="display:flex; align-items:center; justify-content:center; width:20px; height:20px; padding:0; border:0; border-radius:6px; background:transparent; color:#78748A; cursor:pointer; transition:transform 200ms cubic-bezier(0.22,0.7,0.2,1), background 160ms ease; transform: {{ g.caret }};" style-hover="background:rgba(110,75,255,0.1); color:#5B3BE0;" style-focus="outline:2px solid #7C5CFF; outline-offset:1px;">
+              <svg width="11" height="11" viewBox="0 0 12 12" style="display:block;"><path d="M2.4 4.4 L6 8 L9.6 4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </button>
+            <sc-if value="{{ g.isOpen }}" hint-placeholder-val="{{ false }}">
+              <div style="position:absolute; left:-14px; top:40px; z-index:30; min-width:176px; padding:8px; border-radius:16px; background:rgba(255,255,255,0.9); backdrop-filter:blur(22px) saturate(1.5); border:1px solid rgba(255,255,255,0.72); box-shadow:0 18px 44px rgba(20,12,50,0.26), 0 2px 6px rgba(20,12,50,0.12); animation:panelDrop 200ms cubic-bezier(0.22,0.7,0.2,1) both;">
+                <div style="display:flex; flex-direction:column; gap:2px;">
+                  <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="1">
+                    <a href="{{ it.href }}" style="display:block; padding:10px 12px; border-radius:11px; font-size:13.5px; font-weight:700; letter-spacing:-0.015em; color:#191527; white-space:nowrap; transition:background 160ms ease;" style-hover="background:rgba(110,75,255,0.09);">{{ it.label }}</a>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+
+        <a href="#create" style="color:#78748A;">홍보물 만들기</a>
+
+        <sc-for list="{{ navFeed }}" as="g" hint-placeholder-count="1">
+          <div onMouseEnter="{{ g.open }}" onMouseLeave="{{ g.close }}" style="position:relative; display:flex; align-items:center; gap:4px;">
+            <a href="{{ g.href }}" style="color: {{ g.labelColor }}; font-weight: {{ g.labelWeight }};">{{ g.label }}</a>
+            <button onClick="{{ g.toggle }}" onKeyDown="{{ g.onKey }}" aria-expanded="{{ g.expanded }}" aria-label="{{ g.aria }}" style="display:flex; align-items:center; justify-content:center; width:20px; height:20px; padding:0; border:0; border-radius:6px; background:transparent; color:#78748A; cursor:pointer; transition:transform 200ms cubic-bezier(0.22,0.7,0.2,1), background 160ms ease; transform: {{ g.caret }};" style-hover="background:rgba(110,75,255,0.1); color:#5B3BE0;" style-focus="outline:2px solid #7C5CFF; outline-offset:1px;">
+              <svg width="11" height="11" viewBox="0 0 12 12" style="display:block;"><path d="M2.4 4.4 L6 8 L9.6 4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </button>
+            <sc-if value="{{ g.isOpen }}" hint-placeholder-val="{{ false }}">
+              <div style="position:absolute; left:-14px; top:40px; z-index:30; min-width:176px; padding:8px; border-radius:16px; background:rgba(255,255,255,0.9); backdrop-filter:blur(22px) saturate(1.5); border:1px solid rgba(255,255,255,0.72); box-shadow:0 18px 44px rgba(20,12,50,0.26), 0 2px 6px rgba(20,12,50,0.12); animation:panelDrop 200ms cubic-bezier(0.22,0.7,0.2,1) both;">
+                <div style="display:flex; flex-direction:column; gap:2px;">
+                  <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="2">
+                    <a href="{{ it.href }}" style="display:block; padding:10px 12px; border-radius:11px; font-size:13.5px; font-weight:700; letter-spacing:-0.015em; color:#191527; white-space:nowrap; transition:background 160ms ease;" style-hover="background:rgba(110,75,255,0.09);">{{ it.label }}</a>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+
         <a href="#data" style="color:#78748A;">관광 데이터</a>
       </div>
       <div style="flex:1;"></div>
@@ -101,7 +138,7 @@
         <button style="border:1px solid rgba(255,255,255,0.4); background:rgba(255,255,255,0.1); backdrop-filter:blur(8px); color:#FFFFFF; font-family:inherit; font-size:16px; font-weight:600; white-space:nowrap; padding:17px 30px; border-radius:14px; cursor:pointer; transition:all 220ms ease;" style-hover="background:rgba(255,255,255,0.2); border:1px solid #FFFFFF;">워크스페이스 열기</button>
       </div>
       <div style="position:absolute; left:44px; right:44px; bottom:30px; display:flex; align-items:center; gap:16px;">
-        <div style="font-family:ui-monospace,Menlo,monospace; font-size:11.5px; font-weight:500; letter-spacing:0.1em; color:rgba(255,255,255,0.95); text-shadow:0 1px 6px rgba(8,5,20,0.75);">{{ heroCaption }}</div>
+        <div style="flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:ui-monospace,Menlo,monospace; font-size:11.5px; font-weight:500; letter-spacing:0.1em; color:rgba(255,255,255,0.95); text-shadow:0 1px 6px rgba(8,5,20,0.75);">{{ heroCaption }}</div>
         <div style="flex:1;"></div>
         <div style="display:flex; align-items:center; gap:8px;">
           <sc-for list="{{ heroDots }}" as="d" hint-placeholder-count="4">
@@ -170,7 +207,7 @@
           </div>
         </div>
         <h4 style="margin:20px 0 0; font-size:19px; font-weight:800; line-height:1.45; letter-spacing:-0.025em;">채널 규격에 맞춘<br />카드뉴스 이미지</h4>
-        <p style="margin:12px 0 0; font-size:14px; line-height:1.75; color:#57536B; text-wrap:pretty;">실제 한국관광공사 사진을 기반으로 1024×1024 정사각형 카드뉴스 이미지를 즉시 생성합니다.</p>
+        <p style="margin:12px 0 0; font-size:14px; line-height:1.75; color:#57536B; text-wrap:pretty;">실제 한국관광공사 사진을 기반으로 1080×1080 정사각형 카드뉴스 이미지를 즉시 생성합니다.</p>
         <a href="#more-image" style="margin-top:18px; font-size:13px; font-weight:700; color:#14121C;">더 알아보기 →</a>
       </div>
       <div style="border:1px solid #DFDCEC; border-radius:20px; background:#FFFFFF; padding:30px 28px 32px; display:flex; flex-direction:column; box-shadow:0 4px 14px rgba(30,22,70,0.06); transition:all 260ms ease;" style-hover="transform:translateY(-4px); box-shadow:0 18px 40px rgba(30,22,70,0.08);">
@@ -185,7 +222,7 @@
 
     <div style="margin-top:104px; display:grid; grid-template-columns:1.05fr 1fr; gap:64px; align-items:center;">
       <div style="border-radius:18px; overflow:hidden; aspect-ratio:16/10; background:linear-gradient(150deg,#F3F0FF,#EAF2FF 60%,#FFF0F7); border:1px solid #DFDCEC; display:flex; align-items:flex-end; padding:16px;">
-        <span style="font-family:ui-monospace,Menlo,monospace; font-size:11px; color:#7D7897; letter-spacing:0.06em;">작업 화면 캡처 (임시)</span>
+        <span style="font-family:ui-monospace,Menlo,monospace; font-size:11px; color:#7D7897; letter-spacing:0.06em;">생성 화면 캡처 — 실제 화면으로 교체 예정</span>
       </div>
       <div>
         <div style="display:flex; align-items:center; gap:12px;">
@@ -207,7 +244,7 @@
         <p style="margin:14px 0 0; font-size:14.5px; line-height:1.8; color:#5F5B72; max-width:380px;">담당자가 수정하고 승인합니다</p>
       </div>
       <div style="border-radius:18px; overflow:hidden; aspect-ratio:16/10; background:linear-gradient(150deg,#FFF0F7,#F3F0FF 60%,#EAF2FF); border:1px solid #DFDCEC; display:flex; align-items:flex-end; padding:16px;">
-        <span style="font-family:ui-monospace,Menlo,monospace; font-size:11px; color:#7D7897; letter-spacing:0.06em;">검수 화면 캡처 (임시)</span>
+        <span style="font-family:ui-monospace,Menlo,monospace; font-size:11px; color:#7D7897; letter-spacing:0.06em;">검수 화면 캡처 — 실제 화면으로 교체 예정</span>
       </div>
     </div>
 
@@ -244,14 +281,14 @@
       </div>
 
       <div style="margin-top:28px; display:inline-flex; gap:4px; padding:4px; border-radius:12px; background:#FFFFFF; border:1px solid #DFDCEC;">
-        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="2">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
           <button onClick="{{ t.go }}" style="flex:0 0 auto; white-space:nowrap; line-height:1.2; border:0; font-family:inherit; font-size:13.5px; font-weight:600; padding:9px 18px; border-radius:9px; cursor:pointer; transition:all 200ms ease; background: {{ t.bg }}; color: {{ t.color }};">{{ t.label }}</button>
         </sc-for>
       </div>
 
-      <div style="margin-top:28px; overflow:hidden;">
+      <div style="margin-top:28px; overflow:hidden; transition:height 420ms cubic-bezier(0.22,0.7,0.2,1); height: {{ railHeight }};">
         <div style="display:flex; align-items:flex-start; gap:22px; transition:transform 460ms cubic-bezier(0.22,0.7,0.2,1); transform: translateX({{ trackOffset }});">
-          <sc-for list="{{ reels }}" as="reel" hint-placeholder-count="5">
+          <sc-for list="{{ reels }}" as="reel" hint-placeholder-count="8">
             <div style="flex:0 0 258px; cursor:pointer;">
               <div style="border-radius:18px; overflow:hidden; position:relative; box-shadow:0 14px 32px rgba(40,30,90,0.12); transition:transform 260ms ease; aspect-ratio: {{ reel.ratio }};" style-hover="transform:translateY(-6px);">
                 <div style="position:absolute; inset:0; background: {{ reel.bg }};"></div>
@@ -262,9 +299,9 @@
                 </div>
               </div>
               <div style="margin-top:11px; display:flex; align-items:center; gap:8px; font-size:12.5px; color:#57536B;">
-                <span style="font-weight:600;">{{ reel.place }}</span>
-                <span style="flex:1;"></span>
-                <span style="font-family:ui-monospace,Menlo,monospace; color:#7D7897;">{{ reel.size }}</span>
+                <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600;">{{ reel.author }}</span>
+                <span style="flex:1; min-width:6px;"></span>
+                <span style="flex:0 0 auto; font-family:ui-monospace,Menlo,monospace; color:#7D7897;">{{ reel.size }}</span>
               </div>
             </div>
           </sc-for>
@@ -285,13 +322,18 @@
     <div style="max-width:620px;">
       <div style="display:inline-flex; align-items:center; gap:9px; padding:7px 14px 7px 12px; border-radius:999px; background:#EFEAFF; border:1px solid #C9BCFF; font-family:ui-monospace,Menlo,monospace; font-size:12px; font-weight:700; letter-spacing:0.14em; color:#3E2BC0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="display:block; flex:0 0 auto;"><rect x="3" y="13" width="4.4" height="8" rx="1.6" fill="#4B37D6"/><rect x="9.8" y="8" width="4.4" height="13" rx="1.6" fill="#4B37D6"/><rect x="16.6" y="3.5" width="4.4" height="17.5" rx="1.6" fill="#4B37D6"/></svg>ANALYTICS</div>
       <h2 style="margin:16px 0 0; font-size:36px; font-weight:800; letter-spacing:-0.035em;">성과 대시보드</h2>
-      <p style="margin:18px 0 0; font-size:15.5px; line-height:1.8; color:#5F5B72;">채널별 조회 수와 좋아요, 댓글, 저장·공유 반응을 한 화면에서 비교합니다.</p>
+      <p style="margin:18px 0 0; font-size:15.5px; line-height:1.8; color:#5F5B72;">채널별 조회 수와 좋아요, 구독자 수를 한 화면에서 비교합니다.</p>
     </div>
     <div style="margin-top:48px; border:1px solid #DFDCEC; border-radius:22px; background:#FFFFFF; box-shadow:0 10px 30px rgba(30,22,70,0.08); overflow:hidden;">
-      <div style="padding:20px 26px; border-bottom:1px solid #ECEAF4; display:flex; align-items:center; gap:12px;">
+      <div style="padding:16px 26px; border-bottom:1px solid #ECEAF4; display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
         <div style="font-size:14.5px; font-weight:700; letter-spacing:-0.015em;">SNS 채널 반응 분석</div>
-        <div style="flex:1;"></div>
-        <div style="font-family:ui-monospace,Menlo,monospace; font-size:11px; color:#7D7897;">2026.08.01 – 2026.08.31</div>
+        <div style="flex:1; min-width:8px;"></div>
+        <div style="font-family:ui-monospace,Menlo,monospace; font-size:11px; color:#7D7897;">{{ rangeLabel }}</div>
+        <div style="display:inline-flex; gap:3px; padding:3px; border-radius:10px; background:#F5F3FF; border:1px solid #E1DDF0;">
+          <sc-for list="{{ ranges }}" as="r" hint-placeholder-count="3">
+            <button onClick="{{ r.go }}" style="border:0; padding:7px 13px; border-radius:8px; font-family:inherit; font-size:12.5px; font-weight:600; white-space:nowrap; cursor:pointer; transition:all 180ms ease; background: {{ r.bg }}; color: {{ r.fg }};">{{ r.label }}</button>
+          </sc-for>
+        </div>
       </div>
       <div style="padding:24px 26px 0; display:grid; grid-template-columns:repeat(3,1fr); gap:14px;">
         <sc-for list="{{ budgets }}" as="b" hint-placeholder-count="3">
@@ -301,9 +343,9 @@
           </div>
         </sc-for>
       </div>
-      <div style="padding:20px 26px 26px; display:grid; grid-template-columns:1.35fr 1.2fr 0.85fr; gap:18px; align-items:stretch;">
+      <div style="padding:20px 26px 26px; display:grid; grid-template-columns:1.35fr 1fr; gap:18px; align-items:stretch;">
         <div style="border:1px solid #E6E3F1; border-radius:14px; padding:20px; display:flex; flex-direction:column; box-shadow:0 2px 8px rgba(30,22,70,0.04);">
-          <div style="font-size:12.5px; font-weight:600; color:#6B6780;">홍보물별 조회 수 / 참여 수 비교</div>
+          <div style="font-size:12.5px; font-weight:600; color:#6B6780;">홍보물별 조회 수 / 좋아요 비교</div>
           <div style="flex:1; margin-top:22px; min-height:200px; display:flex; align-items:flex-end; gap:9px;">
             <sc-for list="{{ bars }}" as="bar" hint-placeholder-count="12">
               <div style="flex:1; border-radius:5px 5px 0 0; height: {{ bar.h }}; background: {{ bar.bg }};"></div>
@@ -311,24 +353,16 @@
           </div>
           <div style="margin-top:12px; display:flex; gap:16px; font-size:11.5px; color:#6E6986;">
             <div style="display:flex; align-items:center; gap:6px;"><span style="width:9px; height:9px; border-radius:2px; background:#E1DEF0; display:inline-block;"></span>조회 수</div>
-            <div style="display:flex; align-items:center; gap:6px;"><span style="width:9px; height:9px; border-radius:2px; background:#7C5CFF; display:inline-block;"></span>참여 수</div>
+            <div style="display:flex; align-items:center; gap:6px;"><span style="width:9px; height:9px; border-radius:2px; background:#7C5CFF; display:inline-block;"></span>좋아요</div>
           </div>
         </div>
-        <div style="border:1px solid #E6E3F1; border-radius:14px; padding:20px; display:grid; grid-template-columns:1fr 1fr; gap:18px; box-shadow:0 2px 8px rgba(30,22,70,0.04);">
-          <sc-for list="{{ donuts }}" as="d" hint-placeholder-count="4">
+        <div style="border:1px solid #E6E3F1; border-radius:14px; padding:20px; display:grid; grid-template-columns:repeat(3,1fr); gap:14px; align-content:center; box-shadow:0 2px 8px rgba(30,22,70,0.04);">
+          <sc-for list="{{ donuts }}" as="d" hint-placeholder-count="3">
             <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
               <div style="font-size:11.5px; font-weight:600; color:#6B6780; letter-spacing:-0.005em;">{{ d.label }}</div>
-              <div style="width:100px; height:100px; border-radius:50%; display:flex; align-items:center; justify-content:center; background: {{ d.gradient }};">
-                <div style="width:58px; height:58px; border-radius:50%; background:#FFFFFF;"></div>
+              <div style="width:88px; height:88px; border-radius:50%; display:flex; align-items:center; justify-content:center; background: {{ d.gradient }};">
+                <div style="width:52px; height:52px; border-radius:50%; background:#FFFFFF;"></div>
               </div>
-            </div>
-          </sc-for>
-        </div>
-        <div style="border:1px solid #E6E3F1; border-radius:14px; overflow:hidden; box-shadow:0 2px 8px rgba(30,22,70,0.04);">
-          <sc-for list="{{ kpis }}" as="kpi" hint-placeholder-count="6">
-            <div style="padding:11px 16px; border-bottom:1px solid #ECEAF4; text-align:center;">
-              <div style="font-size:11.5px; font-weight:600; color:#6E6986; letter-spacing:-0.005em;">{{ kpi.label }}</div>
-              <div style="margin-top:4px; font-size:15px; font-weight:700; letter-spacing:-0.01em; font-variant-numeric:tabular-nums;">{{ kpi.value }}</div>
             </div>
           </sc-for>
         </div>
@@ -336,8 +370,8 @@
       <sc-if value="{{ showTable }}" hint-placeholder-val="{{ true }}">
         <div style="border-top:1px solid #ECEAF4; padding:22px 26px 26px;">
           <div style="font-size:12.5px; font-weight:600; color:#6B6780;">채널별 상세</div>
-          <div style="margin-top:14px; display:grid; grid-template-columns:2fr repeat(5,1fr); font-size:12.5px; font-variant-numeric:tabular-nums;">
-            <sc-for list="{{ tableCells }}" as="cell" hint-placeholder-count="30">
+          <div style="margin-top:14px; display:grid; grid-template-columns:2fr repeat(3,1fr); font-size:12.5px; font-variant-numeric:tabular-nums;">
+            <sc-for list="{{ tableCells }}" as="cell" hint-placeholder-count="24">
               <div style="padding:11px 8px; border-bottom:1px solid #EDEBF4; color: {{ cell.color }}; font-weight: {{ cell.weight }}; text-align: {{ cell.align }};">{{ cell.text }}</div>
             </sc-for>
           </div>
@@ -378,7 +412,7 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;loggedIn&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;로그인 상태&quot;},&quot;heroIntervalSec&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:6,&quot;min&quot;:3,&quot;max&quot;:12,&quot;step&quot;:1,&quot;unit&quot;:&quot;s&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;헤드 슬라이드&quot;},&quot;showDashboardTable&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;성과 대시보드&quot;},&quot;autoplayCarousel&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;홍보물 둘러보기&quot;}}">
 class Component extends DCLogic {
-  state = { idx: 0, openFaq: 0, slide: 0, tab: 0, loggedIn: null };
+  state = { idx: 0, openFaq: 0, slide: 0, tab: 1, loggedIn: null, nav: null, range: 2 };
 
   componentDidMount() {
     const sec = this.props.heroIntervalSec ?? 6;
@@ -420,12 +454,12 @@ class Component extends DCLogic {
   renderVals() {
     // API가 주는 사진 배열 — 장수 제한 없이 그대로 순환, 순서는 무작위
     const heroPool = [
-      { bg: 'linear-gradient(165deg,#8FB0DC,#5E7FB0 52%,#E3CDB4)', caption: '고창 병바위 · 낮' },
-      { bg: 'linear-gradient(170deg,#2A1147,#7A2E6B 58%,#E8908A)', caption: '진주 남강유등축제 · 야경' },
-      { bg: 'linear-gradient(165deg,#BFD3B6,#7FA07A 55%,#E8DCA8)', caption: '순천만 갈대밭 · 낮' },
-      { bg: 'linear-gradient(175deg,#101828,#2E3A55 56%,#C9758F)', caption: '부산 광안리 · 노을' },
-      { bg: 'linear-gradient(165deg,#DCC6A8,#B08E6A 55%,#7A5C46)', caption: '경주 황리단길 · 낮' },
-      { bg: 'linear-gradient(175deg,#0E1F3A,#28527A 56%,#DCE9F2)', caption: '평창 대관령 · 새벽' }
+      { bg: 'linear-gradient(165deg,#8FB0DC,#5E7FB0 52%,#E3CDB4)', caption: '전라북도 고창군 · 병바위' },
+      { bg: 'linear-gradient(170deg,#2A1147,#7A2E6B 58%,#E8908A)', caption: '경상남도 진주시 · 남강유등축제' },
+      { bg: 'linear-gradient(165deg,#BFD3B6,#7FA07A 55%,#E8DCA8)', caption: '전라남도 순천시 · 순천만 갈대밭' },
+      { bg: 'linear-gradient(175deg,#101828,#2E3A55 56%,#C9758F)', caption: '부산광역시 수영구 · 광안리해수욕장' },
+      { bg: 'linear-gradient(165deg,#DCC6A8,#B08E6A 55%,#7A5C46)', caption: '경상북도 경주시 · 황리단길' },
+      { bg: 'linear-gradient(175deg,#0E1F3A,#28527A 56%,#DCE9F2)', caption: '강원특별자치도 평창군 · 대관령' }
     ];
     if (!this.heroOrder) {
       this.heroOrder = heroPool.map((_, i) => i);
@@ -448,41 +482,61 @@ class Component extends DCLogic {
     }));
     const heroCaption = heroSrc[slide].caption;
 
-    // 형식이 1:1 / 9:16 두 가지뿐이라 탭으로 나눠 한 화면에 같은 비율만 놓는다
+    // 형식 3종 — 문구 4:3 / 카드뉴스 1:1 / 숏폼 9:16. 문구도 관광공사 원본 사진을 가진다
+    const copySrc = [
+      { title: '유등에 불이 켜지는\n저녁 일곱 시', author: '진주시청 홍보팀', bg: 'linear-gradient(165deg,#2A1147,#7A2E6B 60%,#E8908A)' },
+      { title: '가을 억새가\n먼저 눕는 언덕', author: '순천시청 관광과', bg: 'linear-gradient(165deg,#1D3A34,#4E7F6A 60%,#DBC98F)' },
+      { title: '바위 아래 정자에서\n쉬어 가는 길', author: '고창군청 문화관광과', bg: 'linear-gradient(165deg,#8FB0DC,#5E7FB0 52%,#E3CDB4)' },
+      { title: '눈이 오면\n문을 여는 온천', author: '평창군청 관광정책과', bg: 'linear-gradient(165deg,#152B45,#3E7397 60%,#DCE9F2)' },
+      { title: '골목마다 남은\n천년의 흔적', author: '경주시청 관광컨벤션과', bg: 'linear-gradient(165deg,#DCC6A8,#B08E6A 55%,#7A5C46)' },
+      { title: '해안 절벽 위\n작은 등대', author: '영덕군청 문화관광과', bg: 'linear-gradient(165deg,#B9D0E8,#6E8FB5 55%,#E8DCC2)' },
+      { title: '연꽃이 물을\n덮는 여름', author: '부여군청 관광과', bg: 'linear-gradient(165deg,#C9DDB6,#7FA07A 55%,#E8DCA8)' },
+      { title: '동백이 지기 전에\n걷는 해안길', author: '거제시청 관광과', bg: 'linear-gradient(165deg,#E8B6BC,#A8586E 55%,#3E4A63)' }
+    ];
     const cardSrc = [
-      { title: '유등에 불이 켜지는\n저녁 일곱 시', place: '진주 남강유등축제', bg: 'linear-gradient(165deg,#2A1147,#7A2E6B 60%,#E8908A)' },
-      { title: '가을 억새가\n먼저 눕는 언덕', place: '순천만 갈대밭', bg: 'linear-gradient(165deg,#1D3A34,#4E7F6A 60%,#DBC98F)' },
-      { title: '바위 아래 정자에서\n쉬어 가는 길', place: '고창 병바위', bg: 'linear-gradient(165deg,#8FB0DC,#5E7FB0 52%,#E3CDB4)' },
-      { title: '눈이 오면\n문을 여는 온천', place: '평창 대관령', bg: 'linear-gradient(165deg,#152B45,#3E7397 60%,#DCE9F2)' },
-      { title: '골목마다 남은\n천년의 흔적', place: '경주 황리단길', bg: 'linear-gradient(165deg,#DCC6A8,#B08E6A 55%,#7A5C46)' },
-      { title: '해안 절벽 위\n작은 등대', place: '영덕 창포말', bg: 'linear-gradient(165deg,#B9D0E8,#6E8FB5 55%,#E8DCC2)' },
-      { title: '연꽃이 물을\n덮는 여름', place: '부여 궁남지', bg: 'linear-gradient(165deg,#C9DDB6,#7FA07A 55%,#E8DCA8)' }
+      { title: '유등 축제\n관람 안내', author: '진주시청 홍보팀', bg: 'linear-gradient(165deg,#2A1147,#7A2E6B 60%,#E8908A)' },
+      { title: '갈대밭 산책\n코스 지도', author: '순천시청 관광과', bg: 'linear-gradient(165deg,#1D3A34,#4E7F6A 60%,#DBC98F)' },
+      { title: '병바위 둘레\n세 시간 코스', author: '고창군청 문화관광과', bg: 'linear-gradient(165deg,#8FB0DC,#5E7FB0 52%,#E3CDB4)' },
+      { title: '겨울 대관령\n준비물 안내', author: '평창군청 관광정책과', bg: 'linear-gradient(165deg,#152B45,#3E7397 60%,#DCE9F2)' },
+      { title: '황리단길\n반나절 코스', author: '경주시청 관광컨벤션과', bg: 'linear-gradient(165deg,#DCC6A8,#B08E6A 55%,#7A5C46)' },
+      { title: '창포말 등대\n일출 시각표', author: '영덕군청 문화관광과', bg: 'linear-gradient(165deg,#B9D0E8,#6E8FB5 55%,#E8DCC2)' },
+      { title: '궁남지 연꽃\n개화 시기', author: '부여군청 관광과', bg: 'linear-gradient(165deg,#C9DDB6,#7FA07A 55%,#E8DCA8)' },
+      { title: '거제 동백\n포토존 다섯', author: '거제시청 관광과', bg: 'linear-gradient(165deg,#E8B6BC,#A8586E 55%,#3E4A63)' }
     ];
     const shortSrc = [
-      { title: '해 지는 순간에만\n열리는 야시장', place: '부산 광안리', bg: 'linear-gradient(180deg,#1B2340,#3F4C77 55%,#C0708F)' },
-      { title: '첫차보다 이른\n새벽 시장 풍경', place: '대구 서문시장', bg: 'linear-gradient(180deg,#161C31,#37456A 60%,#9FB0CC)' },
-      { title: '봄이 먼저 닿는\n남쪽 섬 둘레길', place: '통영 한산도', bg: 'linear-gradient(180deg,#153A2E,#3E7A5C 58%,#E4D79B)' },
-      { title: '불꽃이 강을\n건너는 밤', place: '여수 밤바다', bg: 'linear-gradient(180deg,#0E1F3A,#28527A 56%,#DCE9F2)' },
-      { title: '억새 사이로\n걷는 한 시간', place: '정선 민둥산', bg: 'linear-gradient(180deg,#1D3A34,#4E7F6A 60%,#DBC98F)' },
-      { title: '노을이 가장\n오래 남는 곳', place: '태안 꽃지', bg: 'linear-gradient(180deg,#2A1B33,#7A4A63 58%,#EBA98C)' },
-      { title: '눈길 끝에\n남은 발자국', place: '평창 선자령', bg: 'linear-gradient(180deg,#152B45,#4E7EA3 60%,#E7F0F6)' }
+      { title: '해 지는 순간에만\n열리는 야시장', author: '부산 수영구청 관광과', bg: 'linear-gradient(180deg,#1B2340,#3F4C77 55%,#C0708F)' },
+      { title: '첫차보다 이른\n새벽 시장 풍경', author: '대구 중구청 관광과', bg: 'linear-gradient(180deg,#161C31,#37456A 60%,#9FB0CC)' },
+      { title: '봄이 먼저 닿는\n남쪽 섬 둘레길', author: '통영시청 관광과', bg: 'linear-gradient(180deg,#153A2E,#3E7A5C 58%,#E4D79B)' },
+      { title: '불꽃이 강을\n건너는 밤', author: '여수시청 관광과', bg: 'linear-gradient(180deg,#0E1F3A,#28527A 56%,#DCE9F2)' },
+      { title: '억새 사이로\n걷는 한 시간', author: '정선군청 관광문화과', bg: 'linear-gradient(180deg,#1D3A34,#4E7F6A 60%,#DBC98F)' },
+      { title: '노을이 가장\n오래 남는 곳', author: '태안군청 관광진흥과', bg: 'linear-gradient(180deg,#2A1B33,#7A4A63 58%,#EBA98C)' },
+      { title: '눈길 끝에\n남은 발자국', author: '평창군청 관광정책과', bg: 'linear-gradient(180deg,#152B45,#4E7EA3 60%,#E7F0F6)' },
+      { title: '해무가 걷히면\n보이는 다리', author: '목포시청 관광과', bg: 'linear-gradient(180deg,#101A2E,#2E4A70 58%,#B8CBDD)' }
     ];
-    const tab = this.state.tab ?? 0;
-    const isCard = tab === 0;
-    const reelSrc = isCard ? cardSrc : shortSrc;
-    const tabs = ['카드뉴스 1:1', '숏폼 9:16'].map((label, i) => ({
-      label,
+
+    // 탭을 바꾸면 카드 높이가 달라진다 — 258px 고정 폭에 비율만 갈아 끼우고
+    // 레일 컨테이너 높이를 형식별 상수로 두어 420ms 안에 부드럽게 자란다
+    const FORMATS = [
+      { label: '문구 4:3', src: copySrc, ratio: '4/3', size: '1440×1080', rail: '235px' },
+      { label: '카드뉴스 1:1', src: cardSrc, ratio: '1/1', size: '1080×1080', rail: '299px' },
+      { label: '숏폼 9:16', src: shortSrc, ratio: '9/16', size: '1080×1920', rail: '500px' }
+    ];
+    const tab = Math.min(this.state.tab ?? 0, FORMATS.length - 1);
+    const fmt = FORMATS[tab];
+    const tabs = FORMATS.map((f, i) => ({
+      label: f.label,
       bg: tab === i ? '#191527' : 'transparent',
       color: tab === i ? '#FFFFFF' : '#6B6780',
       go: () => this.setState({ tab: i, idx: 0 })
     }));
-    const reels = reelSrc.map(r => ({
+    const reels = fmt.src.map(r => ({
       title: r.title,
-      place: r.place,
+      author: r.author,
       bg: r.bg,
-      ratio: isCard ? '1/1' : '9/16',
-      size: isCard ? '1024×1024' : '1080×1920'
+      ratio: fmt.ratio,
+      size: fmt.size
     }));
+
     const step = 280;
     const visible = 4; // 1240 - 88 패딩 안에서 258px 카드 + 22px 간격으로 보이는 장수
     const maxIdx = Math.max(0, reels.length - visible);
@@ -503,26 +557,30 @@ class Component extends DCLogic {
       top: 'calc(' + pos[i][1] + ' - 26px)'
     }));
 
-    const kpis = [
-      { label: '좋아요', value: '104,281' },
-      { label: '댓글', value: '12,940' },
-      { label: '저장', value: '21,376' },
-      { label: '공유', value: '14,536' },
-      { label: '팔로워 증가', value: '+3,182' },
-      { label: '프로필 방문', value: '48,715' }
+    // 서버가 주는 지표는 조회 수 · 좋아요 · 구독자 세 가지뿐이다
+    const RANGES = [
+      { label: '최근 7일', range: '2026.09.01 – 09.07', totals: ['486,120', '25,904', '92,418'] },
+      { label: '최근 14일', range: '2026.08.25 – 09.07', totals: ['912,663', '49,271', '94,006'] },
+      { label: '최근 30일', range: '2026.08.09 – 09.07', totals: ['1,969,445', '104,281', '96,530'] }
     ];
-
+    const rangeIdx = this.state.range ?? 2;
+    const cur = RANGES[rangeIdx];
+    const ranges = RANGES.map((r, i) => ({
+      label: r.label,
+      bg: rangeIdx === i ? '#FFFFFF' : 'transparent',
+      fg: rangeIdx === i ? '#191527' : '#78748A',
+      go: () => this.setState({ range: i })
+    }));
     const budgets = [
-      { label: '총 조회 수', value: '1,969,445', color: '#191527', bg: '#F5F3FF' },
-      { label: '총 참여 수', value: '153,133', color: '#191527', bg: '#EDF4FF' },
-      { label: '평균 참여율', value: '7.78%', color: '#5B3BE0', bg: '#FFF1F7' }
+      { label: '총 조회 수', value: cur.totals[0], color: '#191527', bg: '#F5F3FF' },
+      { label: '총 좋아요', value: cur.totals[1], color: '#191527', bg: '#EDF4FF' },
+      { label: '총 구독자', value: cur.totals[2], color: '#5B3BE0', bg: '#FFF1F7' }
     ];
 
     const donuts = [
       { label: '채널별 조회 수', gradient: 'conic-gradient(#7C5CFF 0 42%, #FF7FB0 42% 68%, #5AA9FF 68% 86%, #E1DEF0 86% 100%)' },
-      { label: '채널별 좋아요', gradient: 'conic-gradient(#5AA9FF 0 38%, #FFC4DC 38% 62%, #7C5CFF 62% 100%)' },
-      { label: '채널별 댓글', gradient: 'conic-gradient(#5AA9FF 0 46%, #FF7FB0 46% 74%, #B7A5FF 74% 100%)' },
-      { label: '형식별 조회 수', gradient: 'conic-gradient(#7C5CFF 0 44%, #5AA9FF 44% 72%, #FFC4DC 72% 100%)' }
+      { label: '채널별 좋아요', gradient: 'conic-gradient(#5AA9FF 0 38%, #FFC4DC 38% 62%, #7C5CFF 62% 82%, #E1DEF0 82% 100%)' },
+      { label: '채널별 구독자', gradient: 'conic-gradient(#7C5CFF 0 44%, #5AA9FF 44% 72%, #FFC4DC 72% 90%, #E1DEF0 90% 100%)' }
     ];
 
     const barVals = [62, 48, 90, 74, 38, 55, 100, 81, 44, 67, 30, 58];
@@ -532,12 +590,12 @@ class Component extends DCLogic {
     }));
 
     const rows = [
-      ['채널', '조회 수', '좋아요', '댓글', '공유', '참여율'],
-      ['인스타그램', '812,406', '48,920', '5,841', '6,204', '7.51%'],
-      ['유튜브', '624,118', '31,447', '4,206', '3,918', '6.34%'],
-      ['페이스북', '341,690', '15,832', '1,974', '2,806', '5.98%'],
-      ['X', '191,231', '8,082', '919', '1,608', '5.55%'],
-      ['합계', '1,969,445', '104,281', '12,940', '14,536', '7.78%']
+      ['채널', '조회 수', '좋아요', '구독자'],
+      ['인스타그램', '812,406', '48,920', '38,204'],
+      ['유튜브', '624,118', '31,447', '31,918'],
+      ['페이스북', '341,690', '15,832', '18,806'],
+      ['X', '191,231', '8,082', '7,602'],
+      ['합계', '1,969,445', '104,281', '96,530']
     ];
     const tableCells = [];
     rows.forEach((r, ri) => r.forEach((text, ci) => tableCells.push({
@@ -548,7 +606,7 @@ class Component extends DCLogic {
     })));
 
     const faqSrc = [
-      { q: 'AI 사진 편집 기능이 있나요?', a: '한국관광공사 오픈 API에서 받아온 원본 사진을 채널 규격에 맞게 자동으로 잘라내고 밝기와 색을 보정합니다. 인물이나 배경을 새로 만들어내는 생성 편집은 v1.0에서 지원 예정입니다.' },
+      { q: '사진은 어떻게 처리되나요?', a: '한국관광공사 오픈 API에서 받아온 원본 사진을 채널 규격에 맞게 자동으로 잘라냅니다. 색 보정이나 생성 편집은 하지 않습니다.' },
       { q: '만들어진 문구를 직접 수정할 수 있나요?', a: '검수 단계에서 문구, 해시태그, 카드뉴스 문안을 모두 수정할 수 있습니다. 담당자가 승인하기 전에는 어떤 채널로도 배포되지 않습니다.' },
       { q: '어떤 채널로 바로 배포되나요?', a: '인스타그램, 유튜브, 페이스북, X를 지원하며 계정을 한 번 연결하면 이후에는 채널을 선택해 한 번에 내보낼 수 있습니다.' },
       { q: '숏폼 영상은 얼마나 걸리나요?', a: '카드뉴스 생성 후 대본과 자막, 음성을 이어 붙여 15초 분량 영상을 평균 2분 안에 완성합니다.' }
@@ -561,6 +619,40 @@ class Component extends DCLogic {
       toggle: () => this.setState(s => ({ openFaq: s.openFaq === i ? -1 : i }))
     }));
 
+    const navSrc = {
+      workspace: {
+        label: '워크스페이스', href: '#workspace', aria: '워크스페이스 하위 메뉴',
+        items: [{ label: '성과', href: '#dashboard' }]
+      },
+      feed: {
+        label: '피드', href: '#feed', aria: '피드 하위 메뉴',
+        items: [
+          { label: '내 피드', href: '#feed/mine' },
+          { label: '전체 피드', href: '#feed/all' }
+        ]
+      }
+    };
+    const navGroup = key => {
+      const g = navSrc[key];
+      const isOpen = this.state.nav === key;
+      const set = v => this.setState({ nav: v ? key : null });
+      return [{
+        label: g.label, href: g.href, aria: g.aria, isOpen,
+        expanded: isOpen ? 'true' : 'false',
+        labelColor: isOpen ? '#14121C' : '#78748A',
+        labelWeight: isOpen ? 600 : 500,
+        caret: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+        open: () => set(true),
+        close: () => set(false),
+        toggle: () => set(!isOpen),
+        onKey: e => {
+          if (e.key === 'Escape') set(false);
+          if (e.key === 'ArrowDown') { e.preventDefault(); set(true); }
+        },
+        items: g.items.map(it => ({ label: it.label, href: it.href }))
+      }];
+    };
+
     const isIn = this.state.loggedIn ?? (this.props.loggedIn ?? false);
 
     return {
@@ -569,18 +661,23 @@ class Component extends DCLogic {
       login: () => this.setState({ loggedIn: true }),
       landingFacts: [
         { text: '한국관광공사 오픈 API 연동' },
-        { text: '카드뉴스 1:1 · 숏폼 9:16 자동 생성' },
+        { text: '문구 · 카드뉴스 · 숏폼 자동 생성' },
         { text: '검수 후 4개 채널 동시 배포' }
       ],
       logout: () => this.setState({ loggedIn: false }),
       heroSlides,
       heroDots,
       heroCaption,
+      navWorkspace: navGroup('workspace'),
+      navFeed: navGroup('feed'),
       tabs,
+      railHeight: fmt.rail,
+      ranges,
+      rangeLabel: cur.range,
       reels: reels.map(r => ({
         bg: r.bg,
         ratio: r.ratio,
-        place: r.place,
+        author: r.author,
         size: r.size,
         line1: r.title.split('\n')[0],
         line2: r.title.split('\n')[1]
@@ -588,7 +685,6 @@ class Component extends DCLogic {
       trackOffset: (-idx * step) + 'px',
       dots,
       channelDots,
-      kpis,
       budgets,
       donuts,
       bars,

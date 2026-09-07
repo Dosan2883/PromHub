@@ -20,7 +20,7 @@
   @keyframes screenIn { from { opacity:0; transform:scale(1.012); } to { opacity:1; transform:none; } }
   @keyframes panelIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
 </style>
-<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#EFEAFF"/><rect x="52" y="58" width="96" height="20" rx="8" fill="#FFFFFF"/><rect x="52" y="88" width="96" height="20" rx="8" fill="#FFFFFF"/><rect x="52" y="122" width="96" height="22" rx="9" fill="#7C5CFF"/><text x="100" y="42" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="700" fill="#241E3A">PromHub Auth</text></svg></template>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#EFEAFF"/><rect x="52" y="58" width="96" height="20" rx="8" fill="#FFFFFF"/><rect x="52" y="88" width="96" height="20" rx="8" fill="#FFFFFF"/><rect x="52" y="122" width="96" height="22" rx="9" fill="#7C5CFF"/><text x="100" y="42" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#241E3A">Auth v2</text></svg></template>
 </helmet>
 <div style="width:100%; min-height:100vh; display:grid; grid-template-columns:1.05fr 1fr; color:#14121C; background:#FFFFFF; background-image:radial-gradient(120% 62% at 4% -6%, #E9E2FF 0%, rgba(233,226,255,0) 58%), radial-gradient(110% 58% at 98% -4%, #FFE4EF 0%, rgba(255,228,239,0) 56%), radial-gradient(90% 46% at 50% 8%, #EAF1FF 0%, rgba(234,241,255,0) 62%), radial-gradient(140% 40% at 50% 104%, #F3EEFF 0%, rgba(243,238,255,0) 60%);">
 
@@ -43,7 +43,7 @@
         <sc-for list="{{ landingFacts }}" as="f" hint-placeholder-count="3">
           <div style="display:flex; align-items:center; gap:10px;">
             <span style="width:6px; height:6px; border-radius:50%; background:#C3B0FF; flex:0 0 auto;"></span>
-            <span style="font-size:13.5px; color:rgba(255,255,255,0.86); text-shadow:0 1px 8px rgba(8,5,20,0.6);">{{ f.text }}</span>
+            <span style="white-space:nowrap; font-size:13.5px; color:rgba(255,255,255,0.86); text-shadow:0 1px 8px rgba(8,5,20,0.6);">{{ f.text }}</span>
           </div>
         </sc-for>
       </div>
@@ -113,13 +113,17 @@
             로그인으로 돌아가기
           </a>
           <h1 style="margin:20px 0 0; font-size:27px; font-weight:800; letter-spacing:-0.03em; color:#191527;">비밀번호 찾기</h1>
-          <p style="margin:10px 0 0; font-size:14.5px; line-height:1.75; color:#5F5B72;">가입한 이메일로 재설정 링크를 보내드립니다.</p>
-          <div style="margin-top:26px; display:flex; flex-direction:column; gap:7px;">
-            <label style="font-size:12.5px; font-weight:600; color:#6E6986;">이메일</label>
-            <input type="email" value="{{ email }}" onChange="{{ onEmail }}" placeholder="name@organization.go.kr" style="height:48px; padding:0 15px; font-size:14px; color:#14121C; border-radius:12px; background:#FCFCFE; outline:none; transition:all 200ms ease; border: 1px solid {{ forgotBorder }};" style-focus="border:1px solid #7C5CFF; background:#FFFFFF; box-shadow:0 0 0 3px rgba(124,92,255,0.12);" />
-            <sc-if value="{{ forgotError }}" hint-placeholder-val="{{ false }}">
-              <span style="font-size:12px; font-weight:500; color:#C0417B;">{{ forgotError }}</span>
-            </sc-if>
+          <p style="margin:10px 0 0; font-size:14.5px; line-height:1.75; color:#5F5B72;">아이디와 가입한 이메일을 입력하면 재설정 링크를 보내드립니다.</p>
+          <div style="margin-top:26px; display:flex; flex-direction:column; gap:16px;">
+            <sc-for list="{{ forgotFields }}" as="f" hint-placeholder-count="2">
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                <label style="font-size:12.5px; font-weight:600; color:#6E6986;">{{ f.label }}</label>
+                <input type="{{ f.type }}" value="{{ f.value }}" onChange="{{ f.onChange }}" placeholder="{{ f.ph }}" style="height:48px; padding:0 15px; font-size:14px; color:#14121C; border-radius:12px; background:#FCFCFE; outline:none; transition:all 200ms ease; border: 1px solid {{ f.border }};" style-focus="border:1px solid #7C5CFF; background:#FFFFFF; box-shadow:0 0 0 3px rgba(124,92,255,0.12);" />
+                <sc-if value="{{ f.error }}" hint-placeholder-val="{{ false }}">
+                  <span style="font-size:12px; font-weight:500; color:#C0417B;">{{ f.error }}</span>
+                </sc-if>
+              </div>
+            </sc-for>
           </div>
           <button onClick="{{ submitForgot }}" style="margin-top:24px; width:100%; height:52px; border:0; border-radius:14px; background:linear-gradient(120deg,#7C5CFF,#9B6BFF); color:#FFFFFF; font-size:15.5px; font-weight:700; white-space:nowrap; cursor:pointer; box-shadow:0 14px 32px rgba(124,92,255,0.38); transition:all 220ms ease;" style-hover="transform:translateY(-2px); box-shadow:0 18px 40px rgba(124,92,255,0.48);">재설정 링크 보내기</button>
         </div>
@@ -139,22 +143,10 @@
       <sc-if value="{{ isSignup }}" hint-placeholder-val="{{ false }}">
         <div style="animation:panelIn 460ms cubic-bezier(0.22,0.7,0.2,1) both;">
           <h1 style="margin:0; font-size:27px; font-weight:800; letter-spacing:-0.03em; color:#191527;">회원가입</h1>
-          <p style="margin:10px 0 0; font-size:14.5px; line-height:1.75; color:#5F5B72;">{{ stepSub }}</p>
+          <p style="margin:10px 0 0; font-size:14.5px; line-height:1.75; color:#5F5B72;">담당 지자체를 선택하고 계정을 만드세요.</p>
 
-          <div style="margin-top:24px; display:flex; align-items:center; gap:10px;">
-            <sc-for list="{{ steps }}" as="s" hint-placeholder-count="2">
-              <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
-                <div style="height:3px; border-radius:999px; transition:background 260ms ease; background: {{ s.bar }};"></div>
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <span style="font-family:ui-monospace,Menlo,monospace; font-size:11.5px; font-weight:700; letter-spacing:0.08em; color: {{ s.num }};">{{ s.no }}</span>
-                  <span style="font-size:12.5px; font-weight:600; color: {{ s.fg }};">{{ s.label }}</span>
-                </div>
-              </div>
-            </sc-for>
-          </div>
-
-          <div style="margin-top:24px; display:flex; flex-direction:column; gap:16px;">
-            <sc-for list="{{ signupFields }}" as="f" hint-placeholder-count="4">
+          <div style="margin-top:26px; display:flex; flex-direction:column; gap:16px;">
+            <sc-for list="{{ signupTop }}" as="f" hint-placeholder-count="4">
               <div style="display:flex; flex-direction:column; gap:7px;">
                 <label style="font-size:12.5px; font-weight:600; color:#6E6986;">{{ f.label }}</label>
                 <input type="{{ f.type }}" value="{{ f.value }}" onChange="{{ f.onChange }}" placeholder="{{ f.ph }}" style="height:48px; padding:0 15px; font-size:14px; color:#14121C; border-radius:12px; background:#FCFCFE; outline:none; transition:all 200ms ease; border: 1px solid {{ f.border }};" style-focus="border:1px solid #7C5CFF; background:#FFFFFF; box-shadow:0 0 0 3px rgba(124,92,255,0.12);" />
@@ -166,32 +158,56 @@
                 </sc-if>
               </div>
             </sc-for>
-          </div>
 
-          <sc-if value="{{ isStep2 }}" hint-placeholder-val="{{ false }}">
-            <div style="margin-top:20px; padding:16px 18px; border:1px solid #E1DDF0; border-radius:14px; background:#F5F3FF;">
-              <div onClick="{{ toggleAgree }}" style="display:flex; align-items:flex-start; gap:10px; cursor:pointer;">
-                <span style="margin-top:2px; width:18px; height:18px; border-radius:6px; flex:0 0 auto; display:flex; align-items:center; justify-content:center; transition:all 180ms ease; border: 1px solid {{ agreeBorder }}; background: {{ agreeBg }};">
-                  <svg width="10" height="10" viewBox="0 0 10 10" style="display:block; opacity: {{ agreeCheck }};"><path d="M1.6 5.2 L3.9 7.4 L8.4 2.6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                </span>
-                <span style="font-size:13px; line-height:1.7; color:#3A3648;">이용약관 및 개인정보 처리방침에 동의합니다. <span style="color:#C0417B; font-weight:700;">(필수)</span></span>
+            <div style="display:flex; flex-direction:column; gap:7px;">
+              <label style="font-size:12.5px; font-weight:600; color:#6E6986;">담당 지자체</label>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <sc-for list="{{ regionSelects }}" as="r" hint-placeholder-count="2">
+                  <div style="position:relative;">
+                    <select value="{{ r.value }}" onChange="{{ r.onChange }}" disabled="{{ r.disabled }}" style="width:100%; height:48px; padding:0 36px 0 15px; font-size:14px; border-radius:12px; outline:none; appearance:none; cursor:pointer; transition:all 200ms ease; color: {{ r.fg }}; background: {{ r.bg }}; border: 1px solid {{ r.border }};" style-focus="border:1px solid #7C5CFF; box-shadow:0 0 0 3px rgba(124,92,255,0.12);">
+                      <sc-for list="{{ r.options }}" as="o" hint-placeholder-count="4">
+                        <option value="{{ o.value }}">{{ o.label }}</option>
+                      </sc-for>
+                    </select>
+                    <span style="position:absolute; right:14px; top:19px; pointer-events:none; color:#8F8BA1;">
+                      <svg width="11" height="11" viewBox="0 0 12 12" style="display:block;"><path d="M2.4 4.4 L6 8 L9.6 4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    </span>
+                  </div>
+                </sc-for>
               </div>
-              <div style="margin-top:10px; padding-left:28px; display:flex; align-items:center; gap:14px;">
-                <a href="#terms" style="font-size:12.5px; font-weight:600; color:#6B6780;" style-hover="color:#6E4BFF;">이용약관 보기</a>
-                <a href="#privacy" style="font-size:12.5px; font-weight:600; color:#6B6780;" style-hover="color:#6E4BFF;">개인정보 처리방침 보기</a>
-              </div>
-              <sc-if value="{{ agreeError }}" hint-placeholder-val="{{ false }}">
-                <span style="margin-top:10px; display:block; padding-left:28px; font-size:12px; font-weight:500; color:#C0417B;">{{ agreeError }}</span>
+              <sc-if value="{{ regionError }}" hint-placeholder-val="{{ false }}">
+                <span style="font-size:12px; font-weight:500; color:#C0417B;">{{ regionError }}</span>
               </sc-if>
             </div>
-          </sc-if>
 
-          <div style="margin-top:26px; display:flex; align-items:center; gap:10px;">
-            <sc-if value="{{ isStep2 }}" hint-placeholder-val="{{ false }}">
-              <button onClick="{{ backStep }}" style="height:52px; padding:0 22px; border:1px solid #DFDCEC; border-radius:14px; background:#FFFFFF; color:#57536B; font-size:15px; font-weight:600; white-space:nowrap; cursor:pointer; transition:all 220ms ease;" style-hover="border:1px solid #7C5CFF; color:#7C5CFF;">이전</button>
-            </sc-if>
-            <button onClick="{{ submitSignup }}" style="flex:1; height:52px; border:0; border-radius:14px; background:linear-gradient(120deg,#7C5CFF,#9B6BFF); color:#FFFFFF; font-size:15.5px; font-weight:700; white-space:nowrap; cursor:pointer; box-shadow:0 14px 32px rgba(124,92,255,0.38); transition:all 220ms ease;" style-hover="transform:translateY(-2px); box-shadow:0 18px 40px rgba(124,92,255,0.48);">{{ signupCta }}</button>
+            <sc-for list="{{ signupBottom }}" as="f" hint-placeholder-count="2">
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                <label style="font-size:12.5px; font-weight:600; color:#6E6986;">{{ f.label }}</label>
+                <input type="{{ f.type }}" value="{{ f.value }}" onChange="{{ f.onChange }}" placeholder="{{ f.ph }}" style="height:48px; padding:0 15px; font-size:14px; color:#14121C; border-radius:12px; background:#FCFCFE; outline:none; transition:all 200ms ease; border: 1px solid {{ f.border }};" style-focus="border:1px solid #7C5CFF; background:#FFFFFF; box-shadow:0 0 0 3px rgba(124,92,255,0.12);" />
+                <sc-if value="{{ f.error }}" hint-placeholder-val="{{ false }}">
+                  <span style="font-size:12px; font-weight:500; color:#C0417B;">{{ f.error }}</span>
+                </sc-if>
+              </div>
+            </sc-for>
           </div>
+
+          <div style="margin-top:20px; padding:16px 18px; border:1px solid #E1DDF0; border-radius:14px; background:#F5F3FF;">
+            <div onClick="{{ toggleAgree }}" style="display:flex; align-items:flex-start; gap:10px; cursor:pointer;">
+              <span style="margin-top:2px; width:18px; height:18px; border-radius:6px; flex:0 0 auto; display:flex; align-items:center; justify-content:center; transition:all 180ms ease; border: 1px solid {{ agreeBorder }}; background: {{ agreeBg }};">
+                <svg width="10" height="10" viewBox="0 0 10 10" style="display:block; opacity: {{ agreeCheck }};"><path d="M1.6 5.2 L3.9 7.4 L8.4 2.6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </span>
+              <span style="font-size:13px; line-height:1.7; color:#3A3648;">이용약관 및 개인정보 처리방침에 동의합니다. <span style="color:#C0417B; font-weight:700;">(필수)</span></span>
+            </div>
+            <div style="margin-top:10px; padding-left:28px; display:flex; align-items:center; gap:14px;">
+              <a href="#terms" style="font-size:12.5px; font-weight:600; color:#6B6780;" style-hover="color:#6E4BFF;">이용약관 보기</a>
+              <a href="#privacy" style="font-size:12.5px; font-weight:600; color:#6B6780;" style-hover="color:#6E4BFF;">개인정보 처리방침 보기</a>
+            </div>
+            <sc-if value="{{ agreeError }}" hint-placeholder-val="{{ false }}">
+              <span style="margin-top:10px; display:block; padding-left:28px; font-size:12px; font-weight:500; color:#C0417B;">{{ agreeError }}</span>
+            </sc-if>
+          </div>
+
+          <button onClick="{{ submitSignup }}" style="margin-top:26px; width:100%; height:52px; border:0; border-radius:14px; background:linear-gradient(120deg,#7C5CFF,#9B6BFF); color:#FFFFFF; font-size:15.5px; font-weight:700; white-space:nowrap; cursor:pointer; box-shadow:0 14px 32px rgba(124,92,255,0.38); transition:all 220ms ease;" style-hover="transform:translateY(-2px); box-shadow:0 18px 40px rgba(124,92,255,0.48);">가입 완료</button>
 
           <div style="margin-top:24px; padding-top:22px; border-top:1px solid #E4E1EF; display:flex; align-items:center; justify-content:center; gap:8px; font-size:13.5px; color:#6B6780;">
             <span>이미 계정이 있으신가요?</span>
@@ -225,29 +241,42 @@
 </div>
 
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;initialScreen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;login&quot;,&quot;login-error&quot;,&quot;forgot&quot;,&quot;sent&quot;,&quot;signup1&quot;,&quot;signup2&quot;,&quot;done&quot;],&quot;default&quot;:&quot;login&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;화면&quot;},&quot;showStateSwitcher&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;화면&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;initialScreen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;login&quot;,&quot;login-error&quot;,&quot;forgot&quot;,&quot;sent&quot;,&quot;signup&quot;,&quot;signup-error&quot;,&quot;done&quot;],&quot;default&quot;:&quot;login&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;화면&quot;},&quot;showStateSwitcher&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;화면&quot;}}">
 const SLIDES = [
-  { bg: 'linear-gradient(150deg,#3B2A6B,#6D4B9E 45%,#C87FA8)', place: '진주 남강', time: '해질녘' },
-  { bg: 'linear-gradient(150deg,#1F3A57,#3E6E9B 48%,#8FC2D8)', place: '순천만 습지', time: '이른 아침' },
-  { bg: 'linear-gradient(150deg,#4A2C4E,#8A4A6E 50%,#E3A0B4)', place: '경주 동궁과 월지', time: '야경' },
-  { bg: 'linear-gradient(150deg,#26364F,#4C6B8A 50%,#A9C4D6)', place: '제주 성산일출봉', time: '일출' },
-  { bg: 'linear-gradient(150deg,#3A2F1F,#7A5C33 48%,#D6B483)', place: '안동 하회마을', time: '오후' },
-  { bg: 'linear-gradient(150deg,#2A2145,#5B4494 46%,#A98FD6)', place: '서울 남산', time: '블루아워' },
+  { bg: 'linear-gradient(150deg,#3B2A6B,#6D4B9E 45%,#C87FA8)', caption: '경상남도 진주시 · 남강유등축제' },
+  { bg: 'linear-gradient(150deg,#1F3A57,#3E6E9B 48%,#8FC2D8)', caption: '전라남도 순천시 · 순천만 갈대밭' },
+  { bg: 'linear-gradient(150deg,#4A2C4E,#8A4A6E 50%,#E3A0B4)', caption: '경상북도 경주시 · 동궁과 월지' },
+  { bg: 'linear-gradient(150deg,#26364F,#4C6B8A 50%,#A9C4D6)', caption: '제주특별자치도 · 성산일출봉' },
+  { bg: 'linear-gradient(150deg,#3A2F1F,#7A5C33 48%,#D6B483)', caption: '경상북도 안동시 · 하회마을' },
+  { bg: 'linear-gradient(150deg,#2A2145,#5B4494 46%,#A98FD6)', caption: '서울특별시 중구 · 남산' },
 ];
 
 const FACTS = [
   '한국관광공사 오픈 API 연동',
-  '카드뉴스 1:1 · 숏폼 9:16 자동 생성',
+  '문구 · 카드뉴스 · 숏폼 자동 생성',
   '검수 후 4개 채널 동시 배포',
 ];
+
+// 시·도 → 시·군·구. 실제 구현에서는 행정표준코드 전체 목록을 붙인다
+const REGIONS = {
+  '경상남도': ['진주시', '통영시', '거제시', '김해시', '창원시', '남해군'],
+  '전라남도': ['순천시', '여수시', '목포시', '담양군', '보성군'],
+  '경상북도': ['경주시', '안동시', '영덕군', '포항시', '문경시'],
+  '강원특별자치도': ['평창군', '강릉시', '속초시', '정선군', '춘천시'],
+  '전북특별자치도': ['고창군', '전주시', '남원시', '부안군'],
+  '충청남도': ['부여군', '태안군', '공주시', '보령시'],
+  '부산광역시': ['수영구', '해운대구', '영도구', '중구'],
+  '대구광역시': ['중구', '수성구', '달성군'],
+  '제주특별자치도': ['제주시', '서귀포시'],
+};
 
 const STATE_TABS = [
   { key: 'login', label: '로그인' },
   { key: 'login-error', label: '로그인 에러' },
   { key: 'forgot', label: '비밀번호 찾기' },
   { key: 'sent', label: '메일 발송' },
-  { key: 'signup1', label: '가입 01' },
-  { key: 'signup2', label: '가입 02' },
+  { key: 'signup', label: '회원가입' },
+  { key: 'signup-error', label: '가입 에러' },
   { key: 'done', label: '가입 완료' },
 ];
 
@@ -255,8 +284,10 @@ class Component extends DCLogic {
   state = {
     screen: null,
     slide: 0,
-    email: '', pw: '', keep: true,
-    name: '', org: '', tel: '', region: '', agree: false, pw2: '',
+    userId: '', pw: '', pw2: '', keep: true,
+    email: '', name: '', org: '', tel: '',
+    sido: '', sigungu: '',
+    agree: false,
     errors: {}, banner: '',
   };
 
@@ -275,10 +306,26 @@ class Component extends DCLogic {
 
   go(screen) {
     const preset = {
-      'login-error': { email: 'jinju.tour@korea.kr', pw: '1234', errors: { pw: '비밀번호가 올바르지 않습니다.' }, banner: '이메일 또는 비밀번호가 일치하지 않습니다. 5회 연속 실패하면 계정이 잠깁니다.' },
-      'signup2': { name: '김도현', email: 'jinju.tour@korea.kr', errors: {}, banner: '' },
+      'login-error': {
+        userId: 'jinju_promo', pw: '1234',
+        errors: { pw: '비밀번호가 올바르지 않습니다.' },
+        banner: '아이디 또는 비밀번호가 일치하지 않습니다. 5회 연속 실패하면 계정이 잠깁니다.',
+      },
+      'signup-error': {
+        userId: 'jinju', pw: '1234', pw2: '12345', name: '김도현',
+        email: 'jinju.tour@korea.kr', org: '', tel: '', sido: '경상남도', sigungu: '',
+        agree: false,
+        errors: {
+          userId: '아이디는 6자 이상이어야 합니다.',
+          pw: '비밀번호는 8자 이상이어야 합니다.',
+          pw2: '비밀번호가 일치하지 않습니다.',
+          org: '소속 기관을 입력하세요.',
+          region: '시·군·구를 선택하세요.',
+          agree: '이용약관에 동의해야 가입할 수 있습니다.',
+        },
+      },
     }[screen] || { errors: {}, banner: '' };
-    this.setState({ screen, ...preset });
+    this.setState({ screen: screen === 'signup-error' ? 'signup-error' : screen, ...preset });
   }
 
   field(key, label, type, ph, hint) {
@@ -304,20 +351,17 @@ class Component extends DCLogic {
     const check = on => (on ? { border: '#6E4BFF', bg: '#6E4BFF', check: 1 } : { border: '#DCD9EA', bg: '#FFFFFF', check: 0 });
     const keep = check(this.state.keep);
     const agree = check(this.state.agree);
-    const step2 = sc === 'signup2';
+    const sidoList = Object.keys(REGIONS);
+    const sigunguList = REGIONS[this.state.sido] || [];
+    const regionErr = this.state.errors.region || '';
 
-    const signupFields = step2
-      ? [
-          this.field('org', '소속 기관', 'text', '예) 진주시청 관광진흥과'),
-          this.field('tel', '연락처', 'tel', '010-0000-0000'),
-          this.field('region', '담당 지역', 'text', '예) 경상남도 진주시'),
-        ]
-      : [
-          this.field('email', '이메일', 'email', 'name@organization.go.kr'),
-          this.field('pw', '비밀번호', 'password', '8자 이상, 영문·숫자 조합', '영문과 숫자를 포함해 8자 이상 입력하세요.'),
-          this.field('pw2', '비밀번호 확인', 'password', '비밀번호를 다시 입력'),
-          this.field('name', '담당자명', 'text', '예) 김도현'),
-        ];
+    const selectStyle = (val, disabled) => ({
+      fg: val ? '#14121C' : '#A9A5BC',
+      bg: disabled ? '#F5F4F9' : '#FCFCFE',
+      border: regionErr ? '#E39BBB' : '#DCD9EA',
+    });
+    const sidoStyle = selectStyle(this.state.sido, false);
+    const sigunguStyle = selectStyle(this.state.sigungu, !this.state.sido);
 
     return {
       heroSlides: SLIDES.map((s, i) => ({ bg: s.bg, opacity: i === idx ? 1 : 0, scale: i === idx ? 'scale(1.06)' : 'scale(1)' })),
@@ -326,78 +370,106 @@ class Component extends DCLogic {
         bg: i === idx ? '#FFFFFF' : 'rgba(255,255,255,0.4)',
         go: () => this.setState({ slide: this.order ? this.order.indexOf(i) : 0 }),
       })),
-      heroCaption: cur.place + ' · ' + cur.time,
+      heroCaption: cur.caption,
       landingFacts: FACTS.map(text => ({ text })),
 
       isLogin: sc === 'login' || sc === 'login-error',
       isForgot: sc === 'forgot',
       isSent: sc === 'sent',
-      isSignup: sc === 'signup1' || step2,
-      isStep2: step2,
+      isSignup: sc === 'signup' || sc === 'signup-error',
       isDone: sc === 'done',
 
       loginFields: [
-        this.field('email', '이메일', 'email', 'name@organization.go.kr'),
+        this.field('userId', '아이디', 'text', '아이디 입력'),
         this.field('pw', '비밀번호', 'password', '비밀번호 입력'),
       ],
       loginBanner: this.state.banner,
       keepBorder: keep.border, keepBg: keep.bg, keepCheck: keep.check,
       toggleKeep: () => this.setState(s => ({ keep: !s.keep })),
       submitLogin: () => {
-        const { email, pw } = this.state;
+        const { userId, pw } = this.state;
         const errors = {};
-        if (!email.trim()) errors.email = '이메일을 입력하세요.';
+        if (!userId.trim()) errors.userId = '아이디를 입력하세요.';
         if (!pw) errors.pw = '비밀번호를 입력하세요.';
         if (Object.keys(errors).length) return this.setState({ errors, banner: '' });
-        if (pw.length < 8) return this.setState({ errors: { pw: '비밀번호가 올바르지 않습니다.' }, banner: '이메일 또는 비밀번호가 일치하지 않습니다. 5회 연속 실패하면 계정이 잠깁니다.' });
+        if (pw.length < 8) return this.setState({ errors: { pw: '비밀번호가 올바르지 않습니다.' }, banner: '아이디 또는 비밀번호가 일치하지 않습니다. 5회 연속 실패하면 계정이 잠깁니다.' });
         this.go('done');
       },
 
-      email: this.state.email,
-      onEmail: e => this.setState({ email: e.target.value, errors: {} }),
-      forgotBorder: this.state.errors.email ? '#E39BBB' : '#DCD9EA',
-      forgotError: this.state.errors.email || '',
+      forgotFields: [
+        this.field('userId', '아이디', 'text', '아이디 입력'),
+        this.field('email', '가입 이메일', 'email', 'name@organization.go.kr'),
+      ],
       sentEmail: this.state.email || 'jinju.tour@korea.kr',
       submitForgot: () => {
-        if (!this.state.email.trim()) return this.setState({ errors: { email: '가입한 이메일을 입력하세요.' } });
+        const errors = {};
+        if (!this.state.userId.trim()) errors.userId = '아이디를 입력하세요.';
+        if (!this.state.email.trim()) errors.email = '가입한 이메일을 입력하세요.';
+        if (Object.keys(errors).length) return this.setState({ errors });
         this.go('sent');
       },
 
-      steps: [
-        { no: '01', label: '계정 정보', bar: '#7C5CFF', num: '#5B3BE0', fg: '#241E3A' },
-        { no: '02', label: '담당 정보', bar: step2 ? '#7C5CFF' : '#E1DEF0', num: step2 ? '#5B3BE0' : '#A9A5BC', fg: step2 ? '#241E3A' : '#A9A5BC' },
+      signupTop: [
+        this.field('userId', '아이디', 'text', '영문·숫자 6자 이상', '로그인에 사용할 아이디입니다. 나중에 바꿀 수 없습니다.'),
+        this.field('pw', '비밀번호', 'password', '8자 이상, 영문·숫자 조합'),
+        this.field('pw2', '비밀번호 확인', 'password', '비밀번호를 다시 입력'),
+        this.field('name', '담당자명', 'text', '예) 김도현'),
       ],
-      stepSub: step2 ? '소속과 담당 지역을 알려주세요. 홍보물 추천에 사용됩니다.' : '기관 이메일로 계정을 만드세요.',
-      signupFields,
-      signupCta: step2 ? '가입 완료' : '다음',
+      signupBottom: [
+        this.field('org', '소속 기관', 'text', '예) 진주시청 관광진흥과'),
+        this.field('email', '이메일', 'email', 'name@organization.go.kr'),
+        this.field('tel', '연락처', 'tel', '010-0000-0000'),
+      ],
+
+      regionSelects: [
+        {
+          value: this.state.sido,
+          disabled: false,
+          fg: sidoStyle.fg, bg: sidoStyle.bg, border: sidoStyle.border,
+          options: [{ value: '', label: '시·도 선택' }].concat(sidoList.map(v => ({ value: v, label: v }))),
+          onChange: e => this.setState(s => {
+            const errors = { ...s.errors }; delete errors.region;
+            return { sido: e.target.value, sigungu: '', errors };
+          }),
+        },
+        {
+          value: this.state.sigungu,
+          disabled: !this.state.sido,
+          fg: sigunguStyle.fg, bg: sigunguStyle.bg, border: sigunguStyle.border,
+          options: [{ value: '', label: this.state.sido ? '시·군·구 선택' : '시·도를 먼저 선택' }].concat(sigunguList.map(v => ({ value: v, label: v }))),
+          onChange: e => this.setState(s => {
+            const errors = { ...s.errors }; delete errors.region;
+            return { sigungu: e.target.value, errors };
+          }),
+        },
+      ],
+      regionError: regionErr,
+
       agreeBorder: agree.border, agreeBg: agree.bg, agreeCheck: agree.check,
       agreeError: this.state.errors.agree || '',
       toggleAgree: () => this.setState(s => {
         const errors = { ...s.errors }; delete errors.agree;
         return { agree: !s.agree, errors };
       }),
-      backStep: () => this.setState({ screen: 'signup1', errors: {} }),
       submitSignup: () => {
         const s = this.state;
         const errors = {};
-        if (step2) {
-          if (!s.org.trim()) errors.org = '소속 기관을 입력하세요.';
-          if (!s.tel.trim()) errors.tel = '연락처를 입력하세요.';
-          if (!s.region.trim()) errors.region = '담당 지역을 입력하세요.';
-          if (!s.agree) errors.agree = '이용약관에 동의해야 가입할 수 있습니다.';
-          if (Object.keys(errors).length) return this.setState({ errors });
-          return this.go('done');
-        }
-        if (!s.email.trim()) errors.email = '이메일을 입력하세요.';
+        if (s.userId.trim().length < 6) errors.userId = '아이디는 6자 이상이어야 합니다.';
         if (s.pw.length < 8) errors.pw = '비밀번호는 8자 이상이어야 합니다.';
         if (s.pw !== s.pw2) errors.pw2 = '비밀번호가 일치하지 않습니다.';
         if (!s.name.trim()) errors.name = '담당자명을 입력하세요.';
+        if (!s.org.trim()) errors.org = '소속 기관을 입력하세요.';
+        if (!s.email.trim()) errors.email = '이메일을 입력하세요.';
+        if (!s.tel.trim()) errors.tel = '연락처를 입력하세요.';
+        if (!s.sido) errors.region = '시·도를 선택하세요.';
+        else if (!s.sigungu) errors.region = '시·군·구를 선택하세요.';
+        if (!s.agree) errors.agree = '이용약관에 동의해야 가입할 수 있습니다.';
         if (Object.keys(errors).length) return this.setState({ errors });
-        this.setState({ screen: 'signup2', errors: {} });
+        this.go('done');
       },
 
       goLogin: () => this.go('login'),
-      goSignup: () => this.go('signup1'),
+      goSignup: () => this.go('signup'),
       goForgot: () => this.go('forgot'),
       goHome: () => this.go('login'),
 
