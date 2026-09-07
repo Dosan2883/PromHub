@@ -5382,6 +5382,41 @@ deck 에도 같은 관문이 있어 이 재확인이 그대로 필요했다.
 
 ⚠️ **쓰는 쪽이 갈린다** — 스튜디오는 넷을 다 쓰고([`content-studio.ts:18`](src/features/content-studio/content-studio.ts#L18)), **deck 은 `loadStoredModel`·`storeModel` 둘만** 쓴다([`deck.ts:8`](src/features/deck/deck.ts#L8)). 즉 **deck 은 규칙 ①②③ 을 안 지난다.** 이것이 의도인지(52절이 「저장·무효화가 두 벌이 되는 것」을 막으려 만든 모듈인데 한쪽이 절반만 쓴다) **확인 못 했다.**
 
+#### ⚠️⚠️ 2026-09-07 실측 — **지금 깨지는 것 0건. 그러나 「괜찮다」가 아니다**
+
+**세 규칙을 실제로 재 봤고(배포 서버 · `hongbo1234`), 눈에 보이는 결함을 하나도 못 만들었다.
+그 이유가 「규칙이 잘 돌아서」가 아니라 「⚠️ 열릴 조건이 아직 안 왔기 때문」이라는 것이 핵심이다.**
+
+> **`GET /api/content-studio/keys` 가 `503` 을 준다 —
+> 「서버에 API 키 보관이 설정되지 않았습니다. `PROMHUB_API_KEY_SECRET` 을 지정해 주세요.」**
+> 경로는 배포돼 있다(비로그인 401 · 로그인 503). **켜져 있지 않을 뿐이다.**
+
+⚠️ **키를 못 맡기니 `scope:"key"` 가 계정에 붙을 일이 없고, 그래서 세 규칙이 전부
+「같은 목록 · 같은 판정」 위에서만 돈다. 어긋날 자리 자체가 없다.
+`PROMHUB_API_KEY_SECRET` 을 켜는 순간 셋이 한꺼번에 열린다.**
+
+| 규칙 | 지금 | ⚠️ 키가 생기면 |
+|---|---|---|
+| **③ `scope` 판정** | 🔍 **다른 브라우저에서 여는 것을 실제로 못 쟀다** — 키를 맡길 수 없어 상황 자체가 성립하지 않는다. ⚠️ **대신 다른 것이 걸렸다**(아래 ★) | 키가 **계정별 서버**에 있으면 「내 키」의 주인이 브라우저가 아니라 **계정**이 된다. 브라우저 A 가 고른 `scope:"key"` 모델을 브라우저 B 는 모른 채, B 도 「키가 있다」고 판정한다 |
+| **② `dropKeyScopedModel`** | ⚠️ **아무 데서도 안 불린다.** 부르는 자리는 넷([`content-studio.ts:2087`](src/features/content-studio/content-studio.ts#L2087)·[`:2150`](src/features/content-studio/content-studio.ts#L2150)·[`:2377`](src/features/content-studio/content-studio.ts#L2377)·[`:2383`](src/features/content-studio/content-studio.ts#L2383))인데 뒤 둘은 **「맡긴 키 지우기」라 실행 자체가 불가**하고, 앞 둘은 지울 `scope:"key"` 값이 없다 | **키를 다른 브라우저·기기에서 지우면 이 브라우저는 영영 모른다.** 이 함수는 **지운 그 브라우저에서만** 돈다. 남은 쪽 deck 부제는 못 쓰는 모델을 계속 가리킨다 |
+| **deck 이 넷 중 둘만 쓴다** | ⚠️ **어긋남을 만들었는데 스스로 나았다.** 서버 목록에 없는 모델을 심고 새로고침하니 deck 이 **5초 넘게** 그것을 그렸다(저장값은 이미 고쳐져 있었다). **deck 화면으로 가는 순간 맞춰졌다** — [`deck.ts:1577`](src/features/deck/deck.ts#L1577) 의 `if (screen === "deck") render()` 때문에 **안 보는 동안만** 어긋난다 | ⚠️⚠️ **막고 있는 것이 `model-catalog` 가 아니다** — **스튜디오가 늘 마운트된다**는 사실 하나다([`main.ts:667`](src/main.ts#L667)). 지연 마운트로 바꾸면 규칙 ①③ 이 그대로 드러난다 |
+
+★ ⚠️ **재다가 규칙 ③ 의 다른 결함이 나왔다 — 「버리지 않는다」가 실효가 없다.**
+`scope:"key"` 값을 심고 새로고침하니 **버려진 것이 아니라 `scope:"server"` 로 덮여 있었다.**
+키 입력칸이 비어 있으면 매 로드마다 `showServerCopyOptions()` 가 돌고([`content-studio.ts:1980`](src/features/content-studio/content-studio.ts#L1980)),
+그것이 끝에 `selectServerCopyOption()` 을 불러([`:1856`](src/features/content-studio/content-studio.ts#L1856)) **무조건** `storeModel(scope:"server")` 를 한다([`:1836`](src/features/content-studio/content-studio.ts#L1836)).
+즉 **「키를 다시 넣으면 되살아나야 한다」는 되살아날 기회가 없다** — 새로고침 한 번이면 덮인다.
+
+⚠️⚠️ **이번에 안 고친다. 다만 「지금 안 깨진다」를 「괜찮다」로 읽지 말 것.**
+깨지지 않는 이유가 **설계가 아니라 환경**(`PROMHUB_API_KEY_SECRET` 미설정 · 스튜디오 상시 마운트)이고,
+둘 다 **우리가 정한 것이 아니라 마침 그런 것**이다. 어느 쪽이 바뀌어도 예고 없이 열린다.
+
+⚠️ **서버 최신화가 무엇을 바꿨는지는 확인 못 했다.** 팀에서 끝났다고 알려왔으나
+**코드 커밋이 없고**(`git fetch` 로 받은 것은 찜 삭제 `0ddeed1` 하나) **배포 서버 응답도 전과 같다** —
+`/api/content-studio/config` 가 `gemini-3.6-flash` · `flux` · `gemini-3-flash-image-preview` ·
+Shotstack `stage` 로 문서 기록과 완전히 일치한다. 응답 서버도 `Apache/2.4.58 (Ubuntu)` 그대로다.
+**팀에 다시 묻는다.**
+
 > ✅ **62절 폭 임계는 흔들리지 않았다 — 2026-09-07 재측정.** 미결로 안 올린다.
 >
 > 「성과 접이식으로 컨테이너가 **1108 → 1075**」를 의심해 다시 쟀다. **그런 일은 없었다.**
