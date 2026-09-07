@@ -1,18 +1,16 @@
 import { changePassword } from "../auth/auth-api";
-import { getCurrentUser, setCurrentUser } from "../auth/auth-state";
+import { getCurrentUser } from "../auth/auth-state";
 import type { User } from "../auth/types";
 import type { Post } from "../post-feed/types";
 import { openPostDialog } from "../post-feed/post-feed";
-import { setBookmark } from "../post-feed/bookmark-api";
-import { fetchBookmarkedPosts, fetchMyPosts } from "./my-page-api";
+import { fetchMyPosts } from "./my-page-api";
 
-type Tab = "profile" | "posts" | "bookmarks";
+type Tab = "profile" | "posts";
 
 function tabs(): { id: Tab; label: string }[] {
   return [
     { id: "profile", label: "내 정보" },
     { id: "posts", label: "내 게시물" },
-    { id: "bookmarks", label: "관심목록" },
   ];
 }
 
@@ -111,7 +109,7 @@ function profilePanel(user: User): string {
       </div>`;
 }
 
-function postCard(post: Post, kind: "posts" | "bookmarks"): string {
+function postCard(post: Post): string {
   const deployed = post.deployment;
   const thumb = post.media?.cardNewsImageUrl;
   return `
@@ -126,7 +124,6 @@ function postCard(post: Post, kind: "posts" | "bookmarks"): string {
         </div>
         <div class="my-post__actions">
           <button class="my-post__open" type="button" data-open="${escapeHtml(post.id)}">자세히 보기</button>
-          ${kind === "bookmarks" ? `<button class="my-post__unbookmark" type="button" data-unbookmark="${escapeHtml(post.id)}">관심 취소</button>` : ""}
         </div>
       </li>`;
 }
@@ -135,22 +132,14 @@ type ListState = { loading: boolean; error?: string; posts?: Post[] };
 
 type EmptyCopy = { title: string; desc: string; screen: string; cta: string };
 
-const EMPTY_COPY: Record<"posts" | "bookmarks", EmptyCopy> = {
-  posts: {
-    title: "아직 만든 홍보물이 없습니다",
-    desc: "홍보물 만들기에서 첫 홍보물을 만들어 보세요.",
-    screen: "studio",
-    cta: "홍보물 만들기로 이동",
-  },
-  bookmarks: {
-    title: "아직 관심에 담은 홍보물이 없습니다",
-    desc: "피드에서 마음에 드는 홍보물을 관심에 담아 보세요.",
-    screen: "feed",
-    cta: "홍보물 피드로 이동",
-  },
+const EMPTY_COPY: EmptyCopy = {
+  title: "아직 만든 홍보물이 없습니다",
+  desc: "홍보물 만들기에서 첫 홍보물을 만들어 보세요.",
+  screen: "studio",
+  cta: "홍보물 만들기로 이동",
 };
 
-function listPanel(kind: "posts" | "bookmarks", state: ListState): string {
+function listPanel(state: ListState): string {
   if (state.loading) {
     return `<div class="settings-card"><p class="settings-card__desc">불러오고 있습니다.</p></div>`;
   }
@@ -159,7 +148,7 @@ function listPanel(kind: "posts" | "bookmarks", state: ListState): string {
   }
   const posts = state.posts ?? [];
   if (!posts.length) {
-    const copy = EMPTY_COPY[kind];
+    const copy = EMPTY_COPY;
     return `
       <div class="settings-card">
         <h2 class="settings-card__title">${escapeHtml(copy.title)}</h2>
@@ -167,7 +156,7 @@ function listPanel(kind: "posts" | "bookmarks", state: ListState): string {
         <button class="settings-card__cta" type="button" data-screen="${escapeHtml(copy.screen)}">${escapeHtml(copy.cta)}</button>
       </div>`;
   }
-  return `<ul class="my-post-list">${posts.map((post) => postCard(post, kind)).join("")}</ul>`;
+  return `<ul class="my-post-list">${posts.map((post) => postCard(post)).join("")}</ul>`;
 }
 
 /**
@@ -295,10 +284,7 @@ function signedOutMarkup(): string {
 
 export function mountMyPage(root: HTMLElement): void {
   let tab: Tab = "profile";
-  const lists: Record<"posts" | "bookmarks", ListState> = {
-    posts: { loading: false },
-    bookmarks: { loading: false },
-  };
+  const lists: Record<"posts", ListState> = { posts: { loading: false } };
 
   const errorMessage = (error: unknown): string =>
     error instanceof Error && error.message ? error.message : "요청을 처리하지 못했습니다.";
@@ -312,25 +298,19 @@ export function mountMyPage(root: HTMLElement): void {
     root.innerHTML = `
     <section class="settings-page" aria-labelledby="my-page-title">
       <h1 class="my-page-title--hidden" id="my-page-title">마이페이지</h1>
-      ${head(tab, {
-        posts: lists.posts.posts?.length,
-        // 목록을 받기 전에도 개수는 로그인 정보에 들어 있다. 받은 뒤에는 그쪽이 더 정확하다 —
-        // 지워진 글을 가리키는 id가 남아 있으면 목록에서는 빠지기 때문이다.
-        bookmarks: lists.bookmarks.posts?.length ?? user.bookmarks?.length ?? 0,
-      })}
-      ${tab === "profile" ? profilePanel(user) : listPanel(tab, lists[tab])}
+      ${head(tab, { posts: lists.posts.posts?.length })}
+      ${tab === "profile" ? profilePanel(user) : listPanel(lists.posts)}
     </section>`;
   };
 
   /** 목록은 탭을 처음 열 때 한 번만 받아 온다. */
-  const loadList = (kind: "posts" | "bookmarks"): void => {
-    const state = lists[kind];
+  const loadList = (): void => {
+    const state = lists.posts;
     if (state.loading || state.posts) return;
     state.loading = true;
     state.error = undefined;
     render();
-    const request = kind === "posts" ? fetchMyPosts() : fetchBookmarkedPosts();
-    void request
+    void fetchMyPosts()
       .then((loaded) => { state.posts = loaded; })
       .catch((error) => { state.error = errorMessage(error); })
       .finally(() => { state.loading = false; render(); });
@@ -338,18 +318,17 @@ export function mountMyPage(root: HTMLElement): void {
 
   render();
   // 탭을 열기 전에도 개수가 보이도록 내 게시물은 미리 받아 둔다.
-  // 관심 개수는 로그인 정보에 있어 따로 받지 않는다.
-  loadList("posts");
+  loadList();
 
   root.addEventListener("click", async (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
     if (!target) return;
 
     const nextTab = target.closest<HTMLElement>("[data-tab]")?.dataset.tab;
-    if (nextTab === "profile" || nextTab === "posts" || nextTab === "bookmarks") {
+    if (nextTab === "profile" || nextTab === "posts") {
       tab = nextTab;
       render();
-      if (tab !== "profile") loadList(tab);
+      if (tab !== "profile") loadList();
       return;
     }
 
@@ -359,29 +338,8 @@ export function mountMyPage(root: HTMLElement): void {
       return;
     }
 
-    // 관심 취소는 목록에서 바로 뺀다. 자세히 보기를 거치지 않아도 되게 한다.
-    const unbookmarkButton = target.closest<HTMLElement>("[data-unbookmark]");
-    const unbookmarkId = unbookmarkButton?.dataset.unbookmark;
-    if (unbookmarkButton && unbookmarkId) {
-      unbookmarkButton.setAttribute("disabled", "");
-      try {
-        const bookmarks = await setBookmark(unbookmarkId, false);
-        const user = getCurrentUser();
-        // 목록을 다시 받지 않고 여기서 빼면 화면이 깜빡이지 않는다.
-        lists.bookmarks.posts = lists.bookmarks.posts?.filter((item) => item.id !== unbookmarkId);
-        if (user) setCurrentUser({ ...user, bookmarks });
-        render();
-      } catch (error) {
-        unbookmarkButton.removeAttribute("disabled");
-        window.dispatchEvent(new CustomEvent("promhub:notice", { detail: { message: errorMessage(error) } }));
-      }
-      return;
-    }
-
     const openId = target.closest<HTMLElement>("[data-open]")?.dataset.open;
-    const post = openId
-      ? [...(lists.posts.posts ?? []), ...(lists.bookmarks.posts ?? [])].find((item) => item.id === openId)
-      : undefined;
+    const post = openId ? lists.posts.posts?.find((item) => item.id === openId) : undefined;
     if (post) {
       openPostDialog(post);
       return;
@@ -396,9 +354,8 @@ export function mountMyPage(root: HTMLElement): void {
   });
 
   /**
-   * 관심을 담고 빼는 것도 로그인 정보를 갱신하므로 이 신호가 온다.
-   * 사람이 바뀐 것과 같은 사람의 값이 바뀐 것을 가르지 않으면,
-   * 관심을 누를 때마다 보던 탭에서 튕겨 나간다.
+   * 같은 사람의 값만 바뀐 것과 사람이 바뀐 것을 가른다.
+   * 안 가르면 로그인 정보가 갱신될 때마다 보던 탭에서 튕겨 나간다.
    */
   let shownUserId = getCurrentUser()?.id;
   window.addEventListener("promhub:auth-changed", () => {
@@ -410,25 +367,23 @@ export function mountMyPage(root: HTMLElement): void {
     shownUserId = nextUserId;
     // 계정이 바뀌면 앞 계정의 목록을 그대로 보여주면 안 된다.
     lists.posts = { loading: false };
-    lists.bookmarks = { loading: false };
     tab = "profile";
     render();
-    loadList("posts");
+    loadList();
   });
 
-  /** 목록을 비우고 지금 필요한 것만 다시 받는다. */
-  const refresh = (kinds: ("posts" | "bookmarks")[]): void => {
-    for (const kind of kinds) lists[kind] = { loading: false };
+  /** 목록을 비우고 다시 받는다. */
+  const refresh = (): void => {
+    lists.posts = { loading: false };
     render();
-    if (kinds.includes("posts")) loadList("posts");
-    if (kinds.includes("bookmarks") && tab === "bookmarks") loadList("bookmarks");
+    loadList();
   };
 
   /**
    * 홍보물을 새로 저장하면 목록이 한 건 늘어난다. 한 번 받은 뒤로 다시 받지 않으면
    * 스튜디오에서 만들고 와도 옛 개수가 그대로 남는다. 피드도 같은 신호로 다시 불러온다.
    */
-  window.addEventListener("promhub:post-saved", () => refresh(["posts"]));
+  window.addEventListener("promhub:post-saved", () => refresh());
 
   /**
    * 화면을 열 때도 다시 받는다. 신호 하나를 놓치면 옛 목록이 그대로 남는데,
@@ -436,9 +391,7 @@ export function mountMyPage(root: HTMLElement): void {
    */
   window.addEventListener("promhub:navigate", (event) => {
     const screen = (event as CustomEvent<{ screen?: string }>).detail?.screen;
-    if (screen === "my-page") refresh(["posts", "bookmarks"]);
+    if (screen === "my-page") refresh();
   });
 
-  /** 관심을 끄면 관심목록에 남아 있으면 안 되므로, 다음에 열 때 다시 받도록 비운다. */
-  window.addEventListener("promhub:bookmark-changed", () => refresh(["bookmarks"]));
 }

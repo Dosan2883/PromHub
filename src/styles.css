@@ -1463,9 +1463,8 @@ html.native-shell .shortform-panel .edit-block {
   white-space: nowrap;
 }
 .my-post__meta { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
-/* 자세히 보기와 관심 취소를 한 줄에 둔다. */
 .my-post__actions { display: flex; align-items: center; gap: 8px; }
-.my-post__open, .my-post__unbookmark {
+.my-post__open {
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   padding: 7px 14px;
@@ -1476,12 +1475,10 @@ html.native-shell .shortform-panel .edit-block {
   white-space: nowrap;
   transition: border-color var(--duration-sm) ease, color var(--duration-sm) ease;
 }
-.my-post__unbookmark:disabled { opacity: 0.6; }
 @media (hover: hover) {
   .my-post__open:hover { border-color: var(--accent); color: var(--accent-strong); }
-  .my-post__unbookmark:hover { border-color: var(--danger); color: var(--danger); }
 }
-/* 좁은 화면에서는 버튼을 아래로 내린다. 세 칸을 나란히 두면 제목이 거의 남지 않는다. */
+/* 좁은 화면에서는 버튼을 아래로 내린다. 나란히 두면 제목이 거의 남지 않는다. */
 @media (max-width: 520px) {
   .my-post { grid-template-columns: 48px minmax(0, 1fr); }
   .my-post__thumb { width: 48px; height: 48px; }
@@ -1490,27 +1487,6 @@ html.native-shell .shortform-panel .edit-block {
 
 /* 관심 버튼. 모달 아래에 홀로 놓인다. */
 .post-dialog__actions { display: flex; justify-content: flex-end; }
-.post-bookmark {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  padding: 8px 16px;
-  background: var(--paper);
-  color: var(--muted);
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-leading);
-  font-weight: 600;
-  transition: border-color var(--duration-sm) ease, color var(--duration-sm) ease, background var(--duration-sm) ease;
-}
-.post-bookmark--sm { padding: 7px 13px; }
-.post-bookmark__mark { font-size: var(--text-body-size); line-height: 1; }
-.post-bookmark[data-on="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
-.post-bookmark:disabled { opacity: 0.6; }
-@media (hover: hover) {
-  .post-bookmark[data-on="false"]:hover { border-color: var(--accent); color: var(--accent-strong); }
-}
 
 /* 비밀번호 변경 창. 확인 창 껍데기를 그대로 쓰고 입력이 들어갈 만큼만 넓힌다. */
 /* .confirm-dialog가 이 아래에 있어 한 클래스로는 폭이 밀린다. 두 클래스로 묶어 순서와 무관하게 이긴다. */
@@ -2043,8 +2019,13 @@ html.native-shell .app-tabbar { display: flex; }
 .app-notice[hidden] { display: none; }
 
 /* 시안의 sticky 헤더가 동작하려면 #app이 스크롤 컨테이너가 아니어야 한다.
-   overflow: clip은 hidden과 같은 클리핑을 하면서 스크롤 컨테이너를 만들지 않는다. */
-#app { position: relative; overflow: clip; }
+   overflow: clip은 hidden과 같은 클리핑을 하면서 스크롤 컨테이너를 만들지 않는다.
+
+   ⚠️ 자르는 것은 가로뿐이다. 이 자르기가 맡은 일은 서랍이 밀려날 때 생기는 가로 넘침을
+   없애는 것이고(아래 .deck-drawer 주석·함정 11), 세로까지 자르면 지자체 후보 목록처럼
+   폼 위에 겹쳐 뜨는 것이 카드 아래에서 잘려 나간다 — 실측으로 159px 이 잘렸다.
+   overflow-x: clip 과 overflow-y: visible 은 함께 쓸 수 있다(visible 이 auto 로 바뀌지 않는다). */
+#app { position: relative; overflow-x: clip; overflow-y: visible; }
 
 /* 상단 워시. 홈에서만, 네비게이션과 히어로 상단을 덮고 아래로 갈수록 순백에 녹는다. */
 #app::before {
@@ -3339,7 +3320,8 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .auth {
   display: grid;
   grid-template-columns: 480px minmax(0, 1fr);
-  overflow: hidden;
+  /* ⚠️ overflow: hidden 을 두지 않는다. 지자체 후보 목록이 폼 위에 겹쳐 뜨는데,
+     자르면 목록 아래 138px 이 잘려 나간다. 모서리 둥글리기는 .auth__intro 가 직접 한다. */
   width: min(1200px, calc(100% - var(--gutter) * 2));
   min-height: 620px;
   margin: 56px auto 72px;
@@ -3365,6 +3347,8 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   gap: 32px;
   min-width: 0;
   padding: 48px;
+  /* 바깥에서 잘라 주지 않으므로 왼쪽 두 모서리를 스스로 둥글린다(.auth 와 같은 값). */
+  border-radius: var(--radius-xl) 0 0 var(--radius-xl);
   background: linear-gradient(180deg, var(--accent-tint) 0%, var(--paper) 88%);
 }
 
@@ -3540,6 +3524,21 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 
 /* 지자체 검색. 시·도를 몰라도 시/군/구 이름만으로 찾게 하려는 자리다. */
 .region-picker { position: relative; display: grid; gap: 8px; }
+
+/* 후보 목록을 입력칸 바로 아래에 겹쳐 띄운다. 흐름에 두면 열고 닫을 때마다
+   아래 칸과 회원가입 단추가 밀리고, 왼쪽 안내가 그 절반만큼 따라 움직였다. */
+.region-picker .auth__field { position: relative; }
+.region-picker__popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  z-index: 20;
+  display: grid;
+  /* 건수 띠와 목록은 맞물려 한 장이 되어야 하므로 사이를 벌리지 않는다. */
+  gap: 0;
+}
+.region-picker__empty:not([hidden]) { margin-top: 8px; }
 .region-picker[hidden], .region-browse[hidden] { display: none; }
 .region-browse { display: grid; gap: 16px; }
 .region-picker__label { font-size: var(--text-caption-size); color: var(--dim); }
@@ -3603,10 +3602,28 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .region-picker__district { color: var(--ink); font-size: var(--text-body-size); font-weight: 600; }
 .region-picker__province { color: var(--muted); font-size: var(--text-caption-size); white-space: nowrap; }
 
-.region-picker__more { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
+/* 목록 위에 붙는 건수 띠.
+   ⚠️ 겹쳐 뜨는 자리라 바탕과 테두리가 있어야 한다. 글자만 두면 뒤의 보라색
+   회원가입 단추 위에 떠서 읽히지 않는다. 아래 목록과 테두리를 맞물려 한 벌로 보이게 한다. */
+.region-picker__more {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  padding: 7px 14px;
+  /* ⚠️ --surface-soft 는 알파 0.6 이라 그것만 깔면 뒤의 보라색 단추가 비쳐 보인다.
+     흰 종이를 먼저 깔고 그 위에 옅은 색을 얹어 불투명하게 만든다. */
+  background: linear-gradient(var(--surface-soft), var(--surface-soft)), var(--paper);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--text-eyebrow-size);
+  line-height: var(--text-eyebrow-leading);
+}
+/* 건수 띠가 붙어 있으면 목록은 위쪽 모서리를 펴서 한 장처럼 이어진다. */
+.region-picker__more:not([hidden]) + .region-picker__list { border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
 .region-picker__more[hidden] { display: none; }
 
-.region-picker__empty { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px; }
+.region-picker__empty { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px; background: var(--paper); box-shadow: 0 10px 28px -18px var(--card-shadow); }
 .region-picker__empty[hidden] { display: none; }
 .region-picker__error { margin: 0; color: var(--danger); font-size: var(--text-caption-size); font-weight: 600; }
 .region-picker__tip { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.55; word-break: keep-all; }
@@ -5812,6 +5829,10 @@ html.native-shell .deck-toast {
 
   /* 좌우 분할을 위아래로 쌓는다. 480px 고정 칸이 그대로 남으면 화면을 넘친다. */
   .auth { grid-template-columns: minmax(0, 1fr); min-height: 0; margin: 32px auto 48px; }
+  /* 위아래로 쌓이면 안내 칸이 맨 위다. 둥글릴 모서리도 위쪽 둘로 바뀐다. */
+  .auth__intro { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+  /* 좁은 화면에서는 겹치지 않고 입력칸 아래로 이어진다 — 겹치면 폼을 다 덮는다. */
+  .region-picker__popover { position: static; }
   .auth__panel { max-width: 476px; padding: 32px 28px 40px; }
   .auth__intro { gap: 20px; padding: 32px 28px; }
   .auth__intro-title { font-size: var(--text-title-size); }

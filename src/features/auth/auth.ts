@@ -252,13 +252,21 @@ function render(root: HTMLElement, regions: Region[]): void {
                   aria-controls="region-listbox"
                   aria-autocomplete="list"
                   placeholder="지자체 이름을 입력하세요 (예: 고창)" />
-              </div>
-              <ul class="region-picker__list" id="region-listbox" role="listbox" aria-label="지자체 후보" hidden></ul>
-              <p class="region-picker__more" hidden></p>
-              <div class="region-picker__empty" hidden>
-                <p class="region-picker__error" role="alert"></p>
-                <p class="region-picker__tip">시/군/구 이름만 입력해 보세요. 읍·면 단위는 찾을 수 없습니다.</p>
-                <button class="region-picker__fallback" type="button" data-region-action="browse">시·도부터 고르기</button>
+                <!--
+                  후보 목록은 입력칸 안에 두고 폼 위에 겹쳐 띄운다.
+                  흐름에 두면 목록이 열릴 때마다 아래 칸과 회원가입 단추가 밀려 내려가고,
+                  왼쪽 안내까지 그 절반만큼 따라 움직인다.
+                -->
+                <div class="region-picker__popover">
+                  <!-- 건수를 목록 위에 둔다. 아래에 두면 목록을 끝까지 내려야 보이고, 읽는 사람에게도 몇 건인지 먼저 알리는 편이 낫다. -->
+                  <p class="region-picker__more" hidden></p>
+                  <ul class="region-picker__list" id="region-listbox" role="listbox" aria-label="지자체 후보" hidden></ul>
+                  <div class="region-picker__empty" hidden>
+                    <p class="region-picker__error" role="alert"></p>
+                    <p class="region-picker__tip">시/군/구 이름만 입력해 보세요. 읍·면 단위는 찾을 수 없습니다.</p>
+                    <button class="region-picker__fallback" type="button" data-region-action="browse">시·도부터 고르기</button>
+                  </div>
+                </div>
               </div>
               <p class="region-picker__chosen" role="status" hidden></p>
             </div>

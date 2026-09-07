@@ -1,6 +1,5 @@
 import { POSTS_PER_PAGE, fetchPosts } from "./post-api";
-import { setBookmark } from "./bookmark-api";
-import { getCurrentUser, setCurrentUser } from "../auth/auth-state";
+import { getCurrentUser } from "../auth/auth-state";
 import type { Post, PostPage } from "./types";
 
 /** 카드 표시 상태. 강조 표시는 아직 쓰이지 않고 자리만 잡아 둔다. */
@@ -108,53 +107,6 @@ const COPY_PROVIDER_LABELS: Record<string, string> = {
   anthropic: "Anthropic",
 };
 
-/** 지금 로그인한 사람이 이 홍보물을 관심에 담아 뒀는지. */
-function isBookmarked(postId: string): boolean {
-  return (getCurrentUser()?.bookmarks ?? []).includes(postId);
-}
-
-function bookmarkLabel(on: boolean): string {
-  return on ? "관심" : "관심 추가";
-}
-
-/** 관심 버튼 한 벌. 모달과 카드가 같은 마크업을 쓴다 — 한쪽만 고쳐지는 일을 막는다. */
-function bookmarkButton(postId: string, extraClass = ""): string {
-  const on = isBookmarked(postId);
-  return `<button class="post-bookmark${extraClass ? ` ${extraClass}` : ""}" type="button" data-bookmark="${escapeHtml(postId)}" data-on="${on}" aria-pressed="${on}">`
-    + `<span class="post-bookmark__mark" aria-hidden="true">${on ? "★" : "☆"}</span>${escapeHtml(bookmarkLabel(on))}</button>`;
-}
-
-/** 눌린 버튼 하나를 지금 상태에 맞춰 다시 칠한다. */
-function paintBookmarkButton(button: HTMLElement, on: boolean): void {
-  button.dataset.on = String(on);
-  button.setAttribute("aria-pressed", String(on));
-  button.innerHTML = `<span class="post-bookmark__mark" aria-hidden="true">${on ? "★" : "☆"}</span>${escapeHtml(bookmarkLabel(on))}`;
-}
-
-/**
- * 관심을 뒤집고 로그인 정보를 갱신한다. 실패해도 조용히 둔다 —
- * 부가 기능이라 화면을 막을 일이 아니고, 다시 누르면 재시도된다.
- */
-async function toggleBookmark(button: HTMLElement, postId: string): Promise<void> {
-  const next = button.dataset.on !== "true";
-  button.setAttribute("disabled", "");
-  try {
-    const bookmarks = await setBookmark(postId, next);
-    const user = getCurrentUser();
-    if (user) setCurrentUser({ ...user, bookmarks });
-    paintBookmarkButton(button, next);
-    // 관심목록을 열어 둔 화면이 옛 목록을 들고 있으므로 다시 받게 한다.
-    window.dispatchEvent(new CustomEvent("promhub:bookmark-changed"));
-  } catch (error) {
-    // 조용히 넘기면 눌러도 반응이 없는 것처럼 보인다. 안 된 이유를 알려 준다.
-    window.dispatchEvent(new CustomEvent("promhub:notice", {
-      detail: { message: error instanceof Error && error.message ? error.message : "관심을 바꾸지 못했습니다." },
-    }));
-  } finally {
-    button.removeAttribute("disabled");
-  }
-}
-
 function provenanceBadges(post: Post): string {
   const source = post.media?.imageSource;
   const imageLabel = source?.kind === "tourism-api"
@@ -199,7 +151,6 @@ function postCard(post: Post, state: PostCardState = {}): string {
       <p class="post-card__content">${escapeHtml(post.content)}</p>
       <div class="post-card__actions">
         <button class="post-card__open" type="button" data-post-id="${escapeHtml(post.id)}">자세히 보기</button>
-        ${getCurrentUser() ? bookmarkButton(post.id, "post-bookmark--sm") : ""}
       </div>
     </article>`;
 }
@@ -454,15 +405,9 @@ export function openPostDialog(post: Post): void {
         .map((tag) => `<span class="post-dialog__tag">${escapeHtml(tag)}</span>`)
         .join("")}</div>` : ""}
       ${videoUrl ? `<video class="post-dialog__video" src="${escapeHtml(videoUrl)}" controls></video>` : ""}
-      ${getCurrentUser() ? `
-      <div class="post-dialog__actions">${bookmarkButton(post.id)}</div>` : ""}
     </article>`;
 
   wireCarousel(dialog);
-
-  dialog.querySelector<HTMLButtonElement>("[data-bookmark]")?.addEventListener("click", (event) => {
-    void toggleBookmark(event.currentTarget as HTMLElement, post.id);
-  });
 
   dialog.querySelector(".post-dialog__close")?.addEventListener("click", () => dialog.close());
   // 바깥 영역을 눌러도 닫는다. 내용 영역 클릭은 article에서 멈춘다.
@@ -710,13 +655,6 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
     if (page) {
       // 넘김 단추는 맨 아래에 있어, 그대로 두면 새 페이지의 마지막 카드부터 보게 된다.
       void load(Number(page)).then(showFromTop);
-      return;
-    }
-
-    // 관심 버튼이 카드 안에 있어, 자세히 보기보다 먼저 잡지 않으면 모달이 함께 열린다.
-    const bookmarkButtonElement = target.closest<HTMLElement>("[data-bookmark]");
-    if (bookmarkButtonElement?.dataset.bookmark) {
-      void toggleBookmark(bookmarkButtonElement, bookmarkButtonElement.dataset.bookmark);
       return;
     }
 
