@@ -1049,14 +1049,25 @@ export function mountGallery(root: HTMLElement): void {
     // 담기 띠의 단추 문구가 로그인 여부에 따라 달라진다.
     syncBasket();
 
-    // 로그인한 사용자의 소속 지자체를 시작 지역으로 삼는다. 방문자가 이미 필터를
-    // 만졌다면(전체가 아니거나 검색어가 있으면) 그 선택을 존중하고 덮어쓰지 않는다.
-    if (appliedHomeRegion || region !== ALL_REGIONS || district !== ALL_DISTRICTS || keyword) return;
+    /**
+     * 로그인한 사람이 바뀔 때만 소속 지자체를 시작 지역으로 다시 건다.
+     * 같은 사람에게 이 신호가 여러 번 와도(부팅·소셜 로그인 복귀) 그 사이에 고른 필터는 그대로 둔다.
+     * ⚠️ 반대로 다른 계정으로 들어오면 반드시 갈아 끼운다 — 앞 계정의 지자체 사진이
+     *    새로 들어온 사람에게 먼저 보이던 것이 이 분기가 없어서였다.
+     */
+    const identity = user?.id ?? null;
+    if (identity === homeRegionIdentity) return;
+    homeRegionIdentity = identity;
+
     const home = homeRegionFilter(user?.province, user?.district);
-    if (!home) return;
-    appliedHomeRegion = true;
-    region = home.region;
-    district = home.district;
+    const nextRegion = home?.region ?? ALL_REGIONS;
+    const nextDistrict = home?.district ?? ALL_DISTRICTS;
+    if (nextRegion === region && nextDistrict === district && !keyword) return;
+    region = nextRegion;
+    district = nextDistrict;
+    // 앞 계정이 넣어둔 검색어가 남으면 새 지자체 사진이 그 말에 걸려 거의 나오지 않는다.
+    keyword = "";
+    if (search) search.value = "";
     renderDistrictChips();
     syncChips();
     void load("replace");
@@ -1078,10 +1089,10 @@ export function mountGallery(root: HTMLElement): void {
   /** 고른 시/군/구. 시/도를 바꾸면 비운다 — 지난 시/도의 시/군/구가 남으면 없는 조합이 만들어진다. */
   let district = ALL_DISTRICTS;
   /**
-   * 로그인한 사용자의 소속 지자체를 한 번 적용했는지.
-   * 세션 중 로그인 상태가 다시 알려질 때마다 방문자가 이미 고른 필터를 덮어쓰지 않기 위한 표다.
+   * 소속 지자체를 마지막으로 적용한 사람. 로그아웃 상태는 null, 아직 모르는 상태는 undefined다.
+   * 같은 사람이면 필터를 건드리지 않고, 사람이 바뀌면 새 소속으로 갈아 끼우는 기준이 된다.
    */
-  let appliedHomeRegion = false;
+  let homeRegionIdentity: string | null | undefined;
   let keyword = "";
   let page = 1;
   let totalPages = 1;

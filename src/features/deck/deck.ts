@@ -1563,6 +1563,11 @@ export function mountDeck(root: HTMLElement): void {
   window.addEventListener("promhub:auth-changed", () => {
     forgetTypedKey();
     hideToast();
+    // ⚠️ 서랍 필터도 지운다. 앞 사람이 고른 지자체·검색어가 남으면 뒷사람이
+    //    자기 지역인 줄 알고 남의 지역 사진을 담는다 — 사진첩과 같은 이유다.
+    drawerRegion = ALL_REGIONS;
+    drawerKeyword = "";
+    selected = [];
     queueMicrotask(loadIfOnDeck);
   });
 
