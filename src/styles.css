@@ -246,6 +246,31 @@
   --home-shadow: rgba(30, 22, 70, 0.08);         /* 카드 · 패널 — 시안 25회 */
   --home-shadow-strong: rgba(60, 40, 140, 0.12); /* 갤러리 카드 · 목업 — 10회 */
   --glow-violet: rgba(124, 92, 255, 0.48);       /* CTA 보라 발광 — 18회 */
+
+  /* ── 랜딩(②-A)이 더한 열일곱 — 71절. 예상표에서 「토큰에 없다」로 센 것들이다.
+     ⚠️ 사진 위 글자 그림자는 --home-shadow 와 색·뜻이 다르다(면 그림자가 아니라 글자 그림자).
+        시안 알파 다섯(0.45·0.5·0.55·0.6·0.75)을 둘로 접었다.
+     ⚠️ 유리 면은 --on-mock-dim(0.3)으로 흡수하면 눈에 띄게 밝아 따로 둔다.
+     ⚠️ 본문 16px 은 크기가 아니라 행간(1.8) 때문에 토큰이 필요했다 — --text-title-sm(17)로
+        흡수하면 행간이 1.412 라 28.8px → 24px 로 좁아진다. CTA 도 시안이 16 이라 같이 쓴다.
+     ⚠️ H1 폭별 둘은 미결 「토큰이 반응형을 안 담는다」의 첫 해소다. 38 은
+        --text-home-auth-h2-size 와 값이 같지만 빌리지 않는다 — 한 변수에 두 뜻을 묶지 않는다.
+     ⚠️ 지속 다섯은 기존 --duration-*(150/200/280)과 차원이 다르다. fade·zoom·indicator 셋은
+        B(슬라이드) 몫이라 이 커밋에서는 참조 0이다. */
+  --home-text-shadow: rgba(8, 5, 20, 0.5);           /* 제목 · 워드마크 — 시안 0.45·0.5·0.55 */
+  --home-text-shadow-strong: rgba(8, 5, 20, 0.75);   /* 본문 · 요약 · 캡션 — 0.6·0.75 */
+  --home-glass: rgba(255, 255, 255, 0.1);            /* 유리 버튼 면 */
+  --home-glass-hover: rgba(255, 255, 255, 0.2);
+  --glow-violet-hover: rgba(124, 92, 255, 0.56);     /* CTA 를 올렸을 때 */
+  --text-home-lead-size: 16px;   --text-home-lead-leading: 1.75;     /* 히어로 본문 · CTA — 16px → 28px */
+  --text-home-h1-md-size: 46px;  --text-home-h1-md-leading: 1.2174;  /* 태블릿 — 46px → 56px */
+  --text-home-h1-sm-size: 38px;  --text-home-h1-sm-leading: 1.2632;  /* 모바일 — 38px → 48px */
+  --duration-home-enter: 520ms;      /* 화면 진입(screenIn) */
+  --duration-home-rise: 800ms;       /* H1 떠오름(riseIn) */
+  --duration-home-indicator: 400ms;  /* 슬라이드 표시기 — B */
+  --duration-home-fade: 1600ms;      /* 사진 크로스페이드 — B */
+  --duration-home-zoom: 7000ms;      /* 사진 줌 — B */
+  --ease-home: cubic-bezier(0.22, 0.7, 0.2, 1);  /* 시안이 전 구간 통일한 이징. 도구 화면의 ease 와 다르다 */
 }
 
 * { box-sizing: border-box; }
@@ -2433,6 +2458,159 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 .home-foot__name { font-size: var(--text-body-size); line-height: var(--text-body-leading); font-weight: 700; letter-spacing: -0.03em; }
 .home-foot__note { margin: 0; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
 .home-foot__version { color: var(--faint-mark); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.08em; }
+
+/* ══════════════════════════════════════════════════════════════
+   랜딩 — 로그인 전 첫 화면. 71절.
+   상단바 없음 · 스크롤 없음 · 한 화면. README 「A. 로그인 전 — 랜딩」의 값을 토큰으로 옮겼다.
+   ⚠️ 경계는 700 · 1024 — 홈 계열은 deck(800/520)과 다른 경계를 쓴다(67절 · AGENTS 반응형 표).
+   ⚠️ 여백은 전부 4의 배수로 반올림했다(69절 결정) — 마크↔글자 14→16 · H1 위 26→24 ·
+      CTA 17→16 · 회원가입 좌우 34→32 · 요약 사이 26→24 · 하단 30→32 · 모바일 요약 11→12.
+   ⚠️ 글자 크기는 시안 26종을 기존 일곱 단 + 홈 여섯으로 흡수했다 — 13.5→body 14 ·
+      11.5→caption 12 · 워드마크 30→display 32. 본문·CTA 16 은 행간 때문에 lead 토큰이다.
+   ══════════════════════════════════════════════════════════════ */
+/* 랜딩엔 상단바가 없다 — gallery 가 같은 방식으로 감춘다(아래 html[data-screen="gallery"] .app-nav). */
+html[data-screen="landing"] .app-nav { display: none; }
+
+.landing {
+  position: relative;
+  min-height: var(--mobile-viewport-height, 100vh);
+  overflow: hidden;
+  background: var(--home-ink);
+  color: var(--paper);
+  animation: landing-enter var(--duration-home-enter) var(--ease-home) both;
+}
+/* 레이어 넷 — 사진(B 가 채운다) · 어둠막 · 비네트 · 브랜드 틴트. 마크업 순서가 곧 쌓이는 순서다.
+   ⚠️ 어둠막 셋은 흰 글자 가시성용이라 실제 사진이 들어와도 그대로 둔다(README A). */
+.landing__photos, .landing__scrim, .landing__vignette, .landing__tint { position: absolute; inset: 0; }
+.landing__scrim { background: var(--home-scrim-landing); }
+.landing__vignette { background: var(--home-hero-vignette); }
+.landing__tint { background: var(--home-hero-tint); }
+.landing__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--mobile-viewport-height, 100vh);
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 120px 44px;
+  text-align: center;
+}
+.landing__brand { display: flex; align-items: center; gap: 16px; }
+.landing__mark { display: block; width: 46px; height: 52px; filter: drop-shadow(0 4px 18px var(--home-text-shadow)); }
+.landing__wordmark {
+  font-size: var(--text-home-wordmark-size);
+  font-weight: var(--text-home-wordmark-weight);
+  letter-spacing: var(--text-home-wordmark-tracking);
+  line-height: var(--text-home-wordmark-leading);
+  text-shadow: 0 2px 14px var(--home-text-shadow);
+}
+.landing__wordmark-hub { color: var(--home-violet-pale); }
+.landing__title {
+  margin: 24px 0 0;
+  font-size: var(--text-home-h1-size);
+  font-weight: var(--text-home-h1-weight);
+  letter-spacing: var(--text-home-h1-tracking);
+  line-height: var(--text-home-h1-leading);
+  text-wrap: balance;
+  text-shadow: 0 2px 8px var(--home-text-shadow), 0 8px 42px var(--home-text-shadow);
+  animation: home-rise var(--duration-home-rise) var(--ease-home) both;
+}
+.landing__lead {
+  margin: 24px auto 0;
+  max-width: 500px;
+  font-size: var(--text-home-lead-size);
+  line-height: var(--text-home-lead-leading);
+  color: var(--on-mock-soft);
+  text-shadow: 0 2px 14px var(--home-text-shadow-strong);
+}
+.landing__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 40px; }
+.landing__cta {
+  border-radius: var(--radius-lg);
+  font-size: var(--text-home-lead-size);
+  line-height: var(--text-home-lead-leading);
+  white-space: nowrap;
+  color: var(--paper);
+}
+.landing__cta--primary {
+  padding: 16px 40px;
+  border: 0;
+  background: linear-gradient(120deg, var(--home-violet-bright), var(--home-violet-light));
+  font-weight: 700;
+  box-shadow: 0 16px 38px var(--glow-violet);
+  transition: transform var(--duration-md) ease, box-shadow var(--duration-md) ease;
+}
+.landing__cta--secondary {
+  padding: 16px 32px;
+  border: 1px solid var(--on-mock-line);
+  background: var(--home-glass);
+  backdrop-filter: blur(8px);
+  font-weight: 600;
+  transition: background var(--duration-md) ease, border-color var(--duration-md) ease;
+}
+@media (hover: hover) {
+  .landing__cta--primary:hover { transform: translateY(-2px); box-shadow: 0 20px 46px var(--glow-violet-hover); }
+  .landing__cta--secondary:hover { background: var(--home-glass-hover); border-color: var(--paper); }
+}
+/* 저장소 관례는 2px solid var(--accent) 인데 여기는 어두운 사진 위라 보라 링이 묻힌다. 흰색으로 둔다. */
+.landing__cta:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+.landing__summary { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; margin: 44px 0 0; padding: 0; list-style: none; }
+.landing__summary li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+  color: var(--on-mock-note);
+  text-shadow: 0 1px 8px var(--home-text-shadow-strong);
+}
+.landing__summary li::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--home-violet-pale); }
+/* 하단 바 — 캡션 + 슬라이드 표시기. B 가 사진과 함께 채우고 hidden 을 푼다. */
+.landing__foot { position: absolute; left: 44px; right: 44px; bottom: 32px; display: flex; align-items: center; gap: 16px; }
+.landing__caption {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--mono);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+  letter-spacing: var(--text-eyebrow-tracking);
+  color: var(--on-mock-soft);
+  text-shadow: 0 1px 6px var(--home-text-shadow-strong);
+}
+.landing__dots { display: flex; gap: 8px; margin-left: auto; }
+.landing__dot { width: 10px; height: 3px; border-radius: 999px; background: var(--on-mock-line); transition: width var(--duration-home-indicator) ease, background var(--duration-home-indicator) ease; }
+.landing__dot--active { width: 26px; background: var(--paper); }
+
+@keyframes landing-enter {
+  from { opacity: 0; transform: scale(1.012); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 태블릿 700~1023 — H1 46 · 워드마크 30→32 · CTA 는 한 줄에 반씩 */
+@media (max-width: 1023px) {
+  .landing__inner { padding: 60px 44px; }
+  .landing__title { font-size: var(--text-home-h1-md-size); line-height: var(--text-home-h1-md-leading); }
+  .landing__wordmark { font-size: var(--text-display-size); }
+  .landing__actions { width: 100%; }
+  .landing__cta { flex: 1; }
+}
+/* 모바일 ~699 — H1 38 · 워드마크 25 · CTA 세로 · 요약 세로(글은 왼쪽, 덩어리는 가운데) ·
+   캡션 숨김 · 표시기 가운데 */
+@media (max-width: 699px) {
+  .landing__inner { padding: 48px 20px; }
+  .landing__title { font-size: var(--text-home-h1-sm-size); line-height: var(--text-home-h1-sm-leading); }
+  .landing__wordmark { font-size: var(--text-display-sm-size); }
+  .landing__actions { flex-direction: column; width: 100%; max-width: 340px; }
+  .landing__cta { flex: none; width: 100%; }
+  .landing__summary { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .landing__foot { left: 20px; right: 20px; justify-content: center; }
+  .landing__caption { display: none; }
+  .landing__dots { margin-left: 0; }
+}
 
 /* 스크롤 등장. JS가 data-revealed를 켜면 재생되고, 실패해도 폴백 타이머가 모두 켜 준다. */
 .home-reveal { opacity: 0; }
@@ -5614,6 +5792,9 @@ html.native-shell .deck-toast {
   .photo-dialog__band { transition: none; }
   .photo-dialog__image { transition: none; }
   .feature-card, .feature-card__arrow, .home-hero__cta, .home-browse__more, .home-story__fill, .app-nav__link { transition: none; }
+  /* 랜딩 — 진입·떠오름을 끄고 최종 상태로 바로 놓는다(README 「화면 전환」). 표시기 전환도 끈다. */
+  .landing, .landing__title { animation: none; }
+  .landing__cta--primary, .landing__cta--secondary, .landing__dot { transition: none; }
   .deck-rail__link, .deck-rail__account, .deck-summary__card,
   .deck-head__period, .deck-head__drawer-open, .deck-chart__tab,
   .deck-block-error__retry, .deck-chart__notice-action, .deck-stale__retry, .deck-stale__dismiss,

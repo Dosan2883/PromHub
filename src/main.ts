@@ -7,6 +7,7 @@ import { mountDeck } from "./features/deck/deck";
 import { mountRail } from "./features/deck/rail";
 import { mountGallery } from "./features/gallery/gallery";
 import { mountHome } from "./features/home/home";
+import { mountLanding } from "./features/landing/landing";
 import { mountLeaderboard } from "./features/leaderboard/leaderboard";
 import { mountMobileApp } from "./features/mobile-app/mobile-app";
 import { mountPostFeed } from "./features/post-feed/post-feed";
@@ -14,7 +15,7 @@ import { mountSettings } from "./features/settings/settings";
 import { mountMyPage } from "./features/my-page/my-page";
 
 type Screen =
-  | "home" | "deck" | "studio" | "feed" | "gallery" | "dashboard"
+  | "landing" | "home" | "deck" | "studio" | "feed" | "gallery" | "dashboard"
   | "shortform" | "photos" | "settings" | "my-page" | "login";
 
 type NavItem = {
@@ -40,6 +41,7 @@ const APP_TAB_ITEMS: NavItem[] = [
 ];
 
 const SCREEN_TITLES: Record<Screen, string> = {
+  landing: "PromHub | 관광 홍보물 통합 스튜디오",
   home: "PromHub | 관광 홍보물 통합 스튜디오",
   deck: "PromHub | 내 채널 현황",
   studio: "홍보물 만들기 | PromHub",
@@ -179,6 +181,9 @@ application.innerHTML = `
   <div class="screen" id="deck-screen" tabindex="-1" hidden>
     <div id="deck-root"></div>
   </div>
+  <div class="screen" id="landing-screen" tabindex="-1" hidden>
+    <div id="landing-root"></div>
+  </div>
   <div class="screen" id="home-screen" tabindex="-1">
     <div id="home-root"></div>
   </div>
@@ -223,6 +228,8 @@ const photosScreen = document.querySelector<HTMLElement>("#photos-screen");
 const settingsScreen = document.querySelector<HTMLElement>("#settings-screen");
 const myPageScreen = document.querySelector<HTMLElement>("#my-page-screen");
 const loginScreen = document.querySelector<HTMLElement>("#login-screen");
+const landingScreen = document.querySelector<HTMLElement>("#landing-screen");
+const landingRoot = document.querySelector<HTMLElement>("#landing-root");
 const deckRoot = document.querySelector<HTMLElement>("#deck-root");
 const appRailRoot = document.querySelector<HTMLElement>("#app-rail-root");
 const homeRoot = document.querySelector<HTMLElement>("#home-root");
@@ -245,7 +252,7 @@ const appMenu = document.querySelector<HTMLElement>(".app-menu");
 
 if (
   !deckScreen || !deckRoot || !appRailRoot ||
-  !homeScreen || !studioScreen || !feedScreen || !galleryScreen || !dashboardScreen || !shortformScreen || !photosScreen || !settingsScreen || !myPageScreen || !loginScreen ||
+  !homeScreen || !studioScreen || !feedScreen || !galleryScreen || !dashboardScreen || !shortformScreen || !photosScreen || !settingsScreen || !myPageScreen || !loginScreen || !landingScreen || !landingRoot ||
   !homeRoot || !contentStudioRoot || !postFeedRoot || !galleryRoot || !leaderboardRoot || !shortformRoot || !photosRoot || !settingsRoot || !myPageRoot || !authRoot ||
   !notice || !appNav || !navActions || !navAuth || !appMenuAuth || !menuToggle || !appMenu
 ) {
@@ -253,6 +260,7 @@ if (
 }
 
 const screens: Record<Screen, HTMLElement> = {
+  landing: landingScreen,
   home: homeScreen,
   deck: deckScreen,
   studio: studioScreen,
@@ -292,17 +300,21 @@ function isNativeShell(): boolean {
 /**
  * 로그인·세션 복원 뒤 착지할 화면.
  *
- * 오늘은 로그인해도 홈이다 — 홈이 기능을 설명하는 화면이라
- * 작업 화면보다 먼저 보이는 편이 낫다는 판단이다(결정문 27절).
+ * 로그인 전에는 랜딩, 로그인하면 홈이다 — 시안이 둘을 다른 화면으로 가른다(결정문 69절 1).
+ * 홈이 기능을 설명하는 화면이라 작업 화면보다 먼저 보이는 판단(27절)은 그대로다.
  *
- * 착지 규칙을 여기 한곳에 모아 둔다. 오늘 home 인 값이 나중에 바뀌어도 한 줄만 고친다.
+ * ⚠️ 첫 호출은 세션 복원 전이라 누구에게나 "landing" 이다. 복원이 끝나면 아래
+ *    restoredAuth.then 이 다시 물어 로그인한 사람을 홈으로 옮긴다 — 71절.
+ *
+ * 착지 규칙을 여기 한곳에 모아 둔다. 값이 나중에 바뀌어도 이 함수만 고친다.
  */
 function landingScreenFor(): Screen {
-  return "home";
+  return getCurrentUser() ? "home" : "landing";
 }
 
 function isScreen(value: unknown): value is Screen {
   return (
+    value === "landing" ||
     value === "home" || value === "deck" || value === "studio" || value === "feed" ||
     value === "gallery" || value === "dashboard" || value === "shortform" ||
     value === "photos" || value === "settings" || value === "my-page" || value === "login"
@@ -663,6 +675,7 @@ application.addEventListener("click", (event) => {
   }
 });
 
+mountLanding(landingRoot);
 mountHome(homeRoot);
 mountContentStudio(contentStudioRoot);
 mountPostFeed(postFeedRoot);
@@ -716,15 +729,15 @@ void restoredAuth.then(() => {
 // 시작 화면은 로그인 여부를 알기 전에 정해진다. 세션 복원이 끝나면 착지 규칙을
 // 다시 물어본다 — 역할에 따라 착지가 갈리게 되면 여기서 옮긴다.
 //
-// 오늘은 landingScreenFor()가 home 하나라 아무 일도 하지 않는다. 그 값이 바뀌는 날
-// 이 자리가 따라간다. 앱은 피드로 시작하므로 제외한다.
+// 복원 전에는 누구나 랜딩에서 시작하므로, 로그인한 사람은 여기서 홈으로 옮겨진다.
+// 앱은 피드로 시작하므로 제외한다.
 //
-// 시작 화면에 그대로 있을 때만 옮긴다. 복원하는 동안 사용자가 다른 곳으로 갔거나
+// 시작 화면(랜딩 · 홈)에 그대로 있을 때만 옮긴다. 복원하는 동안 사용자가 다른 곳으로 갔거나
 // 위 OAuth 분기가 이미 성과로 보냈으면 그 판단이 우선이다.
 void restoredAuth.then(() => {
   if (isNativeShell()) return;
   const landing = landingScreenFor();
   const current = document.documentElement.dataset.screen;
-  if (current !== "home" || current === landing) return;
+  if ((current !== "home" && current !== "landing") || current === landing) return;
   showScreen(landing, false);
 });

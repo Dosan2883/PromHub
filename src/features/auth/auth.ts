@@ -666,6 +666,12 @@ export function mountAuth(root: HTMLElement): void {
   // 로그인·로그아웃은 셸이나 다른 화면에서도 일어난다. 상태가 바뀌면 이 화면도 따라 바뀐다.
   window.addEventListener("promhub:auth-changed", () => render(root, regions));
 
+  // 랜딩의 「회원가입」이 가입 탭에 바로 착지하게 한다 — 밖에서 탭을 여는 유일한 길이다(71절).
+  window.addEventListener("promhub:auth-tab", (event) => {
+    const { tab } = (event as CustomEvent<{ tab?: unknown }>).detail ?? {};
+    if (tab === "login" || tab === "signup") showTab(tab);
+  });
+
   fetchRegions()
     .then((fetchedRegions) => {
       regions = fetchedRegions;
