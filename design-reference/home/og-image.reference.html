@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<style>
+  body { margin:0; background:#20202A; font-family:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif; font-feature-settings:'ss01','tnum'; -webkit-font-smoothing:antialiased; }
+  a { color:#6E4BFF; text-decoration:none; }
+  a:hover { color:#4B2FD6; }
+  * { box-sizing:border-box; }
+</style>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#EFEAFF"/><rect x="26" y="72" width="66" height="66" rx="8" fill="#7C5CFF"/><rect x="104" y="60" width="46" height="82" rx="8" fill="#241E3A"/><text x="100" y="44" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="700" fill="#241E3A">PromHub OG</text></svg></template>
+</helmet>
+<div id="og" style="width:1200px; height:630px; position:relative; overflow:hidden; background:#14121C;">
+  <div style="position:absolute; inset:0; background:linear-gradient(118deg,#241C46 0%,#3A2A6E 42%,#5B3FA8 74%,#8A5EA8 100%);"></div>
+  <div style="position:absolute; inset:0; background:radial-gradient(70% 80% at 88% 42%, rgba(255,127,176,0.24), transparent 66%);"></div>
+  <div style="position:absolute; inset:0; background:radial-gradient(60% 70% at 6% 8%, rgba(124,92,255,0.32), transparent 62%);"></div>
+  <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(12,9,26,0.28) 0%, rgba(12,9,26,0.5) 100%);"></div>
+
+  <div style="position:relative; height:100%; display:grid; grid-template-columns:1fr 566px;">
+
+    <div style="padding:66px 0 66px 72px; display:flex; flex-direction:column; justify-content:center;">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <svg width="42" height="47" viewBox="0 0 100 112" style="display:block; filter:drop-shadow(0 4px 18px rgba(8,5,20,0.5));"><rect x="16" y="8" width="17" height="96" rx="5" fill="#FFFFFF"></rect><path d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z" fill="#FFFFFF"></path><rect x="42" y="26" width="36" height="36" rx="8" fill="#2A2145"></rect><rect x="47" y="31" width="14" height="5" rx="2.5" fill="#FFFFFF"></rect><rect x="64" y="31" width="7" height="5" rx="2.5" fill="#FFFFFF"></rect><circle cx="60" cy="47" r="6.5" fill="#FFFFFF"></circle><path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="#FFFFFF"></path></svg>
+        <span style="font-size:33px; font-weight:700; letter-spacing:-0.03em; color:#FFFFFF; text-shadow:0 2px 14px rgba(8,5,20,0.5);">Prom<span style="color:#C3B0FF;">Hub</span></span>
+      </div>
+
+      <h1 style="margin:34px 0 0; max-width:440px; font-size:58px; line-height:1.16; font-weight:800; letter-spacing:-0.045em; color:#FFFFFF; text-wrap:balance; text-shadow:0 2px 8px rgba(8,5,20,0.45), 0 8px 42px rgba(8,5,20,0.5);">하나의 주제로<br />모든 채널을 채우다</h1>
+      <p style="margin:24px 0 0; max-width:420px; font-size:19px; line-height:1.68; color:rgba(255,255,255,0.9); text-shadow:0 2px 14px rgba(8,5,20,0.55); text-wrap:pretty;">관광 데이터를 넣으면 카드뉴스와 숏폼이 함께 나옵니다.</p>
+
+      <div style="margin-top:36px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <sc-for list="{{ pills }}" as="p" hint-placeholder-count="3">
+          <span style="padding:9px 16px; border-radius:999px; border:1px solid rgba(255,255,255,0.26); background:rgba(255,255,255,0.12); backdrop-filter:blur(8px); font-size:15px; font-weight:600; color:#FFFFFF; white-space:nowrap;">{{ p.text }}</span>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="position:relative;">
+      <div style="position:absolute; left:6px; top:96px; width:300px; transform:rotate(-4deg);">
+        <div style="position:relative; width:300px; height:300px; border-radius:24px; overflow:hidden; background:linear-gradient(150deg,#3B2A6B,#6D4B9E 45%,#C87FA8); box-shadow:0 30px 62px rgba(8,5,26,0.5); border:1px solid rgba(255,255,255,0.14);">
+          <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0) 46%, rgba(10,8,26,0.78) 100%);"></div>
+          <span style="position:absolute; left:18px; top:18px; padding:6px 11px; border-radius:999px; background:rgba(255,255,255,0.9); font-family:ui-monospace,Menlo,monospace; font-size:11px; font-weight:700; letter-spacing:0.1em; color:#3E2BC0;">1:1</span>
+          <div style="position:absolute; left:20px; right:20px; bottom:18px;">
+            <div style="font-size:21px; font-weight:700; line-height:1.4; letter-spacing:-0.02em; color:#FFFFFF; text-shadow:0 1px 8px rgba(8,5,20,0.5);">진주 남강유등축제<br />10월의 밤을 밝히다</div>
+            <div style="margin-top:9px; font-size:13.5px; color:rgba(255,255,255,0.82);">#진주여행 #남강유등축제</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="position:absolute; right:58px; top:34px; width:238px; transform:rotate(3.5deg);">
+        <div style="position:relative; width:238px; height:423px; border-radius:26px; overflow:hidden; background:linear-gradient(160deg,#1F3A57,#3E6E9B 46%,#8FC2D8); box-shadow:0 34px 70px rgba(8,5,26,0.55); border:1px solid rgba(255,255,255,0.16);">
+          <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(10,8,26,0.34) 0%, rgba(0,0,0,0) 34%, rgba(10,8,26,0.8) 100%);"></div>
+          <span style="position:absolute; left:16px; top:16px; padding:6px 11px; border-radius:999px; background:rgba(255,255,255,0.9); font-family:ui-monospace,Menlo,monospace; font-size:11px; font-weight:700; letter-spacing:0.1em; color:#3E2BC0;">9:16</span>
+          <div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:56px; height:56px; border-radius:50%; background:rgba(255,255,255,0.92); display:flex; align-items:center; justify-content:center; box-shadow:0 10px 26px rgba(8,5,26,0.35);">
+            <svg width="19" height="21" viewBox="0 0 19 21" style="display:block; margin-left:3px;"><path d="M1 1.6 L17.4 10.5 L1 19.4 Z" fill="#3E2BC0"></path></svg>
+          </div>
+          <div style="position:absolute; left:18px; right:18px; bottom:20px;">
+            <div style="font-size:19px; font-weight:700; line-height:1.4; letter-spacing:-0.02em; color:#FFFFFF; text-shadow:0 1px 8px rgba(8,5,20,0.5);">순천만 갈대밭<br />가을 산책 코스</div>
+            <div style="margin-top:10px; height:3px; border-radius:999px; background:rgba(255,255,255,0.32);">
+              <div style="width:46%; height:100%; border-radius:999px; background:#FFFFFF;"></div>
+            </div>
+            <div style="margin-top:8px; display:flex; align-items:center; gap:8px; font-family:ui-monospace,Menlo,monospace; font-size:11px; letter-spacing:0.08em; color:rgba(255,255,255,0.86);">
+              <span>00:07</span><span style="flex:1;"></span><span>00:15</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="position:absolute; right:34px; bottom:64px; display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:18px; background:rgba(255,255,255,0.94); box-shadow:0 20px 44px rgba(8,5,26,0.42);">
+        <sc-for list="{{ channels }}" as="c" hint-placeholder-count="4">
+          <span style="width:30px; height:30px; border-radius:9px; background: {{ c.color }};"></span>
+        </sc-for>
+        <span style="margin-left:4px; font-size:14px; font-weight:700; letter-spacing:-0.015em; color:#241E3A; white-space:nowrap;">4개 채널 동시 배포</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1200,&quot;height&quot;:630}}">
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      pills: [
+        { text: '한국관광공사 오픈 API' },
+        { text: '문구 · 해시태그 자동' },
+        { text: '검수 후 배포' },
+      ],
+      channels: [
+        { color: '#E1306C' },
+        { color: '#FF0000' },
+        { color: '#1877F2' },
+        { color: '#0F1419' },
+      ],
+    };
+  }
+}
+
+</script>
+</body>
+</html>

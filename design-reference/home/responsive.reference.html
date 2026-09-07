@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<style>
+  body { margin:0; background:#F7F6FB; font-family:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif; font-feature-settings:'ss01','tnum'; line-height:1.6; -webkit-font-smoothing:antialiased; }
+  a { color:#6E4BFF; text-decoration:none; }
+  a:hover { color:#4B2FD6; }
+  * { box-sizing:border-box; }
+  @keyframes riseIn { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+</style>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#EFEAFF"/><rect x="40" y="44" width="52" height="112" rx="10" fill="#7C5CFF"/><rect x="104" y="58" width="56" height="84" rx="8" fill="#241E3A"/><text x="100" y="182" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="700" fill="#241E3A">Responsive</text></svg></template>
+</helmet>
+<div style="width:100%; min-height:100vh; padding:40px; color:#14121C; background:#F7F6FB;">
+
+  <div style="display:flex; align-items:flex-end; gap:20px; flex-wrap:wrap;">
+    <div>
+      <div style="font-family:ui-monospace,Menlo,monospace; font-size:12px; font-weight:700; letter-spacing:0.14em; color:#5B3BE0;">RESPONSIVE</div>
+      <h1 style="margin:10px 0 0; font-size:31px; font-weight:800; letter-spacing:-0.035em; color:#191527;">모바일 · 태블릿 시안</h1>
+      <p style="margin:9px 0 0; max-width:580px; font-size:14.5px; line-height:1.75; color:#5F5B72;">데스크톱 1240px 시안을 좁은 폭으로 접은 결과입니다. 탭으로 폭을 바꿔 각 섹션의 재배치를 확인하세요.</p>
+    </div>
+    <div style="flex:1; min-width:20px;"></div>
+    <div style="display:inline-flex; gap:4px; padding:4px; border-radius:12px; background:#FFFFFF; border:1px solid #DFDCEC;">
+      <sc-for list="{{ widthTabs }}" as="t" hint-placeholder-count="2">
+        <button onClick="{{ t.go }}" style="border:0; padding:9px 16px; border-radius:9px; font-family:inherit; font-size:13.5px; font-weight:600; white-space:nowrap; cursor:pointer; transition:all 180ms ease; background: {{ t.bg }}; color: {{ t.fg }};">{{ t.label }}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="margin-top:32px; display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start;">
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; align-items:center; gap:9px;"><span style="font-family:ui-monospace,Menlo,monospace; font-size:11px; font-weight:700; letter-spacing:0.1em; color:#7D7897;">01</span><span style="font-size:13px; font-weight:700; color:#241E3A;">랜딩 (로그인 전)</span></div>
+      <div style="border:1px solid #DFDCEC; border-radius:20px; overflow:hidden; box-shadow:0 10px 30px rgba(30,22,70,0.08); background:#14121C; position:relative; height:640px; width: {{ fw }};">
+        <div style="position:absolute; inset:0; background:linear-gradient(150deg,#3B2A6B,#6D4B9E 45%,#C87FA8);"></div>
+        <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(12,9,26,0.66) 0%, rgba(12,9,26,0.54) 45%, rgba(12,9,26,0.88) 100%);"></div>
+        <div style="position:absolute; inset:0; background:linear-gradient(120deg, rgba(124,92,255,0.2), rgba(90,169,255,0.08) 48%, rgba(255,127,176,0.16));"></div>
+        <div style="position:relative; height:100%; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding: {{ padY }};">
+          <div style="display:flex; align-items:center; gap:11px;">
+            <svg width="32" height="36" viewBox="0 0 100 112" style="display:block; filter:drop-shadow(0 4px 18px rgba(8,5,20,0.45));"><rect x="16" y="8" width="17" height="96" rx="5" fill="#FFFFFF"></rect><path d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z" fill="#FFFFFF"></path><rect x="42" y="26" width="36" height="36" rx="8" fill="#14121C"></rect><rect x="47" y="31" width="14" height="5" rx="2.5" fill="#FFFFFF"></rect><rect x="64" y="31" width="7" height="5" rx="2.5" fill="#FFFFFF"></rect><circle cx="60" cy="47" r="6.5" fill="#FFFFFF"></circle><path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="#FFFFFF"></path></svg>
+            <span style="font-weight:700; letter-spacing:-0.03em; color:#FFFFFF; text-shadow:0 2px 14px rgba(8,5,20,0.5); font-size: {{ wordmark }};">Prom<span style="color:#C3B0FF;">Hub</span></span>
+          </div>
+          <h2 style="margin:20px 0 0; font-weight:800; letter-spacing:-0.04em; line-height:1.2; color:#FFFFFF; text-wrap:balance; text-shadow:0 2px 8px rgba(8,5,20,0.5), 0 8px 42px rgba(8,5,20,0.55); animation:riseIn 800ms cubic-bezier(0.22,0.7,0.2,1) both; font-size: {{ h1 }};">하나의 주제로<br />모든 채널을 채우다</h2>
+          <p style="margin:18px 0 0; max-width:400px; font-size:14.5px; line-height:1.8; color:rgba(255,255,255,0.94); text-shadow:0 2px 14px rgba(8,5,20,0.6); text-wrap:pretty;">한국관광공사 관광 데이터를 기반으로 축제와 관광지 홍보물을 자동으로 만듭니다.</p>
+          <div style="margin-top:30px; width:100%; max-width:340px; display:flex; gap:10px; flex-direction: {{ ctaDir }};">
+            <button style="flex:1; border:0; background:linear-gradient(120deg,#7C5CFF,#9B6BFF); color:#FFFFFF; font-family:inherit; font-size:15.5px; font-weight:700; white-space:nowrap; height:52px; border-radius:14px; cursor:pointer; box-shadow:0 14px 32px rgba(124,92,255,0.42);">로그인</button>
+            <button style="flex:1; border:1px solid rgba(255,255,255,0.4); background:rgba(255,255,255,0.1); backdrop-filter:blur(8px); color:#FFFFFF; font-family:inherit; font-size:15.5px; font-weight:600; white-space:nowrap; height:52px; border-radius:14px; cursor:pointer;">회원가입</button>
+          </div>
+          <div style="margin-top:30px; display:flex; flex-direction:column; gap:11px; align-items:flex-start;">
+            <sc-for list="{{ facts }}" as="f" hint-placeholder-count="3">
+              <div style="display:flex; align-items:center; gap:9px;">
+                <span style="width:6px; height:6px; border-radius:50%; background:#C3B0FF; flex:0 0 auto;"></span>
+                <span style="font-size:13px; color:rgba(255,255,255,0.86); text-shadow:0 1px 8px rgba(8,5,20,0.6); text-align:left;">{{ f.text }}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="position:absolute; left:0; right:0; bottom:26px; display:flex; align-items:center; justify-content:center; gap:8px;">
+            <sc-for list="{{ dots }}" as="d" hint-placeholder-count="4">
+              <div style="height:3px; border-radius:999px; width: {{ d.w }}; background: {{ d.bg }};"></div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; align-items:center; gap:9px;"><span style="font-family:ui-monospace,Menlo,monospace; font-size:11px; font-weight:700; letter-spacing:0.1em; color:#7D7897;">02</span><span style="font-size:13px; font-weight:700; color:#241E3A;">상단 바 + 히어로 (로그인 후)</span></div>
+      <div style="border:1px solid #DFDCEC; border-radius:20px; overflow:hidden; box-shadow:0 10px 30px rgba(30,22,70,0.08); background:#FFFFFF; width: {{ fw }};">
+        <div style="height:58px; display:flex; align-items:center; gap:14px; padding:0 20px; background:rgba(255,255,255,0.92); border-bottom:1px solid #F0EFF6;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <svg width="20" height="23" viewBox="0 0 100 112" style="display:block;"><rect x="16" y="8" width="17" height="96" rx="5" fill="#6E4BFF"></rect><path d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z" fill="#6E4BFF"></path><rect x="42" y="26" width="36" height="36" rx="8" fill="#FFFFFF"></rect><rect x="47" y="31" width="14" height="5" rx="2.5" fill="#6E4BFF"></rect><rect x="64" y="31" width="7" height="5" rx="2.5" fill="#6E4BFF"></rect><circle cx="60" cy="47" r="6.5" fill="#6E4BFF"></circle><path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="#6E4BFF"></path></svg>
+            <span style="font-size:16px; font-weight:700; letter-spacing:-0.02em; color:#241E3A;">Prom<span style="color:#6E4BFF;">Hub</span></span>
+          </div>
+          <div style="flex:1;"></div>
+          <sc-if value="{{ isTablet }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex; align-items:center; gap:18px; font-size:13.5px; font-weight:500; white-space:nowrap;">
+              <a href="#home" style="color:#14121C;">홈</a>
+              <a href="#workspace" style="color:#78748A;">워크스페이스</a>
+              <a href="#analytics" style="color:#78748A;">성과</a>
+            </div>
+          </sc-if>
+          <div style="width:26px; height:26px; border-radius:50%; background:#6E4BFF; color:#FFFFFF; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center;">김</div>
+          <div style="width:34px; height:34px; border:1px solid #DFDCEC; border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; background:#FFFFFF;">
+            <span style="width:15px; height:1.6px; background:#57536B; border-radius:2px;"></span>
+            <span style="width:15px; height:1.6px; background:#57536B; border-radius:2px;"></span>
+          </div>
+        </div>
+        <div style="position:relative; overflow:hidden; background:#14121C; height: {{ heroH }};">
+          <div style="position:absolute; inset:0; background:linear-gradient(150deg,#1F3A57,#3E6E9B 48%,#8FC2D8);"></div>
+          <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(12,9,26,0.62) 0%, rgba(12,9,26,0.5) 45%, rgba(12,9,26,0.86) 100%);"></div>
+          <div style="position:absolute; inset:0; background:linear-gradient(120deg, rgba(124,92,255,0.2), rgba(90,169,255,0.08) 48%, rgba(255,127,176,0.16));"></div>
+          <div style="position:relative; height:100%; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:36px 20px 56px;">
+            <h2 style="margin:0; font-weight:800; letter-spacing:-0.04em; line-height:1.2; color:#FFFFFF; text-wrap:balance; text-shadow:0 2px 8px rgba(8,5,20,0.5), 0 8px 42px rgba(8,5,20,0.55); font-size: {{ h1 }};">하나의 주제로<br />모든 채널을 채우다</h2>
+            <p style="margin:16px 0 0; max-width:380px; font-size:14px; line-height:1.8; color:rgba(255,255,255,0.94); text-shadow:0 2px 14px rgba(8,5,20,0.6); text-wrap:pretty;">문구부터 카드뉴스, 숏폼까지 한 번에.</p>
+            <div style="margin-top:26px; width:100%; max-width:340px; display:flex; gap:10px; flex-direction: {{ ctaDir }};">
+              <button style="flex:1; border:0; background:linear-gradient(120deg,#7C5CFF,#9B6BFF); color:#FFFFFF; font-family:inherit; font-size:15px; font-weight:700; white-space:nowrap; height:50px; border-radius:14px; cursor:pointer; box-shadow:0 14px 32px rgba(124,92,255,0.42);">홍보물 만들기</button>
+              <button style="flex:1; border:1px solid rgba(255,255,255,0.4); background:rgba(255,255,255,0.1); color:#FFFFFF; font-family:inherit; font-size:15px; font-weight:600; white-space:nowrap; height:50px; border-radius:14px; cursor:pointer;">워크스페이스 열기</button>
+            </div>
+            <div style="position:absolute; left:0; right:0; bottom:22px; display:flex; align-items:center; justify-content:center; gap:8px;">
+              <sc-for list="{{ dots }}" as="d" hint-placeholder-count="4">
+                <div style="height:3px; border-radius:999px; width: {{ d.w }}; background: {{ d.bg }};"></div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; align-items:center; gap:9px;"><span style="font-family:ui-monospace,Menlo,monospace; font-size:11px; font-weight:700; letter-spacing:0.1em; color:#7D7897;">03</span><span style="font-size:13px; font-weight:700; color:#241E3A;">홍보물 제작하기 (스텝 + 기능 카드)</span></div>
+      <div style="border:1px solid #DFDCEC; border-radius:20px; overflow:hidden; box-shadow:0 10px 30px rgba(30,22,70,0.08); background:#FBFAFF; background-image:radial-gradient(120% 62% at 4% -6%, #E9E2FF 0%, rgba(233,226,255,0) 58%), radial-gradient(110% 58% at 98% -4%, #FFE4EF 0%, rgba(255,228,239,0) 56%); width: {{ fw }};">
+        <div style="padding: {{ secPad }};">
+          <div style="display:inline-flex; align-items:center; gap:9px; padding:7px 14px 7px 12px; border-radius:999px; background:#EFEAFF; border:1px solid #C9BCFF;">
+            <svg width="14" height="14" viewBox="0 0 14 14" style="display:block;"><circle cx="3" cy="7" r="2.6" fill="none" stroke="#4B37D6" stroke-width="1.8"></circle><circle cx="11" cy="3.4" r="2.6" fill="none" stroke="#4B37D6" stroke-width="1.8"></circle><circle cx="11" cy="10.6" r="2.6" fill="none" stroke="#4B37D6" stroke-width="1.8"></circle><path d="M5.4 6.2 L8.6 4.2 M5.4 7.8 L8.6 9.8" stroke="#4B37D6" stroke-width="1.8" stroke-linecap="round"></path></svg>
+            <span style="font-family:ui-monospace,Menlo,monospace; font-size:11.5px; font-weight:700; letter-spacing:0.14em; color:#3E2BC0;">WORKFLOW</span>
+          </div>
+          <h2 style="margin:16px 0 0; font-weight:800; letter-spacing:-0.035em; color:#191527; font-size: {{ h2 }};">홍보물 제작하기</h2>
+          <p style="margin:10px 0 0; font-size:14.5px; line-height:1.8; color:#5F5B72; text-wrap:pretty;">주제 하나만 입력하면 문구, 카드뉴스, 숏폼, 배포까지 네 단계로 이어집니다.</p>
+
+          <div style="margin-top:34px; display:flex; flex-direction:column; gap:14px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <span style="font-family:ui-monospace,Menlo,monospace; font-size:12.5px; font-weight:700; letter-spacing:0.08em; color:#5B3BE0;">01</span>
+              <span style="flex:1; height:1px; background:linear-gradient(90deg,#BCB0EA,transparent);"></span>
+            </div>
+            <h3 style="margin:0; font-weight:800; letter-spacing:-0.03em; color:#191527; font-size: {{ h3 }};">주제를 입력합니다</h3>
+            <p style="margin:0; font-size:14px; line-height:1.8; color:#5F5B72; text-wrap:pretty;">축제나 관광지 이름, 배포할 채널과 말투를 고르면 준비가 끝납니다.</p>
+            <div style="margin-top:4px; border:1px solid #DFDCEC; border-radius:18px; background:#FFFFFF; box-shadow:0 8px 24px rgba(30,22,70,0.07); padding:20px;">
+              <div style="font-size:12px; font-weight:600; color:#6E6986;">주제</div>
+              <div style="margin-top:7px; height:46px; display:flex; align-items:center; padding:0 14px; border:1px solid #DCD9EA; border-radius:12px; background:#FCFCFE; font-size:14px; color:#14121C;">진주 남강유등축제</div>
+              <div style="margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+                <div>
+                  <div style="font-size:12px; font-weight:600; color:#6E6986;">채널</div>
+                  <div style="margin-top:8px; display:flex; gap:7px; flex-wrap:wrap;">
+                    <span style="padding:7px 12px; border-radius:999px; background:#F1EEFF; color:#5B3BE0; font-size:12px; font-weight:600;">인스타그램</span>
+                    <span style="padding:7px 12px; border-radius:999px; background:#F5F5F9; color:#78748A; font-size:12px; font-weight:600;">유튜브</span>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size:12px; font-weight:600; color:#6E6986;">말투</div>
+                  <div style="margin-top:8px; display:flex; gap:7px; flex-wrap:wrap;">
+                    <span style="padding:7px 12px; border-radius:999px; background:#E8F1FF; color:#2B6BC4; font-size:12px; font-weight:600;">친근하게</span>
+                    <span style="padding:7px 12px; border-radius:999px; background:#F5F5F9; color:#78748A; font-size:12px; font-weight:600;">정보 중심</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:40px; display:flex; flex-direction:column; gap:14px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <span style="font-family:ui-monospace,Menlo,monospace; font-size:12.5px; font-weight:700; letter-spacing:0.08em; color:#B02F6B;">04</span>
+              <span style="flex:1; height:1px; background:linear-gradient(90deg,#EFB6CE,transparent);"></span>
+            </div>
+            <h3 style="margin:0; font-weight:800; letter-spacing:-0.03em; color:#191527; font-size: {{ h3 }};">4개 채널로 배포합니다</h3>
+            <p style="margin:0; font-size:14px; line-height:1.8; color:#5F5B72; text-wrap:pretty;">검수를 마치면 인스타그램, 유튜브, 페이스북, X로 한 번에 내보냅니다.</p>
+            <div style="margin-top:4px; position:relative; aspect-ratio:16/11; border:1px solid #DFDCEC; border-radius:18px; background:linear-gradient(150deg,#F4F1FF,#FBFAFF);">
+              <div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:86px; height:86px; border-radius:24px; background:#FFFFFF; box-shadow:0 16px 34px rgba(60,40,140,0.12); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px;">
+                <svg width="21" height="24" viewBox="0 0 100 112" style="display:block;"><rect x="16" y="8" width="17" height="96" rx="5" fill="#6E4BFF"></rect><path d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z" fill="#6E4BFF"></path><rect x="42" y="26" width="36" height="36" rx="8" fill="#FFFFFF"></rect><rect x="47" y="31" width="14" height="5" rx="2.5" fill="#6E4BFF"></rect><rect x="64" y="31" width="7" height="5" rx="2.5" fill="#6E4BFF"></rect><circle cx="60" cy="47" r="6.5" fill="#6E4BFF"></circle><path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="#6E4BFF"></path></svg>
+                <span style="font-size:11px; font-weight:700; letter-spacing:-0.02em; color:#241E3A;">Prom<span style="color:#6E4BFF;">Hub</span></span>
+              </div>
+              <sc-for list="{{ channels }}" as="c" hint-placeholder-count="4">
+                <div style="position:absolute; width:44px; height:44px; border-radius:50%; background:#FFFFFF; border:1px solid #F0EEF8; box-shadow:0 6px 16px rgba(60,40,140,0.09); display:flex; align-items:center; justify-content:center; left: {{ c.left }}; top: {{ c.top }};">
+                  <div style="width:22px; height:22px; border-radius:7px; background: {{ c.color }};"></div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="margin-top:44px; display:grid; gap:16px; grid-template-columns: {{ cardCols }};">
+            <sc-for list="{{ featureCards }}" as="c" hint-placeholder-count="3">
+              <div style="border:1px solid #DFDCEC; border-radius:20px; background:#FFFFFF; padding:24px 22px 26px; box-shadow:0 4px 14px rgba(30,22,70,0.06);">
+                <div style="width:36px; height:36px; border-radius:12px; background: {{ c.tile }};"></div>
+                <h4 style="margin:16px 0 0; font-size:17px; font-weight:800; line-height:1.45; letter-spacing:-0.025em; color:#191527;">{{ c.title }}</h4>
+                <p style="margin:9px 0 0; font-size:13.5px; line-height:1.75; color:#57536B; text-wrap:pretty;">{{ c.body }}</p>
+                <div style="margin-top:14px; font-size:13px; font-weight:700; color:#14121C;">더 알아보기 →</div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; align-items:center; gap:9px;"><span style="font-family:ui-monospace,Menlo,monospace; font-size:11px; font-weight:700; letter-spacing:0.1em; color:#7D7897;">04</span><span style="font-size:13px; font-weight:700; color:#241E3A;">홍보물 둘러보기 (peek 캐러셀)</span></div>
+      <div style="border:1px solid #DFDCEC; border-radius:20px; overflow:hidden; box-shadow:0 10px 30px rgba(30,22,70,0.08); background:rgba(255,255,255,0.7); width: {{ fw }};">
+        <div style="padding: {{ secPad }};">
+          <div style="display:inline-flex; align-items:center; gap:9px; padding:7px 14px 7px 12px; border-radius:999px; background:#EFEAFF; border:1px solid #C9BCFF;">
+            <svg width="14" height="14" viewBox="0 0 14 14" style="display:block;"><rect x="1" y="3" width="8" height="8" rx="1.4" fill="none" stroke="#4B37D6" stroke-width="1.9"></rect><rect x="7.5" y="1" width="5.5" height="12" rx="1.4" fill="#4B37D6"></rect></svg>
+            <span style="font-family:ui-monospace,Menlo,monospace; font-size:11.5px; font-weight:700; letter-spacing:0.14em; color:#3E2BC0;">GALLERY</span>
+          </div>
+          <h2 style="margin:16px 0 0; font-weight:800; letter-spacing:-0.035em; color:#191527; font-size: {{ h2 }};">홍보물 둘러보기</h2>
+          <p style="margin:10px 0 0; font-size:14px; line-height:1.75; color:#5F5B72; text-wrap:pretty;">형식을 골라서 봅니다. 카드를 누르면 해당 홍보물의 피드로 이동합니다.</p>
+          <div style="margin-top:20px; display:inline-flex; gap:4px; padding:4px; border-radius:12px; background:#FFFFFF; border:1px solid #DFDCEC;">
+            <span style="padding:9px 16px; border-radius:9px; background:#191527; color:#FFFFFF; font-size:13px; font-weight:600; white-space:nowrap;">카드뉴스 1:1</span>
+            <span style="padding:9px 16px; border-radius:9px; color:#6B6780; font-size:13px; font-weight:600; white-space:nowrap;">숏폼 9:16</span>
+          </div>
+        </div>
+        <div style="padding-bottom:6px; overflow:hidden;">
+          <div style="display:flex; gap:14px; padding: {{ railPad }};">
+            <sc-for list="{{ galleryCards }}" as="g" hint-placeholder-count="3">
+              <div style="flex:0 0 auto; width: {{ cardW }};">
+                <div style="position:relative; aspect-ratio:1/1; border-radius:18px; overflow:hidden; box-shadow:0 14px 32px rgba(40,30,90,0.12); background: {{ g.bg }};">
+                  <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0) 48%, rgba(10,8,26,0.74) 100%);"></div>
+                  <div style="position:absolute; left:14px; right:14px; bottom:13px; font-size:15px; font-weight:700; line-height:1.45; letter-spacing:-0.015em; color:#FFFFFF; text-shadow:0 1px 8px rgba(8,5,20,0.4);">{{ g.title }}</div>
+                </div>
+                <div style="margin-top:10px; display:flex; align-items:center; gap:10px; font-size:12px;">
+                  <span style="font-weight:600; color:#57536B;">{{ g.place }}</span>
+                  <span style="flex:1;"></span>
+                  <span style="font-family:ui-monospace,Menlo,monospace; color:#7D7897;">1024²</span>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="padding:14px 0 26px; display:flex; align-items:center; justify-content:center;">
+          <div style="display:flex; align-items:center; gap:9px; padding:9px 14px; border-radius:999px; background:#FFFFFF; border:1px solid #DFDCEC;">
+            <sc-for list="{{ dots }}" as="d" hint-placeholder-count="4">
+              <div style="height:6px; border-radius:999px; width: {{ d.dw }}; background: {{ d.dbg }};"></div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; align-items:center; gap:9px;"><span style="font-family:ui-monospace,Menlo,monospace; font-size:11px; font-weight:700; letter-spacing:0.1em; color:#7D7897;">05</span><span style="font-size:13px; font-weight:700; color:#241E3A;">성과 대시보드 (세로 스택)</span></div>
+      <div style="border:1px solid #DFDCEC; border-radius:20px; overflow:hidden; box-shadow:0 10px 30px rgba(30,22,70,0.08); background:rgba(255,255,255,0.7); width: {{ fw }};">
+        <div style="padding: {{ secPad }};">
+          <div style="display:inline-flex; align-items:center; gap:9px; padding:7px 14px 7px 12px; border-radius:999px; background:#EFEAFF; border:1px solid #C9BCFF;">
+            <svg width="14" height="14" viewBox="0 0 14 14" style="display:block;"><rect x="1.5" y="8" width="3" height="5" rx="1.6" fill="#4B37D6"></rect><rect x="5.5" y="4.5" width="3" height="8.5" rx="1.6" fill="#4B37D6"></rect><rect x="9.5" y="1.5" width="3" height="11.5" rx="1.6" fill="#4B37D6"></rect></svg>
+            <span style="font-family:ui-monospace,Menlo,monospace; font-size:11.5px; font-weight:700; letter-spacing:0.14em; color:#3E2BC0;">ANALYTICS</span>
+          </div>
+          <h2 style="margin:16px 0 0; font-weight:800; letter-spacing:-0.035em; color:#191527; font-size: {{ h2 }};">성과 대시보드</h2>
+          <p style="margin:10px 0 0; font-size:14px; line-height:1.75; color:#5F5B72; text-wrap:pretty;">채널별 조회 수와 좋아요, 댓글, 저장·공유 반응을 한 화면에서 비교합니다.</p>
+
+          <div style="margin-top:26px; border:1px solid #DFDCEC; border-radius:20px; background:#FFFFFF; box-shadow:0 10px 30px rgba(30,22,70,0.08); overflow:hidden;">
+            <div style="padding:16px 20px; border-bottom:1px solid #ECEAF4; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <span style="font-size:14px; font-weight:700; letter-spacing:-0.015em; color:#191527;">SNS 채널 반응 분석</span>
+              <span style="flex:1; min-width:8px;"></span>
+              <span style="font-family:ui-monospace,Menlo,monospace; font-size:11px; color:#7D7897;">2026.08.01 – 08.31</span>
+            </div>
+            <div style="padding:18px 20px 0; display:grid; gap:12px; grid-template-columns: {{ summaryCols }};">
+              <sc-for list="{{ summary }}" as="s" hint-placeholder-count="3">
+                <div style="border:1px solid #E1DDF0; border-radius:14px; padding:14px 16px; background: {{ s.bg }};">
+                  <div style="font-size:12px; font-weight:600; color:#6E6986;">{{ s.label }}</div>
+                  <div style="margin-top:5px; font-size:21px; font-weight:700; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; color: {{ s.fg }};">{{ s.value }}</div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="padding:16px 20px 0;">
+              <div style="border:1px solid #E6E3F1; border-radius:14px; padding:16px; box-shadow:0 2px 8px rgba(30,22,70,0.04);">
+                <div style="font-size:12.5px; font-weight:600; color:#6B6780;">홍보물별 조회 수 / 참여 수 비교</div>
+                <div style="margin-top:14px; height:150px; display:flex; align-items:flex-end; gap:7px;">
+                  <sc-for list="{{ bars }}" as="b" hint-placeholder-count="12">
+                    <div style="flex:1; border-radius:5px 5px 0 0; height: {{ b.h }}; background: {{ b.bg }};"></div>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+            <div style="padding:14px 20px 0;">
+              <div style="border:1px solid #E6E3F1; border-radius:14px; padding:16px; box-shadow:0 2px 8px rgba(30,22,70,0.04); display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                <sc-for list="{{ donuts }}" as="d2" hint-placeholder-count="4">
+                  <div style="display:flex; flex-direction:column; align-items:center; gap:9px;">
+                    <div style="position:relative; width:84px; height:84px; border-radius:50%; background: {{ d2.ring }};">
+                      <div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:48px; height:48px; border-radius:50%; background:#FFFFFF;"></div>
+                    </div>
+                    <span style="font-size:11.5px; font-weight:600; color:#6B6780;">{{ d2.label }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <div style="padding:14px 20px 0;">
+              <div style="border:1px solid #E6E3F1; border-radius:14px; box-shadow:0 2px 8px rgba(30,22,70,0.04); overflow:hidden;">
+                <sc-for list="{{ metrics }}" as="m" hint-placeholder-count="6">
+                  <div style="padding:11px 16px; border-bottom:1px solid #ECEAF4; display:flex; align-items:center; gap:12px;">
+                    <span style="font-size:11.5px; font-weight:600; color:#6E6986;">{{ m.label }}</span>
+                    <span style="flex:1;"></span>
+                    <span style="font-size:14.5px; font-weight:700; font-variant-numeric:tabular-nums; color:#191527;">{{ m.value }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <div style="padding:18px 0 22px;">
+              <div style="padding:0 20px; font-size:12.5px; font-weight:600; color:#6B6780;">채널별 상세</div>
+              <div style="margin-top:12px; overflow-x:auto; padding:0 20px;">
+                <div style="min-width:520px;">
+                  <div style="display:grid; grid-template-columns:1.6fr repeat(5,1fr);">
+                    <sc-for list="{{ tableCells }}" as="c2" hint-placeholder-count="36">
+                      <div style="padding:10px 8px; border-bottom:1px solid #EDEBF4; font-size:12.5px; font-variant-numeric:tabular-nums; text-align: {{ c2.align }}; font-weight: {{ c2.weight }}; color: {{ c2.color }};">{{ c2.text }}</div>
+                    </sc-for>
+                  </div>
+                </div>
+              </div>
+              <div style="margin-top:10px; padding:0 20px; font-family:ui-monospace,Menlo,monospace; font-size:10.5px; letter-spacing:0.08em; color:#A9A5BC;">← 좌우로 스크롤</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; align-items:center; gap:9px;"><span style="font-family:ui-monospace,Menlo,monospace; font-size:11px; font-weight:700; letter-spacing:0.1em; color:#7D7897;">06</span><span style="font-size:13px; font-weight:700; color:#241E3A;">FAQ + 푸터</span></div>
+      <div style="border:1px solid #DFDCEC; border-radius:20px; overflow:hidden; box-shadow:0 10px 30px rgba(30,22,70,0.08); background:rgba(255,255,255,0.7); width: {{ fw }};">
+        <div style="padding: {{ secPad }};">
+          <h2 style="margin:0; text-align:center; font-weight:800; letter-spacing:-0.035em; color:#191527; font-size: {{ h2 }};">FAQ</h2>
+          <div style="margin-top:26px; border-top:1px solid #E4E1EF;">
+            <sc-for list="{{ faqs }}" as="q" hint-placeholder-count="4">
+              <div style="border-bottom:1px solid #E4E1EF; padding:20px 2px;">
+                <div style="display:flex; align-items:flex-start; gap:14px;">
+                  <span style="flex:1; font-size:14.5px; font-weight:700; letter-spacing:-0.015em; color:#14121C; text-wrap:pretty;">{{ q.q }}</span>
+                  <span style="font-size:13px; color:#57536B; transform: {{ q.rot }};">▾</span>
+                </div>
+                <sc-if value="{{ q.open }}" hint-placeholder-val="{{ false }}">
+                  <p style="margin:14px 0 0; font-size:13.5px; line-height:1.85; color:#5F5B72; text-wrap:pretty;">{{ q.a }}</p>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="border-top:1px solid #E4E1EF; background:rgba(255,255,255,0.5); padding:26px 20px; display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <svg width="15" height="17" viewBox="0 0 100 112" style="display:block;"><rect x="16" y="8" width="17" height="96" rx="5" fill="#6E4BFF"></rect><path d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z" fill="#6E4BFF"></path><rect x="42" y="26" width="36" height="36" rx="8" fill="#FFFFFF"></rect><circle cx="60" cy="45" r="8" fill="#6E4BFF"></circle><path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="#6E4BFF"></path></svg>
+            <span style="font-size:13px; font-weight:700; letter-spacing:-0.02em; color:#241E3A;">Prom<span style="color:#6E4BFF;">Hub</span></span>
+          </div>
+          <span style="font-size:12px; color:#6B6780;">한국관광공사 오픈 API 연동</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; align-items:center; gap:9px;"><span style="font-family:ui-monospace,Menlo,monospace; font-size:11px; font-weight:700; letter-spacing:0.1em; color:#7D7897;">07</span><span style="font-size:13px; font-weight:700; color:#241E3A;">로그인 (사진 패널 → 상단 배너)</span></div>
+      <div style="border:1px solid #DFDCEC; border-radius:20px; overflow:hidden; box-shadow:0 10px 30px rgba(30,22,70,0.08); background:#FFFFFF; background-image:radial-gradient(120% 62% at 4% -6%, #E9E2FF 0%, rgba(233,226,255,0) 58%), radial-gradient(110% 58% at 98% -4%, #FFE4EF 0%, rgba(255,228,239,0) 56%); width: {{ fw }};">
+        <div style="position:relative; overflow:hidden; height:148px; background:#14121C;">
+          <div style="position:absolute; inset:0; background:linear-gradient(150deg,#3B2A6B,#6D4B9E 45%,#C87FA8);"></div>
+          <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(12,9,26,0.6) 0%, rgba(12,9,26,0.72) 100%);"></div>
+          <div style="position:relative; height:100%; padding:22px 20px; display:flex; flex-direction:column; justify-content:center; gap:10px;">
+            <div style="display:flex; align-items:center; gap:11px;">
+              <svg width="26" height="29" viewBox="0 0 100 112" style="display:block;"><rect x="16" y="8" width="17" height="96" rx="5" fill="#FFFFFF"></rect><path d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z" fill="#FFFFFF"></path><rect x="42" y="26" width="36" height="36" rx="8" fill="#14121C"></rect><rect x="47" y="31" width="14" height="5" rx="2.5" fill="#FFFFFF"></rect><rect x="64" y="31" width="7" height="5" rx="2.5" fill="#FFFFFF"></rect><circle cx="60" cy="47" r="6.5" fill="#FFFFFF"></circle><path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="#FFFFFF"></path></svg>
+              <span style="font-size:21px; font-weight:700; letter-spacing:-0.03em; color:#FFFFFF;">Prom<span style="color:#C3B0FF;">Hub</span></span>
+            </div>
+            <span style="font-size:13.5px; line-height:1.7; color:rgba(255,255,255,0.9); text-wrap:pretty;">하나의 주제로 모든 채널을 채우다</span>
+          </div>
+        </div>
+        <div style="padding: {{ authPad }};">
+          <h2 style="margin:0; font-size:25px; font-weight:800; letter-spacing:-0.03em; color:#191527;">로그인</h2>
+          <p style="margin:9px 0 0; font-size:14px; line-height:1.75; color:#5F5B72;">기관 담당자 계정으로 접속하세요.</p>
+          <div style="margin-top:22px; display:flex; flex-direction:column; gap:15px;">
+            <sc-for list="{{ authFields }}" as="f" hint-placeholder-count="2">
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                <span style="font-size:12.5px; font-weight:600; color:#6E6986;">{{ f.label }}</span>
+                <div style="height:48px; display:flex; align-items:center; padding:0 15px; border:1px solid #DCD9EA; border-radius:12px; background:#FCFCFE; font-size:14px; color:#A9A5BC;">{{ f.ph }}</div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="margin-top:14px; display:flex; align-items:center; gap:12px;">
+            <div style="display:flex; align-items:center; gap:9px;">
+              <span style="width:18px; height:18px; border-radius:6px; background:#6E4BFF; display:flex; align-items:center; justify-content:center;">
+                <svg width="10" height="10" viewBox="0 0 10 10" style="display:block;"><path d="M1.6 5.2 L3.9 7.4 L8.4 2.6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </span>
+              <span style="font-size:13px; color:#57536B;">로그인 상태 유지</span>
+            </div>
+            <span style="flex:1;"></span>
+            <a href="#forgot" style="font-size:13px; font-weight:600; color:#6B6780;">비밀번호 찾기</a>
+          </div>
+          <button style="margin-top:22px; width:100%; height:52px; border:0; border-radius:14px; background:linear-gradient(120deg,#7C5CFF,#9B6BFF); color:#FFFFFF; font-family:inherit; font-size:15.5px; font-weight:700; cursor:pointer; box-shadow:0 14px 32px rgba(124,92,255,0.38);">로그인</button>
+          <div style="margin-top:20px; padding-top:18px; border-top:1px solid #E4E1EF; display:flex; align-items:center; justify-content:center; gap:8px; font-size:13.5px; color:#6B6780;">
+            <span>아직 계정이 없으신가요?</span>
+            <a href="#signup" style="font-weight:700; color:#5B3BE0;">회원가입</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;frameWidth&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;390&quot;,&quot;834&quot;],&quot;default&quot;:&quot;390&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;프레임&quot;}}">
+const BARS = [62,48,90,74,38,55,100,81,44,67,30,58];
+const GALLERY = [
+  { title: '진주 남강유등축제\n10월의 밤을 밝히다', place: '경상남도 진주시', bg: 'linear-gradient(150deg,#3B2A6B,#6D4B9E 45%,#C87FA8)' },
+  { title: '순천만 갈대밭\n가을 산책 코스', place: '전라남도 순천시', bg: 'linear-gradient(150deg,#1F3A57,#3E6E9B 48%,#8FC2D8)' },
+  { title: '경주 동궁과 월지\n야경 명소 안내', place: '경상북도 경주시', bg: 'linear-gradient(150deg,#4A2C4E,#8A4A6E 50%,#E3A0B4)' },
+  { title: '제주 성산일출봉\n일출 촬영 포인트', place: '제주특별자치도', bg: 'linear-gradient(150deg,#26364F,#4C6B8A 50%,#A9C4D6)' },
+];
+const FEATURES = [
+  { tile: '#F1EEFF', title: '한 번에 완성되는 문구와 해시태그', body: '축제명만 입력해도 채널 톤에 맞춘 게시글 문구와 해시태그가 자동으로 만들어집니다.' },
+  { tile: '#E8F1FF', title: '채널 규격에 맞춘 카드뉴스 이미지', body: '실제 한국관광공사 사진을 기반으로 1024×1024 정사각형 카드뉴스 이미지를 즉시 생성합니다.' },
+  { tile: '#FFEBF3', title: '완성도 높은 9:16 숏폼 영상', body: '카드뉴스와 AI 대본을 이어 15초 분량의 9:16 숏폼 영상까지 자동으로 완성합니다.' },
+];
+const FAQS = [
+  { q: 'AI 사진 편집 기능이 있나요?', a: '한국관광공사 오픈 API에서 받아온 원본 사진을 채널 규격에 맞게 자동으로 잘라내고 밝기와 색을 보정합니다. 인물이나 배경을 새로 만들어내는 생성 편집은 v1.0에서 지원 예정입니다.' },
+  { q: '만들어진 문구를 직접 수정할 수 있나요?', a: '검수 단계에서 문구, 해시태그, 카드뉴스 문안을 모두 수정할 수 있습니다.' },
+  { q: '어떤 채널로 바로 배포되나요?', a: '인스타그램, 유튜브, 페이스북, X를 지원합니다.' },
+  { q: '숏폼 영상은 얼마나 걸리나요?', a: '평균 2분 안에 15초 분량 영상을 완성합니다.' },
+];
+const TABLE = [
+  ['채널','조회 수','좋아요','댓글','공유','참여율'],
+  ['인스타그램','812,406','48,920','5,841','6,204','7.51%'],
+  ['유튜브','624,118','31,447','4,206','3,918','6.34%'],
+  ['페이스북','341,690','15,832','1,974','2,806','5.98%'],
+  ['X','191,231','8,082','919','1,608','5.55%'],
+  ['합계','1,969,445','104,281','12,940','14,536','7.78%'],
+];
+
+class Component extends DCLogic {
+  state = { w: null };
+
+  renderVals() {
+    const w = Number(this.state.w || this.props.frameWidth || 390);
+    const tablet = w >= 700;
+    const cardW = tablet ? 244 : Math.round((w - 40 - 14) / 1.6);
+
+    const cells = [];
+    TABLE.forEach((row, r) => row.forEach((text, c) => cells.push({
+      text,
+      align: c === 0 ? 'left' : 'right',
+      weight: r === 0 || r === TABLE.length - 1 ? 700 : 500,
+      color: r === 0 ? '#8F8BA1' : '#3A3648',
+    })));
+
+    return {
+      widthTabs: [
+        { label: '모바일 390', v: 390 },
+        { label: '태블릿 834', v: 834 },
+      ].map(t => ({
+        label: t.label,
+        bg: w === t.v ? '#191527' : 'transparent',
+        fg: w === t.v ? '#FFFFFF' : '#6B6780',
+        go: () => this.setState({ w: t.v }),
+      })),
+
+      fw: w + 'px',
+      isTablet: tablet,
+      h1: tablet ? '46px' : '38px',
+      h2: tablet ? '31px' : '26px',
+      h3: tablet ? '23px' : '20px',
+      wordmark: tablet ? '30px' : '25px',
+      padY: tablet ? '60px 44px' : '48px 20px',
+      secPad: tablet ? '44px 32px' : '36px 20px',
+      authPad: tablet ? '36px 44px 40px' : '28px 20px 32px',
+      railPad: tablet ? '0 32px 4px' : '0 20px 4px',
+      cardW: cardW + 'px',
+      heroH: tablet ? '460px' : '420px',
+      ctaDir: tablet ? 'row' : 'column',
+      cardCols: tablet ? '1fr 1fr' : '1fr',
+      summaryCols: tablet ? 'repeat(3,1fr)' : '1fr',
+
+      facts: [
+        { text: '한국관광공사 오픈 API 연동' },
+        { text: '카드뉴스 1:1 · 숏폼 9:16 자동 생성' },
+        { text: '검수 후 4개 채널 동시 배포' },
+      ],
+      dots: [0, 1, 2, 3].map(i => ({
+        w: i === 0 ? '26px' : '10px',
+        bg: i === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.4)',
+        dw: i === 0 ? '20px' : '6px',
+        dbg: i === 0 ? '#7C5CFF' : '#DEDBEC',
+      })),
+      channels: [
+        { left: '68%', top: '18%', color: '#E1306C' },
+        { left: '68%', top: '60%', color: '#FF0000' },
+        { left: '10%', top: '60%', color: '#1877F2' },
+        { left: '10%', top: '18%', color: '#0F1419' },
+      ],
+      featureCards: FEATURES,
+      galleryCards: GALLERY,
+      summary: [
+        { label: '총 조회 수', value: '1,969,445', bg: '#F5F3FF', fg: '#191527' },
+        { label: '총 참여 수', value: '153,133', bg: '#EDF4FF', fg: '#191527' },
+        { label: '평균 참여율', value: '7.78%', bg: '#FFF1F7', fg: '#5B3BE0' },
+      ],
+      bars: BARS.map((v, i) => ({ h: v + '%', bg: (i + 1) % 3 === 0 ? '#7C5CFF' : '#E1DEF0' })),
+      donuts: [
+        { label: '채널별 조회 수', ring: 'conic-gradient(#7C5CFF 0 41%, #5AA9FF 41% 73%, #FF7FB0 73% 90%, #C3B0FF 90% 100%)' },
+        { label: '채널별 좋아요', ring: 'conic-gradient(#7C5CFF 0 47%, #5AA9FF 47% 77%, #FF7FB0 77% 92%, #C3B0FF 92% 100%)' },
+        { label: '채널별 댓글', ring: 'conic-gradient(#7C5CFF 0 45%, #5AA9FF 45% 78%, #FF7FB0 78% 93%, #C3B0FF 93% 100%)' },
+        { label: '형식별 조회 수', ring: 'conic-gradient(#7C5CFF 0 54%, #5AA9FF 54% 84%, #FF7FB0 84% 100%)' },
+      ],
+      metrics: [
+        { label: '좋아요', value: '104,281' },
+        { label: '댓글', value: '12,940' },
+        { label: '저장', value: '21,376' },
+        { label: '공유', value: '14,536' },
+        { label: '팔로워 증가', value: '+3,182' },
+        { label: '프로필 방문', value: '48,715' },
+      ],
+      tableCells: cells,
+      faqs: FAQS.map((f, i) => ({ q: f.q, a: f.a, open: i === 0, rot: i === 0 ? 'rotate(180deg)' : 'none' })),
+      authFields: [
+        { label: '이메일', ph: 'name@organization.go.kr' },
+        { label: '비밀번호', ph: '비밀번호 입력' },
+      ],
+    };
+  }
+}
+
+</script>
+</body>
+</html>
