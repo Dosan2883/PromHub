@@ -2062,6 +2062,26 @@ html.native-shell .shortform-panel .edit-block {
   box-shadow: 0 18px 44px var(--panel-shadow), 0 2px 6px var(--panel-shadow-soft);
   animation: nav-panel-drop var(--duration-md) var(--ease-home) both;
 }
+
+/* ⚠️⚠️ 투명 다리. 없으면 **호버로 연 메뉴를 못 쓴다** — 77절.
+   그룹 바닥(27.6)과 패널 위(top: 40px) 사이 **12.4px 이 그룹 밖**이라, 라벨에서 항목으로
+   내려가는 길에 커서가 `.app-nav__links-inner` 위를 지나며 `mouseleave` 가 나고
+   `main.ts:841` 가 닫아 버린다. 실측: y 45 까지 열림, **y 48 에서 닫힘.**
+   ⚠️ 패널은 그룹의 **자식**이라 패널 위에서는 안 닫힌다 — 문제는 오직 그 사이 띠다.
+   다리를 달면 그 자리가 패널 안이 되어 커서가 그룹을 벗어나지 않는다.
+
+   ⚠️ `pointer-events` 를 끄지 않는다. 여기서는 **커서를 받아야** 하는 것이 목적이다 —
+      함정 (16) 의 아이콘과 반대 자리다(그쪽은 클릭을 통과시켜야 한다).
+   ⚠️ 배경을 주지 않는다. 보이는 것은 그대로여야 한다.
+   ⚠️ 다리 폭은 **패널 폭**이다. 라벨 폭으로 좁히면 패널이 라벨보다 넓은 쪽에서 또 끊긴다. */
+.app-nav__panel::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -14px;
+  height: 14px;
+}
 @supports not (backdrop-filter: blur(1px)) {
   .app-nav__panel { background: var(--panel-veil-solid); }
 }
@@ -6498,6 +6518,11 @@ html.native-shell .deck-toast {
     box-shadow: none;
     animation: none;
   }
+  /* ⚠️⚠️ 다리를 끈다. 여기서는 패널이 흐름 안에 붙어 **틈이 0** 이라 필요가 없고,
+     `position: static` 이면 다리(absolute)가 패널이 아니라 **그룹**(relative) 기준으로 잡혀
+     그룹 **위쪽** 14px 에 놓인다. 실측 390: 바로 위 「홈」 항목과 **10px 겹치고**
+     그 바닥 2px 을 누르면 다리에 맞았다 — 손가락으로 누르는 자리라 더 나쁘다. 77절. */
+  .app-nav__panel::before { content: none; }
   .app-nav__panel-item { min-height: 48px; }
   .app-nav__actions { margin-left: 12px; }
 }
