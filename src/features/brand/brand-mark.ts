@@ -1,0 +1,32 @@
+/**
+ * PromHub 로고 마크 — **랜딩 · 상단바 · 홈 배포 다이어그램 셋이 함께 쓴다.**
+ *
+ * ⚠️ ②-A 가 랜딩에 인라인으로 넣었고 상단바는 단색 원이라 **두 벌**이었다(74절 미결).
+ *    ④ 에서 04 배포 다이어그램이 세 번째로 필요해지면서 여기로 모았다 — 40절
+ *    「막는 길은 가져다 쓰는 것(import)이거나 검사로 세우는 것뿐」. 75절.
+ *
+ * ⚠️ 카운터(P 의 볼 안쪽)를 `fill-rule="evenodd"` 로 **뚫는다.**
+ *    `assets/promhub-mark-white.svg` 는 그 자리를 `#14121C` 로 **칠해서** 밝은 면에
+ *    어두운 타일이 박힌다. 뚫어 두면 뒤가 비쳐 **어두운 배경(랜딩)과 밝은 배경(상단바)
+ *    둘 다에서 맞다** — 한 벌로 합칠 수 있는 이유가 이것이다.
+ *
+ * ⚠️ 색은 전부 `currentColor` 다. 쓰는 쪽의 `color` 하나가 정한다 —
+ *    랜딩 흰색 · 상단바 `--home-violet` · 다이어그램 `--home-violet`.
+ *
+ * ⚠️ 클래스를 문자열로 안 받고 **유니온으로 받는다.** 값이 마크업에 그대로 들어가는데
+ *    유니온이면 escapeHtml 이 필요 없다 — `deck.ts` 의 `data-platform` 과 같은 방식이다.
+ */
+export type BrandMarkClass = "landing__mark" | "app-nav__mark" | "home-deploy__mark";
+
+export function brandMark(className: BrandMarkClass): string {
+  return `
+      <svg class="${className}" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
+        <rect x="16" y="8" width="17" height="96" rx="5" fill="currentColor"/>
+        <path fill="currentColor" fill-rule="evenodd"
+          d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z M50 26 H70 A8 8 0 0 1 78 34 V54 A8 8 0 0 1 70 62 H50 A8 8 0 0 1 42 54 V34 A8 8 0 0 1 50 26 Z"/>
+        <rect x="47" y="31" width="14" height="5" rx="2.5" fill="currentColor"/>
+        <rect x="64" y="31" width="7" height="5" rx="2.5" fill="currentColor"/>
+        <circle cx="60" cy="47" r="6.5" fill="currentColor"/>
+        <path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="currentColor"/>
+      </svg>`;
+}

@@ -15,14 +15,27 @@ export type HomeTarget = "studio" | "feed" | "gallery" | "dashboard";
 export type HomeAuthDetail = { user?: { role?: string; province?: string; district?: string } | null };
 
 /**
- * 제작 흐름 단계. "홍보물 제작하기" 섹션의 4단계 목록에 쓰인다.
+ * 제작 흐름 단계. "홍보물 제작하기" 섹션의 01~04 블록 하나.
+ *
+ * ⚠️ tone 은 HomeCardTone 을 안 쓴다 — 그쪽은 파스텔 카드 넷(violet·pink·mint·amber)이고
+ *    여기는 시안이 정한 번호·라인 색 셋(보라·하늘·분홍)이다. 뜻이 달라 묶지 않는다.
  */
 export type WorkflowStep = {
   id: string;
   /** 표시용 번호. "01" 형태. */
   index: string;
+  /** 짧은 이름. 제목으로 쓴다. */
   name: string;
   description: string;
+  tone: "violet" | "sky" | "rose";
+  /** 오른쪽(또는 왼쪽) 시각의 종류. */
+  visual: "form" | "shot" | "deploy";
+  /**
+   * 02·03 의 실제 화면 캡처.
+   * ⚠️ 없으면 그라데이션 면만 그린다 — 캡처가 나중에 들어와도 이 파일 두 줄로 끝난다.
+   *    없는 파일을 미리 import 해 두면 빌드가 깨지므로 자리표시자가 기본값이다(75절).
+   */
+  shot?: { src: string; alt: string };
 };
 
 /** "1개 주제 → 3개 형식" 섹션의 카드 한 장. */

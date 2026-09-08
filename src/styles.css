@@ -183,12 +183,16 @@
   /* ⚠️ --accent-tint(#f1e9ff)와 **다른 색**이다. 위 경고와 같은 이유로 따로 둔다.
      74절에서 계정 칩 면으로 처음 쓴다 — 시안 #F5F3FF. */
   --home-violet-tint: #f5f3ff;
+  /* 스텝 번호 옆 페이드 라인. 셋(보라·하늘·분홍)이 한 세트라 흡수하지 않고 계열마다 둔다 — 75절. */
+  --home-violet-line: #bcb0ea;
 
   /* 하늘 — 지금 팔레트에 없다. --sns-facebook 으로 흡수하면 안 된다:
      그쪽은 「어느 채널인가」를 뜻해서, 한쪽을 고치면 다른 쪽이 따라온다. */
   --home-sky: #5aa9ff;
   --home-sky-icon: #3e7fd8;
   --home-sky-ink: #2b6bc4;
+  --home-sky-tint: #e8f1ff;   /* 아이콘 타일 · 말투 칩 — 분홍의 --home-rose-tint 와 짝 */
+  --home-sky-line: #afc7ec;
 
   /* 분홍 — --danger-tint 로 흡수하면 「오류」로 읽힌다. 뜻이 달라 따로 둔다.
      하늘과 같은 이유다 — 의미가 다른 두 가지를 한 변수에 묶지 않는다. */
@@ -197,6 +201,7 @@
   --home-rose-ink: #c0417b;
   --home-rose-ink-strong: #b02f6b;
   --home-rose-tint: #fff1f7;
+  --home-rose-line: #efb6ce;
 
   /* 잉크 — 히어로 베이스와 헤딩. --ink(#25204a)보다 어둡다. */
   --home-ink: #14121c;             /* 히어로 베이스 · 본문 강조 */
@@ -268,6 +273,12 @@
   --text-home-lead-size: 16px;   --text-home-lead-leading: 1.75;     /* 히어로 본문 · CTA — 16px → 28px */
   --text-home-h1-md-size: 46px;  --text-home-h1-md-leading: 1.2174;  /* 태블릿 — 46px → 56px */
   --text-home-h1-sm-size: 38px;  --text-home-h1-sm-leading: 1.2632;  /* 모바일 — 38px → 48px */
+  /* ⚠️ ① 은 h1 에만 md·sm 을 넣었다. D 를 지으면서 h2·h3 도 필요해졌다(README:430) — 75절.
+     행간은 4의 배수를 지킨다. h1-sm 이 1.2632 인 선례가 있어 31 → 40 도 받아들인다. */
+  --text-home-h2-md-size: 31px;  --text-home-h2-md-leading: 1.2903;  /* 태블릿 — 31px → 40px */
+  --text-home-h2-sm-size: 26px;  --text-home-h2-sm-leading: 1.2308;  /* 모바일 — 26px → 32px */
+  --text-home-h3-md-size: 23px;  --text-home-h3-md-leading: 1.2174;  /* 태블릿 — 23px → 28px */
+  --text-home-h3-sm-size: 20px;  --text-home-h3-sm-leading: 1.2;     /* 모바일 — 20px → 24px */
   --duration-home-enter: 520ms;      /* 화면 진입(screenIn) */
   --duration-home-rise: 800ms;       /* H1 떠오름(riseIn) */
   --duration-home-indicator: 400ms;  /* 슬라이드 표시기 — B */
@@ -1944,7 +1955,7 @@ html.native-shell .shortform-panel .edit-block {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: 12px;                    /* 시안 12px — README:176 */
   border: 0;
   padding: 0;
   overflow: visible;
@@ -1953,12 +1964,21 @@ html.native-shell .shortform-panel .edit-block {
   transition: color var(--duration-sm) ease;
 }
 
+/* ⚠️ 이제 마크와 워드마크가 각자 색을 못박으므로 :hover 를 브랜드에 걸면 아무것도 안 바뀐다.
+   호버 표시를 잃지 않게 워드마크 앞쪽(Prom)만 보라로 옮긴다 — Hub 는 이미 보라다. */
 @media (hover: hover) {
-  .app-nav__brand:hover { color: var(--accent); }
+  .app-nav__brand:hover .app-nav__name { color: var(--home-violet); }
 }
 
-.app-nav__mark { flex: none; width: 20px; height: 20px; border-radius: var(--radius-sm); background: var(--accent); }
-.app-nav__name { font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); font-weight: 700; letter-spacing: -0.03em; }
+/* 시안 22×25 P 마크 — brand-mark.ts 한 곳에서 온다(랜딩·상단바·04 다이어그램 셋이 같은 것).
+   ⚠️ pointer-events: none 이 없으면 로고를 눌러도 홈으로 안 간다 — 함정 (16).
+      main.ts:761 의 클릭 위임이 event.target instanceof HTMLElement 로 거르는데
+      마크가 <svg> 라 가운데를 누르면 통째로 버려진다. .deck-rail__icon(:4731) 과 같은 값이다.
+   ⚠️ color 를 여기서 못박는다 — .app-nav__brand:hover 가 색을 바꾸면 마크까지 따라온다. */
+.app-nav__mark { flex: none; display: block; width: 22px; height: 25px; color: var(--home-violet); pointer-events: none; }
+/* 시안 워드마크 — Prom 진잉크 + Hub 보라 두 색. 17px/700/-0.02em(README:176). */
+.app-nav__name { color: var(--home-ink-base); font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); font-weight: 700; letter-spacing: -0.02em; }
+.app-nav__name-hub { color: var(--home-violet); }
 /* 데스크톱에서는 <nav>가 레이아웃 박스를 만들지 않고, 안쪽 -inner가 그 역할을 그대로 한다.
    좁은 화면에서는 반대로 <nav>가 좌측 고정 폭 드로어의 클리핑 박스가 된다. */
 .app-nav__links { display: contents; }
@@ -2254,7 +2274,14 @@ html[data-screen="feed"] #app::before { opacity: 0.5; height: 220px; }
 html[data-screen="studio"] #app::before { opacity: 0.28; height: 160px; }
 html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studio"]) #app::before { display: none; }
 
-.home__band { width: min(var(--shell-max), 100%); margin: 0 auto; padding-inline: var(--gutter); }
+/* 홈 구역의 가로 자리. 시안은 랜딩·상단바·홈 전 구역을 max-width 1240 / padding 44 로 맞춘다
+   (README:158·175·195·217·230).
+   ⚠️ --shell-max(1560) · --gutter(56) 를 안 쓴다. 그 둘은 앱 전역 토큰이고 다른 화면 여섯 곳이
+      쓴다 — 홈 때문에 바꾸면 그 여섯이 함께 움직인다.
+   ⚠️⚠️ 값을 상단바(.app-nav__inner)와 **같이** 둔다. ③-2 가 상단바만 1240/44 로 옮기고
+      이 줄을 안 옮겨서 13폭 중 6폭에서 왼쪽 가장자리가 어긋났다(최대 80.6px · 부호도 바뀜) — 75절.
+      경계도 상단바와 같은 1024·700 이다. 여기 값을 고치면 상단바도 함께 고쳐야 한다. */
+.home__band { width: min(1240px, 100%); margin: 0 auto; padding-inline: 44px; }
 
 /* ---------- 히어로: 풀블리드 배경 사진 ---------- */
 /* 히어로 — 랜딩과 같은 4겹 레이어. 다른 것은 셋뿐이다(시안 C · 73절):
@@ -2373,6 +2400,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   .home-hero__title { font-size: var(--text-home-h1-md-size); line-height: var(--text-home-h1-md-leading); }
   .home-hero__actions { width: 100%; }
   .home-hero__cta { flex: 1; }
+
 }
 @media (max-width: 699px) {
   .home-hero { height: 420px; }
@@ -2382,106 +2410,339 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   .home-hero__foot { left: 20px; right: 20px; justify-content: center; }
   .home-hero__caption { display: none; }
   .home-hero__dots { margin-left: 0; }
+
 }
 
-/* ---------- 홍보물 제작하기: 소개 + 4단계 워크플로 ---------- */
+/* ---------- 홍보물 제작하기: 배지 + 01~04 블록 + 기능 카드 (시안 D · 75절) ---------- */
+/* ⚠️ gap 을 안 쓴다 — 시안이 스텝 간격을 76 / 104 / 96 / 96 으로 **다르게** 준다.
+   한 값으로 묶으면 그 리듬이 사라진다. 자식마다 margin-top 을 준다. */
 .home-generate {
   display: flex;
   flex-direction: column;
+  padding-top: 120px;          /* 시안 padding:120px 44px 0 */
+}
+
+/* ⚠️ 가운데 정렬이 아니다 — 시안 헤더는 좌측 정렬에 max-width 620 이다(README:195). */
+.home-generate__intro { display: flex; flex-direction: column; align-items: flex-start; max-width: 620px; min-width: 0; }
+
+.home-generate__title {
+  margin: 16px 0 0;
+  color: var(--home-ink-heading);
+  font-size: var(--text-home-h2-size);
+  line-height: var(--text-home-h2-leading);
+  font-weight: var(--text-home-h2-weight);
+  letter-spacing: var(--text-home-h2-tracking);
+  word-break: keep-all;
+}
+.home-generate__lead { margin: 20px 0 0; color: var(--dim); font-size: var(--text-body-size); line-height: 1.8; word-break: keep-all; }
+
+/* 섹션 배지. 시안은 세 섹션이 같은 알약을 쓴다 — 지금은 WORKFLOW 하나뿐이다.
+   ⚠️ 면 #EFEAFF 와 테두리 #C9BCFF 는 --accent-tint · --accent-soft 로 흡수했다.
+      차이가 2/1/0 과 3/12/4 라 1px 테두리와 옅은 면에서 눈에 안 띈다(75절). */
+.home-badge {
+  display: inline-flex;
   align-items: center;
-  gap: 48px;
-  padding-top: 104px;
+  gap: 8px;
+  margin: 0;
+  border: 1px solid var(--accent-soft);
+  border-radius: 999px;
+  padding: 8px 16px 8px 12px;
+  background: var(--accent-tint);
+  color: var(--home-violet-deepest);
+  font-family: var(--mono);
+  font-size: var(--text-eyebrow-size);
+  line-height: var(--text-eyebrow-leading);
+  font-weight: 700;
+  letter-spacing: 0.14em;
 }
+.home-badge__icon { display: block; flex: none; width: 14px; height: 14px; color: var(--home-violet-deep); }
 
-.home-generate__intro { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
-.home-generate__title { margin: 0; font-size: var(--text-display-size); line-height: var(--text-display-leading); font-weight: 700; letter-spacing: -0.03em; word-break: keep-all; }
-.home-generate__lead { max-width: 460px; margin: 20px auto 0; color: var(--muted); font-size: var(--text-body-size); line-height: 1.7; word-break: keep-all; }
+/* ---- 01~04 블록 ---- */
+.home-steps { margin: 76px 0 0; padding: 0; list-style: none; }
+.home-step + .home-step { margin-top: 96px; }
+.home-step:nth-child(2) { margin-top: 104px; }   /* 시안 76 → 104 → 96 → 96 */
 
-.home-workflow {
-  --step-col: 26px;
-  width: 100%;
-  max-width: 640px;
-  border: 1px solid var(--line-card);
+/* 2열 그리드. 텍스트가 좌·우로 번갈아 서고 시각이 반대쪽에 붙는다.
+   ⚠️ DOM 순서는 언제나 「본문 → 시각」이다. 좌우는 order 가 바꾼다 — 1열로 접으면
+      DOM 순서가 그대로 읽는 순서가 되어 「번호 → 제목 → 본문 → 시각」이 유지된다. */
+.home-step { display: grid; grid-template-columns: 1fr 1.05fr; align-items: center; gap: 64px; min-width: 0; }
+.home-step[data-side="right"] { grid-template-columns: 1.05fr 1fr; }
+.home-step[data-side="right"] .home-step__body { order: 2; }
+
+.home-step__body { min-width: 0; }
+
+/* 번호 + 오른쪽으로 사라지는 1px 선. 선 색은 계열마다 다르다. */
+.home-step__index {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: var(--text-caption-size);
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.home-step__index::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--step-line), transparent); }
+
+.home-step--violet { --step-ink: var(--home-violet-strong); --step-line: var(--home-violet-line); }
+.home-step--sky { --step-ink: var(--home-sky-ink); --step-line: var(--home-sky-line); }
+.home-step--rose { --step-ink: var(--home-rose-ink-strong); --step-line: var(--home-rose-line); }
+.home-step__index { color: var(--step-ink); }
+
+.home-step__title {
+  margin: 20px 0 0;
+  color: var(--home-ink-heading);
+  font-size: var(--text-home-h3-size);
+  line-height: var(--text-home-h3-leading);
+  font-weight: var(--text-home-h3-weight);
+  letter-spacing: var(--text-home-h3-tracking);
+  word-break: keep-all;
+}
+.home-step__description { max-width: 380px; margin: 16px 0 0; color: var(--dim); font-size: var(--text-body-size); line-height: 1.8; word-break: keep-all; }
+/* 01 만 본문이 길어 한 단 넓다(시안 420 / 380). */
+.home-step[data-side="left"]:first-child .home-step__description { max-width: 420px; }
+
+.home-step__visual { min-width: 0; }
+
+/* ---- 01 시각 — 주제 입력 폼 카드 ---- */
+.home-step__form {
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
-  padding: var(--card-pad);
-  background: var(--surface);
-  box-shadow: 0 8px 20px -14px var(--card-shadow);
+  padding: 28px;                          /* 시안 26 — 여백은 4의 배수(① 결정) */
+  background: var(--paper);
+  box-shadow: 0 8px 24px var(--home-shadow);
 }
+.home-step__label { margin: 0; color: var(--muted); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); font-weight: 600; }
+.home-step__input {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  margin: 8px 0 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding-inline: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-caption-size);
+}
+.home-step__form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+.home-step__chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.home-step__chip {
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: var(--surface-soft);
+  color: var(--dim);
+  font-size: var(--text-eyebrow-size);
+  line-height: 1.2;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.home-step__chip--violet { background: var(--accent-tint); color: var(--home-violet-strong); }
+.home-step__chip--sky { background: var(--home-sky-tint); color: var(--home-sky-ink); }
 
-.home-workflow__label { margin: 0 0 16px; color: var(--accent); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.14em; }
-.home-workflow__steps { margin: 0; padding: 0; list-style: none; }
+/* ---- 02·03 시각 — 실제 작업 화면 캡처가 들어올 자리 ---- */
+/* ⚠️ 캡처가 없으면 이 면만 보인다. 시안의 「실제 화면으로 교체 예정」 라벨은 안 넣는다 —
+      그대로 심사에 나가면 미완성으로 읽힌다(75절). */
+.home-step__shot {
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+.home-step__shot--generate { background: linear-gradient(150deg, #f3f0ff, #eaf2ff 60%, #fff0f7); }
+.home-step__shot--review { background: linear-gradient(150deg, #fff0f7, #f3f0ff 60%, #eaf2ff); }
+.home-step__image { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-.home-workflow__step {
+/* ---- 04 시각 — 배포 다이어그램 ---- */
+.home-step__deploy {
   position: relative;
-  display: grid;
-  grid-template-columns: var(--step-col) minmax(0, 1fr);
-  gap: 12px;
-  padding-bottom: 18px;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(150deg, #f4f1ff, #fbfaff);
 }
-
-.home-workflow__step:last-child { padding-bottom: 0; }
-
-/* 단계 사이 세로 점선. 목업 옆 레일과 같은 --line-dash를 써서 시각 언어를 맞춘다. */
-.home-workflow__step:not(:last-child)::before {
-  content: "";
+.home-deploy__core {
   position: absolute;
-  top: 18px;
-  bottom: 2px;
-  left: calc(var(--step-col) / 2);
-  border-left: 1px dashed var(--line-dash);
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 104px;
+  height: 104px;
+  transform: translate(-50%, -50%);
+  border-radius: 26px;
+  background: var(--paper);
+  box-shadow: 0 16px 34px var(--home-shadow-strong);
 }
+.home-deploy__mark { display: block; width: 25px; height: 28px; color: var(--home-violet); }
+.home-deploy__name { color: var(--home-ink-base); font-size: var(--text-eyebrow-size); line-height: 1; font-weight: 700; letter-spacing: -0.02em; }
+.home-deploy__name-hub { color: var(--home-violet); }
 
-.home-workflow__index { color: var(--accent); font-family: var(--mono); font-size: var(--text-eyebrow-size); letter-spacing: 0.12em; line-height: 1.5; text-align: center; }
-.home-workflow__body { display: grid; gap: 4px; min-width: 0; }
-.home-workflow__name { color: var(--ink); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 600; letter-spacing: -0.01em; }
-.home-workflow__description { color: var(--muted); font-size: var(--text-caption-size); line-height: 1.55; word-break: keep-all; }
+/* 채널 넷. 시안이 준 퍼센트에서 원 반지름(26)을 뺀다(README:206). */
+.home-deploy__node {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 6px 16px var(--home-shadow);
+  font-family: var(--mono);
+  font-size: var(--text-eyebrow-size);
+  line-height: 1;
+  font-weight: 700;
+}
+.home-deploy__node[data-platform="instagram"] { left: calc(76% - 26px); top: calc(24% - 26px); color: var(--sns-instagram); }
+.home-deploy__node[data-platform="youtube"] { left: calc(76% - 26px); top: calc(76% - 26px); color: var(--sns-youtube); }
+.home-deploy__node[data-platform="facebook"] { left: calc(24% - 26px); top: calc(76% - 26px); color: var(--sns-facebook); }
+.home-deploy__node[data-platform="x"] { left: calc(24% - 26px); top: calc(24% - 26px); color: var(--sns-x); }
 
-/* ---------- 1개 주제 → 3개 형식 ---------- */
-.home-formats { padding-top: 96px; }
+/* ---- 기능 카드 3장 ---- */
+/* ⚠️ 시안에서 이 카드들은 제작하기 구역 **안**에 있다. 바깥 구역이 가로 자리를 이미 잡으므로
+      여기서는 위 여백과 격자만 맡는다. */
+.home-formats { margin-top: 80px; }
 .home-formats__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 
 .home-format {
   display: flex;
   flex-direction: column;
-  min-height: 280px;
+  align-items: flex-start;
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-xl);
-  padding: 32px;
+  padding: 32px 28px;              /* 시안 30 28 32 — 여백은 4의 배수(① 결정) */
+  background: var(--paper);
+  box-shadow: 0 4px 14px var(--home-shadow);
+  transition: transform var(--duration-lg) ease, box-shadow var(--duration-lg) ease;
 }
 
-.home-format--violet { background: var(--tone-violet-bg); }
-.home-format--pink { background: var(--tone-pink-bg); }
-.home-format--mint { background: var(--tone-mint-bg); }
+@media (hover: hover) {
+  .home-format:hover { transform: translateY(-4px); box-shadow: 0 18px 40px var(--home-shadow); }
+}
 
-.home-format__title { margin: 0; color: var(--ink); font-size: var(--text-title-sm-size); line-height: 1.35; font-weight: 700; letter-spacing: -0.02em; word-break: keep-all; }
-.home-format__description { margin: 14px 0 0; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.6; word-break: keep-all; }
+.home-format__title {
+  margin: 20px 0 0;
+  color: var(--home-ink-heading);
+  font-size: var(--text-title-sm-size);
+  line-height: 1.45;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  word-break: keep-all;
+}
+.home-format__description { margin: 12px 0 0; color: var(--dim); font-size: var(--text-caption-size); line-height: 1.75; word-break: keep-all; }
 
+/* 「더 알아보기 →」. 셋 다 studio 로 간다 — 시안 앵커는 라우트가 아니다(51절 · 75절). */
+.home-format__more {
+  margin-top: 18px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--home-ink);
+  font-size: var(--text-eyebrow-size);
+  line-height: var(--text-eyebrow-leading);
+  font-weight: 700;
+  transition: color var(--duration-sm) ease;
+}
+@media (hover: hover) {
+  .home-format__more:hover { color: var(--home-violet); }
+}
+.home-format__more:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+/* 셋의 보이는 글자가 같아 어느 카드의 것인지를 숨은 글로 덧붙인다.
+   .my-page-title--hidden 과 같은 방식이다 — 저장소에 공용 유틸리티가 없다. */
+.home-format__more-context {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 아이콘 타일 38×38. 형식마다 면과 글리프 색이 갈린다. */
 .home-format__icon {
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  align-self: center;
-  width: 64px;
-  height: 64px;
-  margin-top: auto;
-  border-radius: var(--radius-lg);
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+}
+.home-format__icon--text { flex-direction: column; gap: 3px; background: var(--accent-tint); }
+.home-format__icon--text .home-format__glyph { display: block; width: 16px; height: 2px; border-radius: 2px; background: var(--home-violet-bright); }
+.home-format__icon--text .home-format__glyph:nth-child(2) { width: 11px; background: var(--home-violet-pale); }
+
+.home-format__icon--image { background: var(--home-sky-tint); }
+.home-format__icon--image .home-format__glyph {
+  position: relative;
+  overflow: hidden;
+  width: 19px;
+  height: 15px;
+  border: 2px solid var(--home-sky-icon);
+  border-radius: 4px;
+}
+.home-format__icon--image .home-format__glyph::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  bottom: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--home-sky-icon);
 }
 
-.home-format--violet .home-format__icon { background: var(--tone-violet-icon); }
-.home-format--pink .home-format__icon { background: var(--tone-pink-icon); }
-.home-format--mint .home-format__icon { background: var(--tone-mint-icon); }
+.home-format__icon--play { background: var(--home-rose-tint); }
+.home-format__icon--play .home-format__glyph { width: 13px; height: 20px; border: 2px solid var(--home-rose-ink); border-radius: 4px; }
 
-.home-format__icon--text { flex-direction: column; justify-content: center; gap: 5px; padding: 0 18px; }
-.home-format__icon--text .home-format__glyph { display: block; width: 100%; height: 2.5px; border-radius: 999px; background: var(--paper); }
-.home-format__icon--image { position: relative; }
-.home-format__icon--image .home-format__glyph { width: 22px; height: 22px; border: 2.5px solid var(--paper); border-radius: 6px; background: transparent; }
-.home-format__icon--play .home-format__glyph {
-  width: 0;
-  height: 0;
-  margin-left: 4px;
-  border-style: solid;
-  border-width: 11px 0 11px 18px;
-  border-color: transparent transparent transparent var(--paper);
+
+/* ⚠️⚠️ 이 두 블록은 위 D 기본 규칙 **뒤**에 있어야 한다 — 특이도가 같아 순서로 갈린다.
+   처음에 히어로 옆(위쪽)에 뒀더니 형식 카드가 전 폭에서 3열, 스텝이 전 폭에서 2열로 남았다.
+   74절 ③ 과 같은 자리다 — 규칙 내용이 아니라 자리가 결함이었다(75절). */
+@media (max-width: 1023px) {
+  /* ---- 제작하기 구역 — 상단바·히어로와 같은 1024 경계를 쓴다(75절) ---- */
+  .home__band { padding-inline: 32px; }
+  .home-generate { padding-top: 44px; }
+  .home-generate__title { font-size: var(--text-home-h2-md-size); line-height: var(--text-home-h2-md-leading); }
+  /* ⚠️ 2열 교차를 1열 스택으로 접는다. order 를 되돌려야 DOM 순서(본문 → 시각)가 그대로 읽힌다. */
+  .home-steps { margin-top: 40px; }
+  .home-step + .home-step,
+  .home-step:nth-child(2) { margin-top: 40px; }   /* 시안 — 좁은 폭은 스텝 간 40 하나로 */
+  .home-step { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .home-step[data-side="right"] { grid-template-columns: minmax(0, 1fr); }
+  .home-step[data-side="right"] .home-step__body { order: 0; }
+  .home-step__title { font-size: var(--text-home-h3-md-size); line-height: var(--text-home-h3-md-leading); }
+  .home-step__description,
+  .home-step[data-side="left"]:first-child .home-step__description { max-width: none; }
+  /* 04 는 1열에서 가로가 넓어져 세로가 눌린다 — 시안이 16/11 로 한 단 높이고 안쪽을 줄인다. */
+  .home-step__deploy { aspect-ratio: 16 / 11; }
+  .home-deploy__core { width: 86px; height: 86px; }
+  .home-deploy__node { width: 44px; height: 44px; }
+  .home-deploy__node[data-platform="instagram"] { left: calc(68% - 22px); top: calc(18% - 22px); }
+  .home-deploy__node[data-platform="youtube"] { left: calc(68% - 22px); top: calc(60% - 22px); }
+  .home-deploy__node[data-platform="facebook"] { left: calc(10% - 22px); top: calc(60% - 22px); }
+  .home-deploy__node[data-platform="x"] { left: calc(10% - 22px); top: calc(18% - 22px); }
+  .home-formats { margin-top: 56px; }
+  .home-formats__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+}
+
+@media (max-width: 699px) {
+  /* ---- 제작하기 구역 (위 1023 블록이 잡은 것에 크기만 더 줄인다) ---- */
+  .home__band { padding-inline: 20px; }
+  .home-generate { padding-top: 36px; }
+  .home-generate__title { font-size: var(--text-home-h2-sm-size); line-height: var(--text-home-h2-sm-leading); }
+  .home-step__title { font-size: var(--text-home-h3-sm-size); line-height: var(--text-home-h3-sm-leading); }
+  .home-step__form { padding: 20px; }
+  .home-step__form-row { grid-template-columns: minmax(0, 1fr); }
+  .home-formats { margin-top: 40px; }
+  .home-formats__grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .home-format { padding: 24px; }
 }
 
 /* ---------- 홍보물 둘러보기: 스토리 뷰어 ---------- */
@@ -6301,9 +6562,8 @@ html.native-shell .deck-toast {
   .photo-dialog__cta { margin-left: auto; }
 
   /* ⚠️ 히어로 높이는 700·1024 경계에서 정한다(위 .home-hero 블록) — 여기서 다시 잡지 않는다. */
-  .home-generate { gap: 32px; padding-top: 72px; }
-  .home-formats { padding-top: 72px; }
-  .home-formats__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  /* ⚠️ 제작하기 구역은 800/520 을 떠나 상단바·히어로와 같은 1024·700 을 쓴다(75절).
+     그 규칙은 위 .home-hero 블록 옆에 있다 — 여기서 다시 잡지 않는다. */
   .home-browse { padding-top: 72px; }
   .home-performance { padding-top: 72px; }
   .home-foot { margin-top: 64px; }
@@ -6555,14 +6815,7 @@ html.native-shell .deck-toast {
   .gallery-audio-card__body { padding: 16px; }
 
   /* ⚠️ 히어로는 ≤699 블록이 이미 잡았다 — 520 에서 또 잡으면 홈만 다른 경계를 쓰게 된다(67절). */
-  .home-generate { padding-top: 56px; }
-  .home-workflow { --step-col: 22px; padding: var(--card-pad-sm); }
-  .home-workflow__step { gap: 8px; padding-bottom: 14px; }
-  .home-workflow__description { font-size: var(--text-caption-size); }
-
-  .home-formats { padding-top: 56px; }
-  .home-formats__grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .home-format { min-height: 0; padding: 22px; }
+  /* ⚠️ 제작하기 구역은 여기서 안 잡는다 — 1024·700 경계로 옮겼다(위 주석과 같은 이유). */
 
   .home-browse { padding-top: 56px; }
   .home-story { width: min(300px, 82vw); }

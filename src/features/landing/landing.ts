@@ -9,24 +9,12 @@
  * ⚠️ 여기서 쓰는 화면 이동은 promhub:navigate 하나뿐이다. main.ts 의 권한 판정은 그대로다 —
  *    랜딩은 로그인·회원가입 둘만 보내고 둘 다 login 화면이라 판정에 걸릴 것이 없다.
  */
+// ⚠️ 마크는 여기 있던 것을 brand-mark.ts 로 옮겼다 — 상단바·04 다이어그램이 같은 것을
+//    쓰게 되면서 세 벌이 될 뻔했다(40절 · 75절).
+import { brandMark } from "../brand/brand-mark";
 import { startPhotoSlides } from "./photo-slides";
 
-/**
- * 로고 마크. assets/promhub-mark-white.svg 와 같은 도형인데 한 군데가 다르다 —
- * ⚠️ 원본은 P 의 카운터를 #14121C 사각으로 **칠해서** 사진 위에 단색 타일이 박힌다.
- *    여기서는 fill-rule="evenodd" 복합 패스로 **뚫어서** 뒤의 사진·어둠막이 비친다.
- *    전부 currentColor 라 색은 .landing 의 color(--paper) 하나가 정한다.
- */
-const MARK = `
-      <svg class="landing__mark" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
-        <rect x="16" y="8" width="17" height="96" rx="5" fill="currentColor"/>
-        <path fill="currentColor" fill-rule="evenodd"
-          d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z M50 26 H70 A8 8 0 0 1 78 34 V54 A8 8 0 0 1 70 62 H50 A8 8 0 0 1 42 54 V34 A8 8 0 0 1 50 26 Z"/>
-        <rect x="47" y="31" width="14" height="5" rx="2.5" fill="currentColor"/>
-        <rect x="64" y="31" width="7" height="5" rx="2.5" fill="currentColor"/>
-        <circle cx="60" cy="47" r="6.5" fill="currentColor"/>
-        <path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="currentColor"/>
-      </svg>`;
+const MARK = brandMark("landing__mark");
 
 /** 요약 3줄. README v2E 항목 20 — 채널 수는 넷으로 고정한다. */
 const SUMMARY = [

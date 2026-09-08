@@ -2,6 +2,7 @@ import "./styles.css";
 import { mountAuth } from "./features/auth/auth";
 import { logout, withdraw } from "./features/auth/auth-api";
 import { getCurrentUser, initAuthState, setCurrentUser } from "./features/auth/auth-state";
+import { brandMark } from "./features/brand/brand-mark";
 import { mountContentStudio } from "./features/content-studio/content-studio";
 import { mountDeck } from "./features/deck/deck";
 import { mountRail } from "./features/deck/rail";
@@ -204,8 +205,8 @@ application.innerHTML = `
         <span class="app-nav__menu-bar" aria-hidden="true"></span>
       </button>
       <button class="app-nav__brand" type="button" data-screen="home" aria-label="홈으로">
-        <span class="app-nav__mark" aria-hidden="true"></span>
-        <span class="app-nav__name">PromHub</span>
+        ${brandMark("app-nav__mark")}
+        <span class="app-nav__name">Prom<span class="app-nav__name-hub">Hub</span></span>
       </button>
       <nav class="app-nav__links" id="app-nav-links" aria-label="주요 기능">
         <div class="app-nav__links-inner">${NAV_ITEMS.map(navItem).join("")}

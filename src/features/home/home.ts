@@ -1,4 +1,6 @@
 import heroCardNews from "../../assets/hero-cardnews.jpg";
+// 랜딩·상단바와 같은 로고 마크를 쓴다. 04 배포 다이어그램이 세 번째 자리다(40절) — 75절.
+import { brandMark } from "../brand/brand-mark";
 // 랜딩과 같은 슬라이드 모듈·같은 지역 매핑을 쓴다. 두 벌이 되면 갈라진다(40절) — 73절.
 import { homeRegionFilter, regionSearchTerm } from "../gallery/region-data";
 import { startPhotoSlides } from "../landing/photo-slides";
@@ -12,12 +14,35 @@ import type { HomeAuthDetail, HomeBrowsePhoto, HomeFormat, WorkflowStep } from "
  */
 const shortStreet = "https://images.unsplash.com/photo-1533050487297-09b450131914?auto=format&fit=crop&w=900&q=80";
 
+/**
+ * 제작 흐름 01~04. 시안 D 의 문구를 그대로 쓴다(`home.reference.html:162-264`).
+ *
+ * ⚠️ 02·03 의 `shot` 이 비어 있다 — 실제 작업 화면 캡처가 들어올 자리다.
+ *    없으면 그라데이션 면만 그린다. 캡처가 오면 **import 한 줄 + shot 한 줄**이면 끝난다(75절).
+ */
 const WORKFLOW_STEPS: WorkflowStep[] = [
-  { id: "brief", index: "01", name: "주제 입력", description: "축제명과 타깃, 톤만 선택합니다" },
-  { id: "generate", index: "02", name: "생성", description: "문구·카드뉴스·숏폼이 동시에 만들어집니다" },
-  { id: "review", index: "03", name: "검수", description: "담당자가 수정하고 승인합니다" },
-  { id: "publish", index: "04", name: "배포", description: "여러 채널로 한 번에 내보냅니다" },
+  {
+    id: "brief", index: "01", name: "주제 입력", tone: "violet", visual: "form",
+    description: "축제명이나 관광지 이름을 입력하고, 읽는 사람과 올릴 채널, 말투와 목표까지 함께 설정하면 그에 딱 맞는 초안이 만들어집니다",
+  },
+  { id: "generate", index: "02", name: "생성", tone: "sky", visual: "shot", description: "문구·카드뉴스·숏폼이 동시에 만들어집니다" },
+  { id: "review", index: "03", name: "검수", tone: "rose", visual: "shot", description: "담당자가 수정하고 승인합니다" },
+  { id: "publish", index: "04", name: "배포", tone: "violet", visual: "deploy", description: "여러 채널로 한 번에 내보냅니다" },
 ];
+
+/**
+ * 04 배포 다이어그램의 채널 넷.
+ * ⚠️ 시안은 브랜드 마크를 근사한 SVG 를 쓰라고 하면서 스스로 「공식 애셋으로 교체」라 적었다.
+ *    우리에겐 공식 애셋이 없고, 저장소는 이미 네 곳에서 **글자 표식**(IG·YT·FB·X)을 쓴다
+ *    (`leaderboard-metrics.ts:29` `PLATFORM_MARKS`). 그것을 그대로 따른다 — 75절 「시안을 안 따른 자리」.
+ * ⚠️ 위치는 시안이 준 퍼센트에서 원 반지름을 뺀 값이다(README:206). CSS 가 맡는다.
+ */
+const DEPLOY_NODES = [
+  { platform: "instagram", mark: "IG", label: "인스타그램" },
+  { platform: "youtube", mark: "YT", label: "유튜브" },
+  { platform: "facebook", mark: "FB", label: "페이스북" },
+  { platform: "x", mark: "X", label: "X" },
+] as const;
 
 const FORMATS: HomeFormat[] = [
   {
@@ -32,14 +57,17 @@ const FORMATS: HomeFormat[] = [
     tone: "pink",
     icon: "image",
     title: "채널 규격에 맞춘<br>카드뉴스 이미지",
-    description: "실제 한국관광공사 사진을 기반으로 2048×2048 정사각형 카드뉴스 이미지를 즉시 생성합니다.",
+    // 2048×2048 이었다. 실제 규격은 1080×1080 이고 v2E 시안도 그렇게 고쳤다 — 69절 13.
+    description: "실제 한국관광공사 사진을 기반으로 1080×1080 정사각형 카드뉴스 이미지를 즉시 생성합니다.",
   },
   {
     id: "short-form",
     tone: "mint",
     icon: "play",
     title: "완성도 높은<br>9:16 숏폼 영상",
-    description: "카드뉴스와 AI 대본을 이어 15초 분량의 9:16 숏폼 영상까지 자동으로 완성합니다.",
+    // ⚠️ 「15초」가 아니다 — 5초/장 · 최소 3장 · 최대 5장이라 15~25초다(69절 19).
+    //    v2E 시안은 아직 「15초」로 남아 있다 — 시안이 틀린 자리다(75절).
+    description: "카드뉴스와 AI 대본을 이어 15~25초 분량의 9:16 숏폼 영상까지 자동으로 완성합니다.",
   },
 ];
 
@@ -54,22 +82,94 @@ function escapeHtml(value: string): string {
   return element.innerHTML;
 }
 
-function workflow(): string {
-  const steps = WORKFLOW_STEPS.map((step) => `
-              <li class="home-workflow__step">
-                <span class="home-workflow__index">${escapeHtml(step.index)}</span>
-                <span class="home-workflow__body">
-                  <span class="home-workflow__name">${escapeHtml(step.name)}</span>
-                  <span class="home-workflow__description">${escapeHtml(step.description)}</span>
-                </span>
-              </li>`).join("");
-
+/**
+ * 섹션 배지. 시안은 세 섹션(WORKFLOW · GALLERY · ANALYTICS)이 같은 알약에 아이콘만 갈아 낀다.
+ * ⚠️ 지금은 D 것 하나만 만든다 — E·F 를 지을 때 여기에 아이콘을 더한다.
+ * 아이콘은 「하나가 둘로 갈라지는 선」이다(README:197).
+ */
+function workflowBadge(): string {
   return `
-        <div class="home-workflow home-reveal home-reveal--3">
-          <p class="home-workflow__label">WORKFLOW</p>
-          <ol class="home-workflow__steps">${steps}
-          </ol>
-        </div>`;
+          <p class="home-badge">
+            <svg class="home-badge__icon" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+              <path d="M5.2 7 8.8 3.4M5.2 7l3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="2.6" cy="7" r="2.6" fill="currentColor"/>
+              <circle cx="11.4" cy="3.4" r="2.6" fill="currentColor"/>
+              <circle cx="11.4" cy="10.6" r="2.6" fill="currentColor"/>
+            </svg>WORKFLOW
+          </p>`;
+}
+
+/**
+ * 스텝 하나의 시각.
+ *
+ * ⚠️ 셋 다 `aria-hidden` 이다 — 본문이 이미 같은 것을 글로 말한다. 특히 01 의 폼은
+ *    「진주 남강유등축제」 같은 **예시 값**이라 보조기기가 사용자 데이터처럼 읽으면 안 된다.
+ * ⚠️ 그 예시는 지표가 아니라 **입력 화면의 그림**이다. 「더미를 제품에 넣지 않는다」는
+ *    가짜 **채널 지표**를 실제처럼 보이는 것을 막는 규칙이고(69절 17), 여기엔 수치가 없다.
+ */
+function stepVisual(step: WorkflowStep): string {
+  if (step.visual === "form") {
+    return `
+            <div class="home-step__visual home-step__form" aria-hidden="true">
+              <p class="home-step__label">주제</p>
+              <p class="home-step__input">진주 남강유등축제</p>
+              <div class="home-step__form-row">
+                <div>
+                  <p class="home-step__label">채널</p>
+                  <p class="home-step__chips">
+                    <span class="home-step__chip home-step__chip--violet">인스타그램</span>
+                    <span class="home-step__chip">유튜브</span>
+                  </p>
+                </div>
+                <div>
+                  <p class="home-step__label">말투</p>
+                  <p class="home-step__chips">
+                    <span class="home-step__chip home-step__chip--sky">친근하게</span>
+                    <span class="home-step__chip">정보 중심</span>
+                  </p>
+                </div>
+              </div>
+            </div>`;
+  }
+
+  if (step.visual === "deploy") {
+    const nodes = DEPLOY_NODES.map((node) => `
+              <span class="home-deploy__node" data-platform="${node.platform}">${node.mark}</span>`).join("");
+    return `
+            <div class="home-step__visual home-step__deploy" aria-hidden="true">
+              <span class="home-deploy__core">${brandMark("home-deploy__mark")}
+                <span class="home-deploy__name">Prom<span class="home-deploy__name-hub">Hub</span></span>
+              </span>${nodes}
+            </div>`;
+  }
+
+  // 02·03 — 실제 작업 화면 캡처가 들어올 자리.
+  // ⚠️ 시안의 「실제 화면으로 교체 예정」 라벨은 안 넣는다 — 그대로 나가면 미완성으로 읽힌다(75절).
+  if (step.shot) {
+    return `
+            <div class="home-step__visual home-step__shot home-step__shot--${escapeHtml(step.id)}">
+              <img class="home-step__image" src="${escapeHtml(step.shot.src)}" alt="${escapeHtml(step.shot.alt)}" loading="lazy" decoding="async" />
+            </div>`;
+  }
+  return `
+            <div class="home-step__visual home-step__shot home-step__shot--${escapeHtml(step.id)}" aria-hidden="true"></div>`;
+}
+
+/**
+ * 01~04 블록. 2열 그리드에서 텍스트가 좌·우로 번갈아 선다(시안).
+ * ⚠️ DOM 순서는 언제나 「번호 → 제목 → 본문 → 시각」이다 — 좌우는 CSS 의 order 가 바꾼다.
+ *    좁은 폭에서 1열로 접으면 그 DOM 순서가 그대로 읽는 순서가 된다(README:448).
+ */
+function steps(): string {
+  return WORKFLOW_STEPS.map((step, index) => `
+            <li class="home-step home-step--${step.tone} home-reveal home-reveal--${index}" data-side="${index % 2 === 0 ? "left" : "right"}">
+              <div class="home-step__body">
+                <p class="home-step__index">${escapeHtml(step.index)}</p>
+                <h3 class="home-step__title">${escapeHtml(step.name)}</h3>
+                <p class="home-step__description">${escapeHtml(step.description)}</p>
+              </div>
+              ${stepVisual(step)}
+            </li>`).join("");
 }
 
 /** 형식 카드 아이콘. 도형은 흰색 자식 span으로 조합해 기존 feature-card 아이콘과 같은 방식을 쓴다. */
@@ -94,13 +194,23 @@ function formatIcon(icon: HomeFormat["icon"]): string {
           </span>`;
 }
 
+/**
+ * 기능 카드 한 장. 시안 순서는 「아이콘 타일 → 제목 → 본문 → 더 알아보기」다.
+ *
+ * ⚠️ 시안 링크는 `#more-copy`·`#more-image`·`#more-video` 인데 **셋 다 라우트가 아니다**
+ *    (`isScreen()` 목록에 없다). 그대로 옮기면 「눌러도 아무 일이 없는 자리」가 셋 는다 — 51절.
+ *    셋 다 `studio` 로 보낸다. 그 앵커가 뜻을 갖게 되면 되살릴 자리다(75절).
+ * ⚠️ 셋의 보이는 글자가 같으므로 어느 카드의 것인지를 숨은 글로 덧붙인다 —
+ *    보이는 글자는 그대로 두어 음성 조작이 「더 알아보기」로 눌리게 한다.
+ */
 function formatCard(format: HomeFormat, position: number): string {
   return `
-        <div class="home-format home-format--${escapeHtml(format.tone)} home-reveal home-reveal--${position}">
-          <p class="home-format__title">${format.title}</p>
-          <p class="home-format__description">${escapeHtml(format.description)}</p>
-          ${formatIcon(format.icon)}
-        </div>`;
+          <div class="home-format home-format--${escapeHtml(format.tone)} home-reveal home-reveal--${position}">
+            ${formatIcon(format.icon)}
+            <p class="home-format__title">${format.title}</p>
+            <p class="home-format__description">${escapeHtml(format.description)}</p>
+            <button class="home-format__more" type="button" data-screen="studio">더 알아보기 →<span class="home-format__more-context"> — ${escapeHtml(format.title.replace("<br>", " "))}</span></button>
+          </div>`;
 }
 
 const STORY_DURATION_MS = 3_000;
@@ -199,9 +309,11 @@ function startBrowseStory(root: HTMLElement): void {
  *
  * ⚠️ 히어로는 여기서 빠졌다(73절). 새 히어로는 랜딩과 같은 방식으로 CSS animation 이
  *    직접 건다(home-hero-enter · home-rise) — `.home-hero .home-reveal` 이 0개가 됐다.
+ * ⚠️ 01~04 블록이 들어오면서 대상이 늘었다(75절). 선택자를 안 늘리면 스텝은 숨은 채로 남는다 —
+ *    `.home-reveal` 의 기본 상태가 「안 보임」이라 관찰 대상에서 빠지는 것이 곧 사라지는 것이다.
  */
 function revealOnScroll(root: HTMLElement): void {
-  const cards = Array.from(root.querySelectorAll<HTMLElement>(".home-formats__grid .home-reveal"));
+  const cards = Array.from(root.querySelectorAll<HTMLElement>(".home-steps .home-reveal, .home-formats__grid .home-reveal"));
   const show = (element: HTMLElement): void => { element.dataset.revealed = "true"; };
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -278,17 +390,19 @@ export function mountHome(root: HTMLElement): void {
         </div>
       </section>
 
+      <!-- 시안 D. 배지 → 헤더(좌측 정렬) → 01~04 블록 → 기능 카드 3장이 **한 구역**이다. -->
       <section class="home-generate home__band" aria-labelledby="home-generate-title">
-        <div class="home-generate__intro">
+        <div class="home-generate__intro">${workflowBadge()}
           <h2 class="home-generate__title" id="home-generate-title">홍보물 제작하기</h2>
           <p class="home-generate__lead">축제나 관광지 이름만 입력하면 채널별 규격에 맞춘 문구·카드뉴스·숏폼 초안이 한 번에 완성됩니다. 검수 후 바로 배포하세요.</p>
         </div>
-        ${workflow()}
-      </section>
-
-      <section class="home-formats home__band" aria-label="한 번에 만들어지는 세 가지 형식">
-        <div class="home-formats__grid">${FORMATS.map((format, index) => formatCard(format, index)).join("")}
-        </div>
+        <ol class="home-steps">${steps()}
+        </ol>
+        <!-- 카드 셋은 시안에서 이 구역 안에 있다. 제 이름을 잃지 않게 안쪽 section 으로 둔다. -->
+        <section class="home-formats" aria-label="한 번에 만들어지는 세 가지 형식">
+          <div class="home-formats__grid">${FORMATS.map((format, index) => formatCard(format, index)).join("")}
+          </div>
+        </section>
       </section>
 
       <section class="home-browse home__band" aria-labelledby="home-browse-title">
