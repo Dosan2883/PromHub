@@ -203,6 +203,10 @@
   --home-rose-tint: #fff1f7;
   --home-rose-line: #efb6ce;
 
+  /* FAQ 구분선과 푸터 윗선. 시안이 이 둘에만 쓴다(README:495).
+     ⚠️ --line(#ede9f6)과 9/8/7 차이라 흡수하면 구분선이 한 단 옅어진다 — 76절. */
+  --home-line-soft: #e4e1ef;
+
   /* 잉크 — 히어로 베이스와 헤딩. --ink(#25204a)보다 어둡다. */
   --home-ink: #14121c;             /* 히어로 베이스 · 본문 강조 */
   --home-ink-heading: #191527;
@@ -2867,13 +2871,117 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 .feature-card__bar:nth-child(4) { height: 88%; }
 .feature-card__bar:nth-child(5) { height: 66%; }
 
-.home-foot { margin-top: 96px; border-top: 1px solid var(--line); }
-.home-foot__inner { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 32px; padding-top: 32px; padding-bottom: 44px; }
-.home-foot__brand { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
-.home-foot__mark { flex: none; width: 14px; height: 14px; border-radius: var(--radius-sm); background: var(--accent); }
-.home-foot__name { font-size: var(--text-body-size); line-height: var(--text-body-leading); font-weight: 700; letter-spacing: -0.03em; }
-.home-foot__note { margin: 0; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
-.home-foot__version { color: var(--faint-mark); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.08em; }
+/* ---------- FAQ (시안 G · 76절) ---------- */
+/* ⚠️ 이 구역만 안쪽 상자가 760 중앙이다 — 다른 구역은 1240 이라 왼쪽 가장자리가 안 맞는다.
+   **의도된 것이다**(README:255). 정렬 회귀로 읽지 말 것. */
+.home-faq { padding-top: 120px; }
+.home-faq__inner { width: min(760px, 100%); margin: 0 auto; }
+
+.home-faq__title {
+  margin: 0;
+  color: var(--home-ink-heading);
+  font-size: var(--text-home-h2-size);
+  line-height: var(--text-home-h2-leading);
+  font-weight: var(--text-home-h2-weight);
+  letter-spacing: var(--text-home-h2-tracking);
+  text-align: center;
+}
+
+.home-faq__list { margin-top: 48px; border-top: 1px solid var(--home-line-soft); }
+.home-faq__item { border-bottom: 1px solid var(--home-line-soft); }
+
+.home-faq__head { margin: 0; }
+
+/* 행 전체가 누르는 자리다 — 질문 글자만이 아니라. */
+.home-faq__question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  border: 0;
+  padding: 24px 4px;
+  background: transparent;
+  color: var(--home-ink-heading);
+  /* 시안 15px — ① 이 「타이포 21종을 기존 일곱 단으로 흡수」로 정했다. 가장 가까운 단이 14 다.
+     굵기 700 과 색으로 답변(400 · --dim)과 갈린다. */
+  font-size: var(--text-body-size);
+  line-height: 1.5;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-align: left;
+  word-break: keep-all;
+  cursor: pointer;
+}
+.home-faq__question:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+@media (hover: hover) {
+  .home-faq__question:hover { color: var(--home-violet); }
+}
+
+/* ⚠️ pointer-events: none — 캐럿을 눌러도 행이 열려야 한다. 함정 (16).
+   ⚠️ JS 쪽도 event.target 을 Element 로 받는다. 둘 중 하나만 있어도 돌지만 둘 다 둔다. */
+.home-faq__caret {
+  display: block;
+  flex: none;
+  width: 12px;
+  height: 8px;
+  color: var(--dim);
+  pointer-events: none;
+  transition: transform var(--duration-md) ease;
+}
+.home-faq__item[data-open="true"] .home-faq__caret { transform: rotate(180deg); }
+
+.home-faq__answer {
+  max-width: 600px;
+  margin: 0;
+  padding: 0 4px 28px;              /* 시안 26 — 여백은 4의 배수(① 결정) */
+  color: var(--dim);
+  font-size: var(--text-body-size);      /* 시안 14 — 그대로 맞는다 */
+  line-height: 1.85;
+  word-break: keep-all;
+}
+.home-faq__answer[hidden] { display: none; }
+
+/* ---------- 푸터 (시안 H · 76절) ---------- */
+/* ⚠️ 시안의 배경 rgba(255,255,255,0.5) 를 안 넣는다 — 지금 뒤가 순백이라 효과가 0 이고,
+   나중에 워시를 깔면 그때 글자 대비가 조용히 바뀐다(함정 15). 76절. */
+.home-foot { margin-top: 120px; border-top: 1px solid var(--home-line-soft); }
+.home-foot__inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding-block: 44px; }
+.home-foot__brand { display: flex; align-items: center; gap: 12px; }   /* 시안 11 — 4의 배수 */
+.home-foot__mark { flex: none; display: block; width: 16px; height: 18px; color: var(--home-violet); }
+.home-foot__name { color: var(--home-ink-base); font-size: var(--text-body-size); line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
+.home-foot__name-hub { color: var(--home-violet); }
+/* ⚠️ --faint 가 아니다. 흰 면 위 4.62 로 여유가 0.12 뿐이라 배치가 바뀌는 김에 옮겼다 — 48절. */
+.home-foot__note { margin: 0; color: var(--dim); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
+
+
+/* ⚠️⚠️ 아래 두 블록은 위 FAQ·푸터 기본 규칙 **뒤**에 있어야 한다 — 함정 (40).
+   앞에 두면 특이도가 같아 기본이 이기고, 오류 없이 화면만 안 바뀐다. */
+@media (max-width: 1023px) {
+  .home-faq { padding-top: 44px; }
+  .home-faq__inner { width: 100%; }
+  .home-faq__title { font-size: var(--text-home-h2-md-size); line-height: var(--text-home-h2-md-leading); }
+  /* ⚠️ 푸터의 가로 자리는 .home__band 가 이미 1024·700 으로 잡는다(75절) —
+     여기서는 800/520 에 남아 있던 **세로 여백만** 옮긴다. */
+  .home-foot { margin-top: 64px; }
+  .home-foot__inner { padding-block: 32px; }
+}
+
+@media (max-width: 699px) {
+  .home-faq { padding-top: 36px; }
+  .home-faq__question { padding: 20px 4px; }   /* 시안 20px 2px — 여백은 4의 배수(① 결정) */
+  .home-faq__title { font-size: var(--text-home-h2-sm-size); line-height: var(--text-home-h2-sm-leading); }
+  /* 시안 — 가로 한 줄을 세로 중앙 정렬로. */
+  .home-foot { margin-top: 48px; }
+  .home-foot__inner {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding-block: 28px;                      /* 시안 26 */
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+}
 
 /* ══════════════════════════════════════════════════════════════
    랜딩 — 로그인 전 첫 화면. 71절.
@@ -6238,6 +6346,14 @@ html.native-shell .deck-toast {
   .landing__photo--active, .home-hero__photo--active { transform: none; }
   .home-hero, .home-hero__title { animation: none; }
   .home-hero__cta--primary, .home-hero__cta--secondary, .home-hero__dot { transition: none; }
+  /* ⚠️ 캐럿은 회전을 유지한다 — 열림·닫힘을 알려 주는 **상태 표시**라 없애면 뜻이 사라진다.
+     전환(220ms)만 끈다. 76절. */
+  .home-faq__caret, .home-format { transition: none; }
+  /* ⚠️ 중첩한다 — 밖에 두면 `@media (hover: hover)` 밖의 :hover 가 하나 는다.
+     바로 아래 .feature-card 가 같은 방식이다(:6369). */
+  @media (hover: hover) {
+    .home-format:hover { transform: none; }
+  }
   .deck-rail__link, .deck-rail__account, .deck-summary__card,
   .deck-head__period, .deck-head__drawer-open, .deck-chart__tab,
   .deck-block-error__retry, .deck-chart__notice-action, .deck-stale__retry, .deck-stale__dismiss,
@@ -6566,7 +6682,7 @@ html.native-shell .deck-toast {
      그 규칙은 위 .home-hero 블록 옆에 있다 — 여기서 다시 잡지 않는다. */
   .home-browse { padding-top: 72px; }
   .home-performance { padding-top: 72px; }
-  .home-foot { margin-top: 64px; }
+  /* ⚠️ 푸터는 여기서 안 잡는다 — 1024·700 경계로 옮겼다(76절). 미결 「홈 안 경계 두 벌」이 한 칸 줄었다. */
   /* 좁은 화면에서는 이름+배지+로그아웃 버튼이 헤더 폭을 넘어 잘릴 수 있다.
      배지 자체가 이미 "제작"/"일반"로 짧아서 그대로 두고, 이름만 줄여서
      로그아웃 버튼 자리를 남겨 둔다. */
@@ -6822,8 +6938,6 @@ html.native-shell .deck-toast {
 
   .home-performance { padding-top: 56px; }
   .feature-card { min-height: 0; gap: 12px; padding: 22px; }
-  .home-foot { margin-top: 48px; }
-  .home-foot__inner { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
 
   /* 안내를 다 읽어야 폼이 나오면 안 된다. 시안의 판단대로 설명 문단만 접고
      조건절과 답은 남긴다 — 세 갈래 구조가 그대로라 훑어읽기가 된다.

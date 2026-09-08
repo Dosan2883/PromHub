@@ -47,6 +47,13 @@ export type HomeFormat = {
   description: string;
 };
 
+/**
+ * FAQ 한 문항.
+ * ⚠️ **문구가 임시다** — 시안 것을 그대로 옮겼고 특히 「평균 2분 안에」는 근거를 못 찾았다.
+ *    76절 「나중에 고칠 것」.
+ */
+export type HomeFaq = { id: string; question: string; answer: string };
+
 /** "홍보물 둘러보기" 캐러셀에 흐르는 사진 한 장. */
 export type HomeBrowsePhoto = {
   id: string;

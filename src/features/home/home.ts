@@ -1,10 +1,11 @@
 import heroCardNews from "../../assets/hero-cardnews.jpg";
 // 랜딩·상단바와 같은 로고 마크를 쓴다. 04 배포 다이어그램이 세 번째 자리다(40절) — 75절.
-import { brandMark } from "../brand/brand-mark";
+// brandMarkSmall 은 푸터 16×18 전용 — 도형이 다르지만 P 는 같은 상수에서 온다(76절).
+import { brandMark, brandMarkSmall } from "../brand/brand-mark";
 // 랜딩과 같은 슬라이드 모듈·같은 지역 매핑을 쓴다. 두 벌이 되면 갈라진다(40절) — 73절.
 import { homeRegionFilter, regionSearchTerm } from "../gallery/region-data";
 import { startPhotoSlides } from "../landing/photo-slides";
-import type { HomeAuthDetail, HomeBrowsePhoto, HomeFormat, WorkflowStep } from "./types";
+import type { HomeAuthDetail, HomeBrowsePhoto, HomeFaq, HomeFormat, WorkflowStep } from "./types";
 
 /**
  * 히어로와 캐러셀에 쓰는 사진.
@@ -68,6 +69,36 @@ const FORMATS: HomeFormat[] = [
     // ⚠️ 「15초」가 아니다 — 5초/장 · 최소 3장 · 최대 5장이라 15~25초다(69절 19).
     //    v2E 시안은 아직 「15초」로 남아 있다 — 시안이 틀린 자리다(75절).
     description: "카드뉴스와 AI 대본을 이어 15~25초 분량의 9:16 숏폼 영상까지 자동으로 완성합니다.",
+  },
+];
+
+/**
+ * FAQ 4문항. 시안 G 의 문구를 그대로 옮긴다(`home.reference.html:609-612`).
+ *
+ * ⚠️ **4번의 「15초」만 고쳤다.** 69절 19 가 「5초/장 · 최소 3장 · 최대 5장」으로 정했고
+ *    ④ 에서 기능 카드를 이미 「15~25초」로 고쳤다. 그대로 두면 **같은 화면에 두 값이 남는다** — 76절.
+ * ⚠️ **나머지 문구는 임시다.** 특히 「평균 2분 안에」는 근거를 못 찾았다 — 76절 「나중에 고칠 것」.
+ */
+const FAQS: HomeFaq[] = [
+  {
+    id: "photo",
+    question: "사진은 어떻게 처리되나요?",
+    answer: "한국관광공사 오픈 API에서 받아온 원본 사진을 채널 규격에 맞게 자동으로 잘라냅니다. 색 보정이나 생성 편집은 하지 않습니다.",
+  },
+  {
+    id: "edit",
+    question: "만들어진 문구를 직접 수정할 수 있나요?",
+    answer: "검수 단계에서 문구, 해시태그, 카드뉴스 문안을 모두 수정할 수 있습니다. 담당자가 승인하기 전에는 어떤 채널로도 배포되지 않습니다.",
+  },
+  {
+    id: "channel",
+    question: "어떤 채널로 바로 배포되나요?",
+    answer: "인스타그램, 유튜브, 페이스북, X를 지원하며 계정을 한 번 연결하면 이후에는 채널을 선택해 한 번에 내보낼 수 있습니다.",
+  },
+  {
+    id: "video",
+    question: "숏폼 영상은 얼마나 걸리나요?",
+    answer: "카드뉴스 생성 후 대본과 자막, 음성을 이어 붙여 15~25초 분량 영상을 평균 2분 안에 완성합니다.",
   },
 ];
 
@@ -211,6 +242,64 @@ function formatCard(format: HomeFormat, position: number): string {
             <p class="home-format__description">${escapeHtml(format.description)}</p>
             <button class="home-format__more" type="button" data-screen="studio">더 알아보기 →<span class="home-format__more-context"> — ${escapeHtml(format.title.replace("<br>", " "))}</span></button>
           </div>`;
+}
+
+/**
+ * FAQ 아코디언 한 문항.
+ *
+ * ⚠️ `<details>` 가 아니라 **버튼 + `aria-expanded`** 다. 「하나만 열린다」는 어차피 JS 가 필요하고,
+ *    저장소가 이미 두 곳에서 이 꼴을 쓴다(`.app-nav__panel` 74절 · `.deck-rail__group`).
+ * ⚠️ 제목 구조를 지키려고 버튼을 `<h3>` 안에 둔다 — 목차에서 질문이 항목으로 잡힌다.
+ * ⚠️ 캐럿은 `▾` 글자가 아니라 SVG 다. 글자는 글꼴에 따라 모양과 세로 위치가 달라진다.
+ *    **`pointer-events: none` 을 CSS 에서 함께 준다 — 함정 (16).**
+ */
+function faqItem(faq: HomeFaq, index: number): string {
+  const open = index === 0;
+  return `
+            <div class="home-faq__item" data-open="${open}">
+              <h3 class="home-faq__head">
+                <button class="home-faq__question" type="button" data-faq-toggle="${escapeHtml(faq.id)}"
+                  aria-expanded="${open}" aria-controls="home-faq-${escapeHtml(faq.id)}">${escapeHtml(faq.question)}
+                  <svg class="home-faq__caret" viewBox="0 0 12 8" aria-hidden="true" focusable="false">
+                    <path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+              </h3>
+              <p class="home-faq__answer" id="home-faq-${escapeHtml(faq.id)}"${open ? "" : " hidden"}>${escapeHtml(faq.answer)}</p>
+            </div>`;
+}
+
+/**
+ * 단일 아코디언 배선. 열린 것을 다시 누르면 **모두 닫힌다**(시안 `openFaq: -1`).
+ * ⚠️ 다시 그리지 않고 **속성 셋만 바꾼다**(`data-open` · `aria-expanded` · `hidden`) — 저장소 관례다.
+ */
+function startFaq(root: HTMLElement): void {
+  const items = Array.from(root.querySelectorAll<HTMLElement>(".home-faq__item"));
+  if (items.length === 0) return;
+  let openFaq: string | undefined = FAQS[0]?.id;
+
+  const apply = (): void => {
+    for (const item of items) {
+      const button = item.querySelector<HTMLButtonElement>("[data-faq-toggle]");
+      const answer = item.querySelector<HTMLElement>(".home-faq__answer");
+      if (!button || !answer) continue;
+      const open = button.dataset.faqToggle === openFaq;
+      item.dataset.open = String(open);
+      button.setAttribute("aria-expanded", String(open));
+      answer.hidden = !open;
+    }
+  };
+
+  root.addEventListener("click", (event) => {
+    // ⚠️ Element 로 받는다. HTMLElement 로 좁히면 캐럿 SVG 를 누른 것이 버려진다 — 함정 (16).
+    //    CSS 의 pointer-events: none 과 짝으로 두어 어느 쪽이 빠져도 안 죽게 한다.
+    const target = event.target instanceof Element ? event.target : undefined;
+    const button = target?.closest<HTMLElement>("[data-faq-toggle]");
+    const id = button?.dataset.faqToggle;
+    if (!id) return;
+    openFaq = openFaq === id ? undefined : id;
+    apply();
+  });
 }
 
 const STORY_DURATION_MS = 3_000;
@@ -443,16 +532,23 @@ export function mountHome(root: HTMLElement): void {
         </button>
       </section>
 
+      <section class="home-faq home__band" aria-labelledby="home-faq-title">
+        <div class="home-faq__inner">
+          <h2 class="home-faq__title" id="home-faq-title">FAQ</h2>
+          <div class="home-faq__list">${FAQS.map((faq, index) => faqItem(faq, index)).join("")}
+          </div>
+        </div>
+      </section>
+
+      <!-- 시안 H. 좌 로고 / 우 문구 한 줄이다.
+           ⚠️ 「v0.9 BETA」를 뺐다 — 시안에 없고, v2D 에서 헤더의 같은 표시를 빼기로 정한 것과 짝이다.
+              남겨 두면 같은 것이 반쪽만 빠진다(76절). -->
       <footer class="home-foot">
         <div class="home-foot__inner home__band">
-          <div>
-            <span class="home-foot__brand">
-              <span class="home-foot__mark" aria-hidden="true"></span>
-              <span class="home-foot__name">PromHub</span>
-            </span>
-            <p class="home-foot__note">한국관광공사 오픈 API 연동</p>
-          </div>
-          <span class="home-foot__version">v0.9 BETA</span>
+          <span class="home-foot__brand">${brandMarkSmall("home-foot__mark")}
+            <span class="home-foot__name">Prom<span class="home-foot__name-hub">Hub</span></span>
+          </span>
+          <p class="home-foot__note">한국관광공사 오픈 API 연동</p>
         </div>
       </footer>
     </div>`;
@@ -485,4 +581,5 @@ export function mountHome(root: HTMLElement): void {
 
   revealOnScroll(root);
   startBrowseStory(root);
+  startFaq(root);
 }

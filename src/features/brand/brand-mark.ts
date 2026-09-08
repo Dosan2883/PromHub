@@ -17,16 +17,45 @@
  *    유니온이면 escapeHtml 이 필요 없다 — `deck.ts` 의 `data-platform` 과 같은 방식이다.
  */
 export type BrandMarkClass = "landing__mark" | "app-nav__mark" | "home-deploy__mark";
+export type BrandMarkSmallClass = "home-foot__mark";
+
+/** P 의 볼 안쪽 카운터. 두 마크가 같은 자리를 뚫으므로 한 곳에서만 적는다. */
+const COUNTER = "M50 26 H70 A8 8 0 0 1 78 34 V54 A8 8 0 0 1 70 62 H50 A8 8 0 0 1 42 54 V34 A8 8 0 0 1 50 26 Z";
+const STEM = '<rect x="16" y="8" width="17" height="96" rx="5" fill="currentColor"/>';
+const BOWL = "M33 8 H62 A36 36 0 0 1 62 80 H33 Z";
 
 export function brandMark(className: BrandMarkClass): string {
   return `
       <svg class="${className}" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
-        <rect x="16" y="8" width="17" height="96" rx="5" fill="currentColor"/>
-        <path fill="currentColor" fill-rule="evenodd"
-          d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z M50 26 H70 A8 8 0 0 1 78 34 V54 A8 8 0 0 1 70 62 H50 A8 8 0 0 1 42 54 V34 A8 8 0 0 1 50 26 Z"/>
+        ${STEM}
+        <path fill="currentColor" fill-rule="evenodd" d="${BOWL} ${COUNTER}"/>
         <rect x="47" y="31" width="14" height="5" rx="2.5" fill="currentColor"/>
         <rect x="64" y="31" width="7" height="5" rx="2.5" fill="currentColor"/>
         <circle cx="60" cy="47" r="6.5" fill="currentColor"/>
         <path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="currentColor"/>
+      </svg>`;
+}
+
+/**
+ * 소형 변형 — **20px 이하에서 쓴다**(지금은 푸터 16×18).
+ *
+ * ⚠️ **도형이 기본 마크와 다르다.** 진행 토막 둘을 빼고 머리를 `r6.5 → r8` 로 키웠다.
+ *    `assets/promhub-mark-small.svg` 가 정한 것이고 이유는 크기다 —
+ *    기본 마크를 16×18 로 줄이면 진행 토막이 **2.24 × 0.8px** 이 되어 뭉갠다
+ *    (viewBox 100×112 에서 `rect 14×5`).
+ *
+ * ⚠️ **두 도형이지만 파일은 하나다.** 기둥·볼·카운터를 위 상수로 함께 쓰므로
+ *    P 자체가 갈라질 수 없다 — 40절이 막으려는 것이 그것이다. 76절.
+ *
+ * ⚠️ 원본 svg 는 카운터를 `#FFFFFF` 로 **칠한다.** 여기서는 기본 마크와 같이 **뚫는다** —
+ *    푸터 배경이 흰색이 아니게 되어도 맞다.
+ */
+export function brandMarkSmall(className: BrandMarkSmallClass): string {
+  return `
+      <svg class="${className}" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
+        ${STEM}
+        <path fill="currentColor" fill-rule="evenodd" d="${BOWL} ${COUNTER}"/>
+        <circle cx="60" cy="44" r="8" fill="currentColor"/>
+        <path d="M47 62 C 47 54 53 49 60 49 C 68 49 74 54 74 62 Z" fill="currentColor"/>
       </svg>`;
 }
