@@ -180,6 +180,9 @@
   --home-violet-strong: #5b3be0;
   --home-violet-deep: #4b37d6;
   --home-violet-deepest: #3e2bc0;  /* 섹션 배지 글자 */
+  /* ⚠️ --accent-tint(#f1e9ff)와 **다른 색**이다. 위 경고와 같은 이유로 따로 둔다.
+     74절에서 계정 칩 면으로 처음 쓴다 — 시안 #F5F3FF. */
+  --home-violet-tint: #f5f3ff;
 
   /* 하늘 — 지금 팔레트에 없다. --sns-facebook 으로 흡수하면 안 된다:
      그쪽은 「어느 채널인가」를 뜻해서, 한쪽을 고치면 다른 쪽이 따라온다. */
@@ -271,6 +274,17 @@
   --duration-home-fade: 1600ms;      /* 사진 크로스페이드 — B */
   --duration-home-zoom: 7000ms;      /* 사진 줌 — B */
   --ease-home: cubic-bezier(0.22, 0.7, 0.2, 1);  /* 시안이 전 구간 통일한 이징. 도구 화면의 ease 와 다르다 */
+
+  /* ── 상단바 드롭다운 패널 — 74절. 히어로 사진 위에 뜬다.
+     ⚠️ --panel-veil 의 알파 0.9 를 내리지 말 것 — 그 위 13.5px 글자가 4.5:1 을 넘기는 값이다.
+        시안이 명시로 못박았다. --veil(0.7)로 흡수하면 사진 위에서 글자가 묻힌다.
+     ⚠️ 그림자도 --card-shadow(rgba(45,35,90,0.35) + 음수 spread)와 방식이 다르다 —
+        시안은 옅은 색 + spread 없음이라 그대로 둔다(71절 그림자 항목과 같은 이유). */
+  --panel-veil: rgba(255, 255, 255, 0.9);
+  --panel-veil-solid: rgba(255, 255, 255, 0.97);  /* blur 를 못 쓰는 환경의 물러설 자리 */
+  --panel-edge: rgba(255, 255, 255, 0.72);
+  --panel-shadow: rgba(20, 12, 50, 0.26);
+  --panel-shadow-soft: rgba(20, 12, 50, 0.12);
 }
 
 * { box-sizing: border-box; }
@@ -1914,14 +1928,16 @@ html.native-shell .shortform-panel .edit-block {
   backdrop-filter: saturate(140%) blur(10px);
 }
 
+/* ⚠️ 시안 값이다(74절) — 높이 66 · 컨테이너 1240 · 좌우 44 · 로고↔메뉴 34.
+   지금 것(76 · --shell-max 1560 · --gutter 56 · 48)에서 바꿨다. */
 .app-nav__inner {
   display: flex;
   align-items: center;
-  gap: 48px;
-  width: min(var(--shell-max), 100%);
-  height: 76px;
+  gap: 34px;
+  width: min(1240px, 100%);
+  height: 66px;
   margin: 0 auto;
-  padding-inline: var(--gutter);
+  padding-inline: 44px;
 }
 
 .app-nav__brand {
@@ -1946,7 +1962,7 @@ html.native-shell .shortform-panel .edit-block {
 /* 데스크톱에서는 <nav>가 레이아웃 박스를 만들지 않고, 안쪽 -inner가 그 역할을 그대로 한다.
    좁은 화면에서는 반대로 <nav>가 좌측 고정 폭 드로어의 클리핑 박스가 된다. */
 .app-nav__links { display: contents; }
-.app-nav__links-inner { display: flex; align-items: center; gap: 32px; min-width: 0; }
+.app-nav__links-inner { display: flex; align-items: center; gap: 22px; min-width: 0; }  /* 시안 22px — 74절 */
 
 .app-nav__link {
   flex: none;
@@ -1970,6 +1986,83 @@ html.native-shell .shortform-panel .edit-block {
   .app-nav__link--preparing:hover { color: var(--dim); }
 }
 .app-nav__brand:focus-visible, .app-nav__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+/* ⚠️ 아래 하위 메뉴 규칙은 .app-nav__link 뒤에 와야 한다 — 특이도가 같아 순서로 갈린다.
+   앞에 두면 패널 항목이 .app-nav__link 의 padding·border 를 도로 뒤집어쓴다(74절 실측).
+
+   하위 메뉴가 붙은 항목. 라벨과 캐럿이 나란히 서고, 패널이 그 아래로 떨어진다.
+   ⚠️ position: relative 가 패널의 기준점이다. */
+.app-nav__group { position: relative; display: flex; flex: none; align-items: center; gap: 4px; }
+.app-nav__caret-toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--faint);
+  transition: background var(--duration-sm) ease, color var(--duration-sm) ease;
+}
+/* ⚠️⚠️ pointer-events: none 이 꼭 있어야 한다. 없으면 클릭 대상이 이 <svg> 안의 <path> 가 되고,
+   리스너들이 `event.target instanceof HTMLElement` 로 거르는데 SVG 는 SVGElement 라 걸러진다 —
+   target 이 undefined 가 되어 바깥 클릭 판정이 「상단바 밖」으로 읽고 메뉴를 닫는다(74절 실측).
+   .deck-rail__icon 이 같은 이유로 같은 값을 쓴다. */
+.app-nav__caret { display: block; width: 11px; height: 11px; pointer-events: none; transition: transform var(--duration-md) var(--ease-home); }
+.app-nav__group[data-open="true"] .app-nav__caret { transform: rotate(180deg); }
+.app-nav__group[data-open="true"] > .app-nav__link { color: var(--ink); font-weight: 600; }
+@media (hover: hover) {
+  .app-nav__caret-toggle:hover { background: var(--accent-halo); color: var(--accent-strong); }
+}
+.app-nav__caret-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* 패널 — 히어로 사진 위에 뜬다.
+   ⚠️ 알파를 0.9 아래로 내리지 말 것. 시안이 그 위 #191527 13.5px 로 4.5:1 을 넘긴다고 못박았다.
+   ⚠️ backdrop-filter 를 못 쓰는 환경에서는 아래 @supports 가 단색으로 물러난다. */
+.app-nav__panel {
+  position: absolute;
+  left: -14px;
+  top: 40px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 176px;
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius-lg);
+  padding: 8px;
+  background: var(--panel-veil);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: 0 18px 44px var(--panel-shadow), 0 2px 6px var(--panel-shadow-soft);
+  animation: nav-panel-drop var(--duration-md) var(--ease-home) both;
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .app-nav__panel { background: var(--panel-veil-solid); }
+}
+.app-nav__panel-item {
+  border-bottom: 0;
+  border-radius: 11px;
+  padding: 10px 12px;
+  color: var(--home-ink-heading);
+  font-size: var(--text-body-size);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-align: left;
+  white-space: nowrap;
+  transition: background var(--duration-sm) ease;
+}
+@media (hover: hover) {
+  .app-nav__panel-item:hover { background: var(--accent-halo); color: var(--home-ink-heading); }
+}
+.app-nav__panel-item--active, .app-nav__panel-item[aria-current="page"] { background: var(--accent-tint); }
+
+@keyframes nav-panel-drop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
 
 /* 네이티브 앱 전용 하단 탭바. 앱은 자체 헤더(App.tsx)가 이미 있어 웹 상단 네비 대신 이걸 쓴다.
    기본은 감춰두고 native-shell(mobile-app.ts가 붙이는 클래스)일 때만 켠다. */
@@ -3528,7 +3621,12 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   padding: 5px 14px 5px 5px;
-  background: var(--paper);
+  /* 시안 계정 칩의 면(#F5F3FF)과 테두리(#DFDCEC) — 74절.
+     ⚠️ 테두리는 --line-strong(#e2dbf0)으로 흡수했다. 시안값과 3/1/4 차이라 눈에 안 보인다.
+     ⚠️ --home- 접두사를 여기서 쓰는 것이 33절 (1)의 경계를 어기지 않는다 —
+        이 칩은 상단바에만 있고 상단바는 도구 화면(deck·studio)에 안 나온다.
+        .app-nav__panel-item 이 --home-ink-heading 을 쓰는 것과 같은 자리다. */
+  background: var(--home-violet-tint);
   color: var(--ink);
   transition: border-color var(--duration-sm) ease;
 }
@@ -3543,13 +3641,14 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  background: var(--accent-tint);
-  color: var(--accent-strong);
+  /* 시안 26px 보라 채움 + 흰 이니셜 — 74절. 흰 글자 대비 5.11 로 4.5 를 넘는다. */
+  background: var(--home-violet);
+  color: var(--paper);
   font-size: var(--text-caption-size);
-  /* 이니셜 한 글자를 28px 원에 넣은 표식이다. 로고·이니셜이 놓이는 자리라
+  /* 이니셜 한 글자를 26px 원에 넣은 표식이다. 로고·이니셜이 놓이는 자리라
      행간 체계의 대상이 아니다 — 2절 예외 (1). .auth-signed__avatar 와 같다. */
   line-height: 1;
   font-weight: 700;
@@ -3559,7 +3658,10 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .account-menu__id { display: grid; gap: 1px; min-width: 0; text-align: left; }   /* gap 1px 은 4격자 대상이 아니다 — 위 주석 참고 */
 .account-menu__province,
 .account-menu__district { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.account-menu__province { color: var(--faint); font-size: var(--text-eyebrow-size); line-height: 1.2; }
+/* ⚠️ --faint 가 아니라 --dim 이다. 칩 면이 흰색에서 --home-violet-tint 로 바뀌면서
+   --faint(#767191)가 4.62 → 4.22 로 떨어졌다 — 48절이 경고한 그 자리다(위 :root 주석).
+   --dim(#585279)은 같은 면 위에서 6.61 이다. 74절. */
+.account-menu__province { color: var(--dim); font-size: var(--text-eyebrow-size); line-height: 1.2; }
 .account-menu__district { color: var(--ink); font-size: var(--text-caption-size); font-weight: 600; line-height: 1.25; }
 
 .account-menu__panel {
@@ -5957,6 +6059,72 @@ html.native-shell .deck-toast {
 @container (max-width: 531px) { .deck-top__row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (max-width: 362px) { .deck-top__row { grid-template-columns: minmax(0, 1fr); } }
 
+/* ══ 상단바 반응형 — 700 · 1024. 홈 계열의 경계다(67절 · AGENTS 반응형 표) ══
+   ⚠️ 본문(login·my-page·settings·photos·shortform)은 아직 800 을 쓴다.
+      700~799 에서 머리와 본문이 다른 시점에 접힌다 — 폭 훑기로 재서 감당하기로 했다(74절).
+
+   태블릿 700~1023 — 라벨 셋(홈·워크스페이스·피드)만 남기고 나머지는 햄버거로 보낸다.
+   ⚠️ 캐럿은 그대로 둔다. 시안이 「노출된 라벨 옆 캐럿은 데스크톱과 같이 유지」로 정했다. */
+@media (max-width: 1023px) {
+  .app-nav__inner { gap: 24px; padding-inline: 32px; }
+  .app-nav__menu-toggle { display: flex; }
+  .app-nav__link:not(.app-nav__link--tablet):not(.app-nav__panel-item),
+  .app-nav__group:not(.app-nav__group--tablet) { display: none; }
+}
+
+/* 모바일 ~699 — 라벨을 전부 서랍으로 보낸다.
+   버튼을 누르면 헤더 아래에서 화면 하단까지 꽉 채운 왼쪽 서랍이 폭 0에서 오른쪽으로
+   늘어나며 열린다. <nav>가 폭을 늘리는 클리핑 박스이고, -inner는 항상 고정폭이라
+   늘어나는 동안 글자가 다시 배치되지 않는다. 뷰포트 기준으로 꽉 채워야 해서
+   .app-nav의 sticky 기준(absolute) 대신 fixed를 쓴다. */
+@media (max-width: 699px) {
+  .app-nav__inner { gap: 16px; height: 58px; padding-inline: 20px; }
+  .app-nav__links {
+    display: block;
+    position: fixed;
+    top: 58px;
+    left: 0;
+    bottom: 0;
+    width: 0;
+    overflow: hidden;
+    background: var(--paper);
+    border-right: 1px solid var(--line);
+    box-shadow: 0 18px 34px -24px var(--card-shadow);
+    transition: width var(--duration-md) ease;
+  }
+  .app-nav[data-menu-open="true"] .app-nav__links { width: min(260px, 80vw); }
+  .app-nav__links-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    width: min(260px, 80vw);
+    height: 100%;
+    padding: 10px 16px 16px;
+    overflow-y: auto;
+  }
+  /* 서랍에서는 라벨 다섯이 전부 돌아온다 — 태블릿에서 숨긴 둘도 여기서는 보여야 한다. */
+  .app-nav__link:not(.app-nav__link--tablet):not(.app-nav__panel-item),
+  .app-nav__group:not(.app-nav__group--tablet) { display: flex; }
+  .app-nav__link { padding: 12px 4px; border-bottom: 1px solid var(--line-faint); font-size: var(--text-body-size); white-space: nowrap; }
+  .app-nav__link:last-child { border-bottom: 0; }
+  /* 서랍 안에서는 패널이 떠 있을 자리가 없다 — 흐름 안에서 한 단 들여쓴다(시안 반응형). */
+  .app-nav__group { flex-wrap: wrap; }
+  .app-nav__group > .app-nav__link { flex: 1; }
+  .app-nav__panel {
+    position: static;
+    width: 100%;
+    border: 0;
+    padding: 0 0 0 16px;
+    background: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    animation: none;
+  }
+  .app-nav__panel-item { min-height: 48px; }
+  .app-nav__actions { margin-left: 12px; }
+}
+
 @media (max-width: 800px) {
   /* ── deck — 레일을 걷고 본문이 화면을 다 쓴다. 결정문 31절 ──────────
      313 = 시안 원문 280(콘텐츠) + 좌우 16 + 경계 1. 레일 273 과 같은 보정이다
@@ -6107,41 +6275,10 @@ html.native-shell .deck-toast {
   .publish-group__grid { grid-template-columns: minmax(0, 1fr); }
   .post-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :root { --gutter: 28px; --rail: 40px; }
-  .app-nav__inner { gap: 24px; height: 68px; }
-
-  /* 좁은 화면에서는 링크 줄을 로고 옆 메뉴 버튼 뒤로 감춘다. 버튼을 누르면
-     헤더 아래에서 화면 하단까지 꽉 채운 왼쪽 서랍이 폭 0에서 오른쪽으로
-     늘어나며 열린다. <nav>가 폭을 늘리는 클리핑 박스이고, -inner는 항상
-     고정폭이라 늘어나는 동안 글자가 다시 배치되지 않는다. 뷰포트 기준으로
-     꽉 채워야 해서 .app-nav의 sticky 기준(absolute) 대신 fixed를 쓴다. */
-  .app-nav__menu-toggle { display: flex; }
-  .app-nav__links {
-    display: block;
-    position: fixed;
-    top: 68px;
-    left: 0;
-    bottom: 0;
-    width: 0;
-    overflow: hidden;
-    background: var(--paper);
-    border-right: 1px solid var(--line);
-    box-shadow: 0 18px 34px -24px var(--card-shadow);
-    transition: width var(--duration-md) ease;
-  }
-  .app-nav[data-menu-open="true"] .app-nav__links { width: min(260px, 80vw); }
-  .app-nav__links-inner {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-    width: min(260px, 80vw);
-    height: 100%;
-    padding: 10px 16px 16px;
-    overflow-y: auto;
-  }
-  .app-nav__link { padding: 12px 4px; border-bottom: 1px solid var(--line-faint); font-size: var(--text-body-size); white-space: nowrap; }
-  .app-nav__link:last-child { border-bottom: 0; }
-  .app-nav__actions { margin-left: 12px; }
+  /* ⚠️ 상단바 규칙은 이 블록에서 뺐다 — 74절.
+     상단바는 홈 계열이라 700 · 1024 를 쓴다(67절 · AGENTS 반응형 표). 아래 두 블록이 맡는다.
+     ⚠️ 다만 본문(다섯 화면)은 800 그대로다 — 700~799 에서 머리와 본문이 다른 시점에 접힌다.
+        폭 훑기로 재서 줄 수·넘침 변화 0 을 확인하고 감당하기로 했다. 미결에 적었다. */
   .mobile-toolbar { gap: 8px; }
   .mobile-toolbar__status { font-size: var(--text-caption-size); }
 
@@ -6360,8 +6497,7 @@ html.native-shell .deck-toast {
   html[data-offline="true"] .mobile-toolbar { border-color: var(--accent); }
 
   :root { --gutter: 20px; }
-  .app-nav__inner { gap: 16px; height: 60px; }
-  .app-nav__links { top: 60px; }
+  /* ⚠️ 상단바 치수는 ≤699 블록이 잡는다(58px) — 여기서 또 잡으면 홈만 다른 경계를 쓰게 된다(74절). */
   /* 1열. gallery.ts가 이 폭에서 행 계산을 건너뛰고 사진을 한 덩어리로 넘기면,
      행이 display:contents로 사라지고 각 사진이 원본 비율 그대로 쌓인다. 이름 오버레이는 그대로 남는다. */
   .gallery__head { flex-direction: column; align-items: stretch; gap: 12px; }

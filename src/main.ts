@@ -22,13 +22,31 @@ type NavItem = {
   label: string;
   /** 이동할 화면. 없으면 준비 중 안내만 띄운다. */
   screen?: Screen;
+  /**
+   * 하위 메뉴. 있으면 라벨 옆에 캐럿 단추가 붙는다 — 74절.
+   * ⚠️ 라벨과 캐럿을 나눈다. 한 단추가 「이동」과 「펼치기」를 동시에 받을 수 없다
+   *    (rail.ts:101-105 가 같은 이유로 같은 모양을 쓴다).
+   *    ⚠️ 라벨 자체가 안 눌리면 51절 「눌러도 아무 일이 없는 자리」가 된다.
+   */
+  children?: Array<{ label: string; screen: Screen; feedScope?: "mine" | "all" }>;
+  /** 태블릿(700~1023)에서도 라벨을 노출할지. 시안은 셋만 남긴다(README 반응형). */
+  tablet?: boolean;
 };
 
 const NAV_ITEMS: NavItem[] = [
-  { label: "홈", screen: "home" },
-  { label: "워크스페이스", screen: "deck" },
+  { label: "홈", screen: "home", tablet: true },
+  {
+    label: "워크스페이스", screen: "deck", tablet: true,
+    children: [{ label: "성과", screen: "dashboard" }],
+  },
   { label: "홍보물 만들기", screen: "studio" },
-  { label: "피드", screen: "feed" },
+  {
+    label: "피드", screen: "feed", tablet: true,
+    children: [
+      { label: "내 피드", screen: "feed", feedScope: "mine" },
+      { label: "전체 피드", screen: "feed", feedScope: "all" },
+    ],
+  },
   { label: "관광 데이터", screen: "gallery" },
 ];
 
@@ -125,12 +143,41 @@ function withdrawDialog(onConfirm: (username: string, password: string) => Promi
   dialog.showModal();
 }
 
+/** 캐럿 셰브론. 열리면 CSS 가 180도 뒤집는다. */
+const CARET = `<svg class="app-nav__caret" viewBox="0 0 12 12" aria-hidden="true" focusable="false"
+  fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5 6 7.5 9 4.5"/></svg>`;
+
+/**
+ * 상단바 항목 하나.
+ *
+ * ⚠️ 하위가 있으면 라벨 <button> 과 캐럿 <button> 을 나란히 둔다. 라벨은 이동만,
+ *    캐럿은 여닫기만 맡는다 — rail.ts 의 workspaceGroupMarkup 과 같은 모양이다.
+ *    ⚠️ rail 의 feedGroupMarkup(라벨이 토글만 하는 쪽)은 따르지 않는다. 그러면
+ *       「피드」가 눌러도 아무 데도 안 가서 51절 자리가 하나 는다.
+ *
+ * ⚠️ 하위 항목도 `.app-nav__link` 를 단다. lockableLinks(모듈 로드 때 한 번 잡는 배열)가
+ *    그 선택자를 쓰므로, 클래스를 같이 주면 권한 감추기가 하위까지 처음부터 함께 잡는다 —
+ *    상단바를 다시 그리지 않는 이유이기도 하다.
+ */
 function navItem(item: NavItem): string {
+  const linkAttrs = item.screen
+    ? `data-screen="${escapeHtml(item.screen)}"`
+    : `data-notice="${escapeHtml(item.label)}" aria-disabled="true"`;
+  const label = `
+          <button class="app-nav__link ${item.screen ? "" : "app-nav__link--preparing"}${item.tablet ? " app-nav__link--tablet" : ""}"
+            type="button" ${linkAttrs}>${escapeHtml(item.label)}</button>`;
+  if (!item.children) return label;
+
+  const key = item.screen ?? item.label;
   return `
-        <button
-          class="app-nav__link ${item.screen ? "" : "app-nav__link--preparing"}"
-          type="button"
-          ${item.screen ? `data-screen="${escapeHtml(item.screen)}"` : `data-notice="${escapeHtml(item.label)}" aria-disabled="true"`}>${escapeHtml(item.label)}</button>`;
+        <div class="app-nav__group${item.tablet ? " app-nav__group--tablet" : ""}" data-nav-group="${escapeHtml(key)}" data-open="false">${label}
+          <button class="app-nav__caret-toggle" type="button" data-nav-toggle="${escapeHtml(key)}"
+            aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHtml(item.label)} 하위 메뉴 펼치기">${CARET}</button>
+          <div class="app-nav__panel" role="menu" hidden>${item.children.map((child) => `
+            <button class="app-nav__link app-nav__panel-item" type="button" role="menuitem"
+              data-screen="${escapeHtml(child.screen)}"${child.feedScope ? ` data-feed-scope="${child.feedScope}"` : ""}>${escapeHtml(child.label)}</button>`).join("")}
+          </div>
+        </div>`;
 }
 
 /** 네이티브 앱 전용 하단 탭바 항목. 준비 중 개념 없이 4개 화면만 오간다. */
@@ -384,12 +431,56 @@ function renderNavActions(): void {
  */
 function syncNavVisibility(): void {
   const role = getCurrentUser()?.role;
+  const locked = role !== "creator";
   for (const link of lockableLinks) {
-    if (link.dataset.screen === "deck") link.hidden = role !== "creator";
-    if (link.dataset.screen === "studio") link.hidden = role !== "creator";
-    if (link.dataset.screen === "dashboard") link.hidden = role !== "creator";
+    const screen = link.dataset.screen;
+    if (screen !== "deck" && screen !== "studio" && screen !== "dashboard") continue;
+    link.hidden = locked;
+    // ⚠️ 라벨만 감추면 캐럿과 패널이 남는다 — 하위 메뉴가 붙은 라벨은 그룹째 감춘다(74절).
+    const group = link.closest<HTMLElement>(".app-nav__group");
+    if (group && group.querySelector(".app-nav__link") === link) group.hidden = locked;
   }
 }
+
+/* ── 상단바 하위 메뉴 — 74절 ────────────────────────────────────
+   ⚠️ 다시 그리지 않는다. 여닫기는 속성 셋만 바꾼다(data-open · aria-expanded · hidden) —
+      rail.ts 의 applyFeedMenu 와 main 의 계정 메뉴가 이미 같은 방식이고, 다시 그리면
+      lockableLinks(모듈 로드 때 한 번 잡는 배열)에서 새 노드가 빠진다.
+   ⚠️ 한 번에 하나만 연다. 시안이 `nav: 'workspace' | 'feed' | null` 하나로 관리하라고 정했다. */
+let openNavGroup: string | undefined;
+
+/**
+ * 무엇이 열었는가. ⚠️ 이것이 없으면 호버와 클릭이 서로를 취소한다 —
+ * 마우스가 캐럿으로 오면 mouseenter 가 먼저 열고, 이어진 클릭이 「이미 열렸다」고 보고
+ * 닫아 버린다. 마우스가 그 위에 있는 한 mouseenter 가 다시 안 와서 영영 못 연다(실측).
+ *
+ * 그래서 **호버로 열린 것을 클릭이 닫지 않는다.** 클릭은 「고정」으로 승격시키고,
+ * 고정된 것은 마우스가 떠나도 열려 있다가 밖을 누를 때 닫힌다 — 시안이 정한 규칙이다.
+ */
+let openNavBy: "hover" | "click" | undefined;
+
+const applyNavGroups = (): void => {
+  for (const group of document.querySelectorAll<HTMLElement>(".app-nav__group")) {
+    const open = group.dataset.navGroup === openNavGroup;
+    group.dataset.open = String(open);
+    group.querySelector("[data-nav-toggle]")?.setAttribute("aria-expanded", String(open));
+    const panel = group.querySelector<HTMLElement>(".app-nav__panel");
+    if (panel) panel.hidden = !open;
+  }
+};
+
+const closeNavGroups = (): void => {
+  if (openNavGroup === undefined) return;
+  openNavGroup = undefined;
+  openNavBy = undefined;
+  applyNavGroups();
+};
+
+const openNavGroupBy = (key: string, by: "hover" | "click"): void => {
+  openNavGroup = key;
+  openNavBy = by;
+  applyNavGroups();
+};
 
 /** 드롭다운은 웹 상단 슬롯에만 있다. 앱 드로어는 항목을 그대로 늘어놓아 여닫을 것이 없다. */
 const accountMenu = (): HTMLElement | null => navAuth!.querySelector(".account-menu");
@@ -472,6 +563,7 @@ const showScreen = (screen: Screen, moveFocus = true): void => {
   notice.hidden = true;
   closeMenu();
   closeAppMenu();
+  closeNavGroups();
   document.documentElement.dataset.screen = screen;
   document.title = SCREEN_TITLES[screen];
   window.scrollTo({ top: 0, behavior: "auto" });
@@ -595,12 +687,50 @@ document.addEventListener("click", (event) => {
   if (appNav.dataset.menuOpen === "true" && !target?.closest(".app-nav")) closeMenu();
   if (appMenu.dataset.open === "true" && !target?.closest(".app-menu")) closeAppMenu();
   if (!target?.closest(".account-menu")) closeAccountMenu();
+  if (!target?.closest(".app-nav__group")) closeNavGroups();
 });
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     if (appNav.dataset.menuOpen === "true") closeMenu();
     if (appMenu.dataset.open === "true") closeAppMenu();
+  }
+
+  /* 상단바 하위 메뉴 — 계정 메뉴와 같은 규칙이다(74절).
+     ⚠️ rail 은 하위 메뉴에 키보드가 0건이라 따를 수 없었다. 여기 계정 메뉴가
+        Esc + 포커스 복귀 · 화살표 순환을 갖춘 저장소의 유일한 완전한 메뉴다. */
+  const navGroup = openNavGroup
+    ? document.querySelector<HTMLElement>(`.app-nav__group[data-nav-group="${openNavGroup}"]`)
+    : (event.key === "ArrowDown"
+      ? document.activeElement?.closest<HTMLElement>(".app-nav__group") ?? null
+      : null);
+
+  if (navGroup) {
+    if (event.key === "Escape") {
+      closeNavGroups();
+      navGroup.querySelector<HTMLElement>("[data-nav-toggle]")?.focus();
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      // ↓ 로 열고, 열린 뒤에는 항목 사이를 순환한다.
+      if (openNavGroup === undefined && event.key === "ArrowDown") {
+        event.preventDefault();
+        openNavGroupBy(navGroup.dataset.navGroup!, "click");
+        navGroup.querySelector<HTMLElement>(".app-nav__panel-item")?.focus();
+        return;
+      }
+      const items = Array.from(navGroup.querySelectorAll<HTMLElement>(".app-nav__panel-item"))
+        .filter((item) => !item.hidden);
+      if (items.length === 0) return;
+      event.preventDefault();
+      const current = items.findIndex((item) => item === document.activeElement);
+      const last = items.length - 1;
+      const next = event.key === "ArrowDown"
+        ? (current >= last ? 0 : current + 1)
+        : (current <= 0 ? last : current - 1);
+      items[next].focus();
+      return;
+    }
   }
 
   // 계정 드롭다운은 Esc 말고 화살표도 받으므로, Esc가 아니라고 여기서 빠져나가면 안 된다.
@@ -634,6 +764,15 @@ application.addEventListener("click", (event) => {
     return;
   }
 
+  // 캐럿만 여닫는다. 라벨은 아래 button[data-screen] 처리로 내려가 그대로 이동한다.
+  const navToggle = target?.closest<HTMLElement>("[data-nav-toggle]")?.dataset.navToggle;
+  if (navToggle) {
+    // ⚠️ 호버로 열린 것은 닫지 않고 「고정」으로 올린다 — 위 openNavBy 주석 참고.
+    if (openNavGroup === navToggle && openNavBy === "click") closeNavGroups();
+    else openNavGroupBy(navToggle, "click");
+    return;
+  }
+
   const accountAction = target?.closest<HTMLElement>("[data-account-action]")?.dataset.accountAction;
   if (accountAction) closeAccountMenu();
 
@@ -664,6 +803,14 @@ application.addEventListener("click", (event) => {
 
   const screen = trigger.dataset.screen;
   if (isScreen(screen)) {
+    // 피드 하위(내 피드 · 전체 피드)는 갈래를 먼저 알린다 — 레일이 쓰는 것과 같은 신호다.
+    const scope = trigger.dataset.feedScope;
+    if (scope === "mine" && !getCurrentUser()) {
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "login" } }));
+      showNotice("내 피드는 로그인한 뒤 볼 수 있습니다.");
+      return;
+    }
+    if (scope) window.dispatchEvent(new CustomEvent("promhub:feed-scope-selected", { detail: { scope } }));
     window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));
     return;
   }
@@ -674,6 +821,29 @@ application.addEventListener("click", (event) => {
     showNotice(`${label} 기능은 준비 중입니다. 준비가 끝나는 대로 이 화면에서 바로 이용할 수 있습니다.`);
   }
 });
+
+/**
+ * 마우스를 올리면 열린다 — 시안이 요구하는 넷 중 하나(클릭·터치·키보드는 위에서 처리).
+ *
+ * ⚠️⚠️ 리스너 자체를 `(hover: hover)` 로 가른다. CSS 만 미디어 쿼리로 감싸고 리스너를 그냥 달면
+ *      터치 기기에서도 붙어, 탭한 뒤 메뉴가 열린 채 눌러붙는다 — 40절 미결의 그 결함이
+ *      메뉴 전체에 생긴다. photo-slides 가 prefers-reduced-motion 을 같은 방식으로 다룬다.
+ */
+const canHover = window.matchMedia("(hover: hover)");
+const wireNavHover = (): void => {
+  for (const group of document.querySelectorAll<HTMLElement>(".app-nav__group")) {
+    if (group.dataset.hoverWired === "true") continue;
+    group.dataset.hoverWired = "true";
+    group.addEventListener("mouseenter", () => {
+      if (canHover.matches) openNavGroupBy(group.dataset.navGroup!, "hover");
+    });
+    group.addEventListener("mouseleave", () => {
+      // 클릭으로 고정한 것은 마우스가 떠나도 열어 둔다. 밖을 누를 때 닫힌다.
+      if (canHover.matches && openNavBy === "hover") closeNavGroups();
+    });
+  }
+};
+wireNavHover();
 
 mountLanding(landingRoot);
 mountHome(homeRoot);
