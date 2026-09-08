@@ -2,14 +2,14 @@
  * 로그인 전 첫 화면 — 랜딩. 상단바 없음 · 스크롤 없음 · 한 화면.
  * design-reference/home/README.md 「A. 로그인 전 — 랜딩」을 그대로 옮긴다. 결정문 71절.
  *
- * ⚠️ 이 커밋(②-A)에는 사진 슬라이드가 없다. `.landing__photos` 와 하단 바는 빈 자리이고
- *    B 커밋의 photo-slides 모듈이 채운다. 사진이 0장이어도(로컬 서버는 관광공사 키가 없어 503)
- *    배경 --home-ink 위에 어둠막·비네트·틴트 셋이 그대로 깔려 글자가 읽힌다 —
- *    그것이 통과 기준 「사진 없이 글자가 읽힌다」가 요구하는 상태다.
+ * ⚠️ `.landing__photos` 와 하단 바는 photo-slides 가 채운다(72절). 사진이 0장이어도
+ *    (관광공사 키가 없는 서버는 503) 배경 --home-ink 위에 어둠막·비네트·틴트 셋이
+ *    그대로 깔려 글자가 읽힌다 — 통과 기준 「사진 없이 글자가 읽힌다」가 요구하는 상태다.
  *
  * ⚠️ 여기서 쓰는 화면 이동은 promhub:navigate 하나뿐이다. main.ts 의 권한 판정은 그대로다 —
  *    랜딩은 로그인·회원가입 둘만 보내고 둘 다 login 화면이라 판정에 걸릴 것이 없다.
  */
+import { startPhotoSlides } from "./photo-slides";
 
 /**
  * 로고 마크. assets/promhub-mark-white.svg 와 같은 도형인데 한 군데가 다르다 —
@@ -62,7 +62,7 @@ export function mountLanding(root: HTMLElement): void {
           <li>${escapeHtml(item)}</li>`).join("")}
         </ul>
       </div>
-      <!-- 하단 바 — 캡션과 슬라이드 표시기. B 가 사진과 함께 채우고 hidden 을 푼다. -->
+      <!-- 하단 바 — 캡션과 슬라이드 표시기. photo-slides 가 채우고 hidden 을 푼다. -->
       <div class="landing__foot" hidden>
         <span class="landing__caption"></span>
         <div class="landing__dots" role="presentation"></div>
@@ -80,4 +80,6 @@ export function mountLanding(root: HTMLElement): void {
     const tab = trigger?.dataset.authTab;
     if (tab) window.dispatchEvent(new CustomEvent("promhub:auth-tab", { detail: { tab } }));
   });
+
+  startPhotoSlides(root);
 }

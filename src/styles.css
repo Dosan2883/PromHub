@@ -2482,6 +2482,19 @@ html[data-screen="landing"] .app-nav { display: none; }
 /* 레이어 넷 — 사진(B 가 채운다) · 어둠막 · 비네트 · 브랜드 틴트. 마크업 순서가 곧 쌓이는 순서다.
    ⚠️ 어둠막 셋은 흰 글자 가시성용이라 실제 사진이 들어와도 그대로 둔다(README A). */
 .landing__photos, .landing__scrim, .landing__vignette, .landing__tint { position: absolute; inset: 0; }
+/* 사진 한 장 — 겹쳐 두고 활성만 보인다. 줌은 페이드보다 훨씬 느려(1600 대 7000) 머무는 내내 천천히 커진다.
+   ⚠️ scale 은 transform 값이라 토큰이 없다. 위 @keyframes landing-enter 의 scale(1.012)와 같은 자리다. */
+.landing__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1);
+  transition: opacity var(--duration-home-fade) ease, transform var(--duration-home-zoom) ease;
+}
+.landing__photo--active { opacity: 1; transform: scale(1.06); }
 .landing__scrim { background: var(--home-scrim-landing); }
 .landing__vignette { background: var(--home-hero-vignette); }
 .landing__tint { background: var(--home-hero-tint); }
@@ -5795,6 +5808,9 @@ html.native-shell .deck-toast {
   /* 랜딩 — 진입·떠오름을 끄고 최종 상태로 바로 놓는다(README 「화면 전환」). 표시기 전환도 끈다. */
   .landing, .landing__title { animation: none; }
   .landing__cta--primary, .landing__cta--secondary, .landing__dot { transition: none; }
+  /* 사진은 첫 장에서 멈춘다 — photo-slides 가 타이머를 안 걸고, 줌도 끈다. */
+  .landing__photo { transition: none; }
+  .landing__photo--active { transform: none; }
   .deck-rail__link, .deck-rail__account, .deck-summary__card,
   .deck-head__period, .deck-head__drawer-open, .deck-chart__tab,
   .deck-block-error__retry, .deck-chart__notice-action, .deck-stale__retry, .deck-stale__dismiss,
