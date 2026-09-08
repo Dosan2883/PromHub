@@ -82,8 +82,9 @@ type FeedScope = "mine" | "all";
  */
 function feedGroupMarkup(item: RailItem, activeScreen: string | undefined, feedMenuOpen: boolean, feedScope: FeedScope): string {
   const onFeed = activeScreen === item.screen;
-  // 피드 화면에 있는 동안은 펼친 상태로 보인다 — 지금 선택된 갈래가 무엇인지 늘 보여야 한다.
-  const open = feedMenuOpen || onFeed;
+  // 화면 위치와 펼침 상태를 분리한다. 피드 화면이라는 이유로 강제로 열면 부모 단추를
+  // 다시 눌러도 닫을 수 없다. 하위 항목 선택 뒤 계속 여는 처리는 클릭 분기에서 맡는다.
+  const open = feedMenuOpen;
   return `
       <div class="deck-rail__group" data-group="feed" data-open="${open}">
         <button class="deck-rail__link deck-rail__link--parent${onFeed ? " deck-rail__link--active" : ""}" type="button"
@@ -246,7 +247,7 @@ export function mountRail(root: HTMLElement): void {
   let railOpen = false;
   // 계정 메뉴는 render() 가 통째로 다시 그려도 살아남아야 해서 여기 둔다.
   let accountMenuOpen = false;
-  // 피드 하위 메뉴를 손으로 펼쳤는지. 피드 화면에 있는 동안은 이 값과 무관하게 펼쳐 보인다.
+  // 피드 하위 메뉴의 실제 펼침 상태. 현재 화면과 분리해야 부모 단추로 다시 접을 수 있다.
   let feedMenuOpen = false;
   // 마지막으로 고른 갈래. 화면이 피드일 때만 활성 표시에 쓰인다 — post-feed.ts가 실제 필터를 기억한다.
   let feedScope: "mine" | "all" = "all";
@@ -307,7 +308,7 @@ export function mountRail(root: HTMLElement): void {
   const applyFeedMenu = (): void => {
     const group = root.querySelector<HTMLElement>('.deck-rail__group[data-group="feed"]');
     if (!group) return;
-    const open = feedMenuOpen || currentScreen() === "feed";
+    const open = feedMenuOpen;
     group.dataset.open = String(open);
     group.querySelector('[data-action="toggle-feed-menu"]')?.setAttribute("aria-expanded", String(open));
     const submenu = group.querySelector<HTMLElement>(".deck-rail__submenu");
@@ -386,7 +387,7 @@ export function mountRail(root: HTMLElement): void {
     // 메뉴 항목이 화면을 옮기는 것이라 옮긴 뒤에도 떠 있으면 안 된다. 레일은 공용이라
     // 화면이 바뀌어도 남는다 — 헤더 메뉴도 showScreen() 에서 같이 닫는다.
     accountMenuOpen = false;
-    // 손으로 펼친 것만 접는다 — 피드 화면 자체에 있는 동안은 render()가 다시 펼쳐 보인다.
+    // 화면을 옮길 때는 접는다. 하위 피드 항목을 고른 경우에만 클릭 분기가 이동 뒤 다시 연다.
     feedMenuOpen = false;
     workspaceMenuOpen = false;
     queueMicrotask(() => {
@@ -495,6 +496,10 @@ export function mountRail(root: HTMLElement): void {
       applyRail();
       window.dispatchEvent(new CustomEvent("promhub:feed-scope-selected", { detail: { scope } }));
       window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "feed" } }));
+      // navigate 리스너가 모든 화면 이동 메뉴를 닫은 뒤, 하위 항목 선택이라는 의도만 복원한다.
+      // 따라서 내 피드·전체 피드를 눌렀을 때는 열려 있고 부모 피드를 다시 누르면 닫힌다.
+      feedMenuOpen = true;
+      applyFeedMenu();
       return;
     }
 
