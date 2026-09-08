@@ -2164,23 +2164,36 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 .home__band { width: min(var(--shell-max), 100%); margin: 0 auto; padding-inline: var(--gutter); }
 
 /* ---------- 히어로: 풀블리드 배경 사진 ---------- */
+/* 히어로 — 랜딩과 같은 4겹 레이어. 다른 것은 셋뿐이다(시안 C · 73절):
+   높이가 680px 로 고정이고, 어둠막이 한 단 옅고(--home-scrim), 로고 락업이 없다.
+   ⚠️ 비네트·틴트는 랜딩과 값이 같아 토큰을 그대로 쓴다 — 71절에서 하나로 합쳐 둔 것이 여기서 값을 한다. */
 .home-hero {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: clamp(420px, 52vw, 620px);
+  height: 680px;
   overflow: hidden;
-  background: var(--ink);
+  background: var(--home-ink);
+  color: var(--paper);
+  animation: home-hero-enter var(--duration-home-enter) var(--ease-home) both;
 }
-
-.home-hero__media { position: absolute; inset: 0; }
-.home-hero__image { width: 100%; height: 100%; object-fit: cover; }
-.home-hero__scrim {
+.home-hero__photos, .home-hero__scrim, .home-hero__vignette, .home-hero__tint { position: absolute; inset: 0; }
+.home-hero__scrim { background: var(--home-scrim); }
+.home-hero__vignette { background: var(--home-hero-vignette); }
+.home-hero__tint { background: var(--home-hero-tint); }
+/* 랜딩의 .landing__photo 와 같은 규칙이다 — 겹쳐 두고 활성만 보이며 머무는 내내 천천히 커진다. */
+.home-hero__photo {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(10, 14, 20, 0.15) 0%, rgba(10, 14, 20, 0.58) 62%, rgba(10, 14, 20, 0.78) 100%);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1);
+  transition: opacity var(--duration-home-fade) ease, transform var(--duration-home-zoom) ease;
 }
+.home-hero__photo--active { opacity: 1; transform: scale(1.06); }
 
 .home-hero__inner {
   position: relative;
@@ -2188,45 +2201,94 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding-block: 64px;
 }
-
 .home-hero__title {
   margin: 0;
-  color: var(--paper);
-  font-size: clamp(2rem, 3.6vw, 3rem);
-  font-weight: 700;
-  line-height: 1.22;
-  letter-spacing: -0.03em;
-  word-break: keep-all;
+  font-size: var(--text-home-h1-size);
+  font-weight: var(--text-home-h1-weight);
+  letter-spacing: var(--text-home-h1-tracking);
+  line-height: var(--text-home-h1-leading);
+  text-wrap: balance;
+  text-shadow: 0 2px 8px var(--home-text-shadow), 0 8px 42px var(--home-text-shadow);
+  animation: home-rise var(--duration-home-rise) var(--ease-home) both;
 }
-
 .home-hero__lead {
-  max-width: 480px;
-  margin: 20px 0 0;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: var(--text-body-size);
-  line-height: 1.7;
-  word-break: keep-all;
+  margin: 24px auto 0;
+  max-width: 500px;
+  font-size: var(--text-home-lead-size);
+  line-height: var(--text-home-lead-leading);
+  color: var(--on-mock-soft);
+  text-shadow: 0 2px 14px var(--home-text-shadow-strong);
 }
-
+.home-hero__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 40px; }
 .home-hero__cta {
-  flex: none;
-  margin-top: 32px;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  padding: 15px 30px;
-  background: var(--accent);
-  color: var(--paper);
-  font-size: var(--text-body-size);
-  line-height: var(--text-body-leading);
-  font-weight: 600;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-home-lead-size);
+  line-height: var(--text-home-lead-leading);
   white-space: nowrap;
-  transition: filter 200ms ease, box-shadow 250ms ease;
+  color: var(--paper);
+}
+.home-hero__cta--primary {
+  padding: 16px 36px;
+  border: 0;
+  background: linear-gradient(120deg, var(--home-violet-bright), var(--home-violet-light));
+  font-weight: 700;
+  box-shadow: 0 16px 38px var(--glow-violet);
+  transition: transform var(--duration-md) ease, box-shadow var(--duration-md) ease;
+}
+.home-hero__cta--secondary {
+  padding: 16px 32px;
+  border: 1px solid var(--on-mock-line);
+  background: var(--home-glass);
+  backdrop-filter: blur(8px);
+  font-weight: 600;
+  transition: background var(--duration-md) ease, border-color var(--duration-md) ease;
+}
+@media (hover: hover) {
+  .home-hero__cta--primary:hover { transform: translateY(-2px); box-shadow: 0 20px 46px var(--glow-violet-hover); }
+  .home-hero__cta--secondary:hover { background: var(--home-glass-hover); border-color: var(--paper); }
+}
+/* 어두운 사진 위라 보라 링이 묻힌다. 랜딩과 같은 이유로 흰색으로 둔다. */
+.home-hero__cta:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+
+.home-hero__foot { position: absolute; left: 44px; right: 44px; bottom: 32px; display: flex; align-items: center; gap: 16px; }
+.home-hero__caption {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--mono);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+  letter-spacing: var(--text-eyebrow-tracking);
+  color: var(--on-mock-soft);
+  text-shadow: 0 1px 6px var(--home-text-shadow-strong);
+}
+.home-hero__dots { display: flex; gap: 8px; margin-left: auto; }
+.home-hero__dot { width: 10px; height: 3px; border-radius: 999px; background: var(--on-mock-line); transition: width var(--duration-home-indicator) ease, background var(--duration-home-indicator) ease; }
+.home-hero__dot--active { width: 26px; background: var(--paper); }
+
+@keyframes home-hero-enter {
+  from { opacity: 0; transform: scale(1.012); }
+  to { opacity: 1; transform: none; }
 }
 
-@media (hover: hover) {
-  .home-hero__cta:hover { filter: brightness(1.06); box-shadow: 0 14px 26px -14px var(--accent-shadow); }
+/* 태블릿 700~1023 — H1 46 · 히어로 460px. 모바일은 아래 ≤699 블록에서 이어 받는다. */
+@media (max-width: 1023px) {
+  .home-hero { height: 460px; }
+  .home-hero__title { font-size: var(--text-home-h1-md-size); line-height: var(--text-home-h1-md-leading); }
+  .home-hero__actions { width: 100%; }
+  .home-hero__cta { flex: 1; }
+}
+@media (max-width: 699px) {
+  .home-hero { height: 420px; }
+  .home-hero__title { font-size: var(--text-home-h1-sm-size); line-height: var(--text-home-h1-sm-leading); }
+  .home-hero__actions { flex-direction: column; width: 100%; max-width: 340px; }
+  .home-hero__cta { flex: none; width: 100%; }
+  .home-hero__foot { left: 20px; right: 20px; justify-content: center; }
+  .home-hero__caption { display: none; }
+  .home-hero__dots { margin-left: 0; }
 }
 
 /* ---------- 홍보물 제작하기: 소개 + 4단계 워크플로 ---------- */
@@ -2427,8 +2489,8 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   .feature-card:hover .feature-card__arrow { transform: translateX(5px); }
 }
 .feature-card:active { transform: translateY(-1px); }
-.feature-card:focus-visible,
-.home-hero__cta:focus-visible, .home-browse__more:focus-visible,
+/* ⚠️ .home-hero__cta 는 여기서 뺐다 — 어두운 사진 위라 보라 링이 묻혀 흰 링을 따로 준다(73절). */
+.feature-card:focus-visible, .home-browse__more:focus-visible,
 .home-foot__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .feature-card__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -5809,8 +5871,10 @@ html.native-shell .deck-toast {
   .landing, .landing__title { animation: none; }
   .landing__cta--primary, .landing__cta--secondary, .landing__dot { transition: none; }
   /* 사진은 첫 장에서 멈춘다 — photo-slides 가 타이머를 안 걸고, 줌도 끈다. */
-  .landing__photo { transition: none; }
-  .landing__photo--active { transform: none; }
+  .landing__photo, .home-hero__photo { transition: none; }
+  .landing__photo--active, .home-hero__photo--active { transform: none; }
+  .home-hero, .home-hero__title { animation: none; }
+  .home-hero__cta--primary, .home-hero__cta--secondary, .home-hero__dot { transition: none; }
   .deck-rail__link, .deck-rail__account, .deck-summary__card,
   .deck-head__period, .deck-head__drawer-open, .deck-chart__tab,
   .deck-block-error__retry, .deck-chart__notice-action, .deck-stale__retry, .deck-stale__dismiss,
@@ -6099,7 +6163,7 @@ html.native-shell .deck-toast {
   .photo-dialog__source { flex: none; }
   .photo-dialog__cta { margin-left: auto; }
 
-  .home-hero { min-height: clamp(360px, 60vw, 480px); }
+  /* ⚠️ 히어로 높이는 700·1024 경계에서 정한다(위 .home-hero 블록) — 여기서 다시 잡지 않는다. */
   .home-generate { gap: 32px; padding-top: 72px; }
   .home-formats { padding-top: 72px; }
   .home-formats__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -6354,12 +6418,7 @@ html.native-shell .deck-toast {
   .gallery-audio-card__visual { min-height: 230px; }
   .gallery-audio-card__body { padding: 16px; }
 
-  .home-hero { min-height: clamp(320px, 78vw, 420px); }
-  .home-hero__inner { padding-block: calc(40px + env(safe-area-inset-top)) 40px; }
-  .home-hero__title { font-size: clamp(1.7rem, 8.4vw, 2.15rem); }
-  .home-hero__lead { margin-top: 18px; font-size: var(--text-body-size); }
-  .home-hero__cta { margin-top: 24px; padding: 13px 22px; font-size: var(--text-body-size); }
-
+  /* ⚠️ 히어로는 ≤699 블록이 이미 잡았다 — 520 에서 또 잡으면 홈만 다른 경계를 쓰게 된다(67절). */
   .home-generate { padding-top: 56px; }
   .home-workflow { --step-col: 22px; padding: var(--card-pad-sm); }
   .home-workflow__step { gap: 8px; padding-bottom: 14px; }

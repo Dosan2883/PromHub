@@ -1,16 +1,33 @@
 /**
- * 랜딩 히어로의 사진 슬라이드. 결정문 72절.
+ * 히어로 사진 슬라이드. 랜딩과 로그인 후 홈이 함께 쓴다. 결정문 72·73절.
  *
  * ⚠️ 사진첩의 fetchPhotos 를 가져다 쓴다. 40절이 정한 「막는 길은 가져다 쓰는 것(import)뿐」
  *    이고 deck.ts:2 가 이미 같은 함수를 그렇게 쓴다. 「기능 간 import 금지」 관례는
  *    escapeHtml·safeMediaUrl 같은 순수 함수에만 붙은 것이라 그 둘만 여기 다시 선언한다.
  *
- * ⚠️ 전국에서 무작위로 뽑는다 — region 을 안 넘기면 서버가 검색이 아니라 전체 목록
- *    (galleryList1)을 준다(tourism-data-provider.ts:253-254). 로그인 후 홈 히어로는
- *    반대로 소속 지자체를 넘긴다 — 그때 이 모듈을 그대로 가져다 쓴다.
+ * ⚠️ 두 화면이 뽑는 범위가 다르다 — 73절.
+ *    · 랜딩: region 없음 → 서버가 검색이 아니라 전체 목록(galleryList1)을 준다
+ *      (tourism-data-provider.ts:253-254). 「누구나 보는 소개」라 매번 달라야 해서 요청 두 번이다.
+ *    · 홈: 소속 지자체 → gallerySearchList1. 「내 작업 공간」이라 반복이 자연스럽고,
+ *      지역 검색이 전국보다 2.5~4배 느려(453~731ms 대 179~186ms) 요청을 한 번만 한다.
+ *      ⚠️ 지역이 0장이면 전국으로 물러난다 — 실측에 0장인 지자체가 실제로 있다.
  */
 import { fetchPhotos } from "../gallery/gallery-api";
 import type { Photo } from "../gallery/types";
+
+export type PhotoSlidesOptions = {
+  /** 클래스 접두사. "landing" 이면 .landing__photo, "home-hero" 면 .home-hero__photo. */
+  prefix: string;
+  /** 이 화면에 있을 때만 타이머가 돈다. document.documentElement.dataset.screen 과 견준다. */
+  screen: string;
+  /**
+   * 관광공사 검색어. 없으면 전국이다.
+   * ⚠️ 계정의 province 를 그대로 넘기면 안 된다 — 가입 목록에는 실제와 다른 이름이 있어
+   *    한 장도 안 나온다(「전남광주통합특별시 화순군」 0장). region-data.ts 의
+   *    homeRegionFilter + regionSearchTerm 을 거친 값을 넘긴다.
+   */
+  region?: string;
+};
 
 /** 한 장이 화면에 머무는 시간. 시안 heroIntervalSec 기본 6초.
  *  ⚠️ CSS 가 아니라 타이머 값이라 토큰이 아니다 — home.ts 의 STORY_DURATION_MS 와 같은 자리다. */
@@ -60,18 +77,33 @@ function captionFor(photo: Photo): string {
 }
 
 /**
- * 쓸 사진을 고른다 — 요청 두 번.
+ * 쓸 사진을 고른다.
  *
- * 서버가 제목순(arrange: "A")으로 주기 때문에 1쪽만 받으면 **언제나 같은 12장**이다.
- * 그래서 1쪽에서 totalPages 를 읽고 임의의 쪽을 한 번 더 받는다(실측 510쪽 · 6,115장).
+ * **전국(region 없음) — 요청 두 번.** 서버가 제목순(arrange: "A")으로 주기 때문에 1쪽만
+ * 받으면 **언제나 같은 12장**이다. 그래서 1쪽에서 totalPages 를 읽고 임의의 쪽을 한 번 더
+ * 받는다(실측 510쪽 · 6,115장). ⚠️ 마지막 쪽은 뺀다 — 끝쪽은 12장이 안 찬다.
  *
- * ⚠️ 마지막 쪽은 뺀다 — 끝쪽은 12장이 안 찬다.
- * ⚠️ 두 번째가 실패하거나 **사진이 0장이면** 첫 12장으로 돌아간다.
- *    0장 검사가 꼭 있어야 한다 — 범위를 넘긴 쪽은 오류가 아니라 200 + 빈 목록으로 온다(실측).
+ * **지역 — 요청 한 번.** 「내 작업 공간」이라 반복이 자연스럽고, 지역 검색이 느려
+ * 요청을 늘리면 첫 장까지 1초를 넘긴다. ⚠️ **0장이면 전국으로 물러난다** — 가입 목록에
+ * 없는 시/도이거나 관광공사에 사진이 없는 지자체가 실제로 있다(73절).
+ *
+ * ⚠️ 어느 쪽이든 **「사진 0장」 검사가 꼭 있어야 한다** — 범위를 넘긴 쪽은 오류가 아니라
+ *    200 + 빈 목록으로 온다(실측). 실패만 보면 안 걸린다.
  */
-async function pickPhotos(signal: AbortSignal): Promise<Photo[]> {
+async function pickPhotos(signal: AbortSignal, region?: string): Promise<Photo[]> {
+  if (region) {
+    try {
+      const scoped = await fetchPhotos(1, { region }, signal);
+      if (scoped.photos?.length) return shuffled(scoped.photos).slice(0, SLIDE_COUNT);
+    } catch {
+      // 지역 검색이 실패해도 전국으로 이어 간다.
+    }
+  }
+
   const first = await fetchPhotos(1, {}, signal);
   const pool = first.photos ?? [];
+  // 지역에서 물러나 온 길이면 여기서 멈춘다 — 요청을 셋으로 늘리면 1초를 넘긴다.
+  if (region) return shuffled(pool).slice(0, SLIDE_COUNT);
 
   const lastFullPage = Math.max(1, (first.totalPages ?? 1) - 1);
   if (lastFullPage > 1) {
@@ -99,16 +131,18 @@ function whenReady(image: HTMLImageElement): Promise<void> {
   });
 }
 
-export function startPhotoSlides(root: HTMLElement): void {
-  const stage = root.querySelector<HTMLElement>(".landing__photos");
-  const foot = root.querySelector<HTMLElement>(".landing__foot");
-  const caption = root.querySelector<HTMLElement>(".landing__caption");
-  const dots = root.querySelector<HTMLElement>(".landing__dots");
+export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions): void {
+  const { prefix, screen, region } = options;
+  const stage = root.querySelector<HTMLElement>(`.${prefix}__photos`);
+  const foot = root.querySelector<HTMLElement>(`.${prefix}__foot`);
+  const caption = root.querySelector<HTMLElement>(`.${prefix}__caption`);
+  const dots = root.querySelector<HTMLElement>(`.${prefix}__dots`);
   if (!stage || !foot || !caption || !dots) return;
 
+  const onScreen = (): boolean => document.documentElement.dataset.screen === screen;
   const controller = new AbortController();
 
-  void pickPhotos(controller.signal)
+  void pickPhotos(controller.signal, region)
     .then((photos) => {
       const usable = photos.filter((photo) => safeMediaUrl(photo.imageUrl));
       // 한 장도 못 받으면 아무것도 그리지 않는다. 사진 없는 랜딩이 그대로 남는다 — 71절.
@@ -122,7 +156,7 @@ export function startPhotoSlides(root: HTMLElement): void {
   function run(photos: Photo[]): void {
     const layers = photos.map((photo) => {
       const image = document.createElement("img");
-      image.className = "landing__photo";
+      image.className = `${prefix}__photo`;
       image.alt = "";
       // 장식이라 보조기기가 읽을 것이 없다. 컨테이너에 이미 aria-hidden 이 있다.
       image.decoding = "async";
@@ -144,7 +178,7 @@ export function startPhotoSlides(root: HTMLElement): void {
       dots!.innerHTML = "";
       for (let index = 0; index < photos.length; index++) {
         const dot = document.createElement("span");
-        dot.className = "landing__dot";
+        dot.className = `${prefix}__dot`;
         dots!.append(dot);
       }
     }
@@ -154,8 +188,8 @@ export function startPhotoSlides(root: HTMLElement): void {
 
     const show = (index: number): void => {
       current = index;
-      layers.forEach((layer, position) => layer.classList.toggle("landing__photo--active", position === index));
-      [...dots!.children].forEach((dot, position) => dot.classList.toggle("landing__dot--active", position === index));
+      layers.forEach((layer, position) => layer.classList.toggle(`${prefix}__photo--active`, position === index));
+      [...dots!.children].forEach((dot, position) => dot.classList.toggle(`${prefix}__dot--active`, position === index));
       caption!.textContent = captionFor(photos[index]);
       fill((index + 1) % photos.length);
     };
@@ -168,7 +202,7 @@ export function startPhotoSlides(root: HTMLElement): void {
       const next = (current + 1) % photos.length;
       fill(next);
       await whenReady(layers[next]);
-      if (controller.signal.aborted || !onLanding()) return;
+      if (controller.signal.aborted || !onScreen()) return;
       show(next);
       schedule();
     };
@@ -192,7 +226,7 @@ export function startPhotoSlides(root: HTMLElement): void {
       // ⚠️ 움직임을 줄이라고 했으면 타이머를 아예 안 건다 — 첫 장만 두고 멈춘다.
       //    home.ts 의 startBrowseStory 는 채우기만 끄고 타이머는 계속 도는데, 그쪽을 따르지 않는다.
       if (reduceMotion.matches || photos.length < 2) return;
-      if (onLanding()) schedule();
+      if (onScreen()) schedule();
     });
 
     /**
@@ -202,7 +236,7 @@ export function startPhotoSlides(root: HTMLElement): void {
      */
     window.addEventListener("promhub:navigate", () => {
       queueMicrotask(() => {
-        if (!onLanding() || reduceMotion.matches || photos.length < 2) stop();
+        if (!onScreen() || reduceMotion.matches || photos.length < 2) stop();
         else if (timer === undefined) schedule();
       });
     });
@@ -210,11 +244,9 @@ export function startPhotoSlides(root: HTMLElement): void {
     // 설정을 도중에 바꿔도 따라간다. 켜면 멈추고, 끄면 다시 돈다.
     reduceMotion.addEventListener("change", () => {
       if (reduceMotion.matches) stop();
-      else if (onLanding() && photos.length > 1 && timer === undefined) schedule();
+      else if (onScreen() && photos.length > 1 && timer === undefined) schedule();
     });
   }
 }
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-const onLanding = (): boolean => document.documentElement.dataset.screen === "landing";

@@ -13,48 +13,12 @@ import type {
   TourismDataConfig,
   TourismPlaceDetail,
 } from "./types";
-import { GALLERY_REGIONS } from "./region-data";
+// ALL_DISTRICTS · HOME_REGION_LABEL · homeRegionFilter 는 region-data.ts 로 옮겼다 —
+// 로그인 후 홈 히어로가 같은 매핑을 써야 해서다. 두 벌이 되면 갈라진다(40절) — 73절.
+import { ALL_DISTRICTS, GALLERY_REGIONS, homeRegionFilter } from "./region-data";
 
 /** 지역 필터를 걸지 않는 값. 이 칩이 눌린 동안에는 region 파라미터를 아예 보내지 않는다. */
 const ALL_REGIONS = "전체";
-
-/** 시/도를 고른 뒤 그 안에서 다시 「전체」를 뜻하는 값. 시/군/구를 좁히지 않고 시/도만 보낸다. */
-const ALL_DISTRICTS = "";
-
-/**
- * 계정 가입에 쓰는 시/도 이름(server/features/auth/region-data.ts) → 이 화면의 지역 칩 레이블.
- * 두 목록은 서로 다른 이름을 쓴다("전북특별자치도" ↔ "전북") — region-data.ts 머리말 참고.
- */
-const HOME_REGION_LABEL: Record<string, string> = {
-  "서울특별시": "서울",
-  "부산광역시": "부산",
-  "대구광역시": "대구",
-  "인천광역시": "인천",
-  "대전광역시": "대전",
-  "울산광역시": "울산",
-  "세종특별자치시": "세종",
-  "경기도": "경기",
-  "강원특별자치도": "강원",
-  "충청북도": "충북",
-  "충청남도": "충남",
-  "전북특별자치도": "전북",
-  "전남광주통합특별시": "전남·광주",
-  "경상북도": "경북",
-  "경상남도": "경남",
-  "제주특별자치도": "제주",
-};
-
-/**
- * 가입할 때 고른 소속 지자체를 이 화면의 지역·시군구 필터로 옮긴다.
- * 일치하는 시/도가 없으면(목록에 없는 값) undefined — 필터를 「전체」로 둔다.
- */
-function homeRegionFilter(province?: string, district?: string): { region: string; district: string } | undefined {
-  const label = province ? HOME_REGION_LABEL[province] : undefined;
-  const entry = label ? GALLERY_REGIONS.find((item) => item.label === label) : undefined;
-  if (!entry) return undefined;
-  const districtNames = [...entry.districts, ...(entry.merged?.flatMap((part) => part.districts) ?? [])];
-  return { region: entry.label, district: district && districtNames.includes(district) ? district : ALL_DISTRICTS };
-}
 
 /**
  * 상세 모달의 홍보물 버튼 문구. 홈 히어로와 같은 이유로 상태를 이름에 담는다 —

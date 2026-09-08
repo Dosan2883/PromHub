@@ -166,3 +166,63 @@ export const GALLERY_REGIONS: GalleryRegion[] = [
     districts: ["제주시", "서귀포시"],
   },
 ];
+
+/** 시/도를 고른 뒤 그 안에서 다시 「전체」를 뜻하는 값. 시/군/구를 좁히지 않고 시/도만 보낸다. */
+export const ALL_DISTRICTS = "";
+
+/**
+ * 계정 가입에 쓰는 시/도 이름(server/features/auth/region-data.ts) → 위 목록의 지역 라벨.
+ * 두 목록은 서로 다른 이름을 쓴다("전북특별자치도" ↔ "전북") — 이 파일 머리말 참고.
+ *
+ * ⚠️ 이 매핑이 없으면 계정 지역으로 사진을 한 장도 못 찾는다. 실측:
+ *    「전남광주통합특별시 화순군」 0장 · 「전라남도 화순군」 166장.
+ *    가입 목록에는 실제와 다른 이름(통합 지자체 등)이 들어 있기 때문이다 — 71·73절.
+ */
+export const HOME_REGION_LABEL: Record<string, string> = {
+  "서울특별시": "서울",
+  "부산광역시": "부산",
+  "대구광역시": "대구",
+  "인천광역시": "인천",
+  "대전광역시": "대전",
+  "울산광역시": "울산",
+  "세종특별자치시": "세종",
+  "경기도": "경기",
+  "강원특별자치도": "강원",
+  "충청북도": "충북",
+  "충청남도": "충남",
+  "전북특별자치도": "전북",
+  "전남광주통합특별시": "전남·광주",
+  "경상북도": "경북",
+  "경상남도": "경남",
+  "제주특별자치도": "제주",
+};
+
+/**
+ * 가입할 때 고른 소속 지자체를 지역·시군구 필터로 옮긴다.
+ * 일치하는 시/도가 없으면(목록에 없는 값) undefined — 부르는 쪽이 「전체」로 둔다.
+ *
+ * ⚠️ 사진첩(gallery.ts)과 로그인 후 홈 히어로(home.ts)가 함께 쓴다. 한 벌이어야 한다 —
+ *    두 벌이 되면 한쪽만 고쳐지고 그 상태가 겉으로 안 드러난다(40절 「같아야 하는 두 벌」).
+ */
+export function homeRegionFilter(province?: string, district?: string): { region: string; district: string } | undefined {
+  const label = province ? HOME_REGION_LABEL[province] : undefined;
+  const entry = label ? GALLERY_REGIONS.find((item) => item.label === label) : undefined;
+  if (!entry) return undefined;
+  const districtNames = [...entry.districts, ...(entry.merged?.flatMap((part) => part.districts) ?? [])];
+  return { region: entry.label, district: district && districtNames.includes(district) ? district : ALL_DISTRICTS };
+}
+
+/**
+ * 지역 라벨과 시/군/구로 관광공사 검색어를 만든다. 사진첩의 regionQuery() 와 같은 규칙이다 —
+ * 시/군/구를 골랐으면 그 칩이 들고 있는 이름을, 아니면 시/도의 query 를 쓴다.
+ *
+ * ⚠️ 시/군/구는 저마다 옛 시/도 이름을 달고 찾는다(merged). 통합 이름으로는 한 장도 못 찾는다.
+ */
+export function regionSearchTerm(region: string, district: string): string | undefined {
+  const entry = GALLERY_REGIONS.find((item) => item.label === region);
+  if (!entry) return undefined;
+  if (!district) return entry.query;
+  if (entry.districts.includes(district)) return `${entry.query} ${district}`;
+  const merged = entry.merged?.find((part) => part.districts.includes(district));
+  return merged ? `${merged.query} ${district}` : entry.query;
+}

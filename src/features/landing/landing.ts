@@ -81,5 +81,6 @@ export function mountLanding(root: HTMLElement): void {
     if (tab) window.dispatchEvent(new CustomEvent("promhub:auth-tab", { detail: { tab } }));
   });
 
-  startPhotoSlides(root);
+  // region 을 안 넘긴다 — 랜딩은 전국에서 무작위로 뽑는다(72절).
+  startPhotoSlides(root, { prefix: "landing", screen: "landing" });
 }

@@ -1,4 +1,7 @@
 import heroCardNews from "../../assets/hero-cardnews.jpg";
+// 랜딩과 같은 슬라이드 모듈·같은 지역 매핑을 쓴다. 두 벌이 되면 갈라진다(40절) — 73절.
+import { homeRegionFilter, regionSearchTerm } from "../gallery/region-data";
+import { startPhotoSlides } from "../landing/photo-slides";
 import type { HomeAuthDetail, HomeBrowsePhoto, HomeFormat, WorkflowStep } from "./types";
 
 /**
@@ -129,7 +132,9 @@ function startBrowseStory(root: HTMLElement): void {
   if (!story || !image || !title || !tag || fills.length !== BROWSE_PHOTOS.length || fills.length === 0) return;
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const onHome = (): boolean => document.documentElement.dataset.screen === "home";
   let timer: number | undefined;
+  let current = 0;
 
   const setFill = (index: number, width: "0%" | "100%", animated: boolean): void => {
     const fill = fills[index];
@@ -138,6 +143,7 @@ function startBrowseStory(root: HTMLElement): void {
   };
 
   const activate = (index: number): void => {
+    current = index;
     const photo = BROWSE_PHOTOS[index];
     image.src = photo.src;
     image.alt = photo.alt;
@@ -159,27 +165,49 @@ function startBrowseStory(root: HTMLElement): void {
     }
 
     window.clearTimeout(timer);
-    timer = window.setTimeout(() => activate((index + 1) % BROWSE_PHOTOS.length), STORY_DURATION_MS);
+    // 홈을 떠난 뒤에는 예약하지 않는다 — 아래 navigate 리스너와 짝이다.
+    if (onHome()) timer = window.setTimeout(() => activate((index + 1) % BROWSE_PHOTOS.length), STORY_DURATION_MS);
   };
 
   activate(0);
+
+  /**
+   * ⚠️ 원래 이 정리가 없어 홈을 떠난 뒤에도 3초마다 영원히 돌았다 — 73절.
+   * 히어로 슬라이드는 「떠나면 멈춘다」를 통과 기준으로 세웠는데(72절) 같은 화면에
+   * 안 멈추는 타이머가 남아 있으면 그 기준이 어긋난다. 그래서 여기서 함께 고친다.
+   *
+   * ⚠️ 이 섹션 자체(스토리 캐러셀)는 시안 E(형식 탭 + 캐러셀)가 들어올 자리라 그때 갈린다.
+   *    지금은 **타이머 누수만** 막는다 — E 의 범위를 앞당기지 않는다.
+   *
+   * navigate 는 요청일 뿐이고 main.ts 가 다른 화면으로 돌릴 수 있어 한 박자 뒤에 확인한다.
+   */
+  window.addEventListener("promhub:navigate", () => {
+    queueMicrotask(() => {
+      if (onHome()) {
+        if (timer === undefined) activate(current);
+      } else {
+        window.clearTimeout(timer);
+        timer = undefined;
+      }
+    });
+  });
 }
 
 /**
- * 스크롤 등장. 히어로는 즉시, 형식 카드는 뷰포트에 들어올 때 재생한다.
+ * 스크롤 등장. 형식 카드가 뷰포트에 들어올 때 재생한다.
  * IntersectionObserver가 없거나 관찰이 끝내 발동하지 않아도 폴백 타이머가 전부 켜 준다.
+ *
+ * ⚠️ 히어로는 여기서 빠졌다(73절). 새 히어로는 랜딩과 같은 방식으로 CSS animation 이
+ *    직접 건다(home-hero-enter · home-rise) — `.home-hero .home-reveal` 이 0개가 됐다.
  */
 function revealOnScroll(root: HTMLElement): void {
-  const hero = Array.from(root.querySelectorAll<HTMLElement>(".home-hero .home-reveal"));
   const cards = Array.from(root.querySelectorAll<HTMLElement>(".home-formats__grid .home-reveal"));
   const show = (element: HTMLElement): void => { element.dataset.revealed = "true"; };
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    [...hero, ...cards].forEach(show);
+    cards.forEach(show);
     return;
   }
-
-  hero.forEach(show);
 
   if (!("IntersectionObserver" in window)) {
     cards.forEach(show);
@@ -201,40 +229,52 @@ function revealOnScroll(root: HTMLElement): void {
 }
 
 /**
- * 히어로 주 버튼 문구. 누르면 로그인 화면으로 간다는 사실을 이름이 미리 말한다.
- * "만들기"라고 해 놓고 로그인이 나오면 어긋나 보이고, 네비게이션에 없는
- * 메뉴가 홈에만 있는 것도 모순처럼 읽힌다.
- */
-const CTA_LABEL = {
-  creator: "홍보물 만들기",
-  guest: "로그인하고 시작하기",
-} as const;
-
-/**
  * 계정 상태를 화면에 반영한다. 홈 전체를 다시 그리지 않고 필요한 곳만 고쳐 쓴다 —
  * 다시 그리면 등장 애니메이션이 처음부터 재생되고 스크롤 위치도 흔들린다.
+ *
+ * ⚠️ CTA 문구 바꾸기가 없어졌다(73절). 시안이 히어로 단추를 「홍보물 만들기」·「워크스페이스 열기」
+ *    **고정 문구 둘**로 정했고, 랜딩이 생겨 로그인 안 한 사람은 홈에 착지하지 않는다.
+ *    ⚠️ 주소로 홈에 닿는 길은 남아 있지만 두 단추 다 게이트에 걸려 로그인으로 간다.
  */
 function syncAuthUi(root: HTMLElement, role?: string): void {
-  const isCreator = role === "creator";
-  const ctaLabel = isCreator ? CTA_LABEL.creator : CTA_LABEL.guest;
-  root.querySelectorAll<HTMLElement>("[data-cta]").forEach((cta) => { cta.textContent = ctaLabel; });
-
   const performance = root.querySelector<HTMLElement>("[data-performance-section]");
-  if (performance) performance.hidden = !isCreator;
+  if (performance) performance.hidden = role !== "creator";
+}
+
+/**
+ * 히어로에 걸 관광공사 검색어. 소속 지자체를 사진첩과 **같은 매핑**으로 옮긴다.
+ *
+ * ⚠️ user.province 를 그대로 넘기면 한 장도 안 나온다 — 가입 목록에는 실제와 다른 이름이 있다.
+ *    실측: 「전남광주통합특별시 화순군」 0장 · 「전라남도 화순군」 166장(73절).
+ * ⚠️ 매핑이 없는 시/도면 undefined 를 준다 — 그러면 슬라이드가 전국에서 뽑는다.
+ */
+function heroRegion(user?: HomeAuthDetail["user"]): string | undefined {
+  const filter = homeRegionFilter(user?.province, user?.district);
+  return filter ? regionSearchTerm(filter.region, filter.district) : undefined;
 }
 
 export function mountHome(root: HTMLElement): void {
   root.innerHTML = `
     <div class="home">
+      <!-- 히어로 — 랜딩과 같은 4겹 레이어를 쓰되 높이가 680px 이고 어둠막이 한 단 옅다(시안 C).
+           ⚠️ 로고 락업을 넣지 않는다 — 상단 바에 이미 로고가 있어 중복이 된다. -->
       <section class="home-hero" aria-labelledby="home-title">
-        <div class="home-hero__media" aria-hidden="true">
-          <img class="home-hero__image" src="${heroCardNews}" alt="" />
-          <div class="home-hero__scrim"></div>
-        </div>
+        <div class="home-hero__photos" aria-hidden="true"></div>
+        <div class="home-hero__scrim" aria-hidden="true"></div>
+        <div class="home-hero__vignette" aria-hidden="true"></div>
+        <div class="home-hero__tint" aria-hidden="true"></div>
         <div class="home-hero__inner home__band">
-          <h1 class="home-hero__title home-reveal home-reveal--0" id="home-title">하나의 주제로<br>모든 채널을 채우다</h1>
-          <p class="home-hero__lead home-reveal home-reveal--1">한국관광공사 관광 데이터를 기반으로, 축제와 관광지 홍보물을 자동으로 만듭니다.</p>
-          <button class="home-hero__cta home-reveal home-reveal--2" type="button" data-screen="studio" data-cta>${escapeHtml(CTA_LABEL.guest)}</button>
+          <h1 class="home-hero__title" id="home-title">하나의 주제로<br>모든 채널을 채우다</h1>
+          <p class="home-hero__lead">한국관광공사 관광 데이터를 기반으로 축제와 관광지 홍보물을 자동으로 만듭니다. 문구부터 카드뉴스, 숏폼까지 한 번에.</p>
+          <div class="home-hero__actions">
+            <button class="home-hero__cta home-hero__cta--primary" type="button" data-screen="studio">홍보물 만들기</button>
+            <button class="home-hero__cta home-hero__cta--secondary" type="button" data-screen="deck">워크스페이스 열기</button>
+          </div>
+        </div>
+        <!-- 캡션과 표시기 — photo-slides 가 채우고 hidden 을 푼다. 랜딩과 같은 구조다. -->
+        <div class="home-hero__foot" hidden>
+          <span class="home-hero__caption"></span>
+          <div class="home-hero__dots" role="presentation"></div>
         </div>
       </section>
 
@@ -316,9 +356,17 @@ export function mountHome(root: HTMLElement): void {
   // 홈은 한 번만 그려지고 계속 떠 있으므로, 로그인·로그아웃이 일어나면 여기서 고쳐 준다.
   // auth feature를 직접 import하지 않는다 — 판정에 필요한 값은 이 이벤트가 이미 싣고 온다.
   // 세션 복원(initAuthState)도 같은 이벤트를 쏘므로 첫 진입도 이 경로로 맞춰진다.
+  // ⚠️ 히어로 사진은 소속 지자체로 거는데, 마운트 때는 아직 계정을 모른다 —
+  //    이 파일은 auth-state 를 직접 import 하지 않고 이벤트로만 받는다(위 주석).
+  //    그래서 계정이 처음 들어온 뒤에 한 번만 시작한다. 로그아웃했다 다시 로그인해도
+  //    다시 걸지 않는다 — 사진층을 두 벌 만들게 된다.
+  let slidesStarted = false;
   window.addEventListener("promhub:auth-changed", (event) => {
     const { user } = (event as CustomEvent<HomeAuthDetail>).detail ?? {};
     syncAuthUi(root, user?.role);
+    if (slidesStarted || !user) return;
+    slidesStarted = true;
+    startPhotoSlides(root, { prefix: "home-hero", screen: "home", region: heroRegion(user) });
   });
 
   revealOnScroll(root);
