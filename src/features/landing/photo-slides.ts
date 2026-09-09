@@ -36,7 +36,9 @@ export type PhotoSlidesOptions = {
 };
 
 /** 한 장이 화면에 머무는 시간. 시안 heroIntervalSec 기본 6초.
- *  ⚠️ CSS 가 아니라 타이머 값이라 토큰이 아니다 — home.ts 의 STORY_DURATION_MS 와 같은 자리다. */
+ *  ⚠️ CSS 가 아니라 타이머 값이라 토큰이 아니다.
+ *  ⚠️ 예전에 home.ts 의 STORY_DURATION_MS 를 짝으로 들었는데 **그것은 79절에서 사라졌다** —
+ *     시안 E 에 자동 넘김이 없어 둘러보기 캐러셀이 타이머를 아예 안 쓴다. 이제 이 값이 하나뿐이다. */
 const SLIDE_DURATION_MS = 6_000;
 
 /**
@@ -380,14 +382,16 @@ export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions)
       show(0);
       foot!.hidden = false;
       // ⚠️ 움직임을 줄이라고 했으면 타이머를 아예 안 건다 — 첫 장만 두고 멈춘다.
-      //    home.ts 의 startBrowseStory 는 채우기만 끄고 타이머는 계속 도는데, 그쪽을 따르지 않는다.
+      //    (예전에 home.ts 의 startBrowseStory 를 「그렇게 안 하는 쪽」으로 들었으나 79절에서 사라졌다.)
       if (reduceMotion.matches || photos.length < 2) return;
       if (onScreen()) schedule();
     });
 
     /**
      * ⚠️ 랜딩을 떠나면 멈추고 돌아오면 다시 건다.
-     * startBrowseStory 에는 이 정리가 없어 화면을 떠난 뒤에도 타이머가 영원히 돈다.
+     * ⚠️⚠️ 여기 「startBrowseStory 에는 이 정리가 없다」고 적혀 있었는데 **이미 틀린 말이었다** —
+     *    73절이 그쪽에도 같은 정리를 넣었다. 그 뒤로 고쳐 적지 않아 남아 있었다(70절 「밀렸다 vs 틀렸다」).
+     *    그리고 79절에서 startBrowseStory 자체가 사라졌다.
      * ⚠️ 리스너 자체는 **바깥**에 있다(요청을 끊으려면 사진이 오기 전에도 있어야 한다).
      *    여기서는 타이머 조작만 넘겨 준다.
      */

@@ -1,19 +1,13 @@
-import heroCardNews from "../../assets/hero-cardnews.jpg";
 // 랜딩·상단바와 같은 로고 마크를 쓴다. 04 배포 다이어그램이 세 번째 자리다(40절) — 75절.
 // brandMarkSmall 은 푸터 16×18 전용 — 도형이 다르지만 P 는 같은 상수에서 온다(76절).
 import { brandMark, brandMarkSmall } from "../brand/brand-mark";
 // 랜딩과 같은 슬라이드 모듈·같은 지역 매핑을 쓴다. 두 벌이 되면 갈라진다(40절) — 73절.
 import { homeRegionFilter, regionSearchTerm } from "../gallery/region-data";
 import { startPhotoSlides } from "../landing/photo-slides";
-import type { HomeAuthDetail, HomeBrowsePhoto, HomeFaq, HomeFormat, WorkflowStep } from "./types";
-
-/**
- * 히어로와 캐러셀에 쓰는 사진.
- * heroCardNews는 관광공사 사진(고창 병바위)을 소재로 PromHub에서 만든 카드뉴스라 실제 자산이다.
- * shortStreet는 아직 Unsplash 임시 이미지이며, 실제 생성된 홍보물이 쌓이면
- * 캐러셀 목록을 그 게시물 API 응답으로 교체한다.
- */
-const shortStreet = "https://images.unsplash.com/photo-1533050487297-09b450131914?auto=format&fit=crop&w=900&q=80";
+// 둘러보기는 **실제 저장된 홍보물**을 보여 준다. 피드와 같은 목록을 같은 함수로 받는다(40절) — 79절.
+import { fetchPosts } from "../post-feed/post-api";
+import type { Post } from "../post-feed/types";
+import type { HomeAuthDetail, HomeFaq, HomeFormat, HomeGalleryCard, HomeGalleryFormat, WorkflowStep } from "./types";
 
 /**
  * 제작 흐름 01~04. 시안 D 의 문구를 그대로 쓴다(`home.reference.html:162-264`).
@@ -102,10 +96,35 @@ const FAQS: HomeFaq[] = [
   },
 ];
 
-const BROWSE_PHOTOS: HomeBrowsePhoto[] = [
-  { id: "feed", src: heroCardNews, alt: "고창 병바위와 그 아래 한옥 정자", title: "고창의 숨겨진 보물, 병바위", tag: "카드뉴스" },
-  { id: "short", src: shortStreet, alt: "해 질 무렵의 거리", title: "해 지는 순간의 야시장", tag: "숏폼" },
+/**
+ * 둘러보기 형식 탭 셋. 시안 라벨·비율·해상도·트랙 높이를 그대로 쓴다(README:222-225).
+ *
+ * ⚠️ **해상도는 형식에서 나오는 고정 문자열**이고 이미지의 실제 픽셀이 아니다 — 시안이 그렇게 정했다.
+ * ⚠️ `rail` 은 우연한 수가 아니다 — `258 × 비율 + 11(캡션 여백) + 30(캡션 줄)` 이다.
+ *    4:3 → 193.5+41 = 234.5 ≈ **235** · 1:1 → 258+41 = **299** · 9:16 → 458.7+41 = 499.7 ≈ **500**.
+ *    그래서 캡션 줄 높이를 30px 로 못 박는다 — 거기가 흔들리면 이 상수가 다 어긋난다.
+ */
+const GALLERY_TABS: Array<{ id: HomeGalleryFormat; label: string; ratio: string; resolution: string; rail: number }> = [
+  { id: "text", label: "문구 4:3", ratio: "4 / 3", resolution: "1440×1080", rail: 235 },
+  { id: "card-news", label: "카드뉴스 1:1", ratio: "1 / 1", resolution: "1080×1080", rail: 299 },
+  { id: "short-form", label: "숏폼 9:16", ratio: "9 / 16", resolution: "1080×1920", rail: 500 },
 ];
+
+/** 시안이 정한 기본 선택(README:222). */
+const GALLERY_DEFAULT: HomeGalleryFormat = "card-news";
+
+/** 카드 폭 258 + 간격 22. 시안이 트랙을 `translateX(-idx * 280)` 으로 민다. */
+const GALLERY_STEP = 280;
+
+/**
+ * 형식마다 최대 몇 장.
+ * ⚠️ 시안은 「형식마다 8장」인데 **실데이터가 모자라면 모자란 대로 둔다**(문구 7건).
+ *    8장을 채우려 반복하거나 지어 넣지 않는다 — 그것이 가짜다(79절).
+ */
+const GALLERY_MAX = 8;
+
+/** 한 번에 받는 글 수(서버 상한 100). 형식 판정은 받아서 여기서 하므로 **요청은 1건**이다. */
+const GALLERY_FETCH_LIMIT = 100;
 
 function escapeHtml(value: string): string {
   const element = document.createElement("span");
@@ -114,20 +133,30 @@ function escapeHtml(value: string): string {
 }
 
 /**
- * 섹션 배지. 시안은 세 섹션(WORKFLOW · GALLERY · ANALYTICS)이 같은 알약에 아이콘만 갈아 낀다.
- * ⚠️ 지금은 D 것 하나만 만든다 — E·F 를 지을 때 여기에 아이콘을 더한다.
- * 아이콘은 「하나가 둘로 갈라지는 선」이다(README:197).
+ * 섹션 배지. 시안은 세 섹션(WORKFLOW · GALLERY · ANALYTICS)이 같은 알약에 아이콘만 갈아 낀다(README:196).
+ * ⚠️ 남은 하나는 ANALYTICS 다 — F 를 지을 때 여기에 더한다.
+ * WORKFLOW 아이콘은 「하나가 둘로 갈라지는 선」(README:197),
+ * GALLERY 는 「1:1 사각형 외곽선 + 9:16 세로 사각형 면 겹침」이다(README:198).
  */
-function workflowBadge(): string {
+const BADGE_ICONS: Record<"workflow" | "gallery", string> = {
+  workflow: `
+              <svg class="home-badge__icon" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+                <path d="M5.2 7 8.8 3.4M5.2 7l3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <circle cx="2.6" cy="7" r="2.6" fill="currentColor"/>
+                <circle cx="11.4" cy="3.4" r="2.6" fill="currentColor"/>
+                <circle cx="11.4" cy="10.6" r="2.6" fill="currentColor"/>
+              </svg>`,
+  gallery: `
+              <svg class="home-badge__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <rect x="2.5" y="5" width="11" height="11" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.9"/>
+                <rect x="14" y="8" width="7.5" height="12" rx="2.2" fill="currentColor"/>
+              </svg>`,
+};
+
+function sectionBadge(kind: "workflow" | "gallery"): string {
   return `
-          <p class="home-badge">
-            <svg class="home-badge__icon" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
-              <path d="M5.2 7 8.8 3.4M5.2 7l3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-              <circle cx="2.6" cy="7" r="2.6" fill="currentColor"/>
-              <circle cx="11.4" cy="3.4" r="2.6" fill="currentColor"/>
-              <circle cx="11.4" cy="10.6" r="2.6" fill="currentColor"/>
-            </svg>WORKFLOW
-          </p>`;
+            <p class="home-badge">${BADGE_ICONS[kind]}${kind.toUpperCase()}
+            </p>`;
 }
 
 /**
@@ -302,94 +331,298 @@ function startFaq(root: HTMLElement): void {
   });
 }
 
-const STORY_DURATION_MS = 3_000;
-
-/** 상단 세그먼트 바. react-native-story-carousel의 진행바를 그대로 본떴다 — 스토리마다 칸 하나. */
-function storySegments(): string {
-  return BROWSE_PHOTOS.map(() => `
-          <span class="home-story__segment"><span class="home-story__fill" data-story-fill></span></span>`).join("");
+/**
+ * 글 하나의 형식. 저장된 미디어로 가른다 — 서버가 형식 필드를 주지 않는다.
+ *
+ * ⚠️⚠️ **숏폼이 먼저다.** 실측한 숏폼 12건은 **전부 카드뉴스 컷도 함께** 가지고 있어,
+ *    순서를 바꾸면 12건이 통째로 카드뉴스 탭으로 샌다.
+ */
+function galleryFormatOf(post: Post): HomeGalleryFormat {
+  if (post.media?.shortFormVideoUrl) return "short-form";
+  if (post.media?.cardNewsImageUrl || post.media?.cardNewsImageUrls?.length) return "card-news";
+  return "text";
 }
 
-/** 스토리 아래 캡슐형 페이지 인디케이터. 활성 점만 길쭉한 알약 모양으로 늘어난다. */
-function storyDots(): string {
-  return BROWSE_PHOTOS.map((_, index) => `
-          <span class="home-story-dots__dot" data-story-dot="${index}"></span>`).join("");
+// 기능 간 import 금지 규칙에 따라 safeMediaUrl 을 여기에 다시 선언한다(photo-slides.ts:54 와 같은 이유).
+function safeMediaUrl(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value, window.location.origin);
+    return url.protocol === "https:" || url.origin === window.location.origin ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
- * react-native-story-carousel과 같은 동작을 순수 DOM으로 구현한다:
- * 한 번에 스토리 하나만 보여 주고, 그 스토리의 진행바가 다 채워지면 다음으로 넘어간다.
- * duration이 지나면 자동 재생, 마지막 다음은 첫 스토리로 돌아간다.
+ * 카드에 얹을 그림.
+ *
+ * ⚠️⚠️ **문구는 언제나 없다.** 실데이터 문구 7건은 **자기 그림이 0건**이라, 넣으려면 반드시
+ *    남의 것(관광공사 사진)을 빌려야 한다. 빌려 얹으면 「그 글의 사진」으로 읽히고 **그것이 거짓말**이다
+ *    (69절 9 · 79절 2). 시안은 「문구도 관광공사 원본 사진을 가진다」지만 **실데이터가 그렇지 않다.**
+ * ⚠️ **숏폼은 반대다.** `cardNewsImageUrls[0]` 은 **그 글 자신이 만들어 함께 저장한 첫 컷**이다 —
+ *    빌린 것이 아니라 그 글의 것이라 거짓말이 아니다. 실측: 숏폼 12건 **전부** 컷을 가진다.
+ *    가르는 선은 「그림이 있느냐」가 아니라 **「그 그림이 그 글의 것이냐」**다.
  */
-function startBrowseStory(root: HTMLElement): void {
-  const story = root.querySelector<HTMLElement>("[data-story]");
-  const image = root.querySelector<HTMLImageElement>("[data-story-image]");
-  const title = root.querySelector<HTMLElement>("[data-story-title]");
-  const tag = root.querySelector<HTMLElement>("[data-story-tag]");
-  const fills = Array.from(root.querySelectorAll<HTMLElement>("[data-story-fill]"));
-  const dots = Array.from(root.querySelectorAll<HTMLElement>("[data-story-dot]"));
-  if (!story || !image || !title || !tag || fills.length !== BROWSE_PHOTOS.length || fills.length === 0) return;
+function galleryThumbnail(post: Post, format: HomeGalleryFormat): string | undefined {
+  if (format === "text") return undefined;
+  const cuts = post.media?.cardNewsImageUrls ?? [];
+  const first = format === "short-form" ? cuts[0] ?? post.media?.cardNewsImageUrl : post.media?.cardNewsImageUrl ?? cuts[0];
+  return safeMediaUrl(first);
+}
 
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const onHome = (): boolean => document.documentElement.dataset.screen === "home";
-  let timer: number | undefined;
-  let current = 0;
+/**
+ * 캡션 왼쪽. 시안은 「작성자 이름」이고 **지역명이 아니다**(README:227).
+ *
+ * ⚠️ 그런데 실데이터는 `creatorName` 이 39건 중 **25건 `null`** 이다. 그래서 세 단계로 물러난다 —
+ *    작성자 → 지역 → **비운다.** 「PromHub」 같은 기본값을 지어 넣지 않는다. **비움이 정직하다**(79절).
+ * ⚠️ 문구 7건 중 6건은 지역도 없어 **비는 자리가 실제로 생긴다.**
+ * ⚠️ `post-feed.ts` 의 `creatorLabel` 과 값이 다르다 — 그쪽은 「제작자: 」를 앞에 붙인다.
+ *    시안이 여기서는 이름만 쓰라고 해서 묶지 않았다.
+ */
+function galleryByline(post: Post): string | undefined {
+  if (post.creatorName) return post.creatorName;
+  return post.province && post.district ? `${post.province} ${post.district}` : undefined;
+}
 
-  const setFill = (index: number, width: "0%" | "100%", animated: boolean): void => {
-    const fill = fills[index];
-    fill.style.transition = animated ? `width ${STORY_DURATION_MS}ms linear` : "none";
-    fill.style.width = width;
-  };
-
-  const activate = (index: number): void => {
-    current = index;
-    const photo = BROWSE_PHOTOS[index];
-    image.src = photo.src;
-    image.alt = photo.alt;
-    title.textContent = photo.title;
-    tag.textContent = photo.tag;
-
-    fills.forEach((_, segmentIndex) => {
-      if (segmentIndex < index) setFill(segmentIndex, "100%", false);
-      else setFill(segmentIndex, "0%", false);
+/**
+ * 받은 글을 형식별로 나눈다.
+ *
+ * ⚠️⚠️ **「최신 N건」은 「서버가 `createdAt` 내림차순으로 준다」에 기댄다.**
+ *    `post-feed.ts` 의 쪽 계산(`pageOf`)이 **같은 가정** 위에 있다 —
+ *    **하나가 깨지면 둘 다 조용히 어긋난다**(79절 · 40절 「같아야 하는 두 벌」).
+ *    받은 순서를 그대로 쓰고 여기서 다시 정렬하지 않는 것이 그 가정을 한 곳에만 두는 길이다.
+ */
+function pickCards(posts: Post[]): Record<HomeGalleryFormat, HomeGalleryCard[]> {
+  const picked: Record<HomeGalleryFormat, HomeGalleryCard[]> = { "text": [], "card-news": [], "short-form": [] };
+  for (const post of posts) {
+    const format = galleryFormatOf(post);
+    if (picked[format].length >= GALLERY_MAX) continue;
+    picked[format].push({
+      id: post.id,
+      title: post.title,
+      thumbnailUrl: galleryThumbnail(post, format),
+      // 줄바꿈을 한 칸으로 눕힌다 — 그림 없는 카드가 발췌를 몇 줄로만 보여 준다.
+      excerpt: post.content.replace(/\s+/g, " ").trim(),
+      byline: galleryByline(post),
+      createdAt: post.createdAt,
     });
-    dots.forEach((dot, dotIndex) => { dot.classList.toggle("home-story-dots__dot--active", dotIndex === index); });
+  }
+  return picked;
+}
 
-    if (reduceMotion) {
-      setFill(index, "100%", false);
-    } else {
-      // 리플로우를 강제해 "0%"가 실제로 적용된 뒤에 "100%"로 트랜지션을 건다.
-      void fills[index].offsetWidth;
-      setFill(index, "100%", true);
-    }
+/**
+ * 카드 한 장.
+ *
+ * ⚠️ 그림이 있으면 「사진 + 어둠막 + 흰 제목 2행」, 없으면 「옅은 면 + 검은 제목 + 발췌」다.
+ *    **없는 그림을 채우지 않고 짜임을 바꾼다** — 위 `galleryThumbnail` 의 이유와 짝이다.
+ * ⚠️ **숏폼에 재생 시간을 표시하지 않는다**(README:224) — `00:15` 배지도 진행바도 넣지 않는다.
+ * ⚠️ `data-created` 를 함께 싣는다 — 피드가 이 값으로 **몇 쪽인지**를 센다(`post-feed.ts` `pageOf`).
+ */
+function galleryCard(card: HomeGalleryCard, tab: (typeof GALLERY_TABS)[number]): string {
+  const shot = card.thumbnailUrl
+    ? `
+                <img class="home-gallery__image" src="${escapeHtml(card.thumbnailUrl)}" alt="" loading="lazy" decoding="async" />
+                <span class="home-gallery__scrim" aria-hidden="true"></span>
+                <span class="home-gallery__card-title">${escapeHtml(card.title)}</span>`
+    : `
+                <span class="home-gallery__card-title home-gallery__card-title--plain">${escapeHtml(card.title)}</span>
+                <span class="home-gallery__excerpt">${escapeHtml(card.excerpt)}</span>`;
+  return `
+            <li class="home-gallery__item">
+              <button class="home-gallery__card" type="button"
+                data-gallery-card="${escapeHtml(card.id)}" data-created="${escapeHtml(card.createdAt)}">
+                <span class="home-gallery__shot${card.thumbnailUrl ? "" : " home-gallery__shot--plain"}" style="aspect-ratio: ${tab.ratio};">${shot}
+                </span>
+                <span class="home-gallery__caption">
+                  <span class="home-gallery__by">${card.byline ? escapeHtml(card.byline) : ""}</span>
+                  <span class="home-gallery__res">${escapeHtml(tab.resolution)}</span>
+                </span>
+              </button>
+            </li>`;
+}
 
-    window.clearTimeout(timer);
-    // 홈을 떠난 뒤에는 예약하지 않는다 — 아래 navigate 리스너와 짝이다.
-    if (onHome()) timer = window.setTimeout(() => activate((index + 1) % BROWSE_PHOTOS.length), STORY_DURATION_MS);
-  };
+/**
+ * 둘러보기 캐러셀.
+ *
+ * ⚠️ **자동으로 넘어가지 않는다** — 시안에 자동 넘김이 없다. 예전 스토리 뷰어는 3초마다 돌았다.
+ * ⚠️ 좁은 폭(≤699)에서는 **네이티브 가로 스크롤**이 위치를 맡는다. 그때 `transform` 을 함께 걸면
+ *    두 벌이 서로 밀어 어긋난다 — 한쪽만 켠다.
+ */
+function startGallery(root: HTMLElement): void {
+  const section = root.querySelector<HTMLElement>("[data-gallery]");
+  const viewport = root.querySelector<HTMLElement>("[data-gallery-viewport]");
+  const track = root.querySelector<HTMLElement>("[data-gallery-track]");
+  const dotsBox = root.querySelector<HTMLElement>("[data-gallery-dots]");
+  const status = root.querySelector<HTMLElement>("[data-gallery-status]");
+  const tabButtons = Array.from(root.querySelectorAll<HTMLElement>("[data-gallery-tab]"));
+  const arrows = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-gallery-step]"));
+  if (!section || !viewport || !track || !dotsBox || !status) return;
 
-  activate(0);
+  // 좁은 폭 판정은 CSS 와 **같은 문자열**을 쓴다 — 두 벌이 되면 경계에서 갈라진다(함정 23·40).
+  const swipeWidth = window.matchMedia("(max-width: 699px)");
+  let cards: Record<HomeGalleryFormat, HomeGalleryCard[]> = { "text": [], "card-news": [], "short-form": [] };
+  let format: HomeGalleryFormat = GALLERY_DEFAULT;
+  let index = 0;
+  /** 네이티브 스크롤이 우리 스크롤을 다시 부르는 되먹임을 막는다. */
+  let scrolling = false;
+
+  const tabOf = (id: HomeGalleryFormat): (typeof GALLERY_TABS)[number] =>
+    GALLERY_TABS.find((item) => item.id === id) ?? GALLERY_TABS[1];
 
   /**
-   * ⚠️ 원래 이 정리가 없어 홈을 떠난 뒤에도 3초마다 영원히 돌았다 — 73절.
-   * 히어로 슬라이드는 「떠나면 멈춘다」를 통과 기준으로 세웠는데(72절) 같은 화면에
-   * 안 멈추는 타이머가 남아 있으면 그 기준이 어긋난다. 그래서 여기서 함께 고친다.
+   * 한 칸(카드 폭 + 간격)을 **DOM 에서 잰다.**
    *
-   * ⚠️ 이 섹션 자체(스토리 캐러셀)는 시안 E(형식 탭 + 캐러셀)가 들어올 자리라 그때 갈린다.
-   *    지금은 **타이머 누수만** 막는다 — E 의 범위를 앞당기지 않는다.
-   *
-   * navigate 는 요청일 뿐이고 main.ts 가 다른 화면으로 돌릴 수 있어 한 박자 뒤에 확인한다.
+   * ⚠️⚠️ 상수로 두면 안 된다 — 시안이 좁은 폭에서 간격을 `22 → 14` 로 줄이라고 한다.
+   *    280 을 그대로 쓰면 좁은 폭에서 한 칸마다 **8px 씩 어긋나 쌓인다.**
+   *    CSS 가 값을 가지고 JS 가 그것을 읽으면 두 벌이 안 생긴다(40절).
    */
-  window.addEventListener("promhub:navigate", () => {
-    queueMicrotask(() => {
-      if (onHome()) {
-        if (timer === undefined) activate(current);
-      } else {
-        window.clearTimeout(timer);
-        timer = undefined;
-      }
-    });
+  const stepPx = (): number => {
+    const first = track.children[0] as HTMLElement | undefined;
+    const second = track.children[1] as HTMLElement | undefined;
+    const measured = first && second ? second.offsetLeft - first.offsetLeft : 0;
+    return measured > 0 ? measured : GALLERY_STEP;
+  };
+
+  /**
+   * 한 번에 보이는 장수.
+   * ⚠️ **시안은 `visible = 4` 로 못 박았다** — 1240 한 폭만 보고 쓴 값이다(주석에 그렇게 적혀 있다).
+   *    그대로 옮기면 1024 아래에서 **마지막 카드에 영영 못 닿는다**(트랙이 덜 밀린다).
+   *    그래서 「보이는 장수」라는 **뜻은 그대로** 두고 실제 폭에서 센다.
+   *    마지막 카드 뒤에는 간격이 안 붙으므로 그만큼 되돌려 센다.
+   */
+  const visibleCount = (): number => {
+    const step = stepPx();
+    const card = (track.children[0] as HTMLElement | undefined)?.offsetWidth ?? 258;
+    return Math.max(1, Math.floor((viewport.clientWidth + (step - card)) / step));
+  };
+
+  /** 시안 그대로: 마지막 칸은 「마지막 카드가 보이는 자리」다 — 끝에 빈 자리가 남지 않는다. */
+  const maxIndex = (): number => Math.max(0, cards[format].length - visibleCount());
+
+  const paint = (): void => {
+    const list = cards[format];
+    const tab = tabOf(format);
+
+    for (const button of tabButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.galleryTab === format));
+    }
+    section.style.setProperty("--gallery-rail", `${tab.rail}px`);
+    track.innerHTML = list.map((card) => galleryCard(card, tab)).join("");
+    // ⚠️ 자리를 재기 전에 먼저 켠다 — 숨은 채로는 clientWidth 가 0 이라 칸 수가 어긋난다.
+    viewport.hidden = list.length === 0;
+    status.hidden = list.length > 0;
+
+    const last = maxIndex();
+    index = Math.min(Math.max(0, index), last);
+
+    // ⚠️ 도트 수는 **카드 수가 아니라 설 수 있는 자리 수**다(시안 `maxIdx + 1`).
+    dotsBox.innerHTML = list.length === 0 ? "" : Array.from({ length: last + 1 }, (_, dot) => `
+              <button class="home-gallery__dot" type="button" data-gallery-go="${dot}"
+                aria-label="${dot + 1}번째 자리" aria-current="${dot === index}"></button>`).join("");
+    dotsBox.hidden = list.length === 0;
+
+    if (swipeWidth.matches) {
+      // 네이티브 스크롤이 위치를 맡는다 — transform 을 걸면 두 벌이 싸운다.
+      track.style.transform = "";
+      scrolling = true;
+      viewport.scrollLeft = index * stepPx();
+      // 스크롤 이벤트가 한 박자 뒤에 오므로 그 뒤에 푼다.
+      window.setTimeout(() => { scrolling = false; }, 0);
+    } else {
+      viewport.scrollLeft = 0;
+      track.style.transform = `translateX(${-index * stepPx()}px)`;
+    }
+
+    for (const arrow of arrows) {
+      const step = Number(arrow.dataset.galleryStep);
+      arrow.disabled = list.length === 0 || (step < 0 ? index === 0 : index >= last);
+    }
+  };
+
+  const go = (next: number): void => { index = next; paint(); };
+
+  root.addEventListener("click", (event) => {
+    // ⚠️ Element 로 받는다 — 버튼 안의 도형을 누른 것이 버려지지 않게(함정 16).
+    const target = event.target instanceof Element ? event.target : undefined;
+
+    const tab = target?.closest<HTMLElement>("[data-gallery-tab]")?.dataset.galleryTab;
+    if (tab) {
+      // 탭을 바꾸면 인덱스를 0으로 되돌린다(README:222).
+      format = tab as HomeGalleryFormat;
+      index = 0;
+      paint();
+      return;
+    }
+
+    const step = target?.closest<HTMLElement>("[data-gallery-step]")?.dataset.galleryStep;
+    if (step) { go(index + Number(step)); return; }
+
+    const dot = target?.closest<HTMLElement>("[data-gallery-go]")?.dataset.galleryGo;
+    if (dot) { go(Number(dot)); return; }
+
+    const cardButton = target?.closest<HTMLElement>("[data-gallery-card]");
+    const id = cardButton?.dataset.galleryCard;
+    if (!id) return;
+    /**
+     * ⚠️ **모달을 열지 않는다** — 시안이 「상세 모달이 아니라 피드 라우트로 이동한다」고
+     *    이름 붙여 배제했다(README:226). 피드로 보내고, 피드가 그 글을 찾아 강조한다.
+     * ⚠️ 라우팅은 안 건드린다 — `promhub:navigate` 는 `screen` 만 읽으므로 글은 **별도 이벤트**로 싣는다.
+     */
+    window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "feed" } }));
+    window.dispatchEvent(new CustomEvent("promhub:open-post", {
+      detail: { id, createdAt: cardButton?.dataset.created },
+    }));
   });
+
+  // 좁은 폭에서 손가락으로 민 것을 도트에 반영한다. post-feed 의 컷 캐러셀과 같은 방식이다.
+  viewport.addEventListener("scroll", () => {
+    if (scrolling || !swipeWidth.matches) return;
+    const next = Math.round(viewport.scrollLeft / stepPx());
+    if (next === index) return;
+    index = Math.min(Math.max(0, next), maxIndex());
+    for (const dot of Array.from(dotsBox.querySelectorAll<HTMLElement>("[data-gallery-go]"))) {
+      dot.setAttribute("aria-current", String(Number(dot.dataset.galleryGo) === index));
+    }
+  }, { passive: true });
+
+  /**
+   * 폭이 바뀌면 보이는 장수가 달라져 **설 수 있는 자리 수(도트)도 달라진다.**
+   *
+   * ⚠️⚠️ `resize` 만으로는 모자랐다 — 실측으로 잡았다. 홈은 **부팅 때 숨은 채로 마운트**되고
+   *    사진 목록도 그때 온다. 그 순간 `clientWidth` 가 **0** 이라 「보이는 장수」가 1로 세어져
+   *    **도트가 5개가 아니라 8개**로 그려졌다(1440 · 카드뉴스 8장). 화면에 올라와도
+   *    `resize` 는 안 나므로 영영 안 고쳐진다.
+   * ⚠️ 그래서 **폭을 얻는 순간**을 직접 본다. 높이는 무시한다 — 탭 전환이 높이를 바꾸므로
+   *    높이까지 보면 제가 부른 것에 제가 다시 반응한다.
+   */
+  let lastWidth = viewport.clientWidth;
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(() => {
+      const width = viewport.clientWidth;
+      if (width === lastWidth) return;
+      lastWidth = width;
+      paint();
+    }).observe(viewport);
+  }
+  window.addEventListener("resize", paint);
+  swipeWidth.addEventListener("change", paint);
+
+  /**
+   * ⚠️ 요청은 **한 번**이다. 형식 판정을 받아서 여기서 하므로 탭을 바꿔도 더 받지 않는다.
+   * ⚠️ 실패하면 **지어내지 않는다** — 빈 채로 두고 그대로 말한다.
+   */
+  paint();
+  void fetchPosts(1, undefined, { limit: GALLERY_FETCH_LIMIT })
+    .then((page) => {
+      cards = pickCards(page.posts);
+      status.textContent = "아직 저장된 홍보물이 없습니다.";
+      paint();
+    })
+    .catch(() => {
+      status.textContent = "홍보물을 불러오지 못했습니다.";
+      paint();
+    });
 }
 
 /**
@@ -481,7 +714,7 @@ export function mountHome(root: HTMLElement): void {
 
       <!-- 시안 D. 배지 → 헤더(좌측 정렬) → 01~04 블록 → 기능 카드 3장이 **한 구역**이다. -->
       <section class="home-generate home__band" aria-labelledby="home-generate-title">
-        <div class="home-generate__intro">${workflowBadge()}
+        <div class="home-generate__intro">${sectionBadge("workflow")}
           <h2 class="home-generate__title" id="home-generate-title">홍보물 제작하기</h2>
           <p class="home-generate__lead">축제나 관광지 이름만 입력하면 채널별 규격에 맞춘 문구·카드뉴스·숏폼 초안이 한 번에 완성됩니다. 검수 후 바로 배포하세요.</p>
         </div>
@@ -494,21 +727,31 @@ export function mountHome(root: HTMLElement): void {
         </section>
       </section>
 
-      <section class="home-browse home__band" aria-labelledby="home-browse-title">
-        <h2 class="home-browse__title" id="home-browse-title">홍보물 둘러보기</h2>
-        <button class="home-story" type="button" data-screen="feed" data-story aria-label="피드에서 모두 보기">
-          <span class="home-story__progress">${storySegments()}
-          </span>
-          <img class="home-story__image" data-story-image src="" alt="" />
-          <span class="home-story__scrim" aria-hidden="true"></span>
-          <span class="home-story__caption">
-            <span class="home-story__caption-title" data-story-title></span>
-            <span class="home-story__caption-tag" data-story-tag></span>
-          </span>
-        </button>
-        <span class="home-story-dots" data-story-dots role="presentation">${storyDots()}
-        </span>
-        <button class="home-browse__more" type="button" data-screen="feed">피드에서 모두 보기</button>
+      <!-- 시안 E. 전 폭 그라데이션 띠 위에 헤더 행 → 형식 탭 → 트랙 → 도트가 선다.
+           ⚠️ 띠가 화면 폭을 다 쓰므로 안쪽에 home__band 를 따로 둔다 — FAQ 와 같은 짜임이다. -->
+      <section class="home-gallery" aria-labelledby="home-gallery-title" data-gallery>
+        <div class="home-gallery__inner home__band">
+          <div class="home-gallery__head">
+            <div class="home-gallery__intro">${sectionBadge("gallery")}
+              <h2 class="home-gallery__title" id="home-gallery-title">홍보물 둘러보기</h2>
+              <p class="home-gallery__lead">형식을 골라서 봅니다. 카드를 누르면 해당 홍보물의 피드로 이동합니다.</p>
+            </div>
+            <!-- ⚠️ 좁은 폭에서는 숨긴다(시안) — 그때는 손가락으로 민다. -->
+            <div class="home-gallery__arrows">
+              <button class="home-gallery__arrow" type="button" data-gallery-step="-1" aria-label="이전 홍보물">←</button>
+              <button class="home-gallery__arrow" type="button" data-gallery-step="1" aria-label="다음 홍보물">→</button>
+            </div>
+          </div>
+          <div class="home-gallery__tabs" role="group" aria-label="홍보물 형식">${GALLERY_TABS.map((tab) => `
+            <button class="home-gallery__tab" type="button" data-gallery-tab="${tab.id}" aria-pressed="${tab.id === GALLERY_DEFAULT}">${escapeHtml(tab.label)}</button>`).join("")}
+          </div>
+          <div class="home-gallery__viewport" data-gallery-viewport>
+            <ul class="home-gallery__track" data-gallery-track></ul>
+          </div>
+          <!-- ⚠️ 못 채우면 지어내지 않고 그대로 말한다. -->
+          <p class="home-gallery__status" data-gallery-status role="status" hidden>홍보물을 불러오는 중…</p>
+          <div class="home-gallery__dots" data-gallery-dots role="group" aria-label="캐러셀 위치" hidden></div>
+        </div>
       </section>
 
       <section class="home-performance home__band" data-performance-section hidden>
@@ -582,6 +825,6 @@ export function mountHome(root: HTMLElement): void {
   });
 
   revealOnScroll(root);
-  startBrowseStory(root);
+  startGallery(root);
   startFaq(root);
 }

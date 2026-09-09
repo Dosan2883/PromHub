@@ -2,7 +2,11 @@ import { POSTS_PER_PAGE, fetchPosts } from "./post-api";
 import { getCurrentUser } from "../auth/auth-state";
 import type { Post, PostPage } from "./types";
 
-/** 카드 표시 상태. 강조 표시는 아직 쓰이지 않고 자리만 잡아 둔다. */
+/**
+ * 카드 표시 상태.
+ * ⚠️ `highlighted` 는 오래 **자리만 있고 아무도 안 켰다**(6f82eb9, 2026-08-11 · 태어날 때부터).
+ *    홈 갤러리에서 지목해 온 글을 표시하는 데 쓴다 — 아래 `promhub:open-post`(79절).
+ */
 type PostCardState = { highlighted?: boolean; compact?: boolean };
 
 /** 앱 하단 탭바의 글/숏폼/사진첩이 같은 피드를 서로 다른 기준으로 걸러서 보여준다. */
@@ -129,8 +133,7 @@ function provenanceBadges(post: Post): string {
 }
 
 /**
- * 카드 렌더. state는 나중에 "방금 저장한 홍보물" 강조 같은 표시를 붙이기 위한 자리이며,
- * 지금은 호출부에서 아무것도 넘기지 않는다.
+ * 카드 렌더. `state.highlighted` 는 홈 갤러리에서 지목해 온 글에만 켠다.
  */
 function postCard(post: Post, state: PostCardState = {}): string {
   const imageUrl = safeMediaUrl(post.media?.cardNewsImageUrl);
@@ -229,7 +232,7 @@ function renderShell(root: HTMLElement, mode: FeedMode, field: string, keyword: 
     </section>`;
 }
 
-function renderPosts(root: HTMLElement, postPage: PostPage, mode: FeedMode, keyword = "", field = "all"): void {
+function renderPosts(root: HTMLElement, postPage: PostPage, mode: FeedMode, keyword = "", field = "all", highlightId?: string): void {
   const copy = FEED_COPY[mode];
   const filteredPosts = postPage.posts.filter((post) => matchesMode(post, mode));
   const isEmpty = filteredPosts.length === 0;
@@ -254,7 +257,7 @@ function renderPosts(root: HTMLElement, postPage: PostPage, mode: FeedMode, keyw
       : (root.querySelector<HTMLInputElement>(".feed-search__from")?.value || root.querySelector<HTMLInputElement>(".feed-search__to")?.value
         ? '<p class="feed-search__none" role="status">고른 기간에 만든 홍보물이 없습니다.</p>'
         : emptyState(mode)))
-    : filteredPosts.map((post) => postCard(post, { compact: mode !== "all" })).join("")}
+    : filteredPosts.map((post) => postCard(post, { compact: mode !== "all", highlighted: post.id === highlightId })).join("")}
       </div>
       ${isEmpty ? "" : `
       <nav class="pagination" aria-label="게시물 페이지">
@@ -458,7 +461,15 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
     return new Date(year, month - 1, day + plusDays).toISOString();
   };
 
-  const load = async (page = currentPage): Promise<void> => {
+  /**
+   * 홈 갤러리에서 지목해 온 글. 그 글이 그려질 때만 강조가 켜진다.
+   * ⚠️ 다른 어떤 동작(쪽 넘김·검색·개수·갈래·로그인 변화)이든 `load` 가 이것을 끈다 —
+   *    지목이 끝난 뒤에도 강조가 남아 「방금 온 글」이 아닌 것을 가리키면 안 된다.
+   */
+  let highlightId: string | undefined;
+
+  const load = async (page = currentPage, keepHighlight = false): Promise<void> => {
+    if (!keepHighlight) highlightId = undefined;
     const target = clampPage(page);
     // 껍데기(제목·검색 상자)는 없을 때만 만든다. 매번 다시 그리면 타이핑이 끊긴다.
     if (!root.querySelector(".feed-results")) renderShell(root, mode, searchField, keyword, fromDate, toDate, pageSize);
@@ -484,7 +495,7 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
       });
       currentPage = postPage.page;
       lastPage = postPage;
-      renderPosts(root, postPage, mode, keyword, searchField);
+      renderPosts(root, postPage, mode, keyword, searchField, highlightId);
     } catch (error) {
       // 새 검색이 앞선 요청을 끊은 것은 오류가 아니다. 화면은 새 요청이 채운다.
       if (controller.signal.aborted) return;
@@ -501,6 +512,53 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
    */
   const showFromTop = (): void => {
     root.querySelector(".post-feed")?.scrollIntoView({ block: "start", behavior: "instant" });
+  };
+
+  /**
+   * 그 글이 **몇 쪽인지**를 서버에게 물어서 안다. 추가 요청 한 건이다.
+   *
+   * ⚠️⚠️ **이 계산과 홈 갤러리의 「최신 N건」은 같은 가정 위에 있다 —
+   *    「서버가 `createdAt` 내림차순으로 준다」.** 하나가 깨지면 둘 다 조용히 어긋난다.
+   *    짝은 `home.ts` 의 `pickCards` 이며 거기에도 같은 말이 적혀 있다(79절 · 40절).
+   *
+   * 원리: `from = 그 글의 시각` 으로 세면 **자기보다 새(같은) 글의 수가 곧 자기 순번**이다
+   * (`from` 은 포함 — 실측: 위치 36 → `totalItems` 37 → 쪽 2).
+   * ⚠️ 지금 걸린 조건(검색어·기간 끝·갈래·개수)을 **그대로** 두고 `from` 만 바꾼다.
+   *    화면이 보여 줄 목록과 같은 조건으로 세어야 순번이 맞는다.
+   */
+  const pageOf = async (createdAt: string): Promise<number> => {
+    const counted = await fetchPosts(1, undefined, {
+      keyword,
+      field: searchField,
+      from: createdAt,
+      to: dayStart(toDate, 1),
+      has: mode === "all" ? "" : mode,
+      limit: 1,
+      mine: mode === "all" && feedScope === "mine",
+    });
+    return Math.max(1, Math.ceil(counted.totalItems / pageSize));
+  };
+
+  /**
+   * 홈 갤러리에서 카드를 누른 것. 그 글이 있는 쪽으로 가서 **찾아 보여 주고 강조**한다.
+   *
+   * ⚠️ **모달을 열지 않는다** — 시안이 「상세 모달이 아니라 피드 라우트로 이동한다」고
+   *    이름 붙여 배제했다(README:226). 피드 카드가 이미 사진·제목·본문·「자세히 보기」를
+   *    가지고 있어, 더 볼지는 **그 사람이** 그 단추로 정한다(79절 4).
+   * ⚠️ 못 찾으면 **조용히 실패한다** — 강조만 안 켜지고 피드는 정상이다.
+   *    그 사이 글이 지워졌거나, 지금 걸린 검색 조건이 그 글을 빼는 경우다.
+   */
+  const revealPost = async (id: string, createdAt?: string): Promise<void> => {
+    highlightId = id;
+    let target = currentPage;
+    if (createdAt) {
+      // 쪽을 못 세도 멈추지 않는다 — 지금 쪽에서 찾아보고, 없으면 강조가 안 켜진다.
+      try { target = await pageOf(createdAt); } catch { /* 지금 쪽에 머문다 */ }
+    }
+    await load(target, true);
+    const card = root.querySelector<HTMLElement>('.post-card[data-highlight="true"]');
+    if (card) card.scrollIntoView({ block: "center", behavior: "instant" });
+    else showFromTop();
   };
 
   /**
@@ -664,6 +722,22 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
   });
 
   window.addEventListener("promhub:post-saved", () => void load(1));
+
+  /**
+   * 홈 갤러리가 지목한 글. 홈이 `navigate → feed` 와 함께 쏜다.
+   *
+   * ⚠️ `promhub:navigate` 는 `screen` 만 읽으므로(`main.ts:574`) 글을 실을 수 없다.
+   *    라우팅을 안 건드리려고 **별도 이벤트**를 판다 — `promhub:feed-scope-selected` 와 같은 꼴이다.
+   * ⚠️⚠️ **`mountPostFeed` 는 셋이 걸려 있다**(홍보물 피드 · 숏폼 · 사진첩 — `main.ts:852-856`).
+   *    가리지 않으면 셋이 다 응답해 **엉뚱한 화면이 요청을 쏘고 스크롤을 옮긴다.**
+   *    홈이 보내는 곳은 `data-screen="feed"`, 곧 "all" 하나다.
+   */
+  window.addEventListener("promhub:open-post", (event) => {
+    if (mode !== "all") return;
+    const { id, createdAt } = (event as CustomEvent<{ id?: string; createdAt?: string }>).detail ?? {};
+    if (!id) return;
+    void revealPost(id, createdAt);
+  });
 
   void load();
 }

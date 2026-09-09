@@ -54,11 +54,34 @@ export type HomeFormat = {
  */
 export type HomeFaq = { id: string; question: string; answer: string };
 
-/** "홍보물 둘러보기" 캐러셀에 흐르는 사진 한 장. */
-export type HomeBrowsePhoto = {
+/**
+ * "홍보물 둘러보기" 형식 탭 셋. 비율·해상도 문자열이 여기서 갈린다.
+ * ⚠️ 시안이 정한 셋이며 기본 선택은 card-news 다(README:222).
+ */
+export type HomeGalleryFormat = "text" | "card-news" | "short-form";
+
+/**
+ * "홍보물 둘러보기" 캐러셀의 카드 한 장. `/api/posts` 응답에서 뽑아 만든다.
+ *
+ * ⚠️ **더미가 아니다** — 전부 실제 저장된 홍보물이다. 모자라면 모자란 대로 둔다(79절).
+ */
+export type HomeGalleryCard = {
   id: string;
-  src: string;
-  alt: string;
   title: string;
-  tag: string;
+  /**
+   * 썸네일.
+   * ⚠️ **문구 형식은 언제나 undefined 다** — 그 글은 사진을 가진 적이 없고,
+   *    관광 사진을 빌려 얹으면 「그 글의 사진」으로 읽힌다. 그것이 거짓말이다(79절 2).
+   *    숏폼은 반대다 — `cardNewsImageUrls[0]` 은 **그 글 자신이 만든 컷**이라 빌린 것이 아니다.
+   */
+  thumbnailUrl?: string;
+  /** 그림 없는 카드에 적을 본문 발췌. */
+  excerpt: string;
+  /** 캡션 왼쪽. 작성자 → 지역 → 둘 다 없으면 undefined(자리를 비운다). */
+  byline?: string;
+  /**
+   * 피드에서 이 글을 찾을 때 쓰는 시각.
+   * ⚠️ 「서버가 createdAt 내림차순으로 준다」는 가정 위에 있다 — `post-feed.ts` 의 쪽 계산과 짝이다.
+   */
+  createdAt: string;
 };

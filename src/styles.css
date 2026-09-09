@@ -2769,76 +2769,216 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   .home-format { padding: 24px; }
 }
 
-/* ---------- 홍보물 둘러보기: 스토리 뷰어 ---------- */
-.home-browse { padding-top: 96px; }
-.home-browse__title { margin: 0 0 28px; font-size: var(--text-display-size); line-height: var(--text-display-leading); font-weight: 700; letter-spacing: -0.03em; word-break: keep-all; text-align: center; }
+/* ---------- 홍보물 둘러보기: 형식 탭 + 캐러셀 (시안 E · 79절) ---------- */
+/* ⚠️ 그라데이션 띠가 **화면 폭을 다 쓴다** — 그래서 이 구역만 안쪽에 home__band 를 따로 둔다.
+      FAQ 와 같은 짜임이다. 바깥에 band 를 걸면 띠가 1240 에서 잘려 두 줄이 생긴다. */
+.home-gallery {
+  margin-top: 130px;
+  padding: 104px 0 112px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.55) 22%, rgba(255, 255, 255, 0.55) 78%, rgba(255, 255, 255, 0) 100%);
+}
 
-/* react-native-story-carousel과 같은 동작: 한 번에 하나만 보여 주고 상단 진행바가
-   다 채워지면 다음 스토리로 자동 전환한다. fillColor는 accent, unfillColor는
-   반투명 흰색, backgroundColor는 --ink를 그대로 옮겼다. */
-.home-story {
+/* 헤더 행 — 좌 배지·제목·설명 / 우 이전·다음. 시안은 아래 끝을 맞춘다. */
+.home-gallery__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.home-gallery__intro { min-width: 0; }
+.home-gallery__title {
+  margin: 16px 0 0;
+  color: var(--home-ink-heading);
+  font-size: var(--text-home-h2-size);
+  line-height: var(--text-home-h2-leading);
+  font-weight: var(--text-home-h2-weight);
+  letter-spacing: var(--text-home-h2-tracking);
+  word-break: keep-all;
+}
+.home-gallery__lead { margin: 14px 0 0; color: var(--dim); font-size: var(--text-body-size); line-height: 1.7; word-break: keep-all; }
+
+.home-gallery__arrows { display: flex; flex: none; gap: 10px; }
+.home-gallery__arrow {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line-card);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--home-ink-heading);
+  font-size: var(--text-body-size);
+  transition: border-color 200ms ease, color 200ms ease;
+}
+.home-gallery__arrow:disabled { opacity: 0.4; cursor: default; }
+
+/* 형식 탭. 딸린 목록을 갈아 끼우는 거르개라 aria-pressed 를 쓴다 — .deck-chart__tab 과 같은 꼴이다. */
+.home-gallery__tabs {
+  display: inline-flex;
+  gap: 4px;
+  margin-top: 28px;
+  border: 1px solid var(--line-card);
+  border-radius: 12px;
+  padding: 4px;
+  background: var(--paper);
+}
+.home-gallery__tab {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 9px;
+  padding: 9px 18px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-caption-size);
+  line-height: 1.2;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 200ms ease, color 200ms ease;
+}
+.home-gallery__tab[aria-pressed="true"] { background: var(--home-ink-heading); color: var(--paper); }
+
+/* ⚠️ 높이가 형식마다 고정이고 420ms 로 이어진다 — 탭을 바꾸면 아래 구역이 최대 265px 움직이는데,
+      시안이 그 튐을 없애는 대신 **잇기로** 정한 자리다(69절 8). --gallery-rail 은 JS 가 넣는다. */
+.home-gallery__viewport {
+  margin-top: 28px;
+  overflow: hidden;
+  height: var(--gallery-rail, 299px);
+  transition: height 420ms cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+.home-gallery__track {
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: transform 460ms cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+/* ⚠️ 카드 폭은 258 고정이며 **형식이 바뀌어도 변하지 않는다**(시안). 비율만 갈아 낀다. */
+.home-gallery__item { flex: 0 0 258px; }
+
+.home-gallery__card { display: block; width: 100%; border: 0; padding: 0; background: none; text-align: left; cursor: pointer; }
+
+/* ⚠️⚠️ position: relative 를 **두 모양 다** 유지한다. 그림 없는 카드에서 이것을 빼면
+      제목의 기준이 한 칸 위로 올라간다 — 함정 (42) 가 바로 그 자리다. 대신 제목 쪽을 static 으로 둔다. */
+.home-gallery__shot {
   position: relative;
   display: block;
-  width: min(360px, 90vw);
-  aspect-ratio: 9 / 16;
-  margin: 0 auto;
   overflow: hidden;
-  border: 0;
-  border-radius: var(--radius-xl);
-  padding: 0;
-  background: var(--ink);
-  cursor: pointer;
-  text-align: left;
+  border-radius: 18px;
+  background: var(--surface-soft);
+  box-shadow: 0 14px 32px rgba(40, 30, 90, 0.12);
+  transition: transform 260ms ease;
+}
+.home-gallery__shot--plain {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--line-card);
+  padding: 20px;
+  background: var(--accent-tint);
 }
 
-.home-story__progress { position: absolute; z-index: 2; top: 14px; left: 14px; right: 14px; display: flex; gap: 6px; }
-.home-story__segment { flex: 1; height: 3px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.3); }
-.home-story__fill { display: block; width: 0; height: 100%; background: var(--accent); }
+.home-gallery__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.home-gallery__scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 48%, rgba(10, 8, 26, 0.74) 100%); }
 
-.home-story__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.home-story__scrim {
+.home-gallery__card-title {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(10, 14, 20, 0.85) 0%, rgba(10, 14, 20, 0.2) 46%, transparent 68%);
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--paper);
+  font-size: var(--text-title-sm-size);
+  line-height: 1.45;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-shadow: 0 1px 8px rgba(8, 5, 20, 0.4);
+  word-break: keep-all;
+}
+/* 그림이 없는 카드 — 제목이 흐름 안에 서고 그 아래에 발췌가 붙는다. */
+.home-gallery__card-title--plain { position: static; color: var(--home-ink-heading); text-shadow: none; }
+.home-gallery__excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--dim);
+  font-size: var(--text-caption-size);
+  line-height: 1.65;
+  word-break: keep-all;
 }
 
-.home-story__caption { position: absolute; z-index: 1; left: 20px; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 4px; }
-.home-story__caption-title { color: var(--paper); font-weight: 700; font-size: var(--text-title-sm-size); letter-spacing: -0.02em; word-break: keep-all; }
-.home-story__caption-tag { color: rgba(255, 255, 255, 0.85); font-size: var(--text-eyebrow-size); letter-spacing: 0.04em; }
+/* ⚠️ 30px 은 고른 값이 아니다 — 트랙 높이 상수(235/299/500)가 `258×비율 + 11 + 30` 이라
+      여기가 흔들리면 세 상수가 다 어긋난다. home.ts 의 GALLERY_TABS 주석과 짝이다. */
+.home-gallery__caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  margin-top: 11px;
+  font-size: var(--text-caption-size);
+  color: var(--dim);
+}
+/* ⚠️ 작성자가 없으면 이 자리는 **빈 채로 둔다** — 기본값을 지어 넣지 않는다(79절). */
+.home-gallery__by { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.home-gallery__res { flex: 0 0 auto; font-family: var(--mono); color: var(--muted); }
 
-/* 캡슐형 페이지 인디케이터. 활성 점만 길쭉한 알약 모양으로 늘어난다. */
-.home-story-dots {
+.home-gallery__status { margin: 28px 0 0; color: var(--dim); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+
+.home-gallery__dots {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 9px;
   width: fit-content;
-  margin: 20px auto 0;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 10px 18px;
-}
-
-.home-story-dots__dot { width: 8px; height: 8px; border-radius: 999px; background: var(--line-strong); transition: width 250ms ease, border-radius 250ms ease, background 250ms ease; }
-.home-story-dots__dot--active { width: 22px; border-radius: 999px; background: var(--ink); }
-
-.home-browse__more {
-  display: block;
-  margin: 24px auto 0;
+  margin: 32px auto 0;
   border: 1px solid var(--line-card);
-  border-radius: var(--radius-lg);
-  padding: 13px 24px;
+  border-radius: 999px;
+  padding: 9px 14px;
   background: var(--paper);
-  color: var(--ink);
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-leading);
-  font-weight: 600;
-  white-space: nowrap;
-  transition: border-color 200ms ease, color 200ms ease;
 }
+.home-gallery__dot {
+  width: 6px;
+  height: 6px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0;
+  background: var(--line-strong);
+  cursor: pointer;
+  transition: width 220ms ease, background 220ms ease;
+}
+.home-gallery__dot[aria-current="true"] { width: 20px; background: var(--accent); }
 
 @media (hover: hover) {
-  .home-browse__more:hover { border-color: var(--accent); color: var(--accent); }
+  .home-gallery__arrow:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
+  .home-gallery__card:hover .home-gallery__shot { transform: translateY(-6px); }
+}
+
+/* ⚠️⚠️ 이 두 블록은 위 갤러리 기본 규칙 **뒤**에 있어야 한다 — 특이도가 같아 순서로 갈린다(함정 40).
+      경계도 800/520 이 아니라 상단바·히어로·제작하기와 같은 1024/700 이다(67절 · 79절 8). */
+@media (max-width: 1023px) {
+  .home-gallery { margin-top: 72px; padding: 72px 0 80px; }
+  .home-gallery__title { font-size: var(--text-home-h2-md-size); line-height: var(--text-home-h2-md-leading); }
+}
+
+@media (max-width: 699px) {
+  .home-gallery { margin-top: 56px; padding: 56px 0 64px; }
+  .home-gallery__title { font-size: var(--text-home-h2-sm-size); line-height: var(--text-home-h2-sm-leading); }
+  /* 헤더가 좁아 두 줄이 된다 — 시안대로 화살표를 감추고 손가락으로 민다. */
+  .home-gallery__arrows { display: none; }
+  /* ⚠️ 여기서는 **네이티브 가로 스크롤**이 위치를 맡는다. JS 가 transform 을 꺼 두 벌이 안 싸운다.
+     ⚠️ 띠 밖으로 끌어내고 같은 만큼 안쪽 여백을 줘 **다음 카드가 화면 끝에서 살짝 보인다**(peek). */
+  .home-gallery__viewport {
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin-inline: -20px;
+    padding-inline: 20px;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline-start: 20px;
+    scrollbar-width: none;
+  }
+  .home-gallery__viewport::-webkit-scrollbar { display: none; }
+  .home-gallery__track { gap: 14px; }
+  .home-gallery__item { scroll-snap-align: start; }
 }
 
 /* ---------- 성과 대시보드 미리보기 ---------- */
@@ -2868,7 +3008,8 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 }
 .feature-card:active { transform: translateY(-1px); }
 /* ⚠️ .home-hero__cta 는 여기서 뺐다 — 어두운 사진 위라 보라 링이 묻혀 흰 링을 따로 준다(73절). */
-.feature-card:focus-visible, .home-browse__more:focus-visible,
+.feature-card:focus-visible, .home-gallery__card:focus-visible,
+.home-gallery__tab:focus-visible, .home-gallery__arrow:focus-visible, .home-gallery__dot:focus-visible,
 .home-foot__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .feature-card__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -6357,7 +6498,11 @@ html.native-shell .deck-toast {
   .gallery-photo--skeleton { animation: none; opacity: 0.75; }
   .photo-dialog__band { transition: none; }
   .photo-dialog__image { transition: none; }
-  .feature-card, .feature-card__arrow, .home-hero__cta, .home-browse__more, .home-story__fill, .app-nav__link { transition: none; }
+  .feature-card, .feature-card__arrow, .home-hero__cta, .app-nav__link { transition: none; }
+  /* ⚠️⚠️ 둘러보기 — 높이 전환을 끄면 탭을 바꿀 때 아래 구역이 **최대 265px 즉시** 움직인다.
+     움직임을 줄이라는 뜻에는 맞지만 「미끄러진다」가 「순간이동한다」로 바뀌는 자리라 눈으로 확인했다(79절 6). */
+  .home-gallery__viewport, .home-gallery__track, .home-gallery__shot,
+  .home-gallery__tab, .home-gallery__arrow, .home-gallery__dot { transition: none; }
   /* 랜딩 — 진입·떠오름을 끄고 최종 상태로 바로 놓는다(README 「화면 전환」). 표시기 전환도 끈다. */
   .landing, .landing__title { animation: none; }
   .landing__cta--primary, .landing__cta--secondary, .landing__dot { transition: none; }
@@ -6705,7 +6850,8 @@ html.native-shell .deck-toast {
   /* ⚠️ 히어로 높이는 700·1024 경계에서 정한다(위 .home-hero 블록) — 여기서 다시 잡지 않는다. */
   /* ⚠️ 제작하기 구역은 800/520 을 떠나 상단바·히어로와 같은 1024·700 을 쓴다(75절).
      그 규칙은 위 .home-hero 블록 옆에 있다 — 여기서 다시 잡지 않는다. */
-  .home-browse { padding-top: 72px; }
+  /* ⚠️ 둘러보기도 여기서 안 잡는다 — 1024·700 경계로 옮겼다(79절 8).
+     남은 것은 아래 .home-performance 하나이며 ⑦ 성과에서 옮긴다. */
   .home-performance { padding-top: 72px; }
   /* ⚠️ 푸터는 여기서 안 잡는다 — 1024·700 경계로 옮겼다(76절). 미결 「홈 안 경계 두 벌」이 한 칸 줄었다. */
   /* 좁은 화면에서는 이름+배지+로그아웃 버튼이 헤더 폭을 넘어 잘릴 수 있다.
@@ -6958,9 +7104,7 @@ html.native-shell .deck-toast {
   /* ⚠️ 히어로는 ≤699 블록이 이미 잡았다 — 520 에서 또 잡으면 홈만 다른 경계를 쓰게 된다(67절). */
   /* ⚠️ 제작하기 구역은 여기서 안 잡는다 — 1024·700 경계로 옮겼다(위 주석과 같은 이유). */
 
-  .home-browse { padding-top: 56px; }
-  .home-story { width: min(300px, 82vw); }
-
+  /* ⚠️ 둘러보기는 여기서 안 잡는다 — 1024·700 경계로 옮겼다(위 주석과 같은 이유). */
   .home-performance { padding-top: 56px; }
   .feature-card { min-height: 0; gap: 12px; padding: 22px; }
 
