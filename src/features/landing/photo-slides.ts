@@ -27,14 +27,28 @@ export type PhotoSlidesOptions = {
    *    homeRegionFilter + regionSearchTerm 을 거친 값을 넘긴다.
    */
   region?: string;
+  /**
+   * 한 바퀴를 다 돌면 새 사진으로 갈아 끼운다.
+   * ⚠️ **홈만 켠다.** 랜딩은 한 바퀴(73초) 안에 대개 떠나고, 무엇보다 미결
+   *    「로그인해도 랜딩이 사진을 받는다」가 **「한 번 낭비」에서 「계속 낭비」로** 커진다 — 78절.
+   */
+  refresh?: boolean;
 };
 
 /** 한 장이 화면에 머무는 시간. 시안 heroIntervalSec 기본 6초.
  *  ⚠️ CSS 가 아니라 타이머 값이라 토큰이 아니다 — home.ts 의 STORY_DURATION_MS 와 같은 자리다. */
 const SLIDE_DURATION_MS = 6_000;
 
-/** 화면에 올릴 장수. 시안 「현재 6장」. 받은 것이 이보다 적으면 온 만큼만 쓴다. */
-const SLIDE_COUNT = 6;
+/**
+ * 화면에 올릴 장수. 받은 것이 이보다 적으면 온 만큼만 쓴다.
+ *
+ * ⚠️ **시안은 「현재 6장」인데 12장을 쓴다 — 시안을 안 따른 자리(78절).**
+ *    서버가 한 쪽에 **12장**을 주는데(`gallery-api.ts` `ITEMS_PER_PAGE`) 6장만 쓰면
+ *    **받은 것의 절반을 버린다.** 12장으로 올리면 **요청을 하나도 안 늘리고** 한 바퀴가
+ *    36.5초 → 약 73초가 되고, 그만큼 갈아 끼우기도 뜸해진다.
+ *    ⚠️ 점도 12개가 된다 — 실측 224px, 390 에서 발 영역 350px 이라 들어간다.
+ */
+const SLIDE_COUNT = 12;
 
 // escapeHtml 과 마찬가지로 safeMediaUrl 도 기능 간 import 금지 규칙에 따라 여기에 다시 선언한다.
 function safeMediaUrl(value: string | undefined): string | undefined {
@@ -46,6 +60,24 @@ function safeMediaUrl(value: string | undefined): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * 처음 고른 것과 **갈아 끼울 때 쓸 질의**를 함께 들고 다닌다.
+ * ⚠️ `region` 은 넘겨받은 값이 아니라 **실제로 사진이 나온 질의**다 —
+ *    지역이 0장이라 전국으로 물러났으면 여기 `undefined` 가 들어간다.
+ */
+type Picked = { photos: Photo[]; region?: string; totalPages: number };
+
+/**
+ * 임의 쪽. ⚠️ **마지막 쪽은 뺀다** — 끝쪽은 12장이 안 차서 뽑을 것이 모자란다.
+ * ⚠️ 첫 고르기와 갈아 끼우기가 **같은 규칙을 쓴다.** 두 벌로 두면 갈라진다(40절).
+ * 쪽이 하나뿐이면 1 을 준다 — 부르는 쪽이 「새 사진이 있을 수 없다」로 읽는다.
+ */
+function randomPage(totalPages: number): number {
+  const lastFullPage = Math.max(1, totalPages - 1);
+  if (lastFullPage <= 1) return 1;
+  return 1 + Math.floor(Math.random() * lastFullPage);
 }
 
 /** Fisher–Yates. ⚠️ 저장소에 셔플 헬퍼가 없어서(src/ 안 Math.random 0건) 여기 둔다. */
@@ -90,11 +122,13 @@ function captionFor(photo: Photo): string {
  * ⚠️ 어느 쪽이든 **「사진 0장」 검사가 꼭 있어야 한다** — 범위를 넘긴 쪽은 오류가 아니라
  *    200 + 빈 목록으로 온다(실측). 실패만 보면 안 걸린다.
  */
-async function pickPhotos(signal: AbortSignal, region?: string): Promise<Photo[]> {
+async function pickPhotos(signal: AbortSignal, region?: string): Promise<Picked> {
   if (region) {
     try {
       const scoped = await fetchPhotos(1, { region }, signal);
-      if (scoped.photos?.length) return shuffled(scoped.photos).slice(0, SLIDE_COUNT);
+      if (scoped.photos?.length) {
+        return { photos: shuffled(scoped.photos).slice(0, SLIDE_COUNT), region, totalPages: scoped.totalPages ?? 1 };
+      }
     } catch {
       // 지역 검색이 실패해도 전국으로 이어 간다.
     }
@@ -102,20 +136,21 @@ async function pickPhotos(signal: AbortSignal, region?: string): Promise<Photo[]
 
   const first = await fetchPhotos(1, {}, signal);
   const pool = first.photos ?? [];
-  // 지역에서 물러나 온 길이면 여기서 멈춘다 — 요청을 셋으로 늘리면 1초를 넘긴다.
-  if (region) return shuffled(pool).slice(0, SLIDE_COUNT);
+  const totalPages = first.totalPages ?? 1;
+  // ⚠️ 지역에서 물러나 온 길이면 여기서 멈추고 **전국을 쓴 질의로 적어 돌려준다** —
+  //    갈아 끼우기도 전국으로 가야 한다. 요청을 셋으로 늘리면 1초를 넘긴다.
+  if (region) return { photos: shuffled(pool).slice(0, SLIDE_COUNT), totalPages };
 
-  const lastFullPage = Math.max(1, (first.totalPages ?? 1) - 1);
-  if (lastFullPage > 1) {
-    const page = 1 + Math.floor(Math.random() * lastFullPage);
+  const page = randomPage(totalPages);
+  if (page > 1) {
     try {
       const random = await fetchPhotos(page, {}, signal);
-      if (random.photos?.length) return shuffled(random.photos).slice(0, SLIDE_COUNT);
+      if (random.photos?.length) return { photos: shuffled(random.photos).slice(0, SLIDE_COUNT), totalPages };
     } catch {
       // 두 번째는 없어도 된다. 첫 쪽으로 이어 간다 — 사진이 아예 없는 것보다 낫다.
     }
   }
-  return shuffled(pool).slice(0, SLIDE_COUNT);
+  return { photos: shuffled(pool).slice(0, SLIDE_COUNT), totalPages };
 }
 
 /**
@@ -132,7 +167,7 @@ function whenReady(image: HTMLImageElement): Promise<void> {
 }
 
 export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions): void {
-  const { prefix, screen, region } = options;
+  const { prefix, screen, region, refresh } = options;
   const stage = root.querySelector<HTMLElement>(`.${prefix}__photos`);
   const foot = root.querySelector<HTMLElement>(`.${prefix}__foot`);
   const caption = root.querySelector<HTMLElement>(`.${prefix}__caption`);
@@ -140,20 +175,62 @@ export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions)
   if (!stage || !foot || !caption || !dots) return;
 
   const onScreen = (): boolean => document.documentElement.dataset.screen === screen;
-  const controller = new AbortController();
 
-  void pickPhotos(controller.signal, region)
-    .then((photos) => {
-      const usable = photos.filter((photo) => safeMediaUrl(photo.imageUrl));
-      // 한 장도 못 받으면 아무것도 그리지 않는다. 사진 없는 랜딩이 그대로 남는다 — 71절.
-      if (usable.length === 0) return;
-      run(usable);
-    })
-    .catch(() => {
-      // 사진을 못 받아도 랜딩은 그대로 선다. 배경과 어둠막 넷이 이미 글자를 받쳐 준다.
+  /**
+   * ⚠️ 요청마다 새 컨트롤러다. 예전에는 하나를 만들어 두고 **`abort()` 를 아무도 안 불렀다**
+   *    (전수 0건 — 저장소의 다른 여섯 곳은 `pending?.abort()` 를 쓴다). 78절.
+   */
+  let pending: AbortController | undefined;
+  /** run() 이 돌았는가. 떠났다 돌아왔을 때 **다시 받을지**를 이것으로 가른다. */
+  let started = false;
+  /** run() 이 채운다 — 바깥 리스너가 타이머를 멈추고 다시 걸 수 있게. */
+  let onNavigate: (() => void) | undefined;
+
+  const load = (): void => {
+    if (started || pending) return;
+    const controller = new AbortController();
+    pending = controller;
+    void pickPhotos(controller.signal, region)
+      .then((picked) => {
+        const usable = picked.photos.filter((photo) => safeMediaUrl(photo.imageUrl));
+        // 한 장도 못 받으면 아무것도 그리지 않는다. 사진 없는 랜딩이 그대로 남는다 — 71절.
+        if (usable.length === 0) return;
+        started = true;
+        run(usable, picked);
+      })
+      .catch(() => {
+        // 사진을 못 받아도 랜딩은 그대로 선다. 배경과 어둠막 넷이 이미 글자를 받쳐 준다.
+      })
+      .finally(() => {
+        if (pending === controller) pending = undefined;
+      });
+  };
+
+  /**
+   * ⚠️⚠️ **이 리스너는 run() 밖에 있어야 한다.** 예전에는 run() 안이라
+   *    **사진이 오기 전에는 리스너가 아예 없었다** — 그러면 첫 요청을 끊을 수도,
+   *    돌아왔을 때 다시 받을 수도 없다. 78절.
+   * navigate 는 요청일 뿐이고 main.ts 가 다른 화면으로 돌릴 수 있어 한 박자 뒤에 확인한다.
+   */
+  window.addEventListener("promhub:navigate", () => {
+    queueMicrotask(() => {
+      if (!onScreen()) {
+        // ⚠️ 떠나면 뜬 요청을 끊는다. 갈아 끼우기가 들어오면서 요청이 되풀이되기 때문이다.
+        pending?.abort();
+        pending = undefined;
+        onNavigate?.();
+        return;
+      }
+      // ⚠️ 끊고 돌아왔는데 사진이 없으면 다시 받는다. **끊기만 하면 회귀다** —
+      //    돌아와도 사진이 영영 없다. 재시도가 짝이다(78절 ㉢).
+      if (!started) { load(); return; }
+      onNavigate?.();
     });
+  });
 
-  function run(photos: Photo[]): void {
+  load();
+
+  function run(photos: Photo[], picked: Picked): void {
     const layers = photos.map((photo) => {
       const image = document.createElement("img");
       image.className = `${prefix}__photo`;
@@ -185,6 +262,77 @@ export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions)
 
     let current = 0;
     let timer: number | undefined;
+    /** 요청이 떠 있는 동안에는 새로 안 건다 — 안 그러면 느린 응답에서 요청이 쌓인다. */
+    let refreshing = false;
+    /** 두 걸음 중 **미룬 한 장**. 응답이 왔을 때 활성이던 슬롯과 그때의 새 목록이다. */
+    let pendingSwap: { photos: Photo[]; index: number } | undefined;
+
+    /**
+     * 한 슬롯을 갈아 끼운다.
+     *
+     * ⚠️ **`photos[i]` 와 `layers[i].src` 를 한 문장 안에서 함께 바꾼다.** 따로 바꾸면
+     *    한 프레임 동안 **다른 사진의 캡션**이 뜬다 — `show()` 가 `captionFor(photos[index])` 를 읽기 때문이다.
+     * ⚠️ **`removeAttribute("src")` 를 쓰지 않는다.** 지우면 그 사이에 **빈칸인 순간**이 생긴다.
+     *    바로 대입하면 없다(실측: 대입 직후 `complete` 참 유지).
+     * ⚠️ 아직 안 채운 슬롯은 `src` 를 안 건드린다 — `fill()` 이 **새 `photos[i]`** 로 채운다.
+     */
+    const swapSlot = (index: number, photo: Photo): void => {
+      const url = safeMediaUrl(photo.imageUrl);
+      if (!url) return;
+      photos[index] = photo;
+      layers[index].dataset.photoId = photo.id;
+      if (layers[index].src) layers[index].src = url;
+    };
+
+    /**
+     * 두 걸음 갈아 끼우기 — **첫 걸음**.
+     *
+     * ⚠️⚠️ **왜 두 걸음인가.** 한 걸음으로 전부 바꾸면 **보고 있는 장을 건드리게 된다.**
+     *    `src` 를 대입하는 순간 화면이 그 자리에서 갈아 끼워지고, **크로스페이드도
+     *    캡션 짝맞춤도 없어진다.** 그래서 활성 슬롯만 남겨 두고, 그 장이 **내려간 뒤에** 바꾼다.
+     *    ⚠️ 복잡해 보인다고 한 걸음으로 되돌리지 말 것 — 그것이 이 구조의 이유다. 78절.
+     *
+     * ⚠️ 규칙을 「마지막 슬롯을 뺀 나머지」가 아니라 **「지금 활성인 슬롯을 뺀 나머지」**로 적는다.
+     *    그러면 응답이 6초를 넘겨 와도, 한 바퀴를 더 돌아 와도 저절로 맞는다.
+     */
+    const swapInto = (next: Photo[]): void => {
+      for (let index = 0; index < photos.length && index < next.length; index++) {
+        if (index === current) {
+          pendingSwap = { photos: next, index };
+          continue;
+        }
+        swapSlot(index, next[index]);
+      }
+    };
+
+    /**
+     * 한 바퀴를 다 돌 무렵 새 사진을 미리 받는다.
+     *
+     * ⚠️ **임의 쪽을 부른다.** `page=1` 만 부르면 서버가 제목순이라 **언제나 같은 12장**이다 —
+     *    전주시 786장·66쪽, 제주시 1,490장·125쪽인데 첫 12장만 보고 있었다(78절).
+     *    쪽만 바꾸는 것이라 **요청 수는 그대로**다.
+     * ⚠️ **「사진 0장」 검사가 꼭 있어야 한다** — 범위 밖 쪽은 오류가 아니라 **200 + 빈 목록**이다(72절).
+     * ⚠️ 새 목록도 `safeMediaUrl` 로 거른다. 안 거르면 `src` 가 안 채워지는데,
+     *    **`src` 없는 `<img>` 는 `complete: true · naturalWidth: 0`** 이라 `whenReady` 가 영영 안 풀린다.
+     */
+    const refreshPhotos = async (): Promise<void> => {
+      if (!refresh || refreshing || pending || picked.totalPages <= 1) return;
+      refreshing = true;
+      const controller = new AbortController();
+      pending = controller;
+      try {
+        const page = randomPage(picked.totalPages);
+        const next = await fetchPhotos(page, picked.region ? { region: picked.region } : {}, controller.signal);
+        const usable = (next.photos ?? []).filter((photo) => safeMediaUrl(photo.imageUrl));
+        if (usable.length === 0) return;
+        swapInto(shuffled(usable));
+      } catch {
+        // 실패해도 옛 목록으로 계속 돈다. 다음 바퀴에서 다시 건다.
+      } finally {
+        if (pending === controller) pending = undefined;
+        refreshing = false;
+      }
+    };
 
     const show = (index: number): void => {
       current = index;
@@ -192,6 +340,9 @@ export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions)
       [...dots!.children].forEach((dot, position) => dot.classList.toggle(`${prefix}__dot--active`, position === index));
       caption!.textContent = captionFor(photos[index]);
       fill((index + 1) % photos.length);
+      // ⚠️ 마지막 장에서 미리 받는다 — 6초 창이 왕복(지역 545ms + 이미지 83ms)의 10배다.
+      //    reduced-motion 이면 타이머가 없어 여기 영영 못 오고, 그래서 재요청도 0 이다.
+      if (index === photos.length - 1) void refreshPhotos();
     };
 
     /**
@@ -202,8 +353,14 @@ export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions)
       const next = (current + 1) % photos.length;
       fill(next);
       await whenReady(layers[next]);
-      if (controller.signal.aborted || !onScreen()) return;
+      if (!onScreen()) return;
       show(next);
+      // 두 걸음 중 **두 번째 걸음** — 미뤄 둔 그 한 장이 이제 활성이 아니므로 바꾼다.
+      if (pendingSwap && pendingSwap.index !== current) {
+        const replacement = pendingSwap.photos[pendingSwap.index];
+        if (replacement) swapSlot(pendingSwap.index, replacement);
+        pendingSwap = undefined;
+      }
       schedule();
     };
 
@@ -220,7 +377,6 @@ export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions)
     // 첫 장은 뜨는 대로 보여 준다. 두 번째 장은 그때 미리 받아 둔다.
     fill(0);
     void whenReady(layers[0]).then(() => {
-      if (controller.signal.aborted) return;
       show(0);
       foot!.hidden = false;
       // ⚠️ 움직임을 줄이라고 했으면 타이머를 아예 안 건다 — 첫 장만 두고 멈춘다.
@@ -232,14 +388,13 @@ export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions)
     /**
      * ⚠️ 랜딩을 떠나면 멈추고 돌아오면 다시 건다.
      * startBrowseStory 에는 이 정리가 없어 화면을 떠난 뒤에도 타이머가 영원히 돈다.
-     * navigate 는 요청일 뿐이고 main.ts 가 다른 화면으로 돌릴 수 있어, 한 박자 뒤에 확인한다.
+     * ⚠️ 리스너 자체는 **바깥**에 있다(요청을 끊으려면 사진이 오기 전에도 있어야 한다).
+     *    여기서는 타이머 조작만 넘겨 준다.
      */
-    window.addEventListener("promhub:navigate", () => {
-      queueMicrotask(() => {
-        if (!onScreen() || reduceMotion.matches || photos.length < 2) stop();
-        else if (timer === undefined) schedule();
-      });
-    });
+    onNavigate = (): void => {
+      if (!onScreen() || reduceMotion.matches || photos.length < 2) stop();
+      else if (timer === undefined) schedule();
+    };
 
     // 설정을 도중에 바꿔도 따라간다. 켜면 멈추고, 끄면 다시 돈다.
     reduceMotion.addEventListener("change", () => {

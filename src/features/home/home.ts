@@ -576,7 +576,9 @@ export function mountHome(root: HTMLElement): void {
     syncAuthUi(root, user?.role);
     if (slidesStarted || !user) return;
     slidesStarted = true;
-    startPhotoSlides(root, { prefix: "home-hero", screen: "home", region: heroRegion(user) });
+    // ⚠️ refresh 는 홈만 켠다 — 랜딩은 미결 「로그인해도 랜딩이 사진을 받는다」가
+    //    「한 번 낭비」에서 「계속 낭비」로 커진다(78절).
+    startPhotoSlides(root, { prefix: "home-hero", screen: "home", region: heroRegion(user), refresh: true });
   });
 
   revealOnScroll(root);
