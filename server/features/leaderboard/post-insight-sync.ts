@@ -7,7 +7,8 @@ import {
 } from "./social-store.js";
 import { readSocialProviderConfigs, refreshSocialConnection } from "./social-oauth.js";
 import { fetchLiveSocialPostMetric } from "./social-post-metrics.js";
-import type { LeaderboardPost, SocialPlatform } from "./types.js";
+import { publishedRemotePosts } from "./social-metric-deltas.js";
+import type { LeaderboardPost } from "./types.js";
 
 type PostInsightSyncDependencies = {
   dataDirectory: string;
@@ -23,26 +24,6 @@ export type PostInsightSyncResult = {
 type PostInsightSchedulerDependencies = PostInsightSyncDependencies & {
   readPosts: () => Promise<LeaderboardPost[]>;
 };
-
-function isSocialPlatform(value: string): value is SocialPlatform {
-  return value === "instagram" || value === "youtube" || value === "facebook" || value === "x";
-}
-
-function publishedRemotePosts(posts: LeaderboardPost[]): Array<{
-  postId: string;
-  platform: SocialPlatform;
-  remoteId: string;
-}> {
-  const entries = new Map<string, { postId: string; platform: SocialPlatform; remoteId: string }>();
-  for (const post of posts) {
-    for (const result of post.deployment?.results ?? []) {
-      if (result.status !== "published" || !isSocialPlatform(result.platform) || !result.remoteId) continue;
-      const entry = { postId: post.id, platform: result.platform, remoteId: result.remoteId };
-      entries.set([entry.postId, entry.platform, entry.remoteId].join("\u0000"), entry);
-    }
-  }
-  return [...entries.values()];
-}
 
 export async function syncSocialPostInsightsForUser(
   userId: string,
