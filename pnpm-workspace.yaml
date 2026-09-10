@@ -4,3 +4,28 @@ packages:
 
 allowBuilds:
   esbuild: true
+
+# 보안 권고에 걸린 전이 의존성을 안전한 버전으로 끌어올린다.
+# 전부 mobile(Expo) 도구사슬과 vite 가 데려오는 것이라 우리가 직접 올릴 수 없어 여기서 못박는다.
+#
+# ⚠️ **왼쪽 선택자에는 취약 범위를, 오른쪽에는 정확한 버전을 적는다.**
+#    선택자를 생략하면 멀쩡한 다른 메이저까지 끌어올리고(js-yaml 3·4·5 · xmldom 0.8·0.9 줄기가
+#    한 트리에 함께 산다), 오른쪽을 ">=x" 같은 열린 범위로 두면 pnpm 이 **그 범위의 최신**을
+#    집는다 — 실제로 "nanoid@>=3.3.18" 이 nanoid 6.0.1(ESM 전용)을 데려와,
+#    nanoid/non-secure 를 require 로 부르는 postcss 가 깨질 뻔했다.
+overrides:
+  # GHSA — nanoid 3.x 예측 가능성. vite·postcss 가 데려온다.
+  "nanoid@>=3.0.0 <3.3.18": "3.3.18"
+  # GHSA — postcss 파서. 8.4 줄기까지 8.5 로 모은다(같은 메이저).
+  "postcss@<8.5.12": "8.5.28"
+  # GHSA — js-yaml. 3 줄기와 4 줄기가 각각 별개 권고라 따로 짚는다.
+  "js-yaml@>=3.0.0 <3.15.2": "3.15.2"
+  "js-yaml@>=4.0.0 <4.3.2": "4.3.2"
+  # GHSA-6gmq-8vp8-gcm6 · GHSA-6h8r-xr42-gp59 — xmldom 종료 태그 파싱.
+  # 0.8 을 0.9 로 올리면 API 가 달라지므로 각 줄기의 안전판으로만 올린다.
+  "@xmldom/xmldom@>=0.7.0 <0.8.15": "0.8.15"
+  "@xmldom/xmldom@>=0.9.0 <0.9.12": "0.9.12"
+  # GHSA — uuid v3/v5/v6 에 buf 를 넘길 때 경계 검사 누락.
+  # 데려오는 xcode 는 uuid.v4() 만 부르므로 닿지 않는 길이지만, 11.1.1 에 CJS 진입점이
+  # 그대로 있어(dist/cjs/index.js) 올려도 xcode 가 그대로 돈다.
+  "uuid@<11.1.1": "11.1.1"
