@@ -27,14 +27,24 @@ export type BrandMarkSmallClass = "home-foot__mark";
 
 /** P 의 볼 안쪽 카운터. 두 마크가 같은 자리를 뚫으므로 한 곳에서만 적는다. */
 const COUNTER = "M50 26 H70 A8 8 0 0 1 78 34 V54 A8 8 0 0 1 70 62 H50 A8 8 0 0 1 42 54 V34 A8 8 0 0 1 50 26 Z";
-const STEM = '<rect x="16" y="8" width="17" height="96" rx="5" fill="currentColor"/>';
-const BOWL = "M33 8 H62 A36 36 0 0 1 62 80 H33 Z";
+
+/**
+ * 기둥과 볼을 **한 윤곽**으로 그린다.
+ *
+ * ⚠️⚠️ 전에는 `rect`(x 16~33) 와 `path`(x 33~) **둘**이었다. 정확히 맞닿아 있어
+ *    배율이 분수로 떨어지면 그 경계에 **흰 선이 세로로** 보인다 — 84절에서 앱 아이콘을
+ *    `scale(2.7429)` 로 넣다가 드러났고, **확대해 보니 화면 안 로고에도 있었다.**
+ *    ⚠️ 상단바 22×25 · 칩 23×26 · 랜딩 46×52 에서는 선이 1px 미만이라 **안 보였을 뿐이다.**
+ * ⚠️ **윤곽은 그대로다** — 안쪽 경계만 없앴다. 기둥의 오른쪽 위 모서리(r5)는 볼에 묻혀
+ *    원래도 안 보였고, 오른쪽 아래 모서리(y 99~104)는 그대로 살아 있다.
+ * ⚠️ `vite.config.ts` 의 앱 아이콘이 **같은 윤곽**을 문자열로 들고 있다 — 한쪽을 고치면 저쪽도.
+ */
+const OUTLINE = "M21 8 H62 A36 36 0 0 1 62 80 H33 V99 A5 5 0 0 1 28 104 H21 A5 5 0 0 1 16 99 V13 A5 5 0 0 1 21 8 Z";
 
 export function brandMark(className: BrandMarkClass): string {
   return `
       <svg class="${className}" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
-        ${STEM}
-        <path fill="currentColor" fill-rule="evenodd" d="${BOWL} ${COUNTER}"/>
+        <path fill="currentColor" fill-rule="evenodd" d="${OUTLINE} ${COUNTER}"/>
         <rect x="47" y="31" width="14" height="5" rx="2.5" fill="currentColor"/>
         <rect x="64" y="31" width="7" height="5" rx="2.5" fill="currentColor"/>
         <circle cx="60" cy="47" r="6.5" fill="currentColor"/>
@@ -59,8 +69,7 @@ export function brandMark(className: BrandMarkClass): string {
 export function brandMarkSmall(className: BrandMarkSmallClass): string {
   return `
       <svg class="${className}" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
-        ${STEM}
-        <path fill="currentColor" fill-rule="evenodd" d="${BOWL} ${COUNTER}"/>
+        <path fill="currentColor" fill-rule="evenodd" d="${OUTLINE} ${COUNTER}"/>
         <circle cx="60" cy="44" r="8" fill="currentColor"/>
         <path d="M47 62 C 47 54 53 49 60 49 C 68 49 74 54 74 62 Z" fill="currentColor"/>
       </svg>`;

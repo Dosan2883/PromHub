@@ -3,15 +3,43 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="AI로 카피, 카드뉴스, 숏폼을 만들고 저장하는 PromHub 콘텐츠 스튜디오" />
-    <meta name="theme-color" content="#171914" />
+    <meta name="description" content="한국관광공사 관광 데이터로 문구·카드뉴스·숏폼을 한 번에 만들고 채널로 내보내는 PromHub 스튜디오" />
+    <!-- ⚠️ 옛 값은 #171914 였다 — 옛 아이콘의 바탕색이고 우리 브랜드가 아니다(84절). -->
+    <meta name="theme-color" content="#6e4bff" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="PromHub" />
     <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- 아이콘 — SVG 는 vite.config.ts 가 내고, PNG 는 public/ 에 있다(84절).
+         ⚠️ /promhub-icon.svg 이름은 안 바꾼다 — service-worker.ts 의 APP_SHELL 이 그 이름을 캐시한다. -->
     <link rel="icon" href="/promhub-icon.svg" type="image/svg+xml" />
-    <title>PromHub | AI 콘텐츠 스튜디오</title>
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+
+    <!-- 링크 미리보기.
+         ⚠️ og:image 를 **상대 경로**로 둔다 — 저장소 어디에도 배포 도메인이 없다(전수 확인).
+            크롤러 다수는 페이지 주소로 풀어 주지만 **보장은 아니다.**
+            도메인이 정해지면 절대 URL 로 바꾼다 — 할 일 V8(84절). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PromHub" />
+    <meta property="og:title" content="PromHub | 관광 홍보물 통합 스튜디오" />
+    <meta property="og:description" content="한국관광공사 관광 데이터로 문구·카드뉴스·숏폼을 한 번에 만들고 채널로 내보냅니다." />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="PromHub — 하나의 주제로 모든 채널을 채우다. 카드뉴스와 숏폼 결과물 미리보기." />
+    <meta property="og:locale" content="ko_KR" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="PromHub | 관광 홍보물 통합 스튜디오" />
+    <meta name="twitter:description" content="한국관광공사 관광 데이터로 문구·카드뉴스·숏폼을 한 번에 만들고 채널로 내보냅니다." />
+    <meta name="twitter:image" content="/og-image.png" />
+
+    <!-- ⚠️ main.ts 의 SCREEN_TITLES.landing 과 **같은 문자열**이어야 한다 —
+         화면이 뜨면 저쪽이 덮어쓰므로, 다르면 첫 프레임에만 다른 이름이 보인다(84절). -->
+    <title>PromHub | 관광 홍보물 통합 스튜디오</title>
   </head>
   <body>
     <main id="app"></main>
