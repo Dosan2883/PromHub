@@ -205,7 +205,7 @@ function postsSection(posts: DeployedPostMetric[]): string {
     return `
       <section class="leaderboard-posts" aria-labelledby="leaderboard-posts-title">
         <div class="leaderboard-section__head">
-          <div><p class="leaderboard-eyebrow">PUBLISHED CONTENT</p><h2 id="leaderboard-posts-title">배포한 글</h2></div>
+          <div><h2 id="leaderboard-posts-title">배포한 글</h2></div>
         </div>
         <div class="leaderboard-posts__empty" role="status">
           <strong>아직 배포한 홍보물이 없습니다</strong>
@@ -225,7 +225,7 @@ function postsSection(posts: DeployedPostMetric[]): string {
   return `
       <section class="leaderboard-posts" aria-labelledby="leaderboard-posts-title">
         <div class="leaderboard-section__head">
-          <div><p class="leaderboard-eyebrow">PUBLISHED CONTENT</p><h2 id="leaderboard-posts-title">배포한 글</h2></div>
+          <div><h2 id="leaderboard-posts-title">배포한 글</h2></div>
           <span class="leaderboard-section__count">${numberFormatter.format(posts.length)}건</span>
         </div>
         <div class="leaderboard-posts__table-wrap">
@@ -245,7 +245,7 @@ function accountDialog(accounts: SocialAccount[]): string {
     <dialog class="leaderboard-connect">
       <div class="leaderboard-connect__body">
         <header class="leaderboard-connect__head">
-          <div><p class="leaderboard-eyebrow">SOCIAL ACCOUNTS</p><h2>SNS 계정 관리</h2></div>
+          <div><h2>SNS 계정 관리</h2></div>
           <button class="leaderboard-connect__close" type="button" data-action="close-accounts" aria-label="닫기">✕</button>
         </header>
         <p class="leaderboard-connect__notice">${configuredCount > 0
@@ -308,7 +308,6 @@ function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: Leaderb
       <section class="leaderboard-chart" aria-labelledby="leaderboard-chart-title">
         <div class="leaderboard-chart__head">
           <div>
-            <p class="leaderboard-eyebrow">DAILY TREND</p>
             <h2 id="leaderboard-chart-title">날짜별 채널 추이</h2>
           </div>
           <div class="leaderboard-chart__tabs" role="group" aria-label="그래프 지표">${metricTabs(metric)}</div>
@@ -342,7 +341,6 @@ function renderError(root: HTMLElement, error: unknown): void {
   root.innerHTML = `
     <main class="leaderboard">
       <section class="leaderboard-error" role="alert">
-        <p class="leaderboard-eyebrow">CONNECTION ERROR</p>
         <h1>성과 데이터를 불러오지 못했습니다</h1>
         <p>${escapeHtml(message)}</p>
         <button type="button" data-action="refresh">다시 시도</button>

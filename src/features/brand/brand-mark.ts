@@ -22,7 +22,11 @@
  * ⚠️ 클래스를 문자열로 안 받고 **유니온으로 받는다.** 값이 마크업에 그대로 들어가는데
  *    유니온이면 escapeHtml 이 필요 없다 — `deck.ts` 의 `data-platform` 과 같은 방식이다.
  */
-export type BrandMarkClass = "landing__mark" | "app-nav__mark" | "wf-chip__mark";
+export type BrandMarkClass =
+  | "landing__mark" | "app-nav__mark" | "wf-chip__mark"
+  /* ⚠️ 레일과 그 좁은 폭 상단바가 늦게 합류했다. 둘은 단색 원이라 **같은 화면 안에서
+     로고가 두 가지**였다 — 홈은 P 마크, 워크스페이스는 원. 여기로 들어와 한 벌이 된다. */
+  | "deck-rail__mark" | "deck-topbar__mark";
 export type BrandMarkSmallClass = "home-foot__mark";
 
 /** P 의 볼 안쪽 카운터. 두 마크가 같은 자리를 뚫으므로 한 곳에서만 적는다. */

@@ -51,7 +51,6 @@ export function openPostDialog(root: HTMLElement, post: DeployedPostMetric): voi
     <article class="leaderboard-post-dialog__card" aria-labelledby="leaderboard-post-dialog-title">
       <header class="leaderboard-post-dialog__head">
         <div>
-          <p class="leaderboard-eyebrow">PUBLISHED CONTENT</p>
           <h2 id="leaderboard-post-dialog-title">${escapeHtml(post.title)}</h2>
           <p class="leaderboard-post-dialog__meta">${escapeHtml(post.author)} · ${escapeHtml(formatDate(post.createdAt, fullDateFormatter))} · ${post.metricsSource === "measured" ? "SNS 실측 성과" : "예시 성과"}</p>
         </div>

@@ -223,8 +223,21 @@
     radial-gradient(140% 40% at 50% 104%, #f3eeff 0%, rgba(243, 238, 255, 0) 60%);
   --home-scrim: linear-gradient(180deg, rgba(12, 9, 26, 0.62) 0%, rgba(12, 9, 26, 0.5) 45%, rgba(12, 9, 26, 0.86) 100%);
   --home-scrim-landing: linear-gradient(180deg, rgba(12, 9, 26, 0.66) 0%, rgba(12, 9, 26, 0.54) 45%, rgba(12, 9, 26, 0.88) 100%);
-  --home-hero-vignette: radial-gradient(58% 52% at 50% 45%, rgba(10, 7, 22, 0.51), transparent 72%);
-  --home-hero-tint: linear-gradient(120deg, rgba(124, 92, 255, 0.2), rgba(90, 169, 255, 0.08) 48%, rgba(255, 127, 176, 0.16));
+  /* ⚠️⚠️ 둘 다 **고르게 깔리는 한 겹**으로 바꿨다. 예전 값은 이랬다:
+       vignette  radial-gradient(58% 52% at 50% 45%, rgba(10,7,22,0.51), transparent 72%)
+       tint      linear-gradient(120deg, rgba(124,92,255,0.2), rgba(90,169,255,0.08) 48%, rgba(255,127,176,0.16))
+     비네트는 가운데가 0.51 이고 72% 지점에서 투명해져 **네 모퉁이만 사진 색이 그대로 드러났고**,
+     tint 는 보라 → 파랑 → 분홍으로 비스듬히 흘러 **가운데 띠만 색이 거의 없었다.**
+     둘이 겹치면서 가운데는 어둡고 모퉁이는 밝은 얼룩이 됐다 — 「보라색이 고르게 안 깔린다」가 그것이다.
+
+     ⚠️ 세로 그라데이션인 --home-scrim 은 **그대로 둔다.** 그것은 얼룩이 아니라 글자를 읽히게 하는
+        층이다(위 0.62 · 가운데 0.5 · 아래 0.86) — 아래쪽 캡션과 표시기가 그 어둠에 기대고 있다.
+
+     ⚠️ 비네트 0.51 → 평면 0.28 은 「가운데를 덜 어둡게, 모퉁이를 더 어둡게」다. 흰 사진(눈·하늘)
+        최악을 계산하면 제목 자리 대비가 9.1:1 → 6.3:1 로 내려가지만 본문 기준 4.5:1 위에 남는다.
+     ⚠️ 랜딩(.landing__vignette · .landing__tint)이 같은 토큰을 쓴다 — 같은 히어로라 함께 바뀐다. */
+  --home-hero-vignette: rgba(10, 7, 22, 0.28);
+  --home-hero-tint: rgba(124, 92, 255, 0.16);
 
   /* 홈 디스플레이 타이포 — 여섯. 지금 최대가 --text-display(32px)라 담기지 않는다.
      ⚠️ 예외 사유 — 홈은 랜딩이라 첫 화면에서 크기로 말한다. 도구 화면의 32는 작업
@@ -1997,7 +2010,11 @@ html.native-shell .shortform-panel .edit-block {
   flex: none;
   border: 0;
   border-bottom: 1px solid transparent;
-  padding: 0 0 3px;
+  /* ⚠️ 위 6 · 아래 3. 아래에는 밑줄 자리(3)와 줄상자 여유가 더 있어, 위를 0 으로 두면
+     커서를 올린 면이 글자 위 3 · 아래 9 로 **아래가 두껍게** 보인다. 위를 6 채워 맞춘다.
+     세로 padding 은 라벨 사이 간격(가로)과 밑줄 폭에 영향이 없다 —
+     위 주석이 막은 것은 **가로** padding 이다. 머리 높이도 --app-nav-height 로 고정돼 안 밀린다. */
+  padding: 6px 0 3px;
   background: transparent;
   color: var(--dim);
   font-size: var(--text-body-size);
@@ -2023,12 +2040,27 @@ html.native-shell .shortform-panel .edit-block {
       reduced-motion 은 :6857 이 .app-nav__link 를 이미 잡고 있다 — 새로 더할 것이 없다. */
 @media (hover: hover) {
   .app-nav__link:hover {
-    border-radius: 6px 6px 0 0;
+    /* 네 모서리를 굴린다. 활성 라벨은 밑줄(border-bottom)이 있어 양 끝이 살짝 말리지만,
+       1px 밑줄에 6px 반지름이라 눈에 띄는 휘어짐은 없다. 위 주석의 「아래는 안 굴린다」를
+       여기서 뒤집는다 — 각진 아래가 더 걸린다는 판단이다. */
+    border-radius: 6px;
+    /* ⚠️ 번지는 그림자를 쓰지 않는다. 6px 이 사방으로 퍼져 라벨보다 큰 면이 되고,
+       그 면이 뒤로 넘쳐 거슬린다. 면은 **버튼 크기 그대로** 칠한다.
+       자리는 그대로다 — background 는 상자를 키우지 않는다(box-shadow 를 쓴 이유였다). */
     background: var(--accent-halo);
-    box-shadow: 0 0 0 6px var(--accent-halo);
     color: var(--ink);
   }
 }
+/* 라벨 왼쪽 아이콘 — 레일과 같은 배치다.
+   ⚠️ 패널 항목(하위 메뉴)은 뺀다. 그쪽에는 아이콘이 없고, display 를 바꾸면 서랍에서
+      min-height: 48px 를 쓰는 규칙(:7179)과 겹쳐 애먼 자리가 움직인다.
+   ⚠️ 라벨을 span 으로 싸지 않았다. flex 안의 맨 텍스트는 익명 항목이 되어 그대로 선다 —
+      마크업을 덜 흔드는 쪽을 골랐다(`.app-nav__link` 를 읽는 자리가 여럿이다). */
+.app-nav__link:not(.app-nav__panel-item) { display: flex; align-items: center; gap: 8px; }
+/* 16×16 — 레일은 20 인데 여기는 **가로줄**이라 다섯 개가 폭을 함께 민다.
+   ⚠️ 색은 currentColor 다. 활성·호버·준비중 세 상태 색이 라벨을 따라 저절로 온다.
+   ⚠️ pointer-events: none — 레일 아이콘과 같은 이유다(11절 함정 (16)). */
+.app-nav__icon { flex: none; display: block; width: 16px; height: 16px; pointer-events: none; }
 .app-nav__link--active { border-bottom-color: var(--accent); color: var(--ink); font-weight: 600; }
 .app-nav__link--preparing { color: var(--faint); cursor: not-allowed; }
 @media (hover: hover) {
@@ -2077,16 +2109,48 @@ html.native-shell .shortform-panel .edit-block {
   z-index: 30;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
   min-width: 176px;
   border: 1px solid var(--panel-edge);
   border-radius: var(--radius-lg);
-  padding: 8px;
+  /* ⚠️⚠️ **0 이다.** 안쪽 여백을 두면 보라 면과 흰 패널이 **절대 같은 모양이 될 수 없다.**
+     여백이 있는 한 둘은 크기가 다른 두 도형이고, 그러면 둘 중 하나만 고를 수 있다:
+       · 모서리까지 틈이 고르다  → 항목 반경 = 16 − 틈 → 곡선이 그만큼 더 각져 보인다
+       · 곡선이 똑같다          → 모서리 틈만 넓어진다
+     4(틈 5·항목 11) → 1(틈 2·항목 14) 로 줄여 차이를 좁혀 봤지만 2px 도 보인다고 해서
+     **틈 자체를 없앴다.** 이제 도형이 하나뿐이라 어긋날 것이 없다.
+     ⚠️ 모서리는 **항목이 아니라 감싸개**(__inner)가 맡는다 — 항목마다 굴리면 항목이 둘일 때
+        가운데가 잘록해진다. 아래 __inner 규칙 참고.
+     ⚠️ 여기에 overflow: hidden 을 걸면 안 된다 — ::before 다리가 패널 **밖**(top: -14px)이라
+        함께 잘리고, 호버로 연 메뉴를 못 쓰게 된다(77절). 자르는 것은 __inner 다. */
+  padding: 0;
   background: var(--panel-veil);
   backdrop-filter: blur(22px) saturate(1.5);
-  box-shadow: 0 18px 44px var(--panel-shadow), 0 2px 6px var(--panel-shadow-soft);
+  /* ⚠️ 번지는 그림자를 쓰지 않는다. 44px 짜리는 사방으로 퍼져 패널 **뒤에 넓은 자국**을
+     남긴다 — 밝은 바탕에서는 뒤에 무엇이 하나 더 덮인 것처럼 읽힌다.
+     면을 띄우는 일은 테두리(--panel-edge)와 backdrop-filter 가 이미 하고 있다. */
+  box-shadow: 0 2px 6px var(--panel-shadow-soft);
   animation: nav-panel-drop var(--duration-md) var(--ease-home) both;
 }
+/* ⚠️ 닫힘을 `hidden` 이 아니라 `inert` 가 나타낸다(main.ts) — 서랍에서 높이를 미끄러뜨리려면
+   닫힌 모습을 CSS 가 그릴 수 있어야 해서다. 넓은 폭의 이 팝오버는 예전처럼 그냥 사라진다. */
+.app-nav__panel[inert] { display: none; }
+/* 항목을 담는 한 겹. 넓은 폭에서는 그냥 세로 목록이고, 서랍에서는 격자 0fr 이 접는 대상이 된다.
+   ⚠️⚠️ **모서리를 여기서 굴리고 여기서 자른다.** 15 = 패널 반경 16 − 테두리 1 —
+      테두리 안쪽 면의 곡선이 정확히 그 값이라, 보라 면이 흰 면과 **같은 도형**이 된다.
+      ⚠️ 항목마다 굴리지 않는 이유: 항목이 둘인 피드에서 가운데 두 모서리까지 굴어
+         패널 한가운데가 잘록해진다. 잘라내면 **바깥 네 모서리만** 저절로 굽는다. */
+.app-nav__panel-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  border-radius: 15px;
+  overflow: hidden;
+}
+/* ⚠️ 그 잘라내기가 바깥 4px 짜리 포커스 테두리를 먹는다. 여기서만 안쪽으로 두른다 —
+   레일 하위 항목·서랍이 같은 이유로 같은 값을 쓴다. */
+.app-nav__panel-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* ⚠️⚠️ 투명 다리. 없으면 **호버로 연 메뉴를 못 쓴다** — 77절.
    그룹 바닥(27.6)과 패널 위(top: 40px) 사이 **12.4px 이 그룹 밖**이라, 라벨에서 항목으로
@@ -2111,8 +2175,25 @@ html.native-shell .shortform-panel .edit-block {
   .app-nav__panel { background: var(--panel-veil-solid); }
 }
 .app-nav__panel-item {
+  /* 아이콘과 글자를 한 줄에 세운다. 상위 라벨은 8px 인데 여기는 아이콘이 작아 6px 로 좁힌다. */
+  display: flex;
+  align-items: center;
+  gap: 6px;
   border-bottom: 0;
-  border-radius: 11px;
+  /* ⚠️⚠️ **넓은 폭에서는 0 이다 — 모서리는 __inner 의 잘라내기가 맡는다.**
+     8 → 11 → 16 → 14 → 0 으로 네 번 옮긴 자리라 왜 돌고 돌았는지 남긴다:
+
+       8   근거 없던 값. 보라 면이 흰 패널보다 뚜렷하게 각졌다.
+       11  틈 5 일 때의 동심원 계산값. **자로 재면 맞지만**(모서리까지 틈 5px 균일)
+           반경 차 5px 만큼 곡선이 달라 보여 「두 바탕 모양이 다르다」가 그대로 남았다.
+       16  곡선은 같아졌으나 이번엔 모서리 틈만 5 → 7.1px 로 벌어졌다.
+       14  틈을 5 → 2 로 줄여 둘을 함께 좁혔다. 그래도 2px 이 보인다는 답이 왔다.
+       0   **틈을 없앴다**(패널 padding: 0). 도형이 하나뿐이라 어긋날 여지가 사라진다.
+
+     ⚠️⚠️ 교훈 — 안쪽 여백이 0 이 아닌 한 「곡선 같음」과 「틈 균일」은 **동시에 성립하지
+        않는다.** 크기가 다른 두 도형이기 때문이고, 줄여서 가릴 수는 있어도 없앨 수는 없다.
+     ⚠️ 서랍(≤1023)에는 흰 패널이 없어 맞출 상대가 없다 — 그쪽은 8 그대로다. */
+  border-radius: 0;
   padding: 10px 12px;
   color: var(--home-ink-heading);
   font-size: var(--text-body-size);
@@ -2125,6 +2206,11 @@ html.native-shell .shortform-panel .edit-block {
 @media (hover: hover) {
   .app-nav__panel-item:hover { background: var(--accent-halo); color: var(--home-ink-heading); }
 }
+/* 하위 아이콘 16px — 상위 라벨의 16 과 같은 값이지만 글자가 작아 상대적으로 크게 읽힌다.
+   ⚠️ 감싸개(slot)에도 같은 크기를 준다. 「성과」만 그림을 갈아 끼우느라 span 하나를 더 쓰는데,
+      그 span 이 자리를 안 잡으면 아이콘 있는 항목과 없는 항목의 글자 시작점이 어긋난다. */
+.app-nav__subicon { flex: none; display: block; width: 16px; height: 16px; pointer-events: none; }
+.app-nav__subicon-slot { flex: none; display: flex; width: 16px; height: 16px; pointer-events: none; }
 .app-nav__panel-item--active, .app-nav__panel-item[aria-current="page"] { background: var(--accent-tint); }
 
 @keyframes nav-panel-drop {
@@ -2251,8 +2337,12 @@ html.native-shell .app-tabbar { display: flex; }
   transition: background-color var(--duration-sm) ease;
 }
 @media (hover: hover) {
-  .app-nav__menu-toggle:hover { background: var(--line-faint); }
+  .app-nav__menu-toggle:hover { background: var(--accent-tint); }
 }
+/* 열린 동안은 보라 바탕으로 눌린 상태를 보인다 — 회색은 「꺼짐」으로 읽힌다.
+   막대도 함께 보라로 바꿔 X 가 바탕 위에 또렷하게 남는다. */
+.app-nav__menu-toggle[aria-expanded="true"] { background: var(--accent-tint); }
+.app-nav__menu-toggle[aria-expanded="true"] .app-nav__menu-bar { background: var(--accent-strong); }
 .app-nav__menu-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .app-nav__menu-bar { width: 18px; height: 2px; margin: 0 auto; border-radius: 999px; background: var(--ink); transition: transform var(--duration-sm) ease, opacity var(--duration-sm) ease; }
 .app-nav__menu-toggle[aria-expanded="true"] .app-nav__menu-bar:nth-child(1) { transform: translateY(6px) rotate(45deg); }
@@ -5065,14 +5155,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   padding: 48px var(--gutter) 84px;
 }
 
-.leaderboard-eyebrow {
-  margin: 0 0 8px;
-  color: var(--faint);
-  font-family: var(--mono);
-  font-size: var(--text-eyebrow-size);
-  line-height: var(--text-eyebrow-leading);
-  letter-spacing: 0.14em;
-}
+/* ⚠️ `.leaderboard-eyebrow` 를 걷었다 — PUBLISHED CONTENT · DAILY TREND ·
+   SOCIAL ACCOUNTS · CONNECTION ERROR 넷이 영어라서 지웠다. 제목(한국어)만 남는다.
+   되살릴 일이 있으면 규칙째로 다시 넣어야 한다. */
 
 .leaderboard-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding-bottom: 28px; }
 .leaderboard-head h1 { margin: 0; font-size: var(--text-display-size); line-height: 1.14; letter-spacing: -0.045em; }
@@ -5318,7 +5403,8 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-skeleton span { height: 150px; border-radius: var(--radius-lg); background: var(--surface-soft); animation: gallery-pulse 1.2s ease-in-out infinite alternate; }
 .leaderboard-skeleton__chart { grid-column: 1 / -1; height: 370px !important; }
 .leaderboard-error { display: grid; justify-items: start; max-width: 560px; gap: 12px; padding: 44px 0; }
-.leaderboard-error p:not(.leaderboard-eyebrow) { margin: 0; color: var(--muted); font-size: var(--text-caption-size); }
+/* 눈썹 문구를 걷어 이 구역의 <p> 는 안내 한 줄뿐이다 — :not() 으로 가려낼 것이 없어졌다. */
+.leaderboard-error p { margin: 0; color: var(--muted); font-size: var(--text-caption-size); }
 
 /* ──────────────────────────────────────────────────────────────
    로그인 후 첫 화면 (홍보 계정) — 3분할 셸
@@ -5637,11 +5723,14 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
   cursor: pointer;
 }
 @media (hover: hover) {
-  .deck-topbar__brand:hover .deck-topbar__name { color: var(--accent); }
+  .deck-topbar__brand:hover .deck-topbar__name { color: var(--home-violet); }
 }
 .deck-topbar__brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.deck-topbar__mark { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); }
-.deck-topbar__name { font-size: var(--text-title-sm-size); font-weight: 700; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); transition: color var(--duration-sm); }
+/* 레일 로고(:5694)와 같은 값이다 — 폭이 800 아래로 내려가 레일이 서랍이 되어도 로고는 그대로여야 한다.
+   ⚠️ 상자 높이가 33 이라 마크를 22×25 로 둔다(레일과 같음). pointer-events 이유는 레일과 같다. */
+.deck-topbar__mark { flex: none; display: block; width: 22px; height: 25px; color: var(--home-violet); pointer-events: none; }
+.deck-topbar__name { color: var(--home-ink-base); font-size: var(--text-title-sm-size); font-weight: 700; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); transition: color var(--duration-sm); }
+.deck-topbar__name-hub { color: var(--home-violet); }
 .deck-topbar__offline {
   display: none;
   align-items: flex-start;
@@ -5652,7 +5741,9 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
   background: var(--tone-amber-bg);
 }
 
-/* 로고를 누르면 홈으로 나간다 — 레일 항목이었던 「홈」을 없앤 자리를 대신한다. */
+/* 로고를 누르면 홈으로 나간다. ⚠️ 이제 목록 맨 위에 「홈」 항목이 따로 있다 —
+   길이 둘인 것은 상단바가 이미 그렇고(로고 + 「홈」 라벨), 그림만으로는
+   「누르면 홈으로 간다」가 보이지 않아서다. */
 .deck-rail__brand {
   display: flex;
   align-items: center;
@@ -5666,23 +5757,36 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
   text-align: left;
   cursor: pointer;
 }
+/* ⚠️ 마크와 워드마크가 각자 색을 못박으므로 :hover 를 브랜드에 걸면 아무것도 안 바뀐다.
+   상단바(:1976)와 같이 워드마크 앞쪽(Prom)만 보라로 옮긴다 — Hub 는 이미 보라다. */
 @media (hover: hover) {
-  .deck-rail__brand:hover .deck-rail__name { color: var(--accent); }
+  .deck-rail__brand:hover .deck-rail__name { color: var(--home-violet); }
 }
 .deck-rail__brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.deck-rail__mark { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); }
-.deck-rail__name { font-size: var(--text-title-sm-size); font-weight: 700; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); transition: color var(--duration-sm); }
+/* 상단바 로고와 **같은 값**이다(:1987). 예전에는 단색 원 20×20 이라 홈 화면과 워크스페이스에서
+   로고가 서로 달랐다 — 도형은 brand-mark.ts 한 곳에서 온다.
+   ⚠️ pointer-events: none 이 없으면 로고를 눌러도 홈으로 안 간다 — 클릭 위임이
+      `event.target instanceof HTMLElement` 로 거르는데 마크가 <svg> 다. 11절 함정 (16). */
+.deck-rail__mark { flex: none; display: block; width: 22px; height: 25px; color: var(--home-violet); pointer-events: none; }
+.deck-rail__name { color: var(--home-ink-base); font-size: var(--text-title-sm-size); font-weight: 700; line-height: var(--text-title-sm-leading); letter-spacing: var(--text-title-sm-tracking); transition: color var(--duration-sm); }
+.deck-rail__name-hub { color: var(--home-violet); }
 
-.deck-rail__nav { display: flex; flex-direction: column; gap: 4px; }
+/* ⚠️ 내비 목록만 상단바 서랍(.app-nav__links-inner)과 같은 결로 둔다 — 글자와 구분선.
+   아이콘·알약을 걷어내 화면마다 다른 목록이 되지 않게 한다.
+   ⚠️ SNS 카드(.deck-rail__sns)와 계정 칩(.deck-rail__foot)은 건드리지 않는다.
+      레일이 뜨는 화면에서 마이페이지·로그아웃·계정 관리로 가는 **유일한 길**이다. */
+.deck-rail__nav { display: flex; flex-direction: column; gap: 0; }
 .deck-rail__link {
   display: flex;
   align-items: center;
   gap: 12px;
   border: 0;
-  border-radius: var(--radius-md);
-  padding: 8px 12px;
+  /* 줄마다 옅은 선으로 가른다(서랍과 같은 --line-faint). 마지막 줄은 아래에서 뗀다. */
+  border-bottom: 1px solid var(--line-faint);
+  border-radius: 6px 6px 0 0;
+  padding: 12px 4px;
   background: none;
-  color: var(--ink);
+  color: var(--dim);
   font-size: var(--text-body-size);
   line-height: var(--text-body-leading);
   text-align: left;
@@ -5699,12 +5803,12 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
 .deck-rail__link-label { min-width: 0; }
 /* 보라 바탕에서 활성은 흰 면으로 떠오른다. 정지 그림자는 .settings-card 와 같은 값이고
    호버 그림자가 아니라 2절 규칙 대상이 아니다 — 결정문 44절 (3). */
-.deck-rail__link--active .deck-rail__icon { color: inherit; }
+/* 활성은 면이 아니라 **글자**로 알린다 — 서랍의 「홈」과 같은 방식이다. */
 .deck-rail__link--active {
-  background: var(--paper);
-  color: var(--accent-strong);
-  font-weight: 600;
-  box-shadow: 0 1px 3px var(--card-shadow-soft);
+  background: none;
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: none;
 }
 
 /*
@@ -5714,7 +5818,9 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
  * (.deck-rail__parent-row) — 한 단추가 두 역할을 동시에 받을 수 없어서다.
  */
 .deck-rail__group { display: flex; flex-direction: column; gap: 2px; }
-.deck-rail__group[data-open="true"] { border-radius: var(--radius-md); padding-bottom: 4px; background: var(--accent-tint); }
+.deck-rail__group { gap: 0; }
+/* 펼쳐도 면을 깔지 않는다. 하위 항목은 들여쓴 글자로만 구분한다. */
+.deck-rail__group[data-open="true"] { background: none; }
 .deck-rail__link--parent { width: 100%; }
 .deck-rail__parent-row { display: flex; align-items: center; gap: 2px; }
 .deck-rail__parent-row .deck-rail__link--parent { flex: 1; width: auto; }
@@ -5742,12 +5848,41 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
 /* ⚠️ 좌우를 같게 둔다. 예전에는 왼쪽만 44 였는데(부모 라벨 아래로 글자를 맞추려던 값)
    바탕까지 함께 밀려 **오른쪽으로 치우쳐** 보였다. 들여쓰기는 바탕이 아니라
    글자가 맡는다 — 아래 item 의 왼쪽 padding 이 그 자리다. */
-.deck-rail__submenu { display: flex; flex-direction: column; gap: 2px; padding: 0 8px; }
+/*
+ * 펼침을 「높이 0 → 제 높이」로 미끄러뜨린다. 예전에는 `hidden` 하나로 여닫아 **확 튀어나왔고**,
+ * 아래 항목들도 그만큼 한 프레임에 밀려 내려갔다.
+ *
+ * ⚠️ `hidden` 을 버리고 `inert` 로 바꿨다(rail.ts). `hidden` 은 `display: none` 이라 닫힌 모습을
+ *    CSS 가 그릴 수가 없어 움직일 것이 없다. `inert` 는 화면에는 남기고 **포커스와 보조기기
+ *    노출만** 끊는다 — 레일 자신이 63절에서 쓰는 그것이고, 접힌 항목이 Tab 에 걸리지 않는다.
+ *
+ * ⚠️ 격자 `0fr → 1fr` 을 쓴다. `height: auto` 는 전환이 안 되고, `max-height` 는 실제 높이보다
+ *    큰 값을 찍어야 해서 짧은 목록에서 앞부분이 비어 굼떠 보인다. 격자는 **내용 높이 그대로** 잰다.
+ *    ⚠️ 그래서 자식이 **하나**여야 한다(__inert 아닌 __inner) — 여럿이면 첫 줄만 0fr 이 된다.
+ */
+.deck-rail__submenu {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--duration-md) var(--ease-home), opacity var(--duration-sm) ease;
+}
+.deck-rail__submenu[inert] { grid-template-rows: 0fr; opacity: 0; }
+/* ⚠️ overflow: hidden 은 0fr 이 실제로 접히게 하는 데 **필수**다. 없으면 줄 높이만 0 이 되고
+   내용은 그대로 삐져나와 그린다. min-height: 0 은 격자 항목의 기본 최소 크기를 푼다. */
+.deck-rail__submenu-inner { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow: hidden; padding: 0 8px; }
+/* ⚠️ 그 잘라내기가 포커스 테두리(바깥 4px)까지 함께 자른다. 여기서만 **안쪽**으로 두른다 —
+   키보드로 훑을 때 테두리가 사라지지 않게 하려는 것이다. */
+.deck-rail__submenu-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .deck-rail__submenu-item {
+  /* 아이콘과 글자를 한 줄에. 아이콘이 16 이라 상위(12)보다 좁은 간격을 쓴다. */
+  display: flex;
+  align-items: center;
+  gap: 8px;
   border: 0;
   border-radius: var(--radius-sm);
-  /* 왼쪽 36 = 부모의 아이콘(20) + gap(12) + 안쪽 여백 차이(4). 글자가 부모 라벨 아래에 선다. */
-  padding: 6px 8px 6px 36px;
+  /* ⚠️ 왼쪽은 36 → 12 다. **글자 자리는 그대로다** — 12 + 아이콘 16 + 간격 8 = 36 이라,
+     아이콘이 들여쓰기 자리에 들어앉고 글자는 여전히 부모 라벨 아래에 선다.
+     36 을 그대로 두면 아이콘만큼 글자가 더 밀려 층이 한 단 더 깊어 보인다. */
+  padding: 6px 8px 6px 12px;
   background: none;
   color: var(--dim);
   font-size: var(--text-caption-size);
@@ -5755,6 +5890,8 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
   text-align: left;
   transition: background-color var(--duration-sm), color var(--duration-sm);
 }
+/* ⚠️ .deck-rail__icon(20px)과 다른 클래스다. 하위는 16 으로 한 단 작다. */
+.deck-rail__subicon { flex: none; display: block; width: 16px; height: 16px; pointer-events: none; }
 .deck-rail__submenu-item--active { background: var(--paper); color: var(--accent-strong); font-weight: 600; }
 @media (hover: hover) {
   .deck-rail__submenu-item:hover { background: var(--paper); color: var(--ink); }
@@ -6947,6 +7084,10 @@ html.native-shell .deck-toast {
   .photo-dialog__band { transition: none; }
   .photo-dialog__image { transition: none; }
   .home-hero__cta, .app-nav__link { transition: none; }
+  /* ⚠️ 하위 메뉴 펼침 — 높이 전환을 끄면 예전처럼 확 나온다. 그것이 이 설정의 뜻에는 맞다
+     (둘러보기와 달리 최대 두 줄이라 튀는 폭이 작다). 접힘 자체는 격자 값이 맡아 그대로다. */
+  .deck-rail__submenu, .app-nav__panel { transition: none; }
+  .app-nav__panel { animation: none; }
   /* ⚠️⚠️ 둘러보기 — 높이 전환을 끄면 탭을 바꿀 때 아래 구역이 **최대 265px 즉시** 움직인다.
      움직임을 줄이라는 뜻에는 맞지만 「미끄러진다」가 「순간이동한다」로 바뀌는 자리라 눈으로 확인했다(79절 6). */
   .home-gallery__viewport, .home-gallery__track, .home-gallery__shot,
@@ -7107,21 +7248,30 @@ html.native-shell .deck-toast {
   .app-nav__group { display: flex; }
   .app-nav__link { padding: 12px 4px; border-bottom: 1px solid var(--line-faint); font-size: var(--text-body-size); white-space: nowrap; }
   .app-nav__link:last-child { border-bottom: 0; }
-  /* ⚠️ 서랍에서는 **퍼지는 면을 거둔다.** 여기 라벨은 세로로 쌓이고 줄 간격이 4px(:7002) 이라
-     6px 이 이웃 줄과 구분선을 덮는다. 행이 이미 padding 12px 4px 을 가져 면만으로 충분하다.
+  /* ⚠️ 서랍에서도 **모서리는 굴린다.** 이 규칙은 원래 `border-radius: 0` 까지 되돌렸는데,
+     그 이유는 면이 6px 씩 번져(box-shadow) 이웃 줄과 구분선을 덮는 것이었다.
+     그 번짐을 위(:2025)에서 없앴으므로 면은 제 줄 안에만 머문다 — 각지게 둘 이유가 사라졌다.
      ⚠️ 함정 (40) — 덮을 규칙(:2018)보다 **뒤**다.
      ⚠️ 중첩한다 — 밖에 두면 `@media (hover: hover)` 밖의 :hover 가 하나 는다(:6893 과 같은 방식). */
   @media (hover: hover) {
-    .app-nav__link:hover { border-radius: 0; box-shadow: none; }
+    .app-nav__link:hover { box-shadow: none; }
   }
   /* 서랍 안에서는 패널이 떠 있을 자리가 없다 — 흐름 안에서 한 단 들여쓴다(시안 반응형). */
   .app-nav__group { flex-wrap: wrap; }
   .app-nav__group > .app-nav__link { flex: 1; }
+  /* ⚠️ 서랍에서는 패널이 흐름 안에 있어, 열면 아래 라벨들이 그만큼 밀려 내려간다.
+     그 밀림을 레일 하위 메뉴와 **같은 방식**으로 미끄러뜨린다(격자 0fr → 1fr).
+     넓은 폭의 팝오버는 떠 있어서 아무것도 안 미니, 거기는 그대로 nav-panel-drop 이다. */
   .app-nav__panel {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows var(--duration-md) var(--ease-home), opacity var(--duration-sm) ease;
     position: static;
     width: 100%;
     border: 0;
-    padding: 0 0 0 16px;
+    /* ⚠️ 좌우를 같게 둔다. 왼쪽만 16 이면 커서를 올린 면이 오른쪽으로 치우쳐 보인다 —
+       레일의 하위 항목과 같은 자리다. 들여쓰기는 아래 항목의 padding-left 가 맡는다. */
+    padding: 0;
     background: none;
     backdrop-filter: none;
     box-shadow: none;
@@ -7132,6 +7282,21 @@ html.native-shell .deck-toast {
      그룹 **위쪽** 14px 에 놓인다. 실측 390: 바로 위 「홈」 항목과 **10px 겹치고**
      그 바닥 2px 을 누르면 다리에 맞았다 — 손가락으로 누르는 자리라 더 나쁘다. 77절. */
   .app-nav__panel::before { content: none; }
+  /* 서랍 안에서는 패널이 테두리 없이 흐름에 붙어 둥글릴 모서리가 없다 —
+     넓은 폭에서 패널 모서리를 맡던 값을 여기서는 되돌린다. */
+  /* 서랍에서도 굴린다 — 라벨과 같은 결이다. 예전에는 패널 모서리를 맡느라 0 으로 되돌렸는데
+     이제 항목이 패널 모서리에 닿지 않아 되돌릴 이유가 없다. */
+  /* ⚠️ 닫힘을 display: none 으로 두지 않는다 — 그러면 미끄러질 것이 없다. 줄 높이만 0 으로 접는다. */
+  .app-nav__panel[inert] { display: grid; grid-template-rows: 0fr; opacity: 0; }
+  /* 0fr 이 실제로 접히려면 격자 항목이 잘라내야 한다 — 레일 하위 메뉴와 같은 자리다.
+     ⚠️ 모서리는 **되돌린다.** 넓은 폭에서는 이 감싸개가 흰 패널의 안쪽 곡선(15)을 흉내 내지만,
+        서랍에는 그 패널이 없다 — 그대로 두면 첫·끝 항목이 이유 없이 잘린다. */
+  .app-nav__panel-inner { overflow: hidden; border-radius: 0; }
+  /* 흰 패널이 없는 자리라 맞출 상대가 없다 — 넓은 폭의 0(감싸개가 굴림)을 8 로 되돌린다. */
+  .app-nav__panel-item { border-radius: 8px; }
+  /* 20 = 패널이 갖고 있던 들여쓰기(16) + 항목 자신의 여백(4). 글자 자리는 그대로 두고
+     바탕만 좌우로 펴진다. */
+  .app-nav__panel-item { padding-left: 20px; }
   .app-nav__panel-item { min-height: 48px; }
   /* ⚠️ margin-left: auto 를 덮지 않는다. 12px 로 두면 계정 칩이 로고 바로 옆에 붙고
      오른쪽이 통째로 비어 흰 자리로 남는다(실측 996 에서 618px). 서랍이 1023 까지

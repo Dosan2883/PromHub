@@ -3,6 +3,8 @@ import { mountAuth } from "./features/auth/auth";
 import { logout, withdraw } from "./features/auth/auth-api";
 import { getCurrentUser, initAuthState, setCurrentUser } from "./features/auth/auth-state";
 import { brandMark } from "./features/brand/brand-mark";
+// 레일과 같은 아이콘 한 벌. 두 목록이 같은 열쇠로 같은 그림을 집는다(40절).
+import { navIcon, pickDashboardIcon, type DashboardIconName, type NavIconName } from "./features/nav/nav-icons";
 import { mountContentStudio } from "./features/content-studio/content-studio";
 import { mountDeck } from "./features/deck/deck";
 import { mountRail } from "./features/deck/rail";
@@ -24,31 +26,46 @@ type NavItem = {
   /** 이동할 화면. 없으면 준비 중 안내만 띄운다. */
   screen?: Screen;
   /**
+   * 라벨 왼쪽 아이콘. 레일과 **같은 그림 한 벌**에서 온다(nav/nav-icons.ts).
+   * ⚠️ 하위 항목(children)에는 안 붙인다 — 레일의 하위 항목도 글자만이다.
+   *    한 단 들여쓴 자리에 아이콘이 또 서면 상위와 하위의 층이 흐려진다.
+   * ⚠️ `screen` 과 따로 받는다. 하위 화면(dashboard 등)은 그림이 없어
+   *    screen 을 그대로 열쇠로 쓰면 타입이 맞지 않는다.
+   */
+  icon?: NavIconName;
+  /**
    * 하위 메뉴. 있으면 라벨 옆에 캐럿 단추가 붙는다 — 74절.
    * ⚠️ 라벨과 캐럿을 나눈다. 한 단추가 「이동」과 「펼치기」를 동시에 받을 수 없다
    *    (rail.ts:101-105 가 같은 이유로 같은 모양을 쓴다).
    *    ⚠️ 라벨 자체가 안 눌리면 51절 「눌러도 아무 일이 없는 자리」가 된다.
    */
-  children?: Array<{ label: string; screen: Screen; feedScope?: "mine" | "all" }>;
+  children?: Array<{
+    label: string;
+    screen: Screen;
+    feedScope?: "mine" | "all";
+    icon?: NavIconName;
+    /** 펼칠 때마다 지표 아이콘을 다시 뽑는 자리(성과). icon 과 함께 쓰지 않는다. */
+    randomIcon?: true;
+  }>;
   /** 태블릿(700~1023)에서도 라벨을 노출할지. 시안은 셋만 남긴다(README 반응형). */
   tablet?: boolean;
 };
 
 const NAV_ITEMS: NavItem[] = [
-  { label: "홈", screen: "home", tablet: true },
+  { label: "홈", screen: "home", icon: "home", tablet: true },
   {
-    label: "워크스페이스", screen: "deck", tablet: true,
-    children: [{ label: "성과", screen: "dashboard" }],
+    label: "워크스페이스", screen: "deck", icon: "deck", tablet: true,
+    children: [{ label: "성과", screen: "dashboard", randomIcon: true }],
   },
-  { label: "홍보물 만들기", screen: "studio" },
+  { label: "홍보물 만들기", screen: "studio", icon: "studio" },
   {
-    label: "피드", screen: "feed", tablet: true,
+    label: "피드", screen: "feed", icon: "feed", tablet: true,
     children: [
-      { label: "내 피드", screen: "feed", feedScope: "mine" },
-      { label: "전체 피드", screen: "feed", feedScope: "all" },
+      { label: "내 피드", screen: "feed", feedScope: "mine", icon: "feed-mine" },
+      { label: "전체 피드", screen: "feed", feedScope: "all", icon: "feed-all" },
     ],
   },
-  { label: "관광 데이터", screen: "gallery" },
+  { label: "관광 데이터", screen: "gallery", icon: "gallery" },
 ];
 
 /** 네이티브 앱 전용 하단 탭바. 글/숏폼/사진첩은 같은 피드를 모드만 바꿔서 보여준다. */
@@ -160,13 +177,32 @@ const CARET = `<svg class="app-nav__caret" viewBox="0 0 12 12" aria-hidden="true
  *    그 선택자를 쓰므로, 클래스를 같이 주면 권한 감추기가 하위까지 처음부터 함께 잡는다 —
  *    상단바를 다시 그리지 않는 이유이기도 하다.
  */
+/**
+ * 지금 「성과」 옆에 걸린 지표 아이콘.
+ *
+ * ⚠️ 상단바는 한 번 그리고 다시 안 그린다(:459). 그래서 이 값이 바뀌면 아래
+ *    rerollDashboardIcon() 이 그 자리 svg 를 손으로 갈아 끼운다 —
+ *    레일은 자기 몫을 따로 들고 있다. 둘은 동시에 열리지 않아 맞출 이유가 없다.
+ */
+let dashboardIcon: DashboardIconName = pickDashboardIcon();
+
+/** 하위 항목의 아이콘. 「성과」만 매번 달라져서 갈아 끼울 수 있게 감싸개를 씌운다. */
+function panelIcon(child: NonNullable<NavItem["children"]>[number]): string {
+  if (child.randomIcon) {
+    return `<span class="app-nav__subicon-slot" data-random-icon="dashboard">${navIcon(dashboardIcon, "app-nav__subicon")}</span>`;
+  }
+  return child.icon ? navIcon(child.icon, "app-nav__subicon") : "";
+}
+
 function navItem(item: NavItem): string {
   const linkAttrs = item.screen
     ? `data-screen="${escapeHtml(item.screen)}"`
     : `data-notice="${escapeHtml(item.label)}" aria-disabled="true"`;
+  // ⚠️ 아이콘은 라벨 **앞**에 둔다. 뒤에 두면 캐럿(하위 메뉴 화살표)과 나란히 서서
+  //    어느 쪽이 눌리는 것인지 읽히지 않는다 — 레일도 같은 순서다.
   const label = `
           <button class="app-nav__link ${item.screen ? "" : "app-nav__link--preparing"}${item.tablet ? " app-nav__link--tablet" : ""}"
-            type="button" ${linkAttrs}>${escapeHtml(item.label)}</button>`;
+            type="button" ${linkAttrs}>${item.icon ? navIcon(item.icon, "app-nav__icon") : ""}${escapeHtml(item.label)}</button>`;
   if (!item.children) return label;
 
   const key = item.screen ?? item.label;
@@ -174,9 +210,11 @@ function navItem(item: NavItem): string {
         <div class="app-nav__group${item.tablet ? " app-nav__group--tablet" : ""}" data-nav-group="${escapeHtml(key)}" data-open="false">${label}
           <button class="app-nav__caret-toggle" type="button" data-nav-toggle="${escapeHtml(key)}"
             aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHtml(item.label)} 하위 메뉴 펼치기">${CARET}</button>
-          <div class="app-nav__panel" role="menu" hidden>${item.children.map((child) => `
-            <button class="app-nav__link app-nav__panel-item" type="button" role="menuitem"
-              data-screen="${escapeHtml(child.screen)}"${child.feedScope ? ` data-feed-scope="${child.feedScope}"` : ""}>${escapeHtml(child.label)}</button>`).join("")}
+          <div class="app-nav__panel" inert>
+            <div class="app-nav__panel-inner" role="menu">${item.children.map((child) => `
+              <button class="app-nav__link app-nav__panel-item" type="button" role="menuitem"
+                data-screen="${escapeHtml(child.screen)}"${child.feedScope ? ` data-feed-scope="${child.feedScope}"` : ""}>${panelIcon(child)}<span>${escapeHtml(child.label)}</span></button>`).join("")}
+            </div>
           </div>
         </div>`;
 }
@@ -466,7 +504,10 @@ const applyNavGroups = (): void => {
     group.dataset.open = String(open);
     group.querySelector("[data-nav-toggle]")?.setAttribute("aria-expanded", String(open));
     const panel = group.querySelector<HTMLElement>(".app-nav__panel");
-    if (panel) panel.hidden = !open;
+    // ⚠️ hidden 이 아니라 inert 다. hidden 은 `display: none` 이라 열 때 아무것도 못 움직인다 —
+    //    닫힌 상태를 CSS 가 그릴 수 있어야 「높이 0 → 제 높이」로 부드럽게 펼 수 있다.
+    //    inert 는 포커스와 보조기기 노출을 hidden 과 같이 끊어 준다(레일이 63절에서 쓰는 그것).
+    if (panel) panel.inert = !open;
   }
 };
 
@@ -477,7 +518,24 @@ const closeNavGroups = (): void => {
   applyNavGroups();
 };
 
+/**
+ * 「성과」 아이콘을 다시 뽑아 그 자리에 밀어 넣는다.
+ *
+ * ⚠️ 닫혀 있던 것이 **열리는 순간에만** 부른다. 이미 열린 것을 다시 부르면
+ *    (호버로 열린 뒤 이어진 클릭이 그렇다) 손도 안 댄 그림이 눈앞에서 바뀐다.
+ * ⚠️ 그 감싸개가 없는 그룹(피드)에서는 아무 일도 안 한다.
+ */
+const rerollDashboardIcon = (key: string): void => {
+  const slot = document.querySelector<HTMLElement>(
+    `.app-nav__group[data-nav-group="${key}"] [data-random-icon="dashboard"]`,
+  );
+  if (!slot) return;
+  dashboardIcon = pickDashboardIcon(dashboardIcon);
+  slot.innerHTML = navIcon(dashboardIcon, "app-nav__subicon");
+};
+
 const openNavGroupBy = (key: string, by: "hover" | "click"): void => {
+  if (openNavGroup !== key) rerollDashboardIcon(key);
   openNavGroup = key;
   openNavBy = by;
   applyNavGroups();

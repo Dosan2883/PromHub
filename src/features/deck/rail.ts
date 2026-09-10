@@ -1,4 +1,7 @@
 import { getCurrentUser } from "../auth/auth-state";
+// 로고와 항목 아이콘 둘 다 공용 한 벌에서 가져온다 — 상단바가 같은 것을 쓴다(40절).
+import { brandMark } from "../brand/brand-mark";
+import { navIcon, navSvg, pickDashboardIcon, type DashboardIconName, type NavIconName } from "../nav/nav-icons";
 // ⚠️ 같은 feature 안(src/features/deck/)이라 직접 가져온다. 800 을 여기 다시 적지 않으려는 것이다 —
 //    숫자가 CSS 와 JS 두 곳에 있고, JS 쪽은 deck.ts 하나가 원본이다(deck.ts 의 NARROW 주석 참조).
 import { NARROW } from "./deck";
@@ -21,31 +24,24 @@ import type { SocialAccount } from "../leaderboard/types";
 type RailItem = { label: string; screen: string; icon: string };
 
 /**
- * 메뉴 아이콘 — 직접 그린 인라인 SVG다. 아이콘 라이브러리를 들이지 않았다.
- * 다섯 개뿐이고, 코드 안 인라인 SVG 선례가 이미 있다(deck.ts 차트 · leaderboard.ts 차트).
- *
- * ⚠️ 그래픽 예외 — `stroke-width: 1.5` 는 「경계선 1px 한 종」과 다른 것이다.
- *    그 규칙은 면을 가르는 `border` 의 것이고 이것은 그림의 획이다. 46절.
- *
- * `currentColor` 라 활성/비활성 색을 CSS 한 곳에서 정한다.
+ * 메뉴 아이콘은 `nav/nav-icons.ts` 한 곳에서 온다 — 상단바가 같은 다섯 개를 쓴다.
+ * 여기 그려 두면 두 벌이 되어 한쪽만 고쳐도 아무도 모른다(40절).
  */
-const icon = (paths: string): string =>
-  `<svg class="deck-rail__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"`
-  + ` stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+const railIcon = (name: NavIconName): string => navIcon(name, "deck-rail__icon");
 
+/**
+ * ⚠️ 「홈」이 맨 위에 **다시** 들어왔다. 예전에는 로고 하나가 그 자리를 대신했는데,
+ *    로고는 그림이라 「누르면 홈으로 간다」가 보이지 않았다 — 51절의 반대쪽 함정이다.
+ *    로고도 그대로 홈으로 간다. 길이 둘인 것은 상단바가 이미 그렇다(로고 + 「홈」 라벨).
+ * ⚠️ RAIL_SCREENS 에는 넣지 않는다. 홈은 레일이 안 걸리는 화면이고, 이 항목은
+ *    **거기서 나가는** 문이다 — 넣으면 홈에도 레일이 걸린다.
+ */
 const RAIL_ITEMS: RailItem[] = [
-  // 격자 4칸 — 여러 블록이 한 화면에 모인 곳
-  { label: "워크스페이스", screen: "deck",
-    icon: icon('<rect x="2.75" y="2.75" width="6" height="6" rx="1.5"/><rect x="11.25" y="2.75" width="6" height="6" rx="1.5"/><rect x="2.75" y="11.25" width="6" height="6" rx="1.5"/><rect x="11.25" y="11.25" width="6" height="6" rx="1.5"/>') },
-  // 네모 안 십자 — 새로 만드는 곳
-  { label: "홍보물 만들기", screen: "studio",
-    icon: icon('<rect x="2.75" y="2.75" width="14.5" height="14.5" rx="3.5"/><path d="M10 6.75v6.5M6.75 10h6.5"/>') },
-  // 길이가 다른 가로 줄 — 흘러가는 목록
-  { label: "피드", screen: "feed",
-    icon: icon('<path d="M3.25 5.25h13.5M3.25 10h9.5M3.25 14.75h6.5"/>') },
-  // 지구 — 지역 데이터
-  { label: "관광 데이터", screen: "gallery",
-    icon: icon('<circle cx="10" cy="10" r="7.25"/><path d="M2.9 10h14.2"/><ellipse cx="10" cy="10" rx="3.1" ry="7.25"/>') },
+  { label: "홈", screen: "home", icon: railIcon("home") },
+  { label: "워크스페이스", screen: "deck", icon: railIcon("deck") },
+  { label: "홍보물 만들기", screen: "studio", icon: railIcon("studio") },
+  { label: "피드", screen: "feed", icon: railIcon("feed") },
+  { label: "관광 데이터", screen: "gallery", icon: railIcon("gallery") },
 ];
 
 /** 레일이 실제로 화면에 걸쳐 있는 곳. main.ts의 CSS(`html[data-screen="…"] #app-rail`)와 같은 목록이어야 한다. */
@@ -72,7 +68,7 @@ function socialAccounts(value: unknown): SocialAccount[] | undefined {
 }
 
 /** 펼침 화살표. 열림은 CSS가 `[data-open="true"]`로 180도 돌린다. */
-const CARET_ICON = icon('<path d="M5.5 8l4.5 4.5L14.5 8"/>');
+const CARET_ICON = navSvg('<path d="M5.5 8l4.5 4.5L14.5 8"/>', "deck-rail__icon");
 
 type FeedScope = "mine" | "all";
 
@@ -92,9 +88,11 @@ function feedGroupMarkup(item: RailItem, activeScreen: string | undefined, feedM
           ${item.icon}<span class="deck-rail__link-label">${escapeHtml(item.label)}</span>
           <span class="deck-rail__caret" aria-hidden="true">${CARET_ICON}</span>
         </button>
-        <div class="deck-rail__submenu" role="menu"${open ? "" : " hidden"}>
-          <button class="deck-rail__submenu-item${onFeed && feedScope === "mine" ? " deck-rail__submenu-item--active" : ""}" type="button" role="menuitem" data-feed-scope="mine">내 피드</button>
-          <button class="deck-rail__submenu-item${onFeed && feedScope === "all" ? " deck-rail__submenu-item--active" : ""}" type="button" role="menuitem" data-feed-scope="all">전체 피드</button>
+        <div class="deck-rail__submenu"${open ? "" : " inert"}>
+          <div class="deck-rail__submenu-inner" role="menu">
+            <button class="deck-rail__submenu-item${onFeed && feedScope === "mine" ? " deck-rail__submenu-item--active" : ""}" type="button" role="menuitem" data-feed-scope="mine">${navIcon("feed-mine", "deck-rail__subicon")}<span>내 피드</span></button>
+            <button class="deck-rail__submenu-item${onFeed && feedScope === "all" ? " deck-rail__submenu-item--active" : ""}" type="button" role="menuitem" data-feed-scope="all">${navIcon("feed-all", "deck-rail__subicon")}<span>전체 피드</span></button>
+          </div>
         </div>
       </div>`;
 }
@@ -104,7 +102,12 @@ function feedGroupMarkup(item: RailItem, activeScreen: string | undefined, feedM
  * 한다. 그래서 라벨 단추는 지금처럼 data-screen 이동을 맡고, 펼치고 접는 것은 옆의
  * 작은 화살표 단추가 따로 맡는다 — 한 단추가 「이동」과 「펼치기」를 동시에 받을 수는 없다.
  */
-function workspaceGroupMarkup(item: RailItem, activeScreen: string | undefined, workspaceMenuOpen: boolean): string {
+function workspaceGroupMarkup(
+  item: RailItem,
+  activeScreen: string | undefined,
+  workspaceMenuOpen: boolean,
+  dashboardIcon: DashboardIconName,
+): string {
   const onWorkspace = activeScreen === item.screen;
   const onDashboard = activeScreen === "dashboard";
   // 피드와 달리 워크스페이스·성과 화면에 있다고 저절로 펼치지 않는다 — 손으로 눌러야만 펼쳐진다.
@@ -121,15 +124,23 @@ function workspaceGroupMarkup(item: RailItem, activeScreen: string | undefined, 
             <span class="deck-rail__caret" aria-hidden="true">${CARET_ICON}</span>
           </button>
         </div>
-        <div class="deck-rail__submenu" role="menu"${open ? "" : " hidden"}>
-          <button class="deck-rail__submenu-item${onDashboard ? " deck-rail__submenu-item--active" : ""}" type="button" role="menuitem" data-screen="dashboard">성과</button>
+        <div class="deck-rail__submenu"${open ? "" : " inert"}>
+          <div class="deck-rail__submenu-inner" role="menu">
+            <button class="deck-rail__submenu-item${onDashboard ? " deck-rail__submenu-item--active" : ""}" type="button" role="menuitem" data-screen="dashboard">${navIcon(dashboardIcon, "deck-rail__subicon")}<span>성과</span></button>
+          </div>
         </div>
       </div>`;
 }
 
-function railLinksMarkup(activeScreen: string | undefined, feedMenuOpen: boolean, feedScope: FeedScope, workspaceMenuOpen: boolean): string {
+function railLinksMarkup(
+  activeScreen: string | undefined,
+  feedMenuOpen: boolean,
+  feedScope: FeedScope,
+  workspaceMenuOpen: boolean,
+  dashboardIcon: DashboardIconName,
+): string {
   return RAIL_ITEMS.map((item) => {
-    if (item.screen === "deck") return workspaceGroupMarkup(item, activeScreen, workspaceMenuOpen);
+    if (item.screen === "deck") return workspaceGroupMarkup(item, activeScreen, workspaceMenuOpen, dashboardIcon);
     if (item.screen === "feed") return feedGroupMarkup(item, activeScreen, feedMenuOpen, feedScope);
     const active = item.screen === activeScreen;
     return `<button class="deck-rail__link${active ? " deck-rail__link--active" : ""}" type="button" data-screen="${escapeHtml(item.screen)}"${active ? ' aria-current="page"' : ""}>${item.icon}<span class="deck-rail__link-label">${escapeHtml(item.label)}</span></button>`;
@@ -143,6 +154,7 @@ function railMarkup(
   feedMenuOpen: boolean,
   feedScope: FeedScope,
   workspaceMenuOpen: boolean,
+  dashboardIcon: DashboardIconName,
 ): string {
   const list = accounts.kind === "ready" ? accounts.accounts : [];
   const connected = list.filter((account) => account.connected).length;
@@ -156,10 +168,10 @@ function railMarkup(
 
   return `
     <button class="deck-rail__brand" type="button" data-screen="home" aria-label="홈으로">
-      <span class="deck-rail__mark" aria-hidden="true"></span>
-      <span class="deck-rail__name">PromHub</span>
+      ${brandMark("deck-rail__mark")}
+      <span class="deck-rail__name">Prom<span class="deck-rail__name-hub">Hub</span></span>
     </button>
-    <nav class="deck-rail__nav" aria-label="주요 기능">${railLinksMarkup(activeScreen, feedMenuOpen, feedScope, workspaceMenuOpen)}</nav>
+    <nav class="deck-rail__nav" aria-label="주요 기능">${railLinksMarkup(activeScreen, feedMenuOpen, feedScope, workspaceMenuOpen, dashboardIcon)}</nav>
     <div class="deck-rail__sns">
       <span class="deck-rail__sns-label">SNS 연결</span>
       <span class="deck-rail__sns-count">${accounts.kind === "error" ? "연결 확인 필요" : `${connected} / ${list.length || 4} 채널`}</span>
@@ -230,9 +242,12 @@ function topbarMarkup(): string {
              applyAccountMenu() 에서 속성만 손대는 것과 같은 자리다(55절 관례). -->
         <button class="deck-topbar__menu" type="button" data-action="rail-open"
           aria-expanded="false" aria-label="메뉴 열기">☰</button>
+        <!-- ⚠️ 레일이 서랍으로 숨는 폭이라 이 로고가 레일 로고를 대신한다.
+             같은 자리의 같은 로고이므로 같은 마크를 쓴다 — 여기만 단색 원으로 두면
+             폭을 줄이는 순간 로고가 바뀐다. -->
         <button class="deck-topbar__brand" type="button" data-screen="home" aria-label="홈으로">
-          <span class="deck-topbar__mark" aria-hidden="true"></span>
-          <span class="deck-topbar__name">PromHub</span>
+          ${brandMark("deck-topbar__mark")}
+          <span class="deck-topbar__name">Prom<span class="deck-topbar__name-hub">Hub</span></span>
         </button>
       </div>
       <p class="deck-topbar__offline" role="status">
@@ -254,6 +269,14 @@ export function mountRail(root: HTMLElement): void {
   // 워크스페이스 하위 메뉴(성과)를 손으로 펼쳤는지. 워크스페이스·성과 화면에 있는 동안은
   // 이 값과 무관하게 펼쳐 보인다 — feedMenuOpen과 같은 규칙이다.
   let workspaceMenuOpen = false;
+  /**
+   * 「성과」 옆에 지금 걸린 지표 아이콘.
+   *
+   * ⚠️ 마크업을 만들 때 뽑지 않는다. render() 는 계정을 받아 오거나 화면을 옮길 때도 도는데,
+   *    거기서 뽑으면 캐럿을 건드리지 않았는데 그림이 바뀐다. **펼치는 순간에만** 다시 뽑고
+   *    여기 담아 두면, 그 사이의 다시 그리기는 같은 그림을 유지한다.
+   */
+  let dashboardIcon: DashboardIconName = pickDashboardIcon();
   let pending: AbortController | undefined;
 
   const currentScreen = (): string | undefined => document.documentElement.dataset.screen;
@@ -312,7 +335,7 @@ export function mountRail(root: HTMLElement): void {
     root.innerHTML = `
       ${topbarMarkup()}
       <div class="deck__scrim" data-action="rail-close" aria-hidden="true"></div>
-      <aside class="deck__rail">${railMarkup(accounts, currentScreen(), accountMenuOpen, feedMenuOpen, feedScope, workspaceMenuOpen)}</aside>`;
+      <aside class="deck__rail">${railMarkup(accounts, currentScreen(), accountMenuOpen, feedMenuOpen, feedScope, workspaceMenuOpen, dashboardIcon)}</aside>`;
     // ⚠️ innerHTML 을 갈아 끼우면 레일이 새 요소가 되어 inert 가 날아간다. 그려진 뒤 다시 붙인다.
     applyRail();
   };
@@ -328,7 +351,7 @@ export function mountRail(root: HTMLElement): void {
     group.dataset.open = String(open);
     group.querySelector('[data-action="toggle-feed-menu"]')?.setAttribute("aria-expanded", String(open));
     const submenu = group.querySelector<HTMLElement>(".deck-rail__submenu");
-    if (submenu) submenu.hidden = !open;
+    if (submenu) submenu.inert = !open;
   };
 
   /** applyFeedMenu와 같은 이유로 render()를 부르지 않는다 — 워크스페이스 그룹판이다. */
@@ -339,7 +362,11 @@ export function mountRail(root: HTMLElement): void {
     group.dataset.open = String(open);
     group.querySelector('[data-action="toggle-workspace-menu"]')?.setAttribute("aria-expanded", String(open));
     const submenu = group.querySelector<HTMLElement>(".deck-rail__submenu");
-    if (submenu) submenu.hidden = !open;
+    if (submenu) submenu.inert = !open;
+    // ⚠️ 여기서 다시 그리지 않으므로 새로 뽑은 아이콘을 손으로 밀어 넣는다.
+    //    누른 것은 캐럿이고 바꾸는 것은 그 아래 「성과」라, 눌린 요소가 떨어져 나갈 걱정이 없다.
+    const icon = group.querySelector('[data-screen="dashboard"] .deck-rail__subicon');
+    if (icon) icon.outerHTML = navIcon(dashboardIcon, "deck-rail__subicon");
   };
 
   /**
@@ -470,6 +497,9 @@ export function mountRail(root: HTMLElement): void {
 
     if (target.closest('[data-action="toggle-workspace-menu"]')) {
       workspaceMenuOpen = !workspaceMenuOpen;
+      // 펼칠 때만 다시 뽑는다. 접을 때도 뽑으면 안 보이는 사이에 바뀌어, 다시 펼쳤을 때
+      // 「두 번 건너뛴」 것처럼 보인다.
+      if (workspaceMenuOpen) dashboardIcon = pickDashboardIcon(dashboardIcon);
       applyWorkspaceMenu();
       return;
     }
