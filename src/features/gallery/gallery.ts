@@ -917,7 +917,12 @@ function shell(): string {
           <h1 class="gallery__title" id="gallery-title">관광 데이터</h1>
         </div>
         <form class="gallery-search" role="search">
-          <span class="gallery-search__mark" aria-hidden="true">Q</span>
+          <!-- 돋보기. 예전에는 글자 「Q」를 놓아뒀는데 그건 돋보기가 아니라 그냥 큐다.
+               저장소의 아이콘 규격을 그대로 쓴다(rail.ts:33 — 20×20 · currentColor · 획 1.5). -->
+          <svg class="gallery-search__mark" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="9" r="5.25" /><path d="M12.9 12.9 16.5 16.5" />
+          </svg>
           <input
             class="gallery-search__input"
             type="search"
@@ -925,7 +930,6 @@ function shell(): string {
             autocomplete="off"
             placeholder="관광지나 지역으로 검색"
             aria-label="관광 데이터 검색" />
-          <span class="gallery-search__hint" aria-hidden="true">SEARCH</span>
         </form>
       </header>
       <div class="gallery__filters">
