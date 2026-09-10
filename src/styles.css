@@ -3360,51 +3360,17 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   .home-panel__period-full { display: none; }
 }
 
-.feature-card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  min-height: 212px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-xl);
-  padding: 28px;
-  background: transparent;
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-  transition: transform 280ms cubic-bezier(0.22, 0.68, 0.24, 1), box-shadow 280ms ease, border-color 200ms ease;
-}
-
-@media (hover: hover) {
-  .feature-card:hover { transform: translateY(-4px); box-shadow: 0 18px 34px -24px var(--card-shadow); }
-  .feature-card:hover .feature-card__arrow { transform: translateX(5px); }
-}
-.feature-card:active { transform: translateY(-1px); }
-/* ⚠️ .home-hero__cta 는 여기서 뺐다 — 어두운 사진 위라 보라 링이 묻혀 흰 링을 따로 준다(73절). */
-.feature-card:focus-visible, .home-gallery__card:focus-visible,
-.home-gallery__tab:focus-visible, .home-gallery__arrow:focus-visible, .home-gallery__dot:focus-visible,
-.home-foot__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-
-.feature-card__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.feature-card__index { font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.12em; }
-.feature-card__arrow { flex: none; color: var(--accent); font-size: var(--text-body-size); line-height: 1; transition: transform 250ms cubic-bezier(0.22, 0.68, 0.24, 1); }
-.feature-card__title { font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); font-weight: 700; letter-spacing: -0.03em; word-break: keep-all; }
-.feature-card__description { color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; word-break: keep-all; }
-.feature-card__foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: auto; }
-
-.feature-card--mint { background: var(--tone-mint-bg); }
-.feature-card--mint .feature-card__index { color: var(--tone-mint-mark); }
-.feature-card--mint .feature-card__title { color: var(--tone-mint-ink); }
-.feature-card--mint .feature-card__description { color: var(--tone-mint-sub); }
-
-.feature-card__chart { display: flex; align-items: flex-end; gap: 4px; width: 100px; height: 30px; }
-.feature-card__bar { flex: 1; border-radius: 999px; background: var(--tone-mint-bar); }
-.feature-card__bar:nth-child(1) { height: 40%; }
-.feature-card__bar:nth-child(2) { height: 68%; }
-.feature-card__bar:nth-child(3) { height: 50%; }
-.feature-card__bar:nth-child(4) { height: 88%; }
-.feature-card__bar:nth-child(5) { height: 66%; }
+/* ⚠️ .home-hero__cta 는 여기서 뺐다 — 어두운 사진 위라 보라 링이 묻혀 흰 링을 따로 준다(73절).
+   ⚠️⚠️ `.feature-card:focus-visible` 도 뺐다 — **그 카드를 그리는 마크업이 저장소에 없다.**
+      옛 홈의 「기능 카드」였고 홈을 시안대로 다시 지으면서 사라졌다. 여기 있던 선언 20여 개를
+      함께 지웠다(할 일 V6 · 86절). ⚠️ 이 줄은 `.home-gallery__*` 넷이 **함께 쓰는 줄**이라
+      선택자만 빼고 규칙은 남긴다.
+   ⚠️⚠️ **`.home-foot__link:focus-visible` 도 같이 뺐다 — 이것도 죽어 있었다.**
+      지금 푸터에는 링크가 없다(`__brand` `__mark` `__name` `__note` 넷뿐 · `home.ts:1276`).
+      `.feature-card` 와 **같은 커밋대**(`b9051f2` 옛 홈)에서 왔고 시안에도 없다.
+      ⚠️ V6 목록에 없던 것인데 **고치는 줄에 같이 있어 함께 봤다** — 86절에 적었다. */
+.home-gallery__card:focus-visible, .home-gallery__tab:focus-visible,
+.home-gallery__arrow:focus-visible, .home-gallery__dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* ---------- FAQ (시안 G · 76절) ---------- */
 /* ⚠️ 이 구역만 안쪽 상자가 760 중앙이다 — 다른 구역은 1240 이라 왼쪽 가장자리가 안 맞는다.
@@ -6872,7 +6838,7 @@ html.native-shell .deck-toast {
   .gallery-photo--skeleton { animation: none; opacity: 0.75; }
   .photo-dialog__band { transition: none; }
   .photo-dialog__image { transition: none; }
-  .feature-card, .feature-card__arrow, .home-hero__cta, .app-nav__link { transition: none; }
+  .home-hero__cta, .app-nav__link { transition: none; }
   /* ⚠️⚠️ 둘러보기 — 높이 전환을 끄면 탭을 바꿀 때 아래 구역이 **최대 265px 즉시** 움직인다.
      움직임을 줄이라는 뜻에는 맞지만 「미끄러진다」가 「순간이동한다」로 바뀌는 자리라 눈으로 확인했다(79절 6). */
   .home-gallery__viewport, .home-gallery__track, .home-gallery__shot,
@@ -6895,7 +6861,8 @@ html.native-shell .deck-toast {
      전환(220ms)만 끈다. 76절. */
   .home-faq__caret, .home-format { transition: none; }
   /* ⚠️ 중첩한다 — 밖에 두면 `@media (hover: hover)` 밖의 :hover 가 하나 는다.
-     바로 아래 .feature-card 가 같은 방식이다(:6369). */
+     ⚠️ 「바로 아래 .feature-card 가 같은 방식이다」고 적혀 있었는데 **그 아래 규칙을 지웠다**
+        (할 일 V6 · 86절). 지금 같은 방식을 쓰는 자리는 ≤699 상단바 서랍이다. */
   @media (hover: hover) {
     .home-format:hover { transform: none; }
   }
@@ -6910,11 +6877,6 @@ html.native-shell .deck-toast {
   .deck-drawer__thumb--loading { animation: none; opacity: 0.75; }
   /* 도착 페이드도 끈다 — @starting-style 이 준 시작값이 그대로 최종값이 된다. */
   .deck-summary__card, .deck-chart, .deck-tool, .deck-top__card, .deck-stale { transition: none; }
-  .feature-card:active { transform: none; }
-  @media (hover: hover) {
-    .feature-card:hover,
-    .feature-card:hover .feature-card__arrow { transform: none; }
-  }
   .leaderboard-skeleton span { animation: none; }
 }
 
