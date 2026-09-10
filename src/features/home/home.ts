@@ -971,7 +971,7 @@ function performanceTable(data: LeaderboardData): string {
   return `
               <section class="home-perf__detail">
                 <p class="home-perf__box-title">채널별 상세</p>
-                <div class="home-perf__table-wrap">
+                <div class="home-perf__table-wrap" data-perf-table>
                   <table class="home-perf__table">
                     <thead>
                       <tr><th scope="col">채널</th>${METRICS.map((metric) => `<th scope="col">${escapeHtml(metric.label)}</th>`).join("")}</tr>
@@ -981,6 +981,8 @@ function performanceTable(data: LeaderboardData): string {
                     </tbody>
                   </table>
                 </div>
+                <!-- ⚠️ 넘칠 때만 켠다 — 아래 startPerformance 의 관찰자가 hidden 을 푼다. -->
+                <p class="home-perf__scroll-hint" data-perf-hint hidden>← 좌우로 스크롤</p>
               </section>`;
 }
 
@@ -1025,6 +1027,37 @@ function startPerformance(root: HTMLElement): void {
     for (const button of periods) button.setAttribute("aria-pressed", String(Number(button.dataset.perfPeriod) === days));
   };
 
+  /**
+   * 표가 **실제로 넘칠 때만** 「← 좌우로 스크롤」을 켠다.
+   *
+   * ⚠️ 시안은 모바일에서 늘 두라고 하는데, 실측하면 표 자리가 420 을 넘는 폭
+   *    (창 약 508 위)에서는 **다 들어온다.** 거기서 켜면 「안 넘치는데 넘친다」는
+   *    거짓말이 된다 — 80절 「데이터가 없으면 없다고 보인다」와 같은 결이다.
+   */
+  const syncScrollHint = (): void => {
+    const wrap = body.querySelector<HTMLElement>("[data-perf-table]");
+    const hint = body.querySelector<HTMLElement>("[data-perf-hint]");
+    if (!wrap || !hint) return;
+    hint.hidden = wrap.scrollWidth <= wrap.clientWidth + 1;
+  };
+
+  /**
+   * ⚠️⚠️ **폭만 본다** — 높이는 내용이 바뀌면 같이 바뀌므로, 높이까지 보면
+   *    제가 부른 것에 제가 다시 반응한다(⑦ 이 둘러보기에서 세운 규칙 · 함정 43).
+   * ⚠️ 관찰 대상은 **패널 본문**이다 — 표는 기간을 바꿀 때마다 새로 그려져 사라진다.
+   *    본문은 안 사라지므로 다시 붙일 일이 없다.
+   * ⚠️ 부팅 때 홈이 숨어 있으면 폭이 0 이라 힌트가 꺼진 채로 그려지는데,
+   *    화면에 올라오는 순간 폭이 바뀌어 여기가 다시 켠다 — 함정 (43) 이 막는 그 자리다.
+   */
+  let lastBodyWidth = body.clientWidth;
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(() => {
+      if (body.clientWidth === lastBodyWidth) return;
+      lastBodyWidth = body.clientWidth;
+      syncScrollHint();
+    }).observe(body);
+  }
+
   const load = (): void => {
     pending?.abort();
     const controller = new AbortController();
@@ -1036,6 +1069,7 @@ function startPerformance(root: HTMLElement): void {
         if (controller.signal.aborted) return;
         range.textContent = periodRange(data);
         body.innerHTML = performanceBody(data);
+        syncScrollHint();
         loaded = true;
       })
       .catch(() => {
@@ -1217,7 +1251,7 @@ export function mountHome(root: HTMLElement): void {
             <p class="home-panel__title">SNS 채널 반응 분석</p>
             <span class="home-panel__range" data-perf-range></span>
             <div class="home-panel__periods" role="group" aria-label="기간">${PERIOD_OPTIONS.map((option) => `
-              <button class="home-panel__period" type="button" data-perf-period="${option}" aria-pressed="false">최근 ${option}일</button>`).join("")}
+              <button class="home-panel__period" type="button" data-perf-period="${option}" aria-pressed="false"><span class="home-panel__period-full">최근 </span>${option}일</button>`).join("")}
             </div>
             <!-- 시안에 링크 카드가 없어 뺐다. 성과 화면으로 가는 길은 여기 한 줄로 남긴다. -->
             <button class="home-panel__more" type="button" data-screen="dashboard">자세히 →</button>

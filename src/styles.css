@@ -3006,7 +3006,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   list-style: none;
   transition: transform 460ms cubic-bezier(0.22, 0.7, 0.2, 1);
 }
-/* ⚠️ 카드 폭은 258 고정이며 **형식이 바뀌어도 변하지 않는다**(시안). 비율만 갈아 낀다. */
+/* ⚠️ **형식이 바뀌어도 안 변한다**(시안) — 비율만 갈아 낀다. 폭에 따라서는 바뀐다(아래 83절). */
 .home-gallery__item { flex: 0 0 258px; }
 
 .home-gallery__card { display: block; width: 100%; border: 0; padding: 0; background: none; text-align: left; cursor: pointer; }
@@ -3117,6 +3117,8 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 @media (max-width: 1023px) {
   .home-gallery { margin-top: 72px; padding: 72px 0 80px; }
   .home-gallery__title { font-size: var(--text-home-h2-md-size); line-height: var(--text-home-h2-md-leading); }
+  /* 시안이 태블릿에 못 박은 값이다 — 식이 아니라 값이다(README 「반응형 (확정)」). */
+  .home-gallery__item { flex-basis: 244px; }
 }
 
 @media (max-width: 699px) {
@@ -3124,6 +3126,20 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   .home-gallery__title { font-size: var(--text-home-h2-sm-size); line-height: var(--text-home-h2-sm-leading); }
   /* 헤더가 좁아 두 줄이 된다 — 시안대로 화살표를 감추고 손가락으로 민다. */
   .home-gallery__arrows { display: none; }
+  /* ⚠️⚠️ 시안 식 `(vw − 40 − 14) / 1.6` 에 **데스크톱 값으로 상한**을 씌웠다.
+     40 = 좌우 패딩 20×2 · 14 = 좁은 폭 간격 · 1.6 = 「한 장 + 다음 0.6장」이다.
+     ⚠️ **식을 그대로 쓰면 안 된다** — 시안이 모바일을 `~699` 로 정했는데 식은 **390 에서 유도**됐고
+        699 에서 **403px**(데스크톱 258 의 1.56배)이 나온다. 상한이 붙는 지점은 창 약 **500px** 이다.
+     ⚠️ **`100vw` 는 스크롤바를 포함한다.** 시험 브라우저(스크롤바 15px)에서는 peek 이 시안 의도보다
+        조금 크고, **실제 휴대폰에는 스크롤바가 없어 정확히 맞는다.**
+     ⚠️ **`%` 로 스크롤바를 뺄 수 없다** — `flex-basis` 의 `%` 는 **트랙** 폭을 보는데
+        트랙 폭이 내용(=카드 폭)에서 나와 **순환한다.** 그래서 `vw` 다(83절). */
+  .home-gallery__item { flex-basis: min(258px, calc((100vw - 54px) / 1.6)); }
+  /* ⚠️ 시안이 「탭 3개가 모바일 폭을 넘는다」고 걱정한 자리다. **지금 문구로는 전 폭 넘침 0** 이라
+     이것은 **안전망**이다 — 문구가 길어지거나 더 좁은 기기에서 받는다(82절과 같은 결). */
+  .home-gallery__tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .home-gallery__tabs::-webkit-scrollbar { display: none; }
+  .home-gallery__tab { padding: 9px 14px; }
   /* ⚠️ 여기서는 **네이티브 가로 스크롤**이 위치를 맡는다. JS 가 transform 을 꺼 두 벌이 안 싸운다.
      ⚠️ 띠 밖으로 끌어내고 같은 만큼 안쪽 여백을 줘 **다음 카드가 화면 끝에서 살짝 보인다**(peek). */
   .home-gallery__viewport {
@@ -3260,10 +3276,23 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 
 .home-perf__detail { border-top: 1px solid var(--line); padding: 22px 26px 26px; }
 .home-perf__table-wrap { overflow-x: auto; margin-top: 12px; }
-.home-perf__table { width: 100%; border-collapse: collapse; font-size: var(--text-caption-size); font-variant-numeric: tabular-nums; }
+/* ⚠️ `min-width: 420px` 은 시안 값이다 — 좁은 폭에서 **글자를 줄여 억지로 맞추지 말라**는 뜻이고
+   (시안 「주의」), 대신 좌우로 스크롤한다. 열 비율도 시안 `1.6fr repeat(3,1fr)` 를 %로 옮겼다
+   (1.6 / 4.6 = 34.78% · 나머지 21.74%). `table-layout: fixed` 라야 그 비율이 지켜진다. */
+.home-perf__table {
+  width: 100%;
+  min-width: 420px;
+  border-collapse: collapse;
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+  table-layout: fixed;
+}
 .home-perf__table th, .home-perf__table td { border-bottom: 1px solid var(--line); padding: 11px 8px; text-align: right; white-space: nowrap; }
 /* ⚠️ 첫 칸은 **머리행까지** 왼쪽이다 — `[scope="row"]` 로만 잡으면 「채널」 머리만 혼자 오른쪽에 선다. */
-.home-perf__table tr > *:first-child { width: 40%; text-align: left; }
+.home-perf__table tr > *:first-child { width: 34.78%; text-align: left; }
+.home-perf__table tr > *:not(:first-child) { width: 21.74%; }
+/* ⚠️ **넘칠 때만 보인다** — JS 가 켠다. 안 넘치는데 「스크롤하라」고 말하면 거짓말이다(80절과 같은 결). */
+.home-perf__scroll-hint { margin: 8px 0 0; color: var(--faint-mark); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
 .home-perf__table thead th { color: var(--faint); font-weight: 700; }
 .home-perf__table tbody th, .home-perf__table tbody td { color: var(--ink); font-weight: 500; }
 .home-perf__table tr[data-state="total"] th, .home-perf__table tr[data-state="total"] td { border-bottom: 0; font-weight: 700; }
@@ -3301,10 +3330,14 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   .home-perf__grid { padding: 14px 16px 16px; }
   .home-perf__box { padding: 14px; }
   .home-perf__bars { min-height: 150px; gap: 5px; }
-  .home-perf__ring { width: 72px; height: 72px; }
-  .home-perf__ring::after { inset: 15px; }
+  /* 시안 모바일 — 지름 74 · 중앙 흰 원 42 (74 − 16×2 = 42). */
+  .home-perf__ring { width: 74px; height: 74px; }
+  .home-perf__ring::after { inset: 16px; }
   .home-perf__detail { padding: 16px; }
-  .home-perf__table tr > *:first-child { width: auto; }
+  /* ⚠️ 열 비율은 좁은 폭에서도 그대로 둔다 — `min-width: 420` 이 받고 좌우로 스크롤한다. */
+  /* ⚠️ 「최근 」을 감춘다 — 시안이 모바일에서 `7일`/`14일`/`30일` 로 줄이라고 한다.
+     JS·matchMedia 없이 CSS 로만 갈린다. 값은 `data-perf-period` 가 들고 있어 글자와 무관하다. */
+  .home-panel__period-full { display: none; }
 }
 
 .feature-card {
