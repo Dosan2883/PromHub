@@ -1,8 +1,7 @@
-import type { AudioGuide, TourismDataPage, TourismPhoto, TourismPlaceDetail } from "./types.js";
+import type { TourismDataPage, TourismPhoto, TourismPlaceDetail } from "./types.js";
 import { matchingPlace, placeKeyword, type TourismSearchItem } from "./tourism-place-match.js";
 
 const PHOTO_API_BASE = "https://apis.data.go.kr/B551011/PhotoGalleryService1";
-const AUDIO_API_BASE = "https://apis.data.go.kr/B551011/Odii";
 const TOURISM_INFO_API_BASE = "https://apis.data.go.kr/B551011/KorService2";
 
 type TourApiEnvelope = {
@@ -35,18 +34,6 @@ type PhotoApiItem = {
   galPhotographer?: unknown;
 };
 
-type AudioApiItem = {
-  tid?: unknown;
-  stid?: unknown;
-  stlid?: unknown;
-  title?: unknown;
-  audioTitle?: unknown;
-  script?: unknown;
-  playTime?: unknown;
-  audioUrl?: unknown;
-  imageUrl?: unknown;
-  langCode?: unknown;
-};
 
 export class TourismDataError extends Error {
   constructor(message: string, readonly statusCode: number = 502) {
@@ -286,54 +273,6 @@ export async function fetchTourismPhotos(input: {
   return pageResult(body, input.limit, photos);
 }
 
-export async function fetchAudioGuides(input: {
-  page: number;
-  limit: number;
-  region?: string;
-  keyword?: string;
-}): Promise<TourismDataPage<AudioGuide>> {
-  const keyword = searchKeyword(input.region, input.keyword);
-  const endpoint = keyword ? "storySearchList" : "storyBasedList";
-  const { body } = await requestTourApi(
-    AUDIO_API_BASE,
-    endpoint,
-    process.env.TOURISM_AUDIO_API_KEY,
-    {
-      pageNo: input.page,
-      numOfRows: input.limit,
-      langCode: "ko",
-      keyword,
-    },
-    "한국관광공사 오디오 가이드",
-  );
-
-  const audioGuides = itemArray(typeof body.items === "object" ? body.items.item : undefined)
-    .map((raw): AudioGuide | undefined => {
-      const item = raw as AudioApiItem;
-      const id = text(item.stlid) || text(item.stid);
-      const attractionId = text(item.tid);
-      const title = text(item.title);
-      const audioTitle = text(item.audioTitle);
-      const audioUrl = secureMediaUrl(item.audioUrl);
-      if (!id || !title || !audioTitle || !audioUrl) return undefined;
-      const playTime = text(item.playTime);
-      const imageUrl = secureMediaUrl(item.imageUrl);
-      return {
-        id,
-        attractionId,
-        title,
-        audioTitle,
-        script: text(item.script),
-        audioUrl,
-        language: text(item.langCode) || "ko",
-        ...(playTime ? { playTime } : {}),
-        ...(imageUrl ? { imageUrl } : {}),
-      };
-    })
-    .filter((guide): guide is AudioGuide => Boolean(guide));
-
-  return pageResult(body, input.limit, audioGuides);
-}
 
 export async function fetchTourismPlace(input: {
   title: string;

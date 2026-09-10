@@ -6,17 +6,6 @@ export type TourismPhoto = {
   photographer?: string;
 };
 
-export type AudioGuide = {
-  id: string;
-  attractionId: string;
-  title: string;
-  audioTitle: string;
-  script: string;
-  playTime?: string;
-  audioUrl: string;
-  imageUrl?: string;
-  language: string;
-};
 
 export type TourismPlaceDetail = {
   contentId: string;

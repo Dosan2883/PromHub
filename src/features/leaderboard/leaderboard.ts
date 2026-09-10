@@ -277,7 +277,6 @@ function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: Leaderb
     <main class="leaderboard" aria-labelledby="leaderboard-title">
       <header class="leaderboard-head">
         <div>
-          <p class="leaderboard-eyebrow">PERFORMANCE LEADERBOARD</p>
           <h1 id="leaderboard-title">채널 성과를 한눈에</h1>
           <p class="leaderboard-head__lead">SNS 전체 반응과 배포한 글의 성과를 날짜별로 비교합니다.</p>
         </div>
@@ -328,7 +327,6 @@ function renderLoading(root: HTMLElement): void {
   closePostDialog(root);
   root.innerHTML = `
     <main class="leaderboard leaderboard--loading" aria-busy="true" aria-labelledby="leaderboard-loading-title">
-      <p class="leaderboard-eyebrow">PERFORMANCE LEADERBOARD</p>
       <h1 id="leaderboard-loading-title">성과 데이터를 모으고 있습니다</h1>
       <div class="leaderboard-skeleton" role="status" aria-live="polite">
         <span></span><span></span><span></span><span class="leaderboard-skeleton__chart"></span>

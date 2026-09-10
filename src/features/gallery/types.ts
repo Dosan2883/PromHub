@@ -36,24 +36,6 @@ export type PhotoPage = {
   totalItems: number;
 };
 
-export type AudioGuide = {
-  id: string;
-  attractionId: string;
-  title: string;
-  audioTitle: string;
-  script: string;
-  playTime?: string;
-  audioUrl: string;
-  imageUrl?: string;
-  language: string;
-};
-
-export type AudioGuidePage = {
-  audioGuides: AudioGuide[];
-  page: number;
-  totalPages: number;
-  totalItems: number;
-};
 
 export type TourismPlaceDetail = {
   contentId: string;
@@ -77,7 +59,6 @@ export type TourismPhotoStatus = {
 
 export type TourismDataConfig = {
   photo: { provider: string; ready: boolean };
-  audio: { provider: string; ready: boolean };
   place?: { provider: string; ready: boolean };
   map?: { provider: string; ready: boolean; ncpKeyId?: string };
 };

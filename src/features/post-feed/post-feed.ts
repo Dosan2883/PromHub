@@ -44,7 +44,7 @@ const SEARCH_FIELDS: Array<[string, string]> = [
 ];
 
 /** 한 페이지에 몇 개를 볼지. 서버 상한(100) 안에서 고른다. */
-const PAGE_SIZES = [10, 20, 30, 40, 50];
+const PAGE_SIZES = [12, 18, 24, 30];
 
 const SEARCH_PLACEHOLDERS: Record<string, string> = {
   // 고르는 칸에 적힌 말과 맞춘다. 「지역」은 촬영지인지 소속인지 갈려서 쓰지 않기로 한 말이다.

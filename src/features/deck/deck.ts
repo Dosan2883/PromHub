@@ -152,6 +152,14 @@ const MAX_SELECTED = 10;
 /** 서랍 격자 스켈레톤 칸 수. 한 화면에 들어오는 6칸을 채운다. */
 const DRAWER_SKELETON = 6;
 
+/**
+ * 서랍 한 쪽에 보여 줄 사진 수.
+ *
+ * ⚠️ 더 받아 뒤에 붙이지 않는다. 붙이면 서랍 칸이 계속 길어져 아래가 화면 밖으로 나간다.
+ *    쪽을 넘겨서 보는 쪽이 칸 높이가 일정하다.
+ */
+const DRAWER_PAGE_SIZE = 14;
+
 const todayFormatter = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
 
 /**
@@ -176,9 +184,15 @@ type DeckState =
 
 /** 서랍은 자기 데이터를 따로 든다 — 성과 데이터와 섞지 않는다. */
 type DrawerState =
-  | { kind: "loading" }
+  /**
+   * photos 는 **앞서 보고 있던** 사진이다. 지역을 바꿀 때 화면을 뼈대로 비우지 않고
+   * 앞 사진을 흐리게 남겨 둔 채 새것으로 갈아 끼우기 위해 들고 간다 —
+   * 비웠다 채우면 매번 뼈대가 한 번 번쩍인다. 첫 열림에는 앞 사진이 없어 뼈대가 나온다.
+   */
+  | { kind: "loading"; photos?: Photo[] }
   | { kind: "error"; message: string }
-  | { kind: "ready"; photos: Photo[] };
+  /** page·totalPages 로 화살표를 그린다. 한 쪽에 DRAWER_PAGE_SIZE 장씩 보여 준다. */
+  | { kind: "ready"; photos: Photo[]; page: number; totalPages: number };
 
 function escapeHtml(value: string): string {
   const element = document.createElement("span");
@@ -678,6 +692,14 @@ function thumbMarkup(photo: Photo, order: number): string {
 
 function drawerBodyMarkup(state: DrawerState, selected: Photo[], region: string, keyword: string): string {
   if (state.kind === "loading") {
+    // 앞서 보던 사진이 있으면 그것을 흐리게 남긴다. 누를 수는 없게 해 둔다 —
+    // 곧 사라질 사진을 고르면 새 목록에 그 사진이 없어 선택만 남는다.
+    if (state.photos?.length) {
+      const pendingOrder = new Map(selected.map((photo, index) => [photo.id, index + 1]));
+      return `<div class="deck-drawer__grid deck-drawer__grid--pending" aria-busy="true">${
+        state.photos.map((photo) => thumbMarkup(photo, pendingOrder.get(photo.id) ?? 0)).join("")}
+        </div>`;
+    }
     return `<div class="deck-drawer__grid" aria-hidden="true">${Array.from({ length: DRAWER_SKELETON }, () => `
           <span class="deck-drawer__thumb deck-drawer__thumb--loading"></span>`).join("")}
         </div>`;
@@ -691,7 +713,7 @@ function drawerBodyMarkup(state: DrawerState, selected: Photo[], region: string,
           <button class="deck-drawer__notice-action" type="button" data-action="drawer-reload">다시 시도</button>
         </div>`;
   }
-  if (state.photos.length === 0) {
+  if (state.kind === "ready" && state.photos.length === 0) {
     // 문구는 사진첩 본 화면의 빈 상태와 같은 규칙으로 만든다 — 조건을 되짚어 준다.
     const conditions = [region === ALL_REGIONS ? "" : `'${region}'`, keyword ? `'${keyword}'` : ""].filter(Boolean);
     const hint = conditions.length > 0
@@ -705,8 +727,22 @@ function drawerBodyMarkup(state: DrawerState, selected: Photo[], region: string,
         </div>`;
   }
   const order = new Map(selected.map((photo, index) => [photo.id, index + 1]));
+  // 한 쪽뿐이면 넘길 곳이 없어 화살표를 아예 안 그린다.
+  const pager = state.totalPages > 1 ? `
+        <div class="deck-drawer__pager">
+          <button class="deck-drawer__page-arrow" type="button" data-action="drawer-prev"
+            aria-label="앞 쪽 사진"${state.page <= 1 ? " disabled" : ""}>←</button>
+          <label class="deck-drawer__page-jump">
+            <span class="deck-drawer__page-label">쪽</span>
+            <input class="deck-drawer__page-input" type="text" inputmode="numeric"
+              data-drawer-page value="${state.page}" aria-label="쪽 번호 (전체 ${state.totalPages}쪽)" />
+          </label>
+          <span class="deck-drawer__page-count">/ ${state.totalPages}</span>
+          <button class="deck-drawer__page-arrow" type="button" data-action="drawer-next"
+            aria-label="다음 쪽 사진"${state.page >= state.totalPages ? " disabled" : ""}>→</button>
+        </div>` : "";
   return `<div class="deck-drawer__grid">${state.photos.map((photo) => thumbMarkup(photo, order.get(photo.id) ?? 0)).join("")}
-        </div>`;
+        </div>${pager}`;
 }
 
 function drawerMarkup(state: DrawerState, selected: Photo[], region: string, keyword: string): string {
@@ -1366,36 +1402,149 @@ export function mountDeck(root: HTMLElement): void {
     if (before?.model !== model) showToast(`모델을 ${model} 로 바꿨습니다`, { slot, before });
   });
 
+  /**
+   * 마지막으로 화면에 그려 둔 값. 무엇이 달라졌는지 알아야 바뀐 쪽만 다시 그릴 수 있다.
+   * 첫 render 는 전부 다르므로 통째로 그려진다.
+   */
+  let shown: {
+    state: DeckState; periodDays: number; metric: LeaderboardMetric;
+    staleDismissedKey: string | null; drawerOpen: boolean;
+    drawer: DrawerState; selected: Photo[]; drawerRegion: string; drawerKeyword: string;
+  } = {
+    state: { kind: "loading" }, periodDays: -1, metric: "views",
+    staleDismissedKey: " ", drawerOpen: !drawerOpen,
+    drawer: { kind: "loading" }, selected: [], drawerRegion: " ", drawerKeyword: " ",
+  };
+
+  /**
+   * 고른 것만 달라졌을 때 격자를 그대로 두고 표시만 고친다.
+   *
+   * ⚠️ 다시 그리면 <img> 가 전부 새 요소가 된다. loading="lazy" 라 새로 붙은 그림은
+   *    비어 있는 상태로 시작해 한 번 번쩍인다 — 사진을 고를 때마다 서랍이 깜빡이던 원인이다.
+   */
+  const applySelection = (panel: HTMLElement): void => {
+    const order = new Map(selected.map((photo, index) => [photo.id, index + 1]));
+    for (const thumb of panel.querySelectorAll<HTMLElement>(".deck-drawer__thumb[data-photo-id]")) {
+      const rank = order.get(thumb.dataset.photoId ?? "") ?? 0;
+      const on = rank > 0;
+      thumb.dataset.selected = String(on);
+      thumb.setAttribute("aria-pressed", String(on));
+      thumb.querySelector(".deck-drawer__veil")?.remove();
+      thumb.querySelector(".deck-drawer__order")?.remove();
+      if (!on) continue;
+      const name = thumb.querySelector(".deck-drawer__name");
+      const veil = document.createElement("span");
+      veil.className = "deck-drawer__veil";
+      veil.setAttribute("aria-hidden", "true");
+      const badge = document.createElement("span");
+      badge.className = "deck-drawer__order";
+      badge.setAttribute("aria-hidden", "true");
+      badge.textContent = String(rank);
+      thumb.insertBefore(veil, name);
+      thumb.insertBefore(badge, name);
+    }
+
+    // 고른 장수를 말하는 자리 셋도 함께 고친다. 격자만 고치면 숫자가 옛것으로 남는다.
+    const count = selected.length;
+    const eyebrow = panel.querySelector(".deck-drawer__eyebrow");
+    if (eyebrow) eyebrow.textContent = `DRAWER · 사진첩${count > 0 ? ` · 선택 ${count}장 / 최대 ${MAX_SELECTED}장` : ""}`;
+    const submit = panel.querySelector<HTMLButtonElement>(".deck-drawer__submit");
+    if (submit) {
+      submit.disabled = count === 0;
+      submit.textContent = count === 0 ? "사진을 먼저 고르세요" : `${count}장으로 홍보물 만들기`;
+    }
+    const hint = panel.querySelector(".deck-drawer__hint");
+    if (hint) {
+      hint.textContent = count === 0
+        ? `한 번에 ${MAX_SELECTED}장까지 담을 수 있습니다.`
+        : `다시 누르면 담기가 풀립니다. 최대 ${MAX_SELECTED}장.`;
+    }
+  };
+
   const render = (): void => {
     // ⚠️ 아래 innerHTML 이 열린 상세 다이얼로그를 함께 지운다. 계기(폭 800 경계 ·
     //    auth-changed · model-changed)마다 막지 않고 여기서 한 번 막는다 —
     //    원인은 「다시 그리면 사라진다」이므로 다시 그리는 자리가 맞고, 계기가
     //    하나 더 늘어도 저절로 덮인다. 열린 것이 없으면 아무 일도 없다.
-    closePostDialog(root);
-    // ⚠️ 시트는 root 밖이라 innerHTML 이 안 지운다. 그래서 여기서 명시로 닫는다.
-    //    카드가 새 요소가 되어 시트가 붙어 있던 자리가 사라지기 때문이다.
-    //    model-changed 가 이 시트에서 날아올 계기라 특히 중요하다 — 고르면 닫힌다.
-    closeSheet();
+    // ⚠️ 본문을 갈아 끼울 때만 닫는다. 서랍만 바뀌는 render 에서도 닫으면,
+    //    사진을 고를 때마다 열어 둔 상세가 함께 닫힌다.
+    if (shown.state !== state || shown.periodDays !== periodDays || shown.metric !== metric
+      || shown.staleDismissedKey !== staleDismissedKey) {
+      closePostDialog(root);
+      closeSheet();
+    }
 
-    // 서랍은 상태가 바뀔 때마다 통째로 다시 그린다. 검색칸도 새 요소가 되므로
-    // 엔터로 검색하면 커서가 빠진다. 치던 자리까지 되살린다.
-    // 서랍을 닫는 render 는 검색칸이 사라지므로 next 가 없어 저절로 건너뛴다.
+    // 서랍을 다시 그리면 입력칸도 새 요소가 된다. 엔터를 누른 칸에 커서를 되돌려 놓는다 —
+    // 검색칸과 쪽 번호칸이 같은 처지라 어느 쪽이든 살린다.
+    // 서랍을 닫는 render 는 그 칸이 사라지므로 next 가 없어 저절로 건너뛴다.
     const live = document.activeElement;
-    const keepSearch = live instanceof HTMLInputElement && live.matches("[data-drawer-search]");
-    const caret = keepSearch ? live.selectionStart : null;
+    const keptField = live instanceof HTMLInputElement
+      && (live.matches("[data-drawer-search]") ? "[data-drawer-search]"
+        : live.matches("[data-drawer-page]") ? "[data-drawer-page]" : "");
+    const caret = keptField ? (live as HTMLInputElement).selectionStart : null;
 
-    root.innerHTML = `
+    /**
+     * ⚠️ 바뀐 쪽만 다시 그린다.
+     *
+     * 예전에는 무엇이 바뀌든 본문과 서랍을 **둘 다** 새로 그렸다. 그래서 사진 한 장을
+     * 고르거나 지역을 누를 때마다 총 조회수·총 좋아요 카드와 차트까지 새 요소가 되어
+     * 화면 전체가 깜빡였다. selected 는 서랍만 쓰는 값이라 본문은 건드릴 이유가 없다.
+     */
+    /**
+     * ⚠️ drawerOpen 은 넣지 않는다. 서랍을 여닫아도 본문 마크업은 같다 —
+     *    본문 padding 과 요약 글자 크기는 `.deck:has(.deck__drawer:not([hidden]))` 가 맡고,
+     *    단추의 aria-expanded 는 applyDrawer 가 직접 고친다.
+     *    넣어 두면 서랍을 열 때마다 본문이 통째로 새로 그려져 요약 카드가 깜빡인다.
+     */
+    const bodyDirty = shown.state !== state
+      || shown.periodDays !== periodDays
+      || shown.metric !== metric
+      || shown.staleDismissedKey !== staleDismissedKey;
+    const drawerDirty = shown.drawer !== drawer
+      || shown.selected !== selected
+      || shown.drawerRegion !== drawerRegion
+      || shown.drawerKeyword !== drawerKeyword;
+    /** 고른 것만 달라졌으면 격자를 새로 만들지 않는다 — 새 <img> 는 다시 그려져 깜빡인다. */
+    const onlySelectionChanged = drawerDirty
+      && shown.drawer === drawer
+      && shown.drawerRegion === drawerRegion
+      && shown.drawerKeyword === drawerKeyword;
+    const bodyHtml = `${headMarkup(periodDays, state, drawerOpen)}${
+      state.kind === "ready" && staleKey(state.data) !== staleDismissedKey ? staleMarkup(state.data) : ""}${summaryMarkup(state, metric)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}`;
+    const drawerHtml = drawerMarkup(drawer, selected, drawerRegion, drawerKeyword);
+
+    /**
+     * ⚠️ 서랍 요소는 살려 두고 **안쪽만** 갈아 끼운다.
+     *
+     * root.innerHTML 로 통째로 다시 그리면 서랍이 매번 **새 요소**가 된다. 새 요소는
+     * 브라우저가 「막 나타난 것」으로 보아 @starting-style 을 다시 태우므로,
+     * 이미 열려 있던 서랍이 옆에서 또 미끄러져 들어온다 — 지역 칩을 한 번 누르면
+     * loadPhotos 가 render 를 두 번(불러오는 중 · 다 받음) 부르니 **두 번 열린다**.
+     * 요소가 살아 있으면 @starting-style 은 진짜로 열 때(hidden 이 풀릴 때)만 돈다.
+     *
+     * applyDrawer 의 주석이 예고한 「요소가 살아남아야 한다」가 여기다.
+     */
+    const body = root.querySelector<HTMLElement>(".deck__body");
+    const panel = root.querySelector<HTMLElement>(".deck__drawer");
+    if (body && panel) {
+      if (bodyDirty) body.innerHTML = bodyHtml;
+      if (onlySelectionChanged) applySelection(panel);
+      else if (drawerDirty) panel.innerHTML = drawerHtml;
+      panel.hidden = !drawerOpen;
+    } else {
+      root.innerHTML = `
       <div class="deck">
-        <div class="deck__body">${headMarkup(periodDays, state, drawerOpen)}${
-          state.kind === "ready" && staleKey(state.data) !== staleDismissedKey ? staleMarkup(state.data) : ""}${summaryMarkup(state, metric)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}
+        <div class="deck__body">${bodyHtml}
         </div>
-        <aside class="deck__drawer"${drawerOpen ? "" : " hidden"} aria-label="사진첩">${
-          drawerMarkup(drawer, selected, drawerRegion, drawerKeyword)}
+        <aside class="deck__drawer"${drawerOpen ? "" : " hidden"} aria-label="사진첩">${drawerHtml}
         </aside>
       </div>`;
+    }
 
-    if (!keepSearch) return;
-    const next = root.querySelector<HTMLInputElement>("[data-drawer-search]");
+    shown = { state, periodDays, metric, staleDismissedKey, drawerOpen, drawer, selected, drawerRegion, drawerKeyword };
+
+    if (!keptField) return;
+    const next = root.querySelector<HTMLInputElement>(keptField);
     if (!next) return;
     next.focus();
     if (caret !== null) next.setSelectionRange(caret, caret);
@@ -1442,21 +1591,23 @@ export function mountDeck(root: HTMLElement): void {
     render();
   };
 
-  const loadPhotos = async (): Promise<void> => {
+  const loadPhotos = async (page = 1): Promise<void> => {
     drawerPending?.abort();
     const controller = new AbortController();
     drawerPending = controller;
-    drawer = { kind: "loading" };
+    // 보고 있던 사진을 넘겨 준다 — 지역을 바꾸는 동안 화면이 비지 않는다.
+    drawer = { kind: "loading", photos: drawer.kind === "ready" ? drawer.photos : undefined };
     render();
     try {
       // 칩에 보이는 이름과 검색에 보낼 이름이 다른 곳이 있다 — 「충북」은 「충청북도」라야 잡힌다.
       const regionQuery = drawerRegionQuery(drawerRegion);
-      const page = await fetchPhotos(1, {
+      const loaded = await fetchPhotos(Math.max(1, page), {
         ...(regionQuery ? { region: regionQuery } : {}),
         ...(drawerKeyword ? { keyword: drawerKeyword } : {}),
+        limit: DRAWER_PAGE_SIZE,
       }, controller.signal);
       if (controller.signal.aborted) return;
-      drawer = { kind: "ready", photos: page.photos };
+      drawer = { kind: "ready", photos: loaded.photos, page: loaded.page, totalPages: loaded.totalPages };
     } catch (error) {
       if (controller.signal.aborted) return;
       drawer = { kind: "error", message: error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다." };
@@ -1477,7 +1628,7 @@ export function mountDeck(root: HTMLElement): void {
     if (drawer.kind !== "ready") return;
     const remaining = drawer.photos.filter((item) => item.id !== photoId);
     if (remaining.length === drawer.photos.length) return;
-    drawer = { kind: "ready", photos: remaining };
+    drawer = { kind: "ready", photos: remaining, page: drawer.page, totalPages: drawer.totalPages };
     // 담아 둔 것이면 함께 뺀다. 안 빼면 화면에서 사라진 사진이 홍보물로 넘어간다.
     selected = selected.filter((item) => item.id !== photoId);
     render();
@@ -1549,6 +1700,12 @@ export function mountDeck(root: HTMLElement): void {
       closeSheet();
       forgetTypedKey();
       hideToast();
+      // ⚠️ 서랍도 닫는다. 안 닫으면 열어 둔 채 딴 화면에 갔다 돌아왔을 때
+      //    누르지도 않았는데 사진첩이 펼쳐진 채로 맞이한다 — 「왜 저절로 뜨지」가 된다.
+      if (drawerOpen) {
+        drawerOpen = false;
+        applyDrawer();
+      }
       return;
     }
     queueMicrotask(loadIfOnDeck);
@@ -1754,6 +1911,13 @@ export function mountDeck(root: HTMLElement): void {
       return;
     }
 
+    const pageArrow = target.closest<HTMLElement>('[data-action="drawer-prev"], [data-action="drawer-next"]');
+    if (pageArrow) {
+      const step = pageArrow.dataset.action === "drawer-next" ? 1 : -1;
+      if (drawer.kind === "ready") void loadPhotos(drawer.page + step);
+      return;
+    }
+
     const chip = target.closest<HTMLElement>(".deck-drawer__chip[data-region]");
     if (chip) {
       drawerRegion = chip.dataset.region ?? ALL_REGIONS;
@@ -1880,13 +2044,34 @@ export function mountDeck(root: HTMLElement): void {
     void load();
   });
 
-  // 검색은 엔터로만 건다. 글자마다 부르면 12장을 받아 오는 요청이 줄줄이 쌓인다.
+  // 검색은 엔터로만 건다. 글자마다 부르면 사진을 받아 오는 요청이 줄줄이 쌓인다.
   root.addEventListener("keydown", (event) => {
     const target = event.target;
-    if (!(target instanceof HTMLInputElement) || !target.matches("[data-drawer-search]")) return;
-    if (event.key !== "Enter") return;
-    event.preventDefault();
-    drawerKeyword = target.value.trim();
-    void loadPhotos();
+    if (!(target instanceof HTMLInputElement)) return;
+
+    if (target.matches("[data-drawer-search]")) {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      drawerKeyword = target.value.trim();
+      void loadPhotos();
+      return;
+    }
+
+    // 쪽 번호도 엔터로만 간다. 치는 도중의 「4」로 4쪽을 부르면 40쪽을 치다 말고 끌려간다.
+    if (target.matches("[data-drawer-page]")) {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      if (drawer.kind !== "ready") return;
+      const asked = Number(target.value.replace(/[^0-9]/g, ""));
+      // ⚠️ 범위 밖이면 끝 쪽으로 당긴다. 없는 쪽을 부르면 빈 화면이 돌아온다.
+      const wanted = Math.min(Math.max(1, asked || 1), drawer.totalPages);
+      if (wanted === drawer.page) {
+        // 갈 곳이 같으면 다시 부르지 않는다. 대신 칸을 지금 쪽으로 되돌려 놓는다 —
+        // 「999」를 치고 엔터를 눌렀는데 칸에 999 가 남으면 그 쪽에 있는 줄로 읽는다.
+        target.value = String(drawer.page);
+        return;
+      }
+      void loadPhotos(wanted);
+    }
   });
 }
