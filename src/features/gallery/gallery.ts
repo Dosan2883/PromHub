@@ -1,12 +1,10 @@
 import {
-  fetchAudioGuides,
   fetchPhotos,
   fetchTourismDataConfig,
   fetchTourismPhotoStatus,
   fetchTourismPlace,
 } from "./gallery-api";
 import type {
-  AudioGuide,
   GalleryAuthDetail,
   Photo,
   StudioPhotoSelection,
@@ -175,8 +173,16 @@ type GalleryRow = {
   partial: boolean;
 };
 
-type LoadMode = "replace" | "append";
-type DataMode = "photo" | "audio";
+/**
+ * 쪽 단추를 한 번에 몇 개 보일지.
+ *
+ * ⚠️ 《 》는 이 묶음 단위로 건너뛴다 — 1~10 을 보고 있으면 》가 11쪽으로 간다.
+ *    쪽이 수백이라 한 칸씩 가는 화살표만으로는 뒤쪽에 닿을 수 없다.
+ */
+const PAGE_WINDOW = 10;
+
+/** 한 쪽에 몇 장을 볼지. 홍보물 피드의 「한 페이지에」와 같은 성격이다. */
+const GALLERY_PAGE_SIZES = [10, 15, 20, 25, 30];
 
 /** 센터 크롭으로 남는 영역. 네 값 모두 원본 대비 % 단위다. */
 type CropRect = { left: number; top: number; width: number; height: number };
@@ -468,11 +474,11 @@ function galleryRow(row: GalleryRow): string {
         </div>`;
 }
 
-function skeletonState(mode: DataMode): string {
+function skeletonState(): string {
   return `
       <div class="gallery-skeleton" role="status" aria-live="polite">
-        <span class="gallery-skeleton__label">${mode === "photo" ? "관광사진" : "오디오 가이드"}를 불러오는 중…</span>
-        ${mode === "photo" ? SKELETON_ROWS.map((row) => {
+        <span class="gallery-skeleton__label">관광사진을 불러오는 중…</span>
+        ${SKELETON_ROWS.map((row) => {
     const ratioSum = row.ratios.reduce((total, ratio) => total + ratio, 0);
     return `
         <div class="gallery-row" style="--row-height: ${row.height}px;">${row.ratios
@@ -480,15 +486,15 @@ function skeletonState(mode: DataMode): string {
           <span class="gallery-photo gallery-photo--skeleton" style="--photo-ratio: ${ratio}; --photo-grow: ${(ratio / ratioSum).toFixed(4)};"></span>`)
       .join("")}
         </div>`;
-  }).join("") : Array.from({ length: 4 }, () => '<span class="gallery-audio-card gallery-audio-card--skeleton"></span>').join("")}
+  }).join("")}
       </div>`;
 }
 
-function emptyState(region: string, keyword: string, mode: DataMode): string {
+function emptyState(region: string, keyword: string): string {
   const conditions = [region === ALL_REGIONS ? "" : `'${region}'`, keyword ? `'${keyword}'` : ""].filter(Boolean);
   const hint = conditions.length > 0
-    ? `${conditions.join(" · ")} 조건에 맞는 ${mode === "photo" ? "사진을" : "오디오 가이드를"} 찾지 못했습니다. 검색어를 지우거나 다른 지역을 선택해 보세요.`
-    : `불러올 ${mode === "photo" ? "사진" : "오디오 가이드"}가 아직 없습니다. 잠시 뒤 다시 확인해 주세요.`;
+    ? `${conditions.join(" · ")} 조건에 맞는 사진을 찾지 못했습니다. 검색어를 지우거나 다른 지역을 선택해 보세요.`
+    : `불러올 사진이 아직 없습니다. 잠시 뒤 다시 확인해 주세요.`;
 
   return `
       <div class="gallery-empty" role="status">
@@ -498,57 +504,15 @@ function emptyState(region: string, keyword: string, mode: DataMode): string {
       </div>`;
 }
 
-function errorState(error: unknown, mode: DataMode): string {
+function errorState(error: unknown): string {
   const message = error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다.";
   return `
       <div class="gallery-error" role="alert">
         <p class="gallery-error__label">CONNECTION ERROR</p>
-        <p class="gallery-error__title">${mode === "photo" ? "사진을" : "오디오 가이드를"} 불러올 수 없습니다</p>
+        <p class="gallery-error__title">사진을 불러올 수 없습니다</p>
         <p class="gallery-error__message">${escapeHtml(message)}</p>
         <button class="refresh-button" type="button" data-action="retry">다시 시도</button>
       </div>`;
-}
-
-function audioGuideCard(guide: AudioGuide): string {
-  const audioUrl = safeMediaUrl(guide.audioUrl);
-  const imageUrl = safeMediaUrl(guide.imageUrl);
-  return `
-        <article class="gallery-audio-card">
-          <div class="gallery-audio-card__visual">
-            ${imageUrl
-    ? `<img class="gallery-audio-card__image" src="${escapeHtml(imageUrl)}" alt="" loading="lazy" />`
-    : '<span class="gallery-audio-card__mark" aria-hidden="true">ODII</span>'}
-          </div>
-          <div class="gallery-audio-card__body">
-            <p class="gallery-audio-card__place">${escapeHtml(guide.title)}</p>
-            <h2 class="gallery-audio-card__title">${escapeHtml(guide.audioTitle)}</h2>
-            <p class="gallery-audio-card__meta">${escapeHtml(guide.playTime || "재생 시간 미제공")} · ${escapeHtml(guide.language.toUpperCase())}</p>
-            ${audioUrl
-    ? `<audio class="gallery-audio-card__player" controls preload="none" src="${escapeHtml(audioUrl)}">오디오 재생을 지원하지 않는 브라우저입니다.</audio>`
-    : '<p class="gallery-audio-card__unavailable" role="status">재생 가능한 음원 주소가 없습니다.</p>'}
-            ${guide.script
-    ? `<details class="gallery-audio-card__script"><summary>해설 대본 보기</summary><p>${escapeHtml(guide.script)}</p></details>`
-    : ""}
-          </div>
-        </article>`;
-}
-
-function audioGuideList(guides: AudioGuide[]): string {
-  return `<div class="gallery-audio-list">${guides.map(audioGuideCard).join("")}</div>`;
-}
-
-function providerState(config: TourismDataConfig | undefined): string {
-  const photoReady = config?.photo.ready ?? false;
-  const audioReady = config?.audio.ready ?? false;
-  const placeReady = config?.place?.ready ?? false;
-  const mapReady = config?.map?.ready ?? false;
-  return `
-        <div class="gallery-providers" aria-label="한국관광공사 API 연결 상태">
-          <span class="gallery-provider" data-ready="${photoReady}">관광사진 ${photoReady ? "연결됨" : "키 필요"}</span>
-          <span class="gallery-provider" data-ready="${audioReady}">오디오 가이드 ${audioReady ? "연결됨" : "키 필요"}</span>
-          <span class="gallery-provider" data-ready="${placeReady}">관광지 상세 ${placeReady ? "연결됨" : "키 필요"}</span>
-          <span class="gallery-provider" data-ready="${mapReady}">네이버 지도 ${mapReady ? "연결됨" : "키 필요"}</span>
-        </div>`;
 }
 
 function placeDetailsMarkup(place: TourismPlaceDetail): string {
@@ -950,7 +914,6 @@ function shell(): string {
     <section class="gallery" aria-labelledby="gallery-title">
       <header class="gallery__head">
         <div>
-          <p class="gallery__eyebrow">KTO OPEN API</p>
           <h1 class="gallery__title" id="gallery-title">관광 데이터</h1>
         </div>
         <form class="gallery-search" role="search">
@@ -965,13 +928,6 @@ function shell(): string {
           <span class="gallery-search__hint" aria-hidden="true">SEARCH</span>
         </form>
       </header>
-      <div class="gallery__source">
-        <div class="gallery-tabs" role="tablist" aria-label="관광 데이터 종류">
-          <button class="gallery-tab" type="button" role="tab" data-mode="photo" data-active="true" aria-selected="true">관광사진</button>
-          <button class="gallery-tab" type="button" role="tab" data-mode="audio" data-active="false" aria-selected="false">오디오 가이드</button>
-        </div>
-        <div class="gallery__provider-state">${providerState(undefined)}</div>
-      </div>
       <div class="gallery__filters">
         <div class="gallery-chips" role="group" aria-label="시/도 선택">
           <button class="gallery-chip" type="button" data-region="${escapeHtml(ALL_REGIONS)}" data-active="true" aria-pressed="true">${escapeHtml(ALL_REGIONS)}</button>${GALLERY_REGIONS.map((region) => `
@@ -979,7 +935,18 @@ function shell(): string {
         </div>
         <!-- 개수는 모든 필터가 적용된 결과라, 시/도·시/군/구 줄을 모두 지난 뒤에 둔다. -->
         <div class="gallery-chips gallery-chips--district" role="group" aria-label="시/군/구 선택" hidden></div>
-        <p class="gallery__count" hidden></p>
+        <div class="gallery__count-row">
+          <p class="gallery__count" hidden></p>
+          <!-- ⚠️ label 로 감싸지 않는다. 라벨은 받은 클릭을 안쪽 컨트롤로 다시 넘겨,
+               select 를 직접 누르면 열린 목록이 그 두 번째 클릭에 곧바로 닫힌다
+               (홍보물 피드에서 같은 자리를 이미 겪었다). -->
+          <span class="gallery__size">
+            <span class="gallery__size-label" aria-hidden="true">한 쪽에</span>
+            <select class="gallery__size-select" aria-label="한 쪽에 볼 사진 수">${GALLERY_PAGE_SIZES
+    .map((size) => `<option value="${size}"${size === GALLERY_PAGE_SIZES[0] ? " selected" : ""}>${size}장</option>`)
+    .join("")}</select>
+          </span>
+        </div>
       </div>
       <div class="gallery__body"></div>
       <div class="gallery-basket" hidden role="status">
@@ -990,7 +957,7 @@ function shell(): string {
       </div>
       <div class="gallery__foot" hidden>
         <span class="gallery__progress" role="status"></span>
-        <button class="gallery__more" type="button" data-action="more">사진 더 불러오기</button>
+        <nav class="gallery-pager" aria-label="사진 쪽 넘기기"></nav>
       </div>
     </section>`;
 }
@@ -1034,21 +1001,18 @@ export function mountGallery(root: HTMLElement): void {
     if (search) search.value = "";
     renderDistrictChips();
     syncChips();
-    void load("replace");
+    void load();
   });
 
   const body = root.querySelector<HTMLElement>(".gallery__body");
   const foot = root.querySelector<HTMLElement>(".gallery__foot");
   const progress = root.querySelector<HTMLElement>(".gallery__progress");
-  const more = root.querySelector<HTMLButtonElement>(".gallery__more");
+  const pager = root.querySelector<HTMLElement>(".gallery-pager");
   const count = root.querySelector<HTMLElement>(".gallery__count");
   const search = root.querySelector<HTMLInputElement>(".gallery-search__input");
-  const providerStateRoot = root.querySelector<HTMLElement>(".gallery__provider-state");
-  if (!body || !foot || !progress || !more || !count || !search || !providerStateRoot) return;
+  if (!body || !foot || !progress || !pager || !count || !search) return;
 
   let photos: Photo[] = [];
-  let audioGuides: AudioGuide[] = [];
-  let dataMode: DataMode = "photo";
   let region = ALL_REGIONS;
   /** 고른 시/군/구. 시/도를 바꾸면 비운다 — 지난 시/도의 시/군/구가 남으면 없는 조합이 만들어진다. */
   let district = ALL_DISTRICTS;
@@ -1058,6 +1022,8 @@ export function mountGallery(root: HTMLElement): void {
    */
   let homeRegionIdentity: string | null | undefined;
   let keyword = "";
+  /** 한 쪽에 보여 줄 사진 수. 고르는 칸이 바꾼다. */
+  let pageSize = GALLERY_PAGE_SIZES[0];
   let page = 1;
   let totalPages = 1;
   let totalItems = 0;
@@ -1204,9 +1170,10 @@ export function mountGallery(root: HTMLElement): void {
   /** 안내 문구에 쓸 이름. 검색어(regionQuery)와 달리 사람이 읽는 짧은 이름을 쓴다. */
   const regionLabel = (): string => (district ? `${region} ${district}` : region);
 
-  const query = (): { region?: string; keyword?: string } => ({
+  const query = (): { region?: string; keyword?: string; limit: number } => ({
     region: regionQuery(),
     keyword: keyword || undefined,
+    limit: pageSize,
   });
 
   const districtChips = root.querySelector<HTMLElement>(".gallery-chips--district");
@@ -1244,119 +1211,109 @@ export function mountGallery(root: HTMLElement): void {
     }
   };
 
-  const syncTabs = (): void => {
-    for (const tab of root.querySelectorAll<HTMLElement>(".gallery-tab")) {
-      const active = tab.dataset.mode === dataMode;
-      tab.dataset.active = String(active);
-      tab.setAttribute("aria-selected", String(active));
-    }
-  };
-
-  const renderBody = (mode: LoadMode): void => {
-    const itemCount = dataMode === "photo" ? photos.length : audioGuides.length;
-    if (itemCount === 0) {
-      body.innerHTML = emptyState(regionLabel(), keyword, dataMode);
+  const renderBody = (): void => {
+    if (photos.length === 0) {
+      body.innerHTML = emptyState(regionLabel(), keyword);
       renderedWidth = 0;
-      return;
-    }
-
-    if (dataMode === "audio") {
-      body.innerHTML = audioGuideList(audioGuides);
-      renderedWidth = body.clientWidth;
       return;
     }
 
     const width = body.clientWidth;
     const rows = layoutRows(photos, width);
-    const grid = body.querySelector<HTMLElement>(".gallery-grid");
-
-    // 행 나누기는 앞에서부터 훑는 방식이라, 사진이 뒤에 붙어도 마지막 행을 뺀 앞쪽은 그대로다.
-    // 그래서 더 보기는 이미 그려진 행을 두고 마지막 행부터만 다시 그린다.
-    if (mode === "append" && grid && grid.childElementCount > 0 && width === renderedWidth) {
-      const keep = grid.childElementCount - 1;
-      grid.lastElementChild?.remove();
-      grid.insertAdjacentHTML("beforeend", rows.slice(keep).map(galleryRow).join(""));
-    } else {
-      body.innerHTML = `<div class="gallery-grid">${rows.map(galleryRow).join("")}</div>`;
-    }
+    // 쪽을 넘기면 사진이 통째로 바뀌므로 격자도 통째로 다시 그린다.
+    body.innerHTML = `<div class="gallery-grid">${rows.map(galleryRow).join("")}</div>`;
 
     renderedWidth = width;
     // 카드는 새로 그려질 때 담기 단추가 초기 상태로 나오므로 담긴 표시를 다시 입힌다.
     syncBasket();
   };
 
+  /** 지금 쪽이 속한 묶음의 첫 쪽. 1~10 을 보고 있으면 1, 11~20 이면 11. */
+  const windowStart = (): number => Math.floor((page - 1) / PAGE_WINDOW) * PAGE_WINDOW + 1;
+
+  const renderPager = (): void => {
+    if (totalPages <= 1) {
+      pager.innerHTML = "";
+      return;
+    }
+    const start = windowStart();
+    const end = Math.min(start + PAGE_WINDOW - 1, totalPages);
+    const numbers = Array.from({ length: end - start + 1 }, (_, index) => start + index)
+      .map((number) => `
+        <button class="gallery-pager__page" type="button" data-page="${number}"
+          data-active="${number === page}"${number === page ? ' aria-current="page"' : ""}>${number}</button>`)
+      .join("");
+    pager.innerHTML = `
+        <button class="gallery-pager__jump" type="button" data-page-jump="back"
+          aria-label="앞 ${PAGE_WINDOW}쪽"${start <= 1 ? " disabled" : ""}>«</button>${numbers}
+        <button class="gallery-pager__jump" type="button" data-page-jump="forward"
+          aria-label="다음 ${PAGE_WINDOW}쪽"${end >= totalPages ? " disabled" : ""}>»</button>
+        <label class="gallery-pager__jump-to">
+          <input class="gallery-pager__input" type="text" inputmode="numeric" data-page-input
+            value="${page}" aria-label="쪽 번호 (전체 ${totalPages}쪽)" />
+          <span class="gallery-pager__total">/ ${totalPages}</span>
+        </label>`;
+  };
+
   const renderFoot = (message?: string): void => {
-    more.disabled = false;
-    more.textContent = message ? "다시 시도" : `${dataMode === "photo" ? "사진" : "오디오"} 더 불러오기`;
-    more.hidden = !message && page >= totalPages;
-    const loaded = dataMode === "photo" ? photos.length : audioGuides.length;
+    renderPager();
+    const loaded = photos.length;
+    /**
+     * 지금 쪽까지 몇 장째를 보고 있는지.
+     *
+     * ⚠️ 예전에는 `photos.length` 만 적었다. 이어 붙이던 때에는 그것이 곧 「지금까지 본 장수」였지만,
+     *    쪽 넘기기로 바뀐 뒤로는 **이번 쪽에 있는 장수**일 뿐이다 — 한 쪽에 10장이면
+     *    11쪽에서도 「10」이 나와, 첫 쪽에 있는 것과 구별되지 않았다.
+     *    앞 쪽들에 있던 장수를 더해 「110 / 4,086」처럼 자리를 알린다.
+     */
+    const seen = (page - 1) * pageSize + loaded;
     /**
      * 걷어낸 것이 있으면 「몇 장이 남았는지」가 아니라 「왜 적은지」를 말한다.
      *
      * 관광공사가 사진 파일을 내렸는데 목록에는 그대로 남겨 두는 일이 있다. 그러면 목록 수는
-     * 뜻을 잃는다 — 71장이라고 하지만 63장은 열리지 않는다. 그 상태에서 「8 OF 71」 이라고만 하면
-     * 나머지 63장이 아직 안 불러온 것처럼 읽혀서, 더 눌러도 나오지 않는 이유를 알 수 없다.
-     * 걷어낼 것이 없으면 원래대로 남은 수를 알린다 — 더 불러올 것이 얼마인지가 그때는 쓸모 있다.
+     * 뜻을 잃는다 — 71장이라고 하지만 63장은 열리지 않는다. 그 상태에서 자리만 적으면
+     * 나머지가 아직 안 불러온 것처럼 읽혀서, 넘겨도 나오지 않는 이유를 알 수 없다.
      */
-    const dropped = dataMode === "photo" ? missingPhotoCount : 0;
+    const dropped = missingPhotoCount;
     progress.textContent = message ?? (dropped > 0
       ? `사진 ${loaded}장 · 원본이 없어진 ${dropped}장은 뺐습니다`
-      : `${loaded} OF ${totalItems}`);
+      : `${seen.toLocaleString("ko-KR")} / ${totalItems.toLocaleString("ko-KR")}`);
     progress.dataset.error = message ? "true" : "false";
     foot.hidden = loaded === 0;
 
     count.hidden = loaded === 0;
-    count.innerHTML = `${dataMode === "photo" ? "사진" : "오디오"} <strong>${totalItems.toLocaleString("ko-KR")}</strong>${dataMode === "photo" ? "장" : "개"}`;
+    count.innerHTML = `사진 <strong>${totalItems.toLocaleString("ko-KR")}</strong>장`;
   };
 
-  const load = async (mode: LoadMode): Promise<void> => {
+  /** 그 쪽을 받아 화면을 통째로 갈아 끼운다. 범위 밖이면 끝 쪽으로 당긴다. */
+  const load = async (target = 1): Promise<void> => {
     // 칩을 빠르게 연달아 누르면 늦게 온 응답이 화면을 덮을 수 있어 이전 요청을 끊는다.
     controller?.abort();
     controller = new AbortController();
     const { signal } = controller;
-    const target = mode === "append" ? page + 1 : 1;
 
-    if (mode === "replace") {
-      photos = [];
-      audioGuides = [];
-      missingPhotoCount = 0;
-      body.innerHTML = skeletonState(dataMode);
-      foot.hidden = true;
-      count.hidden = true;
-    } else {
-      // 이미 그려진 그리드는 그대로 두고 버튼만 로딩 상태로 바꾼다.
-      more.disabled = true;
-      more.textContent = "불러오는 중…";
-    }
+    photos = [];
+    missingPhotoCount = 0;
+    body.innerHTML = skeletonState();
+    foot.hidden = true;
+    count.hidden = true;
 
     try {
-      if (dataMode === "photo") {
-        const photoPage = await fetchPhotos(target, query(), signal);
+      {
+        const photoPage = await fetchPhotos(Math.max(1, target), query(), signal);
         await fillMissingSizes(photoPage.photos);
         if (signal.aborted) return;
-        photosBeforeLastPage = mode === "append" ? photos.length : 0;
-        photos = mode === "append" ? [...photos, ...photoPage.photos] : photoPage.photos;
+        photosBeforeLastPage = 0;
+        photos = photoPage.photos;
         page = photoPage.page;
         totalPages = photoPage.totalPages;
         totalItems = photoPage.totalItems;
-      } else {
-        const audioPage = await fetchAudioGuides(target, query(), signal);
-        if (signal.aborted) return;
-        audioGuides = mode === "append" ? [...audioGuides, ...audioPage.audioGuides] : audioPage.audioGuides;
-        page = audioPage.page;
-        totalPages = audioPage.totalPages;
-        totalItems = audioPage.totalItems;
       }
-      renderBody(mode);
+      renderBody();
       renderFoot();
     } catch (error) {
       if (signal.aborted) return;
-      // 더 보기가 실패했을 때 이미 본 사진까지 지우면 손해다. 그리드는 두고 버튼 쪽에만 알린다.
-      if (mode === "append") {
-        renderFoot(error instanceof Error ? error.message : "사진을 더 불러오지 못했습니다.");
-        return;
-      }
-      body.innerHTML = errorState(error, dataMode);
+      body.innerHTML = errorState(error);
       foot.hidden = true;
       count.hidden = true;
     }
@@ -1399,13 +1356,13 @@ export function mountGallery(root: HTMLElement): void {
     if (page < totalPages) {
       // 한 장도 없을 때만 그리드를 비운다. 앞쪽에서 건진 것이 있으면 그대로 두고 뒤에 잇는다.
       if (photos.length === 0) {
-        body.innerHTML = skeletonState("photo");
+        body.innerHTML = skeletonState();
         renderedWidth = 0;
       }
-      void load("append");
+      void load(page + 1);
       return;
     }
-    if (photos.length === 0) renderBody("replace");
+    if (photos.length === 0) renderBody();
   };
 
   /**
@@ -1469,7 +1426,7 @@ export function mountGallery(root: HTMLElement): void {
       district = ALL_DISTRICTS;
       renderDistrictChips();
       syncChips();
-      void load("replace");
+      void load();
       return;
     }
 
@@ -1479,17 +1436,10 @@ export function mountGallery(root: HTMLElement): void {
       if (nextDistrict === district) return;
       district = nextDistrict;
       syncChips();
-      void load("replace");
+      void load();
       return;
     }
 
-    const nextMode = target.closest<HTMLElement>("button[data-mode]")?.dataset.mode;
-    if ((nextMode === "photo" || nextMode === "audio") && nextMode !== dataMode) {
-      dataMode = nextMode;
-      syncTabs();
-      void load("replace");
-      return;
-    }
 
     // 담기는 사진 분기보다 앞에 둔다. 담기 단추가 카드 안에 있어 뒤에 두면 상세가 먼저 열린다.
     const pickId = target.closest<HTMLElement>("button[data-pick]")?.dataset.pick;
@@ -1516,13 +1466,25 @@ export function mountGallery(root: HTMLElement): void {
       return;
     }
 
-    const action = target.closest<HTMLElement>("button[data-action]")?.dataset.action;
-    if (action === "more") {
-      void load("append");
+    const pageButton = target.closest<HTMLElement>("button[data-page]");
+    if (pageButton) {
+      const wanted = Number(pageButton.dataset.page);
+      if (wanted !== page) void load(wanted);
       return;
     }
+
+    // 《 》는 지금 묶음의 앞뒤 묶음 첫 쪽으로 건너뛴다 — 1~10 에서 》를 누르면 11쪽이다.
+    const jump = target.closest<HTMLElement>("button[data-page-jump]")?.dataset.pageJump;
+    if (jump) {
+      const start = windowStart();
+      const wanted = jump === "forward" ? start + PAGE_WINDOW : start - PAGE_WINDOW;
+      void load(Math.min(Math.max(1, wanted), totalPages));
+      return;
+    }
+
+    const action = target.closest<HTMLElement>("button[data-action]")?.dataset.action;
     if (action === "retry") {
-      void load("replace");
+      void load();
       return;
     }
     if (action === "reset") {
@@ -1532,7 +1494,7 @@ export function mountGallery(root: HTMLElement): void {
       search.value = "";
       renderDistrictChips();
       syncChips();
-      void load("replace");
+      void load();
       return;
     }
 
@@ -1561,27 +1523,54 @@ export function mountGallery(root: HTMLElement): void {
     if (!(target instanceof HTMLInputElement) || !target.classList.contains("gallery-search__input")) return;
     keyword = target.value.trim();
     window.clearTimeout(searchTimer);
-    searchTimer = window.setTimeout(() => void load("replace"), SEARCH_DEBOUNCE_MS);
+    searchTimer = window.setTimeout(() => void load(), SEARCH_DEBOUNCE_MS);
+  });
+
+  root.addEventListener("change", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLSelectElement) || !target.matches(".gallery__size-select")) return;
+    pageSize = Number(target.value) || GALLERY_PAGE_SIZES[0];
+    // ⚠️ 첫 쪽으로 되돌린다. 장수가 바뀌면 쪽 경계가 통째로 달라져
+    //    「3쪽」이 가리키던 사진이 더 이상 그 쪽에 없다.
+    void load();
   });
 
   root.addEventListener("submit", (event) => {
     event.preventDefault();
     window.clearTimeout(searchTimer);
     keyword = search.value.trim();
-    void load("replace");
+    void load();
+  });
+
+  /**
+   * 쪽 번호는 엔터로만 간다. 치는 도중의 「1」로 1쪽을 부르면 12쪽을 치다 말고 끌려간다.
+   *
+   * ⚠️ root 가 아니라 쪽 넘기기 칸에 건다. 사진 카드는 진짜 <button> 이라 Enter·Space 를
+   *    브라우저가 알아서 처리하고, root 에 keydown 을 걸면 그 규칙이 깨진 것으로 읽힌다
+   *    (verify-modal 이 「수동 keydown 처리 없음」으로 지킨다).
+   *    이 칸은 renderPager 가 안쪽만 갈아 끼우므로 요소 자체는 살아 있어 리스너가 유지된다.
+   */
+  pager.addEventListener("keydown", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || !target.matches("[data-page-input]")) return;
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    const asked = Number(target.value.replace(/[^0-9]/g, ""));
+    // ⚠️ 범위 밖이면 끝 쪽으로 당긴다. 없는 쪽을 부르면 빈 화면이 돌아온다.
+    const wanted = Math.min(Math.max(1, asked || 1), totalPages);
+    // 갈 곳이 같으면 다시 부르지 않고 칸만 지금 쪽으로 되돌린다 —
+    // 「999」가 칸에 남으면 그 쪽에 있는 줄로 읽힌다.
+    if (wanted === page) target.value = String(page);
+    else void load(wanted);
   });
 
   // 폭이 바뀌면 행 높이를 다시 계산해야 한다. 사진은 그대로라 다시 불러오지는 않는다.
   new ResizeObserver(() => {
-    if (dataMode !== "photo" || photos.length === 0 || body.clientWidth === renderedWidth) return;
-    renderBody("replace");
+    if (photos.length === 0 || body.clientWidth === renderedWidth) return;
+    renderBody();
   }).observe(body);
 
-  void fetchTourismDataConfig()
-    .then((config) => {
-      tourismConfig = config;
-      providerStateRoot.innerHTML = providerState(config);
-    })
-    .catch(() => { providerStateRoot.innerHTML = providerState(undefined); });
-  void load("replace");
+  // 연결 상태 표시는 없앴지만 설정 자체는 지도 키 등에 쓰이므로 그대로 받아 둔다.
+  void fetchTourismDataConfig().then((config) => { tourismConfig = config; }).catch(() => undefined);
+  void load();
 }

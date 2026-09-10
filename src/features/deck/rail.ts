@@ -284,9 +284,25 @@ export function mountRail(root: HTMLElement): void {
    *    그래서 아래에서 `NARROW` 의 `change` 도 듣는다.
    */
   const applyRail = (): void => {
-    document.documentElement.dataset.railOpen = String(railOpen);
     const rail = root.querySelector<HTMLElement>(".deck__rail");
+    /**
+     * ⚠️ 레일이 실제로 그려지는 화면에서만 ☰ 를 보인다.
+     *
+     * `.deck__rail` 은 기본이 `display: none` 이고 화면마다 켜 주는 구조인데(styles.css)
+     * ☰ 는 모든 화면에 그려졌다. 그래서 레일이 없는 화면(랜딩·홈)에서 누르면
+     * **막(scrim)만 화면을 덮고 메뉴는 아무것도 안 나왔다** — 어두워지기만 하고 X 로 닫는 것 말고
+     * 할 수 있는 일이 없었다.
+     *
+     * 화면 이름 목록을 여기 또 적지 않는다. 레일 자신의 계산된 display 를 본다 —
+     * 목록을 두 곳에 두면 한 곳만 바뀌었을 때 이 결함이 그대로 돌아온다.
+     */
+    const railUsable = Boolean(rail) && getComputedStyle(rail as HTMLElement).display !== "none";
+    if (!railUsable) railOpen = false;
+
+    document.documentElement.dataset.railOpen = String(railOpen);
     if (rail) rail.inert = NARROW.matches && !railOpen;
+    const opener = root.querySelector<HTMLElement>('[data-action="rail-open"]');
+    if (opener) opener.hidden = !railUsable;
     // ⚠️ ☰ 는 여닫는 패널을 여는 단추다 — 55절 관례대로 상태를 알린다.
     //    사진첩 단추 · 모델 단추 · 계정 메뉴가 이미 aria-expanded 를 쓴다.
     root.querySelector('[data-action="rail-open"]')?.setAttribute("aria-expanded", String(railOpen));

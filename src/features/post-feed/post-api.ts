@@ -4,7 +4,7 @@ import { readJsonResponse } from "../api-client/json-response";
 const POST_API_PATH = "/api/posts";
 
 /** 한 페이지에 보일 기본 개수. 화면에서 바꿀 수 있고, 서버는 100까지 받는다. */
-export const POSTS_PER_PAGE = 30;
+export const POSTS_PER_PAGE = 12;
 
 type PostListPayload =
   | Post[]

@@ -1,6 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
-  fetchAudioGuides,
   fetchTourismPlace,
   fetchTourismPhotos,
   TourismDataError,
@@ -35,10 +34,6 @@ export async function handleTourismDataRoute(
         photo: {
           provider: "한국관광공사 관광사진 정보_GW",
           ready: Boolean(process.env.TOURISM_PHOTO_API_KEY?.trim()),
-        },
-        audio: {
-          provider: "한국관광공사 관광지 오디오 가이드정보_GW",
-          ready: Boolean(process.env.TOURISM_AUDIO_API_KEY?.trim()),
         },
         place: {
           provider: "한국관광공사 국문 관광정보 서비스",
@@ -91,16 +86,6 @@ export async function handleTourismDataRoute(
       return true;
     }
 
-    if (request.method === "GET" && requestUrl.pathname === "/api/tourism-data/audio-guides") {
-      const result = await fetchAudioGuides({ page, limit, region, keyword });
-      dependencies.sendJson(response, 200, {
-        audioGuides: result.items,
-        page: result.page,
-        totalPages: result.totalPages,
-        totalItems: result.totalItems,
-      });
-      return true;
-    }
 
     dependencies.sendJson(response, 404, { message: "관광 데이터 API를 찾을 수 없습니다." });
     return true;

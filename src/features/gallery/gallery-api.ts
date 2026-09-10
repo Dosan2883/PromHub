@@ -1,5 +1,4 @@
 import type {
-  AudioGuidePage,
   Photo,
   PhotoPage,
   TourismDataConfig,
@@ -8,7 +7,6 @@ import type {
 } from "./types";
 
 const PHOTO_API_PATH = "/api/tourism-data/photos";
-const AUDIO_API_PATH = "/api/tourism-data/audio-guides";
 const CONFIG_API_PATH = "/api/tourism-data/config";
 const PLACE_API_PATH = "/api/tourism-data/place";
 const PHOTO_STATUS_API_PATH = "/api/tourism-data/photo-status";
@@ -40,8 +38,9 @@ async function requestJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   return payload as T;
 }
 
-function queryString(page: number, options: { region?: string; keyword?: string }): string {
-  const query = new URLSearchParams({ page: String(page), limit: String(ITEMS_PER_PAGE) });
+/** limit 을 주면 그만큼 받는다. 작업대 서랍은 한 쪽에 14장을 쓴다(사진첩 본 화면은 12장). */
+function queryString(page: number, options: { region?: string; keyword?: string; limit?: number }): string {
+  const query = new URLSearchParams({ page: String(page), limit: String(options.limit ?? ITEMS_PER_PAGE) });
   if (options.region) query.set("region", options.region);
   if (options.keyword) query.set("keyword", options.keyword);
   return query.toString();
@@ -53,19 +52,12 @@ export function fetchTourismDataConfig(signal?: AbortSignal): Promise<TourismDat
 
 export function fetchPhotos(
   page: number,
-  options: { region?: string; keyword?: string } = {},
+  options: { region?: string; keyword?: string; limit?: number } = {},
   signal?: AbortSignal,
 ): Promise<PhotoPage> {
   return requestJson<PhotoPage>(`${PHOTO_API_PATH}?${queryString(page, options)}`, signal);
 }
 
-export function fetchAudioGuides(
-  page: number,
-  options: { region?: string; keyword?: string } = {},
-  signal?: AbortSignal,
-): Promise<AudioGuidePage> {
-  return requestJson<AudioGuidePage>(`${AUDIO_API_PATH}?${queryString(page, options)}`, signal);
-}
 
 export function fetchTourismPlace(photo: Pick<Photo, "title" | "region">, signal?: AbortSignal): Promise<TourismPlaceResponse> {
   const query = new URLSearchParams({ title: photo.title, location: photo.region });
