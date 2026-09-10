@@ -9,6 +9,7 @@ import {
 } from "./social-oauth.js";
 import { fetchLiveSocialMetric } from "./social-metrics.js";
 import { syncSocialPostInsightsForUser } from "./post-insight-sync.js";
+import { redistributeCumulativePostMetrics } from "./social-metric-deltas.js";
 import {
   consumePendingAuthorization,
   deleteSocialConnection,
@@ -324,9 +325,21 @@ export async function handleLeaderboardRoute(
 
   const snapshots = await readSocialSnapshots(dependencies.dataDirectory, user.id);
   const postSnapshots = await readSocialPostSnapshots(dependencies.dataDirectory, user.id);
-  const trends: SocialTrend[] = results.flatMap((result) => result.status === "fulfilled"
-    ? [applyFollowerSnapshots(result.metric.trend, snapshots)]
-    : []);
+  const trends: SocialTrend[] = results.flatMap((result) => {
+    if (result.status !== "fulfilled") return [];
+    const cumulativeMetrics = result.connection.platform === "x"
+      ? ["views", "likes"] as const
+      : result.connection.platform === "instagram" || result.connection.platform === "facebook"
+        ? ["likes"] as const
+        : [];
+    const correctedTrend = redistributeCumulativePostMetrics(
+      result.metric.trend,
+      postSnapshots,
+      posts,
+      [...cumulativeMetrics],
+    );
+    return [applyFollowerSnapshots(correctedTrend, snapshots)];
+  });
   const connectedTrends = trends;
   const totalViews = connectedTrends.reduce((total, trend) => total + trend.points.reduce((sum, point) => sum + point.views, 0), 0);
   const totalLikes = connectedTrends.reduce((total, trend) => total + trend.points.reduce((sum, point) => sum + point.likes, 0), 0);
