@@ -3493,8 +3493,12 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
    ⚠️ 글자 크기는 시안 26종을 기존 일곱 단 + 홈 여섯으로 흡수했다 — 13.5→body 14 ·
       11.5→caption 12 · 워드마크 30→display 32. 본문·CTA 16 은 행간 때문에 lead 토큰이다.
    ══════════════════════════════════════════════════════════════ */
-/* 랜딩엔 상단바가 없다 — gallery 가 같은 방식으로 감춘다(아래 html[data-screen="gallery"] .app-nav). */
-html[data-screen="landing"] .app-nav { display: none; }
+/* 랜딩엔 상단바가 없다 — gallery 가 같은 방식으로 감춘다(아래 html[data-screen="gallery"] .app-nav).
+   ⚠️⚠️ **로그인도 없다(87절).** 시안이 상단바를 전제하지 않는다 — 로고가 왼쪽 패널 안에 있어
+      상단바를 켜 두면 **로고가 두 벌**이 되고, 로그인 화면에 「로그인」 버튼이 떠 있게 된다.
+      ⚠️ 감추면 나갈 길이 사라지므로 **왼쪽 브랜드를 눌러 랜딩으로** 간다(`auth.ts` 의 data-screen). */
+html[data-screen="landing"] .app-nav,
+html[data-screen="login"] .app-nav { display: none; }
 
 .landing {
   position: relative;
@@ -4652,40 +4656,90 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   min-height: 0;
 }
 
-/* 배경이지 카드가 아니다. radius도 바깥 여백도 없이 자기 칸을 꽉 채운다.
-   그라디언트는 위에서 아래로 옅어져 폼 쪽으로 자연스럽게 넘어간다. */
-.auth__intro {
+/* ══ 왼쪽 패널 — **랜딩과 같은 그림**이다(87절) ════════════════════════════
+   ⚠️ 옛것(`.auth__intro` · `.auth__guide*` **22 선택자**)은 「나는 어느 쪽인가요?」 안내였다.
+      랜딩에서 바로 오는 화면인데 **거기서 세계가 바뀌어** 이음매가 눈에 걸렸다.
+
+   ⚠️⚠️ **사진·어둠막·캡션·표시기는 `.landing__*` 을 그대로 쓴다.** 도형이 같은데 CSS 를 두 벌로
+      두면 갈라진다(40절). `photo-slides.ts` 의 `prefix` 옵션이 그러라고 있는 것이다.
+      **여기 있는 것은 「랜딩에 없는 것」뿐**이다 — 바탕 상자와 안쪽 글 배치.
+
+   ⚠️ `.auth` 가 `overflow: hidden` 을 안 두므로(지자체 후보가 폼 위로 넘쳐야 한다)
+      **왼쪽 두 모서리를 스스로 둥글리고 스스로 자른다.** 옛 `.auth__intro` 와 같은 이유다. */
+.auth__aside {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 32px;
   min-width: 0;
-  padding: 48px;
-  /* 바깥에서 잘라 주지 않으므로 왼쪽 두 모서리를 스스로 둥글린다(.auth 와 같은 값). */
+  padding: 56px 44px;
   border-radius: var(--radius-xl) 0 0 var(--radius-xl);
-  background: linear-gradient(180deg, var(--accent-tint) 0%, var(--paper) 88%);
+  background: var(--home-ink);
+  color: var(--paper);
 }
+/* 사진 레이어 넷보다 위. 랜딩의 .landing__inner 와 같은 자리다. */
+.auth__aside-inner { position: relative; display: flex; flex-direction: column; align-items: flex-start; }
+.auth__aside-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--paper);
+  cursor: pointer;
+}
+/* ⚠️ 시안 34×38. 랜딩은 46×52 라 여기서만 줄인다 — **도형은 brandMark 한 곳에서 온다.** */
+.auth__aside .landing__mark { width: 34px; height: 38px; }
+.auth__aside .landing__wordmark { font-size: var(--text-display-sm-size); }
+.auth__aside-brand:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; border-radius: var(--radius-sm); }
+@media (hover: hover) {
+  .auth__aside-brand:hover .landing__wordmark { color: var(--home-violet-pale); }
+}
+/* 시안 38/1.24 — 랜딩 모바일 H1 과 같은 값이라 그 토큰을 쓴다. */
+.auth__aside-title {
+  margin: 40px 0 0;
+  font-size: var(--text-home-h1-sm-size);
+  line-height: var(--text-home-h1-sm-leading);
+  font-weight: var(--text-home-h1-weight);
+  letter-spacing: var(--text-home-h1-tracking);
+  text-wrap: balance;
+  text-shadow: 0 2px 8px var(--home-text-shadow), 0 8px 42px var(--home-text-shadow);
+}
+.auth__aside-lead {
+  margin: 20px 0 0;
+  max-width: 380px;
+  color: var(--on-mock-soft);
+  font-size: var(--text-home-lead-size);
+  line-height: var(--text-home-lead-leading);
+  text-shadow: 0 2px 14px var(--home-text-shadow-strong);
+  text-wrap: pretty;
+}
+/* 사실 셋 — 랜딩 `.landing__summary` 와 같은 모양이나 **세로**다(칸이 좁다). */
+.auth__aside-facts { display: flex; flex-direction: column; gap: 12px; margin: 34px 0 0; padding: 0; list-style: none; }
+.auth__aside-facts li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--on-mock-note);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+  text-shadow: 0 1px 8px var(--home-text-shadow-strong);
+}
+.auth__aside-facts li::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--home-violet-pale); }
 
-/* 24px. 오른쪽 폼 제목(auth__title 20px)보다 크지만 그건 폼 제목이고,
-   폼에서 가장 큰 글자는 제출 버튼(16px)이 아니라 제목이다.
-   패널이 폼을 눌러선 안 되므로 이 값을 더 올리지 않는다. */
-.auth__intro-title { margin: 0; color: var(--ink); font-size: var(--text-display-sm-size); font-weight: 700; letter-spacing: -0.02em; line-height: 1.4; word-break: keep-all; }
-
-.auth__guide { display: flex; flex-direction: column; gap: 24px; margin: 0; padding: 0; list-style: none; }
-
-/* 왼쪽 3px 막대. 세 갈래가 같은 형식이라는 것을 그어서 보여 준다. */
-.auth__guide-item { border-left: 1px solid var(--line); border-radius: var(--radius-sm); padding-left: 14px; }
-.auth__guide-item:first-child { border-left-color: var(--accent-soft); }
-.auth__guide-item:nth-child(2) { border-left-color: var(--line-strong); }
-
-.auth__guide-case { margin: 0; color: var(--faint); font-size: var(--text-body-size); line-height: var(--text-body-leading); word-break: keep-all; }
-.auth__guide-answer { margin: 5px 0 0; color: var(--ink); font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); font-weight: 600; word-break: keep-all; }
-
-/* 가입하지 않는 것도 세 갈래 중 하나다. 색으로만 그 사실을 짚는다 —
-   크기도 자리도 나머지 둘과 같아서 부차적 안내로 밀리지 않는다. */
-.auth__guide-answer--open { color: var(--accent-strong); }
-
-.auth__guide-detail { margin: 5px 0 0; color: var(--muted); font-size: var(--text-body-size); line-height: 1.65; word-break: keep-all; }
+/* ⚠️⚠️ **캡션을 감춘다 — 이 칸에서는 절반이 잘린다(87절).**
+   발 영역 392 중 **도트 12개가 224** 를 먹어 캡션에 **152** 만 남는다. 실측:
+   「경상남도 양산 · 양산타워」 87% · **「제주특별자치도 서귀포시 · 성산일출봉 일출」 52%**.
+   시·도만 보이고 시·군·구와 장소가 사라져 **캡션의 목적이 반쯤 없어진다**(82절 「가려지는 내용 0」).
+   ⚠️ **랜딩은 안 걸린다** — 거기 발 폭은 1352 다. 좁은 칸에서만 생긴다.
+   ⚠️ **감추는 것은 저장소가 이미 내린 판단이다** — 랜딩이 ≤699 에서 같은 것을 한다(:3653).
+      도트가 남아 「사진이 여러 장」은 그대로 전해진다.
+   ⚠️ 이 칸은 폭이 늘 480 이라(`.auth` 가 `480px minmax(0,1fr)`) 조건 없이 감춘다. */
+.auth__aside .landing__caption { display: none; }
+.auth__aside .landing__foot { left: 44px; right: 44px; justify-content: center; }
+.auth__aside .landing__dots { margin-left: 0; }
 
 /* 폼은 오른쪽 칸의 가운데. max-width로 묶지 않으면 넓은 화면에서 입력칸이
    손가락 하나 길이로 늘어난다. 380px는 시안 값이고, 좌우 48px은 padding이라
@@ -7212,16 +7266,36 @@ html.native-shell .deck-toast {
 
   /* 좌우 분할을 위아래로 쌓는다. 480px 고정 칸이 그대로 남으면 화면을 넘친다. */
   .auth { grid-template-columns: minmax(0, 1fr); min-height: 0; margin: 32px auto 48px; }
-  /* 위아래로 쌓이면 안내 칸이 맨 위다. 둥글릴 모서리도 위쪽 둘로 바뀐다. */
-  .auth__intro { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+  /* ⚠️ 위아래로 쌓이면 사진 패널이 맨 위다 — **시안 responsive 07 「사진 패널 → 상단 배너」**.
+     높이 148 고정 · 로고 26×29 · 워드마크 21 · 문구 **한 줄**. 사실 셋·캡션·표시기는 없다(87절).
+     ⚠️⚠️ **시안의 700 은 「접히는 경계」가 아니라 폼 여백 경계다** — 07 은 390·834 **둘 다 배너**이고
+        `tablet(≥700)` 이 가르는 것은 `authPad` 뿐이다. **시안은 어디서 접느냐를 정한 적이 없어**
+        우리 `.auth` 가 이미 쓰는 800 을 그대로 쓴다(새 경계를 안 만든다 · 67절).
+        ⚠️ 다만 auth 800·520 과 랜딩·홈 1024·700 이 **여전히 두 벌**이다 — 미결에 적었다. */
+  .auth__aside {
+    justify-content: center;
+    height: 148px;
+    padding: 22px 28px;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+  .auth__aside .landing__mark { width: 26px; height: 29px; }
+  .auth__aside .landing__wordmark { font-size: var(--text-title-size); }
+  /* 제목을 한 줄 문구로 바꾼다 — <br> 은 마크업이라 CSS 로 못 지운다. 대신 크기를 본문으로 낮춘다. */
+  .auth__aside-title {
+    margin: 10px 0 0;
+    font-size: var(--text-body-size);
+    line-height: var(--text-body-leading);
+    font-weight: 400;
+    letter-spacing: normal;
+    color: var(--on-mock-soft);
+  }
+  /* 배너에는 본문도 사실 셋도 캡션·표시기도 없다(시안 07). */
+  .auth__aside-lead, .auth__aside-facts { display: none; }
+  .auth__aside .landing__foot { display: none; }
   /* 좁은 화면에서는 겹치지 않고 입력칸 아래로 이어진다 — 겹치면 폼을 다 덮는다. */
   .region-picker__popover { position: static; }
   .auth__panel { max-width: 476px; padding: 32px 28px 40px; }
-  .auth__intro { gap: 20px; padding: 32px 28px; }
-  .auth__intro-title { font-size: var(--text-title-size); }
   .auth__title { font-size: var(--text-display-sm-size); }
-  .auth__guide { gap: 16px; }
-  .auth__guide-detail { font-size: var(--text-body-size); }
 
   .leaderboard { padding-top: 38px; }
   .leaderboard-head { align-items: flex-start; flex-direction: column; gap: 20px; }
@@ -7457,17 +7531,13 @@ html.native-shell .deck-toast {
   /* ⚠️ 성과도 여기서 안 잡는다 — 1024·700 경계로 옮겼다(위 주석과 같은 이유).
      ⚠️ `.feature-card` 한 줄도 지웠다 — 그 카드를 쓰던 곳이 없어져 **아무것도 안 다스린다**(80절). */
 
-  /* 안내를 다 읽어야 폼이 나오면 안 된다. 시안의 판단대로 설명 문단만 접고
-     조건절과 답은 남긴다 — 세 갈래 구조가 그대로라 훑어읽기가 된다.
-     조건절까지 세 글자 라벨로 줄이는 것은 하지 않았다. 정해진 문구를 다시 쓰게 된다. */
+  /* ⚠️ 배너를 조금 낮추고 여백을 줄인다. 시안 07 이 390 에서도 148 을 쓰지만 그것은
+     `.auth` 바깥 여백이 0 인 전제이고, 우리는 카드라 위아래 20px 이 더 붙는다(87절). */
   .auth { margin: 20px auto 40px; border-radius: var(--radius-lg); }
-  .auth__intro { gap: 16px; padding: 22px 20px; }
-  .auth__intro-title { font-size: var(--text-title-sm-size); line-height: 1.45; }
-  .auth__guide { gap: 12px; }
-  .auth__guide-item { border-left-width: 1px; padding-left: 11px; }
-  .auth__guide-case { font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
-  .auth__guide-answer { margin-top: 3px; font-size: var(--text-body-size); line-height: var(--text-body-leading); }
-  .auth__guide-detail { display: none; }
+  .auth__aside { height: 128px; padding: 18px 20px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .auth__aside .landing__mark { width: 23px; height: 26px; }
+  .auth__aside .landing__wordmark { font-size: var(--text-title-sm-size); }
+  .auth__aside-title { margin-top: 8px; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
   .auth__panel { gap: 16px; padding: 24px 20px 32px; }
   .auth__title { font-size: var(--text-title-size); line-height: var(--text-title-leading); }
 
