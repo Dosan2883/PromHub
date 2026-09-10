@@ -2003,11 +2003,31 @@ html.native-shell .shortform-panel .edit-block {
   font-size: var(--text-body-size);
   line-height: var(--text-body-leading);
   white-space: nowrap;
-  transition: color var(--duration-sm) ease, border-color var(--duration-sm) ease;
+  transition: color var(--duration-sm) ease, border-color var(--duration-sm) ease,
+    background var(--duration-sm) ease, box-shadow var(--duration-sm) ease;
 }
 
+/* ⚠️ 라벨만 색 하나였다(할 일 V4). 같은 바 안 형제 둘은 이미 --accent-halo 면을 쓴다 —
+   캐럿 토글(:2044) · 패널 항목(:2104). 셋이 같은 바에 있는데 라벨만 면이 없었다.
+
+   ⚠️⚠️ **면을 padding 으로 넓히지 않는다.** 이 버튼은 `padding: 0 0 3px` 이라 면이 글자에
+      딱 붙는데, padding 을 주면 상자가 커져 **라벨 사이 22px 간격**(:1989)과
+      **--active 밑줄 폭**이 함께 움직인다. `box-shadow` 는 자리를 안 먹어 **이동 0** 이다.
+      저장소에 `box-shadow: 0 0 0 3px var(--accent-halo)` 가 이미 다섯 곳 있다(:521 등) — 같은 수법이다.
+      ⚠️ 바깥 그림자는 상자 안쪽이 잘려 나가므로 background 와 겹쳐 진해지지 않는다. 한 톤이다.
+
+   ⚠️ **아래 모서리는 안 굴린다.** .app-nav__link--active 의 밑줄이 border-bottom 이라
+      radius 를 주면 **호버하는 동안 밑줄이 휜다.** 위 둘만 굴려 「밑줄 위에 앉은 탭」으로 읽힌다.
+
+   ⚠️ 전환은 위 규칙에 background·box-shadow 를 더해 걸었다(5단계 6-7).
+      reduced-motion 은 :6857 이 .app-nav__link 를 이미 잡고 있다 — 새로 더할 것이 없다. */
 @media (hover: hover) {
-  .app-nav__link:hover { color: var(--ink); }
+  .app-nav__link:hover {
+    border-radius: 6px 6px 0 0;
+    background: var(--accent-halo);
+    box-shadow: 0 0 0 6px var(--accent-halo);
+    color: var(--ink);
+  }
 }
 .app-nav__link--active { border-bottom-color: var(--accent); color: var(--ink); font-weight: 600; }
 .app-nav__link--preparing { color: var(--faint); cursor: not-allowed; }
@@ -2553,68 +2573,233 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 .home-step__chip--violet { background: var(--accent-tint); color: var(--home-violet-strong); }
 .home-step__chip--sky { background: var(--home-sky-tint); color: var(--home-sky-ink); }
 
-/* ---- 02·03 시각 — 실제 작업 화면 캡처가 들어올 자리 ---- */
-/* ⚠️ 캡처가 없으면 이 면만 보인다. 시안의 「실제 화면으로 교체 예정」 라벨은 안 넣는다 —
-      그대로 심사에 나가면 미완성으로 읽힌다(75절). */
-.home-step__shot {
-  overflow: hidden;
-  aspect-ratio: 16 / 10;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-lg);
-}
-.home-step__shot--generate { background: linear-gradient(150deg, #f3f0ff, #eaf2ff 60%, #fff0f7); }
-.home-step__shot--review { background: linear-gradient(150deg, #fff0f7, #f3f0ff 60%, #eaf2ff); }
-.home-step__image { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* ---- 02·03·04 시각 — 워크플로 다이어그램 조각 (82절) ----
+   출처: design-reference/home/workflow-diagrams/workflow-diagrams.html
 
-/* ---- 04 시각 — 배포 다이어그램 ---- */
-.home-step__deploy {
+   ⚠️⚠️ **여백을 4의 배수로 안 맞췄다 — ① 결정의 예외다.**
+   이 조각은 「여백」이 아니라 **좌표**다. 연결선은 SVG `viewBox`(520×325) 단위이고
+   칩·pill·노드는 CSS px 이라, 한쪽만 밀면 두 좌표계가 어긋난다. `.wf-source` 의
+   `left: 22px` 를 24 로 밀면 선의 시작(`M96 162`, viewBox 고정)이 **pill 밖으로 삐져나온다.**
+   ⚠️ 선례가 있다 — `.account-menu__id` 의 `gap: 1px`(4격자 텍스트 스택 예외, 40절).
+   **도형의 좌표는 여백이 아니다.**
+
+   ⚠️ 좌우 컬럼은 한쪽만 잡지 않고 양쪽을 묶는다(02 `left:68% right:12px` ·
+      03 `left:18px right:64%` · 04 `left:70% right:12px`). 03 의 오른쪽을 고정 px 로 두면
+      좁은 슬롯에서 칩이 컬럼 위로 올라와 **승인 체크를 덮는다.**
+   ⚠️ 미디어 쿼리가 없다 — 폭은 `%` 와 `aspect-ratio` 가 맡는다(함정 42·43 자리를 안 만든다). */
+.wf-figure {
   position: relative;
   aspect-ratio: 16 / 10;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--line-card);
+  border-radius: 18px;
   background: linear-gradient(150deg, #f4f1ff, #fbfaff);
 }
-.home-deploy__core {
-  position: absolute;
-  top: 50%;
-  left: 50%;
+
+/* 연결선 레이어 — 슬롯을 덮는다. 두 겹(바탕선 + 흐르는 대시)이다. */
+.wf-wires { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wf-wire-base { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.36; }
+.wf-wire-flow {
+  fill: none;
+  stroke: var(--home-violet);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 14 50;
+  animation: wf-dash 2.6s linear infinite;
+}
+.wf-wire-hint { fill: none; stroke: var(--accent-soft); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 5 8; }
+
+/* 중앙 칩 — 02·03·04 셋이 공유한다. 구분은 배지로만 한다. */
+.wf-chip-wrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.wf-chip {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  width: 104px;
-  height: 104px;
-  transform: translate(-50%, -50%);
-  border-radius: 26px;
+  gap: 9px;
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
   background: var(--paper);
-  box-shadow: 0 16px 34px var(--home-shadow-strong);
+  box-shadow: 0 18px 38px var(--home-shadow-strong), 0 2px 6px var(--home-shadow);
 }
-.home-deploy__mark { display: block; width: 25px; height: 28px; color: var(--home-violet); }
-.home-deploy__name { color: var(--home-ink-base); font-size: var(--text-eyebrow-size); line-height: 1; font-weight: 700; letter-spacing: -0.02em; }
-.home-deploy__name-hub { color: var(--home-violet); }
-
-/* 채널 넷. 시안이 준 퍼센트에서 원 반지름(26)을 뺀다(README:206). */
-.home-deploy__node {
+/* ⚠️ brandMark() 가 그린다 — 조각의 인라인 P 를 안 쓴다(40절 · 82절). */
+.wf-chip__mark { display: block; width: 23px; height: 26px; color: var(--home-violet); }
+.wf-chip-word { color: var(--home-ink-base); font-size: var(--text-eyebrow-size); font-weight: 700; letter-spacing: -0.015em; }
+.wf-chip-word em { font-style: normal; color: var(--home-violet); }
+.wf-badge {
   position: absolute;
+  top: -7px;
+  right: -7px;
+  border-radius: 999px;
+  padding: 4px 9px;
+  background: var(--home-violet);
+  box-shadow: 0 6px 16px var(--home-shadow-strong);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: var(--text-eyebrow-size);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+/* 좌측 입력 블록 (02 · 04) — ⚠️ 오른쪽도 묶는다 */
+/* ⚠️⚠️ 조각은 이 블록을 `left` 만으로 잡았다. 그러면 캡션이 **칩 밑으로 들어간다** —
+   389(슬롯 334)에서 04 의 「문구 · 카드뉴스 · 숏폼」이 9px 가렸다(82절).
+   `50% + 48px` 은 **칩의 왼쪽 모서리 그 자리**다(칩 폭 96 의 절반). 그래서 정확히 칩 앞에서 멈춘다.
+   ⚠️ README 가 「좌우 컬럼은 양쪽을 묶는다」고 한 것을 **캡션 쪽에도** 넓힌 것이고,
+      선 좌표는 안 건드린다. pill 은 83px 이라 남는 97px 안에 든다(실측). */
+.wf-source {
+  position: absolute;
+  left: 22px;
+  right: calc(50% + 48px);
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  transform: translateY(-50%);
+}
+.wf-pill {
   display: flex;
   align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line-card);
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: var(--paper);
+  box-shadow: 0 4px 12px var(--home-shadow);
+  color: var(--home-ink-base);
+  font-size: var(--text-caption-size);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.wf-live { width: 7px; height: 7px; border-radius: 50%; background: var(--home-violet); animation: wf-pulse 2.2s ease-in-out infinite; }
+/* ⚠️ 조각은 #6B6780 인데 --dim 을 쓴다 — 그라데이션의 **어두운 끝**에서 조각 값은 4.87,
+      --muted 로 흡수하면 4.58 이라 여유가 0.08 뿐이다. --dim 은 6.51 이다(함정 44).
+   ⚠️ 라벨과 같은 처리를 준다(min-width:0 + ellipsis) — 조각은 캡션에 `nowrap` 만 줬다.
+      **지금 문구로는 안 잘리지만**(389 에서 93.1 대 97) 더 좁아지면 이것이 받는다. */
+.wf-caption {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding-left: 4px;
+  color: var(--dim);
+  font-size: var(--text-caption-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 우측 결과 컬럼 (02 · 04) — 양쪽을 묶는다 */
+.wf-targets { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
+.wf-targets--gen { left: 68%; right: 12px; }
+.wf-targets--dep { left: 70%; right: 12px; }
+.wf-target { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.wf-node {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
+  width: 36px;
+  height: 36px;
   border: 1px solid var(--line);
   border-radius: 50%;
   background: var(--paper);
-  box-shadow: 0 6px 16px var(--home-shadow);
-  font-family: var(--mono);
-  font-size: var(--text-eyebrow-size);
-  line-height: 1;
-  font-weight: 700;
+  box-shadow: 0 8px 20px var(--home-shadow-strong);
 }
-.home-deploy__node[data-platform="instagram"] { left: calc(76% - 26px); top: calc(24% - 26px); color: var(--sns-instagram); }
-.home-deploy__node[data-platform="youtube"] { left: calc(76% - 26px); top: calc(76% - 26px); color: var(--sns-youtube); }
-.home-deploy__node[data-platform="facebook"] { left: calc(24% - 26px); top: calc(76% - 26px); color: var(--sns-facebook); }
-.home-deploy__node[data-platform="x"] { left: calc(24% - 26px); top: calc(24% - 26px); color: var(--sns-x); }
+/* ⚠️ min-width:0 + ellipsis 를 같이 준다 — 최악의 경우 라벨이 줄어들 뿐 슬롯 밖으로 안 나간다. */
+.wf-target-label {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 03 좌측 캡슐 컬럼 — 오른쪽도 % 여야 칩과 안 겹친다 */
+.wf-inputs {
+  position: absolute;
+  left: 18px;
+  right: 64%;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-evenly;
+}
+.wf-input {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--home-line-soft);
+  border-radius: 999px;
+  padding: 5px 10px 5px 5px;
+  background: var(--paper);
+  box-shadow: 0 4px 12px var(--home-shadow);
+}
+.wf-node--sm {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 8px 20px var(--home-shadow-strong);
+}
+.wf-input-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wf-check { display: block; flex: 0 0 auto; }
+
+/* 03 우측 출력 캡슐 */
+.wf-outcome {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  transform: translateY(-50%);
+}
+.wf-outcome-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--accent-soft);
+  border-radius: 999px;
+  padding: 8px 13px;
+  background: var(--accent-tint);
+  color: var(--home-violet-deepest);
+  font-size: var(--text-caption-size);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+@keyframes wf-dash { to { stroke-dashoffset: -64; } }
+@keyframes wf-pulse {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.06); }
+}
 
 /* ---- 기능 카드 3장 ---- */
 /* ⚠️ 시안에서 이 카드들은 제작하기 구역 **안**에 있다. 바깥 구역이 가로 자리를 이미 잡으므로
@@ -2732,14 +2917,8 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   .home-step__title { font-size: var(--text-home-h3-md-size); line-height: var(--text-home-h3-md-leading); }
   .home-step__description,
   .home-step[data-side="left"]:first-child .home-step__description { max-width: none; }
-  /* 04 는 1열에서 가로가 넓어져 세로가 눌린다 — 시안이 16/11 로 한 단 높이고 안쪽을 줄인다. */
-  .home-step__deploy { aspect-ratio: 16 / 11; }
-  .home-deploy__core { width: 86px; height: 86px; }
-  .home-deploy__node { width: 44px; height: 44px; }
-  .home-deploy__node[data-platform="instagram"] { left: calc(68% - 22px); top: calc(18% - 22px); }
-  .home-deploy__node[data-platform="youtube"] { left: calc(68% - 22px); top: calc(60% - 22px); }
-  .home-deploy__node[data-platform="facebook"] { left: calc(10% - 22px); top: calc(60% - 22px); }
-  .home-deploy__node[data-platform="x"] { left: calc(10% - 22px); top: calc(18% - 22px); }
+  /* ⚠️ 04 를 여기서 16/11 로 높이고 안쪽을 줄이던 일곱 줄을 지웠다 — 조각은 **16/10 하나**이고
+     안쪽 크기를 폭에 맞춰 바꾸지 않는다. 남겨 두면 조각이 1열에서 눌린다(82절). */
   .home-formats { margin-top: 56px; }
   .home-formats__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 }
@@ -2835,7 +3014,7 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   list-style: none;
   transition: transform 460ms cubic-bezier(0.22, 0.7, 0.2, 1);
 }
-/* ⚠️ 카드 폭은 258 고정이며 **형식이 바뀌어도 변하지 않는다**(시안). 비율만 갈아 낀다. */
+/* ⚠️ **형식이 바뀌어도 안 변한다**(시안) — 비율만 갈아 낀다. 폭에 따라서는 바뀐다(아래 83절). */
 .home-gallery__item { flex: 0 0 258px; }
 
 .home-gallery__card { display: block; width: 100%; border: 0; padding: 0; background: none; text-align: left; cursor: pointer; }
@@ -2946,6 +3125,8 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 @media (max-width: 1023px) {
   .home-gallery { margin-top: 72px; padding: 72px 0 80px; }
   .home-gallery__title { font-size: var(--text-home-h2-md-size); line-height: var(--text-home-h2-md-leading); }
+  /* 시안이 태블릿에 못 박은 값이다 — 식이 아니라 값이다(README 「반응형 (확정)」). */
+  .home-gallery__item { flex-basis: 244px; }
 }
 
 @media (max-width: 699px) {
@@ -2953,6 +3134,20 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   .home-gallery__title { font-size: var(--text-home-h2-sm-size); line-height: var(--text-home-h2-sm-leading); }
   /* 헤더가 좁아 두 줄이 된다 — 시안대로 화살표를 감추고 손가락으로 민다. */
   .home-gallery__arrows { display: none; }
+  /* ⚠️⚠️ 시안 식 `(vw − 40 − 14) / 1.6` 에 **데스크톱 값으로 상한**을 씌웠다.
+     40 = 좌우 패딩 20×2 · 14 = 좁은 폭 간격 · 1.6 = 「한 장 + 다음 0.6장」이다.
+     ⚠️ **식을 그대로 쓰면 안 된다** — 시안이 모바일을 `~699` 로 정했는데 식은 **390 에서 유도**됐고
+        699 에서 **403px**(데스크톱 258 의 1.56배)이 나온다. 상한이 붙는 지점은 창 약 **500px** 이다.
+     ⚠️ **`100vw` 는 스크롤바를 포함한다.** 시험 브라우저(스크롤바 15px)에서는 peek 이 시안 의도보다
+        조금 크고, **실제 휴대폰에는 스크롤바가 없어 정확히 맞는다.**
+     ⚠️ **`%` 로 스크롤바를 뺄 수 없다** — `flex-basis` 의 `%` 는 **트랙** 폭을 보는데
+        트랙 폭이 내용(=카드 폭)에서 나와 **순환한다.** 그래서 `vw` 다(83절). */
+  .home-gallery__item { flex-basis: min(258px, calc((100vw - 54px) / 1.6)); }
+  /* ⚠️ 시안이 「탭 3개가 모바일 폭을 넘는다」고 걱정한 자리다. **지금 문구로는 전 폭 넘침 0** 이라
+     이것은 **안전망**이다 — 문구가 길어지거나 더 좁은 기기에서 받는다(82절과 같은 결). */
+  .home-gallery__tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .home-gallery__tabs::-webkit-scrollbar { display: none; }
+  .home-gallery__tab { padding: 9px 14px; }
   /* ⚠️ 여기서는 **네이티브 가로 스크롤**이 위치를 맡는다. JS 가 transform 을 꺼 두 벌이 안 싸운다.
      ⚠️ 띠 밖으로 끌어내고 같은 만큼 안쪽 여백을 줘 **다음 카드가 화면 끝에서 살짝 보인다**(peek). */
   .home-gallery__viewport {
@@ -3089,10 +3284,23 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 
 .home-perf__detail { border-top: 1px solid var(--line); padding: 22px 26px 26px; }
 .home-perf__table-wrap { overflow-x: auto; margin-top: 12px; }
-.home-perf__table { width: 100%; border-collapse: collapse; font-size: var(--text-caption-size); font-variant-numeric: tabular-nums; }
+/* ⚠️ `min-width: 420px` 은 시안 값이다 — 좁은 폭에서 **글자를 줄여 억지로 맞추지 말라**는 뜻이고
+   (시안 「주의」), 대신 좌우로 스크롤한다. 열 비율도 시안 `1.6fr repeat(3,1fr)` 를 %로 옮겼다
+   (1.6 / 4.6 = 34.78% · 나머지 21.74%). `table-layout: fixed` 라야 그 비율이 지켜진다. */
+.home-perf__table {
+  width: 100%;
+  min-width: 420px;
+  border-collapse: collapse;
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+  table-layout: fixed;
+}
 .home-perf__table th, .home-perf__table td { border-bottom: 1px solid var(--line); padding: 11px 8px; text-align: right; white-space: nowrap; }
 /* ⚠️ 첫 칸은 **머리행까지** 왼쪽이다 — `[scope="row"]` 로만 잡으면 「채널」 머리만 혼자 오른쪽에 선다. */
-.home-perf__table tr > *:first-child { width: 40%; text-align: left; }
+.home-perf__table tr > *:first-child { width: 34.78%; text-align: left; }
+.home-perf__table tr > *:not(:first-child) { width: 21.74%; }
+/* ⚠️ **넘칠 때만 보인다** — JS 가 켠다. 안 넘치는데 「스크롤하라」고 말하면 거짓말이다(80절과 같은 결). */
+.home-perf__scroll-hint { margin: 8px 0 0; color: var(--faint-mark); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
 .home-perf__table thead th { color: var(--faint); font-weight: 700; }
 .home-perf__table tbody th, .home-perf__table tbody td { color: var(--ink); font-weight: 500; }
 .home-perf__table tr[data-state="total"] th, .home-perf__table tr[data-state="total"] td { border-bottom: 0; font-weight: 700; }
@@ -3130,57 +3338,27 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   .home-perf__grid { padding: 14px 16px 16px; }
   .home-perf__box { padding: 14px; }
   .home-perf__bars { min-height: 150px; gap: 5px; }
-  .home-perf__ring { width: 72px; height: 72px; }
-  .home-perf__ring::after { inset: 15px; }
+  /* 시안 모바일 — 지름 74 · 중앙 흰 원 42 (74 − 16×2 = 42). */
+  .home-perf__ring { width: 74px; height: 74px; }
+  .home-perf__ring::after { inset: 16px; }
   .home-perf__detail { padding: 16px; }
-  .home-perf__table tr > *:first-child { width: auto; }
+  /* ⚠️ 열 비율은 좁은 폭에서도 그대로 둔다 — `min-width: 420` 이 받고 좌우로 스크롤한다. */
+  /* ⚠️ 「최근 」을 감춘다 — 시안이 모바일에서 `7일`/`14일`/`30일` 로 줄이라고 한다.
+     JS·matchMedia 없이 CSS 로만 갈린다. 값은 `data-perf-period` 가 들고 있어 글자와 무관하다. */
+  .home-panel__period-full { display: none; }
 }
 
-.feature-card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  min-height: 212px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-xl);
-  padding: 28px;
-  background: transparent;
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-  transition: transform 280ms cubic-bezier(0.22, 0.68, 0.24, 1), box-shadow 280ms ease, border-color 200ms ease;
-}
-
-@media (hover: hover) {
-  .feature-card:hover { transform: translateY(-4px); box-shadow: 0 18px 34px -24px var(--card-shadow); }
-  .feature-card:hover .feature-card__arrow { transform: translateX(5px); }
-}
-.feature-card:active { transform: translateY(-1px); }
-/* ⚠️ .home-hero__cta 는 여기서 뺐다 — 어두운 사진 위라 보라 링이 묻혀 흰 링을 따로 준다(73절). */
-.feature-card:focus-visible, .home-gallery__card:focus-visible,
-.home-gallery__tab:focus-visible, .home-gallery__arrow:focus-visible, .home-gallery__dot:focus-visible,
-.home-foot__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-
-.feature-card__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.feature-card__index { font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.12em; }
-.feature-card__arrow { flex: none; color: var(--accent); font-size: var(--text-body-size); line-height: 1; transition: transform 250ms cubic-bezier(0.22, 0.68, 0.24, 1); }
-.feature-card__title { font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); font-weight: 700; letter-spacing: -0.03em; word-break: keep-all; }
-.feature-card__description { color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; word-break: keep-all; }
-.feature-card__foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: auto; }
-
-.feature-card--mint { background: var(--tone-mint-bg); }
-.feature-card--mint .feature-card__index { color: var(--tone-mint-mark); }
-.feature-card--mint .feature-card__title { color: var(--tone-mint-ink); }
-.feature-card--mint .feature-card__description { color: var(--tone-mint-sub); }
-
-.feature-card__chart { display: flex; align-items: flex-end; gap: 4px; width: 100px; height: 30px; }
-.feature-card__bar { flex: 1; border-radius: 999px; background: var(--tone-mint-bar); }
-.feature-card__bar:nth-child(1) { height: 40%; }
-.feature-card__bar:nth-child(2) { height: 68%; }
-.feature-card__bar:nth-child(3) { height: 50%; }
-.feature-card__bar:nth-child(4) { height: 88%; }
-.feature-card__bar:nth-child(5) { height: 66%; }
+/* ⚠️ .home-hero__cta 는 여기서 뺐다 — 어두운 사진 위라 보라 링이 묻혀 흰 링을 따로 준다(73절).
+   ⚠️⚠️ `.feature-card:focus-visible` 도 뺐다 — **그 카드를 그리는 마크업이 저장소에 없다.**
+      옛 홈의 「기능 카드」였고 홈을 시안대로 다시 지으면서 사라졌다. 여기 있던 선언 20여 개를
+      함께 지웠다(할 일 V6 · 86절). ⚠️ 이 줄은 `.home-gallery__*` 넷이 **함께 쓰는 줄**이라
+      선택자만 빼고 규칙은 남긴다.
+   ⚠️⚠️ **`.home-foot__link:focus-visible` 도 같이 뺐다 — 이것도 죽어 있었다.**
+      지금 푸터에는 링크가 없다(`__brand` `__mark` `__name` `__note` 넷뿐 · `home.ts:1276`).
+      `.feature-card` 와 **같은 커밋대**(`b9051f2` 옛 홈)에서 왔고 시안에도 없다.
+      ⚠️ V6 목록에 없던 것인데 **고치는 줄에 같이 있어 함께 봤다** — 86절에 적었다. */
+.home-gallery__card:focus-visible, .home-gallery__tab:focus-visible,
+.home-gallery__arrow:focus-visible, .home-gallery__dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* ---------- FAQ (시안 G · 76절) ---------- */
 /* ⚠️ 이 구역만 안쪽 상자가 760 중앙이다 — 다른 구역은 1240 이라 왼쪽 가장자리가 안 맞는다.
@@ -3303,8 +3481,12 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
    ⚠️ 글자 크기는 시안 26종을 기존 일곱 단 + 홈 여섯으로 흡수했다 — 13.5→body 14 ·
       11.5→caption 12 · 워드마크 30→display 32. 본문·CTA 16 은 행간 때문에 lead 토큰이다.
    ══════════════════════════════════════════════════════════════ */
-/* 랜딩엔 상단바가 없다 — gallery 가 같은 방식으로 감춘다(아래 html[data-screen="gallery"] .app-nav). */
-html[data-screen="landing"] .app-nav { display: none; }
+/* 랜딩엔 상단바가 없다 — gallery 가 같은 방식으로 감춘다(아래 html[data-screen="gallery"] .app-nav).
+   ⚠️⚠️ **로그인도 없다(87절).** 시안이 상단바를 전제하지 않는다 — 로고가 왼쪽 패널 안에 있어
+      상단바를 켜 두면 **로고가 두 벌**이 되고, 로그인 화면에 「로그인」 버튼이 떠 있게 된다.
+      ⚠️ 감추면 나갈 길이 사라지므로 **왼쪽 브랜드를 눌러 랜딩으로** 간다(`auth.ts` 의 data-screen). */
+html[data-screen="landing"] .app-nav,
+html[data-screen="login"] .app-nav { display: none; }
 
 .landing {
   position: relative;
@@ -4465,40 +4647,90 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
   min-height: 0;
 }
 
-/* 배경이지 카드가 아니다. radius도 바깥 여백도 없이 자기 칸을 꽉 채운다.
-   그라디언트는 위에서 아래로 옅어져 폼 쪽으로 자연스럽게 넘어간다. */
-.auth__intro {
+/* ══ 왼쪽 패널 — **랜딩과 같은 그림**이다(87절) ════════════════════════════
+   ⚠️ 옛것(`.auth__intro` · `.auth__guide*` **22 선택자**)은 「나는 어느 쪽인가요?」 안내였다.
+      랜딩에서 바로 오는 화면인데 **거기서 세계가 바뀌어** 이음매가 눈에 걸렸다.
+
+   ⚠️⚠️ **사진·어둠막·캡션·표시기는 `.landing__*` 을 그대로 쓴다.** 도형이 같은데 CSS 를 두 벌로
+      두면 갈라진다(40절). `photo-slides.ts` 의 `prefix` 옵션이 그러라고 있는 것이다.
+      **여기 있는 것은 「랜딩에 없는 것」뿐**이다 — 바탕 상자와 안쪽 글 배치.
+
+   ⚠️ `.auth` 가 `overflow: hidden` 을 안 두므로(지자체 후보가 폼 위로 넘쳐야 한다)
+      **왼쪽 두 모서리를 스스로 둥글리고 스스로 자른다.** 옛 `.auth__intro` 와 같은 이유다. */
+.auth__aside {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 32px;
   min-width: 0;
-  padding: 48px;
-  /* 바깥에서 잘라 주지 않으므로 왼쪽 두 모서리를 스스로 둥글린다(.auth 와 같은 값). */
+  padding: 56px 44px;
   border-radius: var(--radius-xl) 0 0 var(--radius-xl);
-  background: linear-gradient(180deg, var(--accent-tint) 0%, var(--paper) 88%);
+  background: var(--home-ink);
+  color: var(--paper);
 }
+/* 사진 레이어 넷보다 위. 랜딩의 .landing__inner 와 같은 자리다. */
+.auth__aside-inner { position: relative; display: flex; flex-direction: column; align-items: flex-start; }
+.auth__aside-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--paper);
+  cursor: pointer;
+}
+/* ⚠️ 시안 34×38. 랜딩은 46×52 라 여기서만 줄인다 — **도형은 brandMark 한 곳에서 온다.** */
+.auth__aside .landing__mark { width: 34px; height: 38px; }
+.auth__aside .landing__wordmark { font-size: var(--text-display-sm-size); }
+.auth__aside-brand:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; border-radius: var(--radius-sm); }
+@media (hover: hover) {
+  .auth__aside-brand:hover .landing__wordmark { color: var(--home-violet-pale); }
+}
+/* 시안 38/1.24 — 랜딩 모바일 H1 과 같은 값이라 그 토큰을 쓴다. */
+.auth__aside-title {
+  margin: 40px 0 0;
+  font-size: var(--text-home-h1-sm-size);
+  line-height: var(--text-home-h1-sm-leading);
+  font-weight: var(--text-home-h1-weight);
+  letter-spacing: var(--text-home-h1-tracking);
+  text-wrap: balance;
+  text-shadow: 0 2px 8px var(--home-text-shadow), 0 8px 42px var(--home-text-shadow);
+}
+.auth__aside-lead {
+  margin: 20px 0 0;
+  max-width: 380px;
+  color: var(--on-mock-soft);
+  font-size: var(--text-home-lead-size);
+  line-height: var(--text-home-lead-leading);
+  text-shadow: 0 2px 14px var(--home-text-shadow-strong);
+  text-wrap: pretty;
+}
+/* 사실 셋 — 랜딩 `.landing__summary` 와 같은 모양이나 **세로**다(칸이 좁다). */
+.auth__aside-facts { display: flex; flex-direction: column; gap: 12px; margin: 34px 0 0; padding: 0; list-style: none; }
+.auth__aside-facts li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--on-mock-note);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+  text-shadow: 0 1px 8px var(--home-text-shadow-strong);
+}
+.auth__aside-facts li::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--home-violet-pale); }
 
-/* 24px. 오른쪽 폼 제목(auth__title 20px)보다 크지만 그건 폼 제목이고,
-   폼에서 가장 큰 글자는 제출 버튼(16px)이 아니라 제목이다.
-   패널이 폼을 눌러선 안 되므로 이 값을 더 올리지 않는다. */
-.auth__intro-title { margin: 0; color: var(--ink); font-size: var(--text-display-sm-size); font-weight: 700; letter-spacing: -0.02em; line-height: 1.4; word-break: keep-all; }
-
-.auth__guide { display: flex; flex-direction: column; gap: 24px; margin: 0; padding: 0; list-style: none; }
-
-/* 왼쪽 3px 막대. 세 갈래가 같은 형식이라는 것을 그어서 보여 준다. */
-.auth__guide-item { border-left: 1px solid var(--line); border-radius: var(--radius-sm); padding-left: 14px; }
-.auth__guide-item:first-child { border-left-color: var(--accent-soft); }
-.auth__guide-item:nth-child(2) { border-left-color: var(--line-strong); }
-
-.auth__guide-case { margin: 0; color: var(--faint); font-size: var(--text-body-size); line-height: var(--text-body-leading); word-break: keep-all; }
-.auth__guide-answer { margin: 5px 0 0; color: var(--ink); font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); font-weight: 600; word-break: keep-all; }
-
-/* 가입하지 않는 것도 세 갈래 중 하나다. 색으로만 그 사실을 짚는다 —
-   크기도 자리도 나머지 둘과 같아서 부차적 안내로 밀리지 않는다. */
-.auth__guide-answer--open { color: var(--accent-strong); }
-
-.auth__guide-detail { margin: 5px 0 0; color: var(--muted); font-size: var(--text-body-size); line-height: 1.65; word-break: keep-all; }
+/* ⚠️⚠️ **캡션을 감춘다 — 이 칸에서는 절반이 잘린다(87절).**
+   발 영역 392 중 **도트 12개가 224** 를 먹어 캡션에 **152** 만 남는다. 실측:
+   「경상남도 양산 · 양산타워」 87% · **「제주특별자치도 서귀포시 · 성산일출봉 일출」 52%**.
+   시·도만 보이고 시·군·구와 장소가 사라져 **캡션의 목적이 반쯤 없어진다**(82절 「가려지는 내용 0」).
+   ⚠️ **랜딩은 안 걸린다** — 거기 발 폭은 1352 다. 좁은 칸에서만 생긴다.
+   ⚠️ **감추는 것은 저장소가 이미 내린 판단이다** — 랜딩이 ≤699 에서 같은 것을 한다(:3653).
+      도트가 남아 「사진이 여러 장」은 그대로 전해진다.
+   ⚠️ 이 칸은 폭이 늘 480 이라(`.auth` 가 `480px minmax(0,1fr)`) 조건 없이 감춘다. */
+.auth__aside .landing__caption { display: none; }
+.auth__aside .landing__foot { left: 44px; right: 44px; justify-content: center; }
+.auth__aside .landing__dots { margin-left: 0; }
 
 /* 폼은 오른쪽 칸의 가운데. max-width로 묶지 않으면 넓은 화면에서 입력칸이
    손가락 하나 길이로 늘어난다. 380px는 시안 값이고, 좌우 48px은 padding이라
@@ -6714,13 +6946,17 @@ html.native-shell .deck-toast {
   .gallery-photo--skeleton { animation: none; opacity: 0.75; }
   .photo-dialog__band { transition: none; }
   .photo-dialog__image { transition: none; }
-  .feature-card, .feature-card__arrow, .home-hero__cta, .app-nav__link { transition: none; }
+  .home-hero__cta, .app-nav__link { transition: none; }
   /* ⚠️⚠️ 둘러보기 — 높이 전환을 끄면 탭을 바꿀 때 아래 구역이 **최대 265px 즉시** 움직인다.
      움직임을 줄이라는 뜻에는 맞지만 「미끄러진다」가 「순간이동한다」로 바뀌는 자리라 눈으로 확인했다(79절 6). */
   .home-gallery__viewport, .home-gallery__track, .home-gallery__shot,
   .home-gallery__tab, .home-gallery__arrow, .home-gallery__dot { transition: none; }
   /* 성과 — 기간 pill 의 면 전환만 있다. 높이가 바뀌는 자리가 아니라 둘러보기와 달리 튐이 없다(80절). */
   .home-panel__period { transition: none; }
+  /* 워크플로 다이어그램 — 조각이 제 블록을 갖고 왔다. 선은 흐름을 멈추고 대시를 풀어 **이어진 선**으로,
+     점은 맥박을 멈추고 밝기를 고정한다. 그림이 사라지지 않는다(82절). */
+  .wf-wire-flow { animation: none; stroke-dasharray: none; }
+  .wf-live { animation: none; opacity: 0.9; }
   /* 랜딩 — 진입·떠오름을 끄고 최종 상태로 바로 놓는다(README 「화면 전환」). 표시기 전환도 끈다. */
   .landing, .landing__title { animation: none; }
   .landing__cta--primary, .landing__cta--secondary, .landing__dot { transition: none; }
@@ -6733,7 +6969,8 @@ html.native-shell .deck-toast {
      전환(220ms)만 끈다. 76절. */
   .home-faq__caret, .home-format { transition: none; }
   /* ⚠️ 중첩한다 — 밖에 두면 `@media (hover: hover)` 밖의 :hover 가 하나 는다.
-     바로 아래 .feature-card 가 같은 방식이다(:6369). */
+     ⚠️ 「바로 아래 .feature-card 가 같은 방식이다」고 적혀 있었는데 **그 아래 규칙을 지웠다**
+        (할 일 V6 · 86절). 지금 같은 방식을 쓰는 자리는 ≤699 상단바 서랍이다. */
   @media (hover: hover) {
     .home-format:hover { transform: none; }
   }
@@ -6748,11 +6985,6 @@ html.native-shell .deck-toast {
   .deck-drawer__thumb--loading { animation: none; opacity: 0.75; }
   /* 도착 페이드도 끈다 — @starting-style 이 준 시작값이 그대로 최종값이 된다. */
   .deck-summary__card, .deck-chart, .deck-tool, .deck-top__card, .deck-stale { transition: none; }
-  .feature-card:active { transform: none; }
-  @media (hover: hover) {
-    .feature-card:hover,
-    .feature-card:hover .feature-card__arrow { transform: none; }
-  }
   .leaderboard-skeleton span { animation: none; }
 }
 
@@ -6875,6 +7107,13 @@ html.native-shell .deck-toast {
   .app-nav__group { display: flex; }
   .app-nav__link { padding: 12px 4px; border-bottom: 1px solid var(--line-faint); font-size: var(--text-body-size); white-space: nowrap; }
   .app-nav__link:last-child { border-bottom: 0; }
+  /* ⚠️ 서랍에서는 **퍼지는 면을 거둔다.** 여기 라벨은 세로로 쌓이고 줄 간격이 4px(:7002) 이라
+     6px 이 이웃 줄과 구분선을 덮는다. 행이 이미 padding 12px 4px 을 가져 면만으로 충분하다.
+     ⚠️ 함정 (40) — 덮을 규칙(:2018)보다 **뒤**다.
+     ⚠️ 중첩한다 — 밖에 두면 `@media (hover: hover)` 밖의 :hover 가 하나 는다(:6893 과 같은 방식). */
+  @media (hover: hover) {
+    .app-nav__link:hover { border-radius: 0; box-shadow: none; }
+  }
   /* 서랍 안에서는 패널이 떠 있을 자리가 없다 — 흐름 안에서 한 단 들여쓴다(시안 반응형). */
   .app-nav__group { flex-wrap: wrap; }
   .app-nav__group > .app-nav__link { flex: 1; }
@@ -7098,16 +7337,36 @@ html.native-shell .deck-toast {
 
   /* 좌우 분할을 위아래로 쌓는다. 480px 고정 칸이 그대로 남으면 화면을 넘친다. */
   .auth { grid-template-columns: minmax(0, 1fr); min-height: 0; margin: 32px auto 48px; }
-  /* 위아래로 쌓이면 안내 칸이 맨 위다. 둥글릴 모서리도 위쪽 둘로 바뀐다. */
-  .auth__intro { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+  /* ⚠️ 위아래로 쌓이면 사진 패널이 맨 위다 — **시안 responsive 07 「사진 패널 → 상단 배너」**.
+     높이 148 고정 · 로고 26×29 · 워드마크 21 · 문구 **한 줄**. 사실 셋·캡션·표시기는 없다(87절).
+     ⚠️⚠️ **시안의 700 은 「접히는 경계」가 아니라 폼 여백 경계다** — 07 은 390·834 **둘 다 배너**이고
+        `tablet(≥700)` 이 가르는 것은 `authPad` 뿐이다. **시안은 어디서 접느냐를 정한 적이 없어**
+        우리 `.auth` 가 이미 쓰는 800 을 그대로 쓴다(새 경계를 안 만든다 · 67절).
+        ⚠️ 다만 auth 800·520 과 랜딩·홈 1024·700 이 **여전히 두 벌**이다 — 미결에 적었다. */
+  .auth__aside {
+    justify-content: center;
+    height: 148px;
+    padding: 22px 28px;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+  .auth__aside .landing__mark { width: 26px; height: 29px; }
+  .auth__aside .landing__wordmark { font-size: var(--text-title-size); }
+  /* 제목을 한 줄 문구로 바꾼다 — <br> 은 마크업이라 CSS 로 못 지운다. 대신 크기를 본문으로 낮춘다. */
+  .auth__aside-title {
+    margin: 10px 0 0;
+    font-size: var(--text-body-size);
+    line-height: var(--text-body-leading);
+    font-weight: 400;
+    letter-spacing: normal;
+    color: var(--on-mock-soft);
+  }
+  /* 배너에는 본문도 사실 셋도 캡션·표시기도 없다(시안 07). */
+  .auth__aside-lead, .auth__aside-facts { display: none; }
+  .auth__aside .landing__foot { display: none; }
   /* 좁은 화면에서는 겹치지 않고 입력칸 아래로 이어진다 — 겹치면 폼을 다 덮는다. */
   .region-picker__popover { position: static; }
   .auth__panel { max-width: 476px; padding: 32px 28px 40px; }
-  .auth__intro { gap: 20px; padding: 32px 28px; }
-  .auth__intro-title { font-size: var(--text-title-size); }
   .auth__title { font-size: var(--text-display-sm-size); }
-  .auth__guide { gap: 16px; }
-  .auth__guide-detail { font-size: var(--text-body-size); }
 
   .leaderboard { padding-top: 38px; }
   .leaderboard-head { align-items: flex-start; flex-direction: column; gap: 20px; }
@@ -7340,17 +7599,13 @@ html.native-shell .deck-toast {
   /* ⚠️ 성과도 여기서 안 잡는다 — 1024·700 경계로 옮겼다(위 주석과 같은 이유).
      ⚠️ `.feature-card` 한 줄도 지웠다 — 그 카드를 쓰던 곳이 없어져 **아무것도 안 다스린다**(80절). */
 
-  /* 안내를 다 읽어야 폼이 나오면 안 된다. 시안의 판단대로 설명 문단만 접고
-     조건절과 답은 남긴다 — 세 갈래 구조가 그대로라 훑어읽기가 된다.
-     조건절까지 세 글자 라벨로 줄이는 것은 하지 않았다. 정해진 문구를 다시 쓰게 된다. */
+  /* ⚠️ 배너를 조금 낮추고 여백을 줄인다. 시안 07 이 390 에서도 148 을 쓰지만 그것은
+     `.auth` 바깥 여백이 0 인 전제이고, 우리는 카드라 위아래 20px 이 더 붙는다(87절). */
   .auth { margin: 20px auto 40px; border-radius: var(--radius-lg); }
-  .auth__intro { gap: 16px; padding: 22px 20px; }
-  .auth__intro-title { font-size: var(--text-title-sm-size); line-height: 1.45; }
-  .auth__guide { gap: 12px; }
-  .auth__guide-item { border-left-width: 1px; padding-left: 11px; }
-  .auth__guide-case { font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
-  .auth__guide-answer { margin-top: 3px; font-size: var(--text-body-size); line-height: var(--text-body-leading); }
-  .auth__guide-detail { display: none; }
+  .auth__aside { height: 128px; padding: 18px 20px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .auth__aside .landing__mark { width: 23px; height: 26px; }
+  .auth__aside .landing__wordmark { font-size: var(--text-title-sm-size); }
+  .auth__aside-title { margin-top: 8px; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
   .auth__panel { gap: 16px; padding: 24px 20px 32px; }
   .auth__title { font-size: var(--text-title-size); line-height: var(--text-title-leading); }
 

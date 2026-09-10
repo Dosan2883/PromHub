@@ -16,8 +16,18 @@ import { startPhotoSlides } from "./photo-slides";
 
 const MARK = brandMark("landing__mark");
 
+/**
+ * ⚠️⚠️ **랜딩과 로그인이 함께 쓰는 소개 문구 — 여기 한 벌만 둔다(87절).**
+ *
+ * 인증 시안이 왼쪽 패널에 **같은 문자열 다섯**(제목 두 줄 · 본문 · 사실 셋)을 그대로 쓴다.
+ * `auth.ts` 에 옮겨 적었으면 **두 벌**이 되고, 문구를 고칠 때 한쪽만 고치게 된다 — 40절
+ * 「막는 길은 가져다 쓰는 것(import)이거나 검사로 세우는 것뿐」.
+ * ⚠️ 기능 간 import 를 여는 것이 맞다 — `photo-slides.ts` 가 이미 `gallery/` 를 그렇게 쓴다.
+ */
+export const INTRO_TITLE_LINES = ["하나의 주제로", "모든 채널을 채우다"];
+export const INTRO_LEAD = "한국관광공사 관광 데이터를 기반으로 축제와 관광지 홍보물을 자동으로 만듭니다. 문구부터 카드뉴스, 숏폼까지 한 번에.";
 /** 요약 3줄. README v2E 항목 20 — 채널 수는 넷으로 고정한다. */
-const SUMMARY = [
+export const SUMMARY = [
   "한국관광공사 오픈 API 연동",
   "문구 · 카드뉴스 · 숏폼 자동 생성",
   "검수 후 4개 채널 동시 배포",
@@ -40,8 +50,8 @@ export function mountLanding(root: HTMLElement): void {
         <div class="landing__brand">${MARK}
           <span class="landing__wordmark">Prom<span class="landing__wordmark-hub">Hub</span></span>
         </div>
-        <h1 class="landing__title" id="landing-title">하나의 주제로<br>모든 채널을 채우다</h1>
-        <p class="landing__lead">한국관광공사 관광 데이터를 기반으로 축제와 관광지 홍보물을 자동으로 만듭니다. 문구부터 카드뉴스, 숏폼까지 한 번에.</p>
+        <h1 class="landing__title" id="landing-title">${INTRO_TITLE_LINES.join("<br>")}</h1>
+        <p class="landing__lead">${escapeHtml(INTRO_LEAD)}</p>
         <div class="landing__actions">
           <button class="landing__cta landing__cta--primary" type="button" data-screen="login" data-auth-tab="login">로그인</button>
           <button class="landing__cta landing__cta--secondary" type="button" data-screen="login" data-auth-tab="signup">회원가입</button>

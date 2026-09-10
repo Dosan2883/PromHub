@@ -28,14 +28,14 @@ export type WorkflowStep = {
   name: string;
   description: string;
   tone: "violet" | "sky" | "rose";
-  /** 오른쪽(또는 왼쪽) 시각의 종류. */
-  visual: "form" | "shot" | "deploy";
   /**
-   * 02·03 의 실제 화면 캡처.
-   * ⚠️ 없으면 그라데이션 면만 그린다 — 캡처가 나중에 들어와도 이 파일 두 줄로 끝난다.
-   *    없는 파일을 미리 import 해 두면 빌드가 깨지므로 자리표시자가 기본값이다(75절).
+   * 오른쪽(또는 왼쪽) 시각의 종류.
+   *
+   * ⚠️ 02·03 이 `"shot"` 하나였는데 **셋으로 갈렸다** — 자리표시자 면 하나를 나눠 쓰던 때의 이름이고,
+   *    이제는 02·03·04 가 **각자 다른 다이어그램**이다(82절).
+   * ⚠️ `shot?: { src; alt }` 를 뺐다 — **캡처를 안 쓴다.** 조각이 SVG·CSS 로만 그린다.
    */
-  shot?: { src: string; alt: string };
+  visual: "form" | "generate" | "review" | "deploy";
 };
 
 /** "1개 주제 → 3개 형식" 섹션의 카드 한 장. */

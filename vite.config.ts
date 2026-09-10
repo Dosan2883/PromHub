@@ -1,32 +1,67 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 
+/**
+ * ⚠️ 이 파일은 팀원이 만든 자리다(`59bce3e` 「Add mobile app support」).
+ *    84절에서 **아이콘과 매니페스트 문구만** 고쳤다 — 플러그인 구조는 그대로다.
+ *
+ * ⚠️⚠️ **옛 아이콘은 다른 브랜드였다** — 바탕 `#171914` · 점 `#d9ff57`(라임) ·
+ *    획 `#ff765d`(주황)에 **P 도형도 우리 마크가 아니었다.** 화면 안 로고는 이미
+ *    `brand-mark.ts` 한 벌로 모아 뒀는데(75절) **탭 아이콘만 옛것으로 남아 있었다.**
+ *
+ * ⚠️ `mobile/app.config.ts` 의 `icon.png` 은 아래 SVG 를 **래스터화한 것**이라고
+ *    그쪽 주석이 적어 두었다. **그것은 팀원 영역이라 안 고쳤다** — 한동안 갈린다(84절).
+ */
 const mobileManifest = JSON.stringify({
   id: "/",
-  name: "PromHub AI 콘텐츠 스튜디오",
+  name: "PromHub 관광 홍보물 통합 스튜디오",
   short_name: "PromHub",
-  description: "AI로 카피, 카드뉴스, 숏폼을 만들고 저장하는 모바일 콘텐츠 스튜디오",
+  description: "한국관광공사 관광 데이터로 문구·카드뉴스·숏폼을 한 번에 만들고 채널로 내보내는 스튜디오",
   lang: "ko-KR",
   start_url: "/",
   scope: "/",
   display: "standalone",
   orientation: "portrait-primary",
-  background_color: "#f2f0e8",
-  theme_color: "#171914",
+  background_color: "#ffffff",
+  theme_color: "#6e4bff",
   categories: ["productivity", "business", "social"],
-  icons: [{
-    src: "/promhub-icon.svg",
-    sizes: "any",
-    type: "image/svg+xml",
-    purpose: "any maskable",
-  }],
+  icons: [
+    { src: "/promhub-icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" },
+    { src: "/app-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+  ],
 });
 
+/**
+ * 앱 타일 — 시안 Assets 절 그대로다. 모서리 반경 **변의 22%**(512 × 0.22 ≈ 112),
+ * 배경 `linear-gradient(135deg, #7C5CFF, #5B3BE0)`, **흰 마크에 여백 20%**.
+ *
+ * ⚠️ 도형은 `src/features/brand/brand-mark.ts` 와 **같은 윤곽**이다. 거기는 `currentColor` 라
+ *    문자열로 못 가져오므로 값만 맞춘다 — ⚠️ **한쪽을 고치면 여기도 고쳐야 하는 자리다.**
+ *
+ * ⚠️⚠️ **기둥과 볼을 한 path 로 합쳤다.** 저쪽은 `rect`(16~33) 와 `path`(33~) 로 나뉘어 있는데,
+ *    타일은 `scale(2.7429)` 라는 **분수 배율**이라 x=33 경계가 픽셀 사이에 떨어져
+ *    **흰 선이 세로로 보였다**(실측 — 배율이 정수인 화면 안 로고에서는 안 보인다).
+ *    윤곽은 같고 **안쪽 경계만 없앴다.**
+ * ⚠️ 카운터는 **뚫는다**(`fill-rule="evenodd"`). 시안은 `#6B4CE8` 로 칠하라고 적었지만
+ *    그라데이션 위에 **평평한 조각**이 박힌다 — 뚫으면 뒤 그라데이션이 이어진다(75절).
+ * ⚠️ 100×112 뷰박스를 512 안에 넣는다 — 높이로 맞춰 `307.2 / 112 = 2.7429`,
+ *    가로 여백은 `(512 − 274.29) / 2 = 118.86`.
+ */
 const mobileIcon = `
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-    <rect width="512" height="512" rx="112" fill="#171914"/>
-    <circle cx="385" cy="127" r="58" fill="#d9ff57"/>
-    <path d="M105 116h142c92 0 153 48 153 132 0 85-61 135-153 135h-45v68h-97V116Zm97 82v103h40c39 0 61-18 61-52 0-33-22-51-61-51h-40Z" fill="#f8f6ef"/>
-    <path d="m352 342 55 55" stroke="#ff765d" stroke-width="34" stroke-linecap="round"/>
+    <defs>
+      <linearGradient id="promhub-tile" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#7C5CFF"/>
+        <stop offset="1" stop-color="#5B3BE0"/>
+      </linearGradient>
+    </defs>
+    <rect width="512" height="512" rx="112" fill="url(#promhub-tile)"/>
+    <g transform="translate(118.86 102.4) scale(2.7429)" fill="#FFFFFF">
+      <path fill-rule="evenodd" d="M21 8 H62 A36 36 0 0 1 62 80 H33 V99 A5 5 0 0 1 28 104 H21 A5 5 0 0 1 16 99 V13 A5 5 0 0 1 21 8 Z M50 26 H70 A8 8 0 0 1 78 34 V54 A8 8 0 0 1 70 62 H50 A8 8 0 0 1 42 54 V34 A8 8 0 0 1 50 26 Z"/>
+      <rect x="47" y="31" width="14" height="5" rx="2.5"/>
+      <rect x="64" y="31" width="7" height="5" rx="2.5"/>
+      <circle cx="60" cy="47" r="6.5"/>
+      <path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z"/>
+    </g>
   </svg>`;
 
 function mobileAssetsPlugin(): Plugin {

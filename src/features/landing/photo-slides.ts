@@ -168,13 +168,35 @@ function whenReady(image: HTMLImageElement): Promise<void> {
   });
 }
 
-export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions): void {
+/**
+ * ⚠️⚠️ **정리(teardown)를 돌려준다 — 87절.**
+ *
+ * 이 함수는 **한 번 부르는 것을 전제로** 만들어졌다. 랜딩(`mountLanding`)과 홈은 마운트 때
+ * 한 번만 부르므로 그 전제가 깨진 적이 없었다. **인증 화면은 다르다** — `auth.ts` 의
+ * `render()` 가 `root.innerHTML` 을 통째로 갈고 **다섯 자리에서 불린다**(부팅 때만 두 번).
+ *
+ * ⚠️ 안의 가드(`if (started || pending) return`)는 **호출마다 새로 만들어지는 클로저**라
+ *    **호출끼리는 안 막는다.** 그대로 두면 부팅 때 관광 사진 요청이 두 배가 되고
+ *    `promhub:navigate` 리스너가 쌓인다.
+ *
+ * ⚠️ **새로 만드는 것이 아니라 밖으로 내주는 것이다** — `stop()`(타이머)과 `pending?.abort()`
+ *    (떠 있는 요청)는 78절이 이미 안에 갖고 있었다. 여기서는 **리스너 둘까지** 함께 거둔다.
+ *
+ * **정리하는 것 넷** — ⑴ 넘김 타이머 ⑵ `promhub:navigate` 리스너
+ * ⑶ 떠 있는 요청(`AbortController`) ⑷ `prefers-reduced-motion` 리스너.
+ * ⚠️ ⑷ 는 `run()` 안에서 걸리므로 **사진이 오기 전에 정리하면 아직 없다** — 그때는 건너뛴다.
+ *
+ * ⚠️ **랜딩과 홈은 반환값을 안 받는다.** 안 부르면 예전과 똑같이 돈다 — 동작 0 변화다.
+ */
+export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions): () => void {
   const { prefix, screen, region, refresh } = options;
   const stage = root.querySelector<HTMLElement>(`.${prefix}__photos`);
   const foot = root.querySelector<HTMLElement>(`.${prefix}__foot`);
   const caption = root.querySelector<HTMLElement>(`.${prefix}__caption`);
   const dots = root.querySelector<HTMLElement>(`.${prefix}__dots`);
-  if (!stage || !foot || !caption || !dots) return;
+  // ⚠️ 자리가 없으면 아무것도 안 걸었으므로 **거둘 것도 없는 정리**를 돌려준다.
+  //    `undefined` 를 돌려주면 부르는 쪽마다 검사가 생긴다.
+  if (!stage || !foot || !caption || !dots) return () => {};
 
   const onScreen = (): boolean => document.documentElement.dataset.screen === screen;
 
@@ -187,6 +209,10 @@ export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions)
   let started = false;
   /** run() 이 채운다 — 바깥 리스너가 타이머를 멈추고 다시 걸 수 있게. */
   let onNavigate: (() => void) | undefined;
+  /** run() 이 채운다 — 정리가 타이머를 끌 수 있게. 사진이 오기 전에는 undefined 다. */
+  let onStop: (() => void) | undefined;
+  /** run() 이 채운다 — 정리가 reduced-motion 리스너를 뗄 수 있게. 이름이 있어야 뗀다. */
+  let onReduceMotion: (() => void) | undefined;
 
   const load = (): void => {
     if (started || pending) return;
@@ -214,7 +240,7 @@ export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions)
    *    돌아왔을 때 다시 받을 수도 없다. 78절.
    * navigate 는 요청일 뿐이고 main.ts 가 다른 화면으로 돌릴 수 있어 한 박자 뒤에 확인한다.
    */
-  window.addEventListener("promhub:navigate", () => {
+  const handleNavigate = (): void => {
     queueMicrotask(() => {
       if (!onScreen()) {
         // ⚠️ 떠나면 뜬 요청을 끊는다. 갈아 끼우기가 들어오면서 요청이 되풀이되기 때문이다.
@@ -228,9 +254,18 @@ export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions)
       if (!started) { load(); return; }
       onNavigate?.();
     });
-  });
+  };
+  window.addEventListener("promhub:navigate", handleNavigate);
 
   load();
+
+  return (): void => {
+    window.removeEventListener("promhub:navigate", handleNavigate);
+    if (onReduceMotion) reduceMotion.removeEventListener("change", onReduceMotion);
+    pending?.abort();
+    pending = undefined;
+    onStop?.();
+  };
 
   function run(photos: Photo[], picked: Picked): void {
     const layers = photos.map((photo) => {
@@ -375,6 +410,8 @@ export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions)
       window.clearTimeout(timer);
       timer = undefined;
     };
+    // 정리가 이 타이머까지 끌 수 있게 밖으로 올린다(87절).
+    onStop = stop;
 
     // 첫 장은 뜨는 대로 보여 준다. 두 번째 장은 그때 미리 받아 둔다.
     fill(0);
@@ -401,10 +438,12 @@ export function startPhotoSlides(root: HTMLElement, options: PhotoSlidesOptions)
     };
 
     // 설정을 도중에 바꿔도 따라간다. 켜면 멈추고, 끄면 다시 돈다.
-    reduceMotion.addEventListener("change", () => {
+    // ⚠️ 이름을 준다 — 익명이면 정리가 뗄 수 없다(87절).
+    onReduceMotion = (): void => {
       if (reduceMotion.matches) stop();
       else if (onScreen() && photos.length > 1 && timer === undefined) schedule();
-    });
+    };
+    reduceMotion.addEventListener("change", onReduceMotion);
   }
 }
 

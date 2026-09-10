@@ -1,5 +1,8 @@
 import type { Region, UserRole } from "./types";
 import { fetchRegions, login, logoutOnPageExit, signup } from "./auth-api";
+import { brandMark } from "../brand/brand-mark";
+import { INTRO_LEAD, INTRO_TITLE_LINES, SUMMARY } from "../landing/landing";
+import { startPhotoSlides } from "../landing/photo-slides";
 import {
   getCurrentUser,
   isLoginPersistenceEnabled,
@@ -139,7 +142,19 @@ function passwordToggle(): string {
               aria-label="비밀번호 보기">보기</button>`;
 }
 
+/**
+ * 지금 돌고 있는 사진 슬라이드의 정리. ⚠️ **`render()` 가 DOM 을 갈기 전에 부른다**(87절).
+ *
+ * ⚠️⚠️ `render()` 는 **다섯 자리에서 불린다**(부팅 때만 두 번 — `:709` 동기 · `:703` 지역 도착).
+ *    `startPhotoSlides` 는 **한 번 부르는 것을 전제로** 만들어졌고 안의 가드가 클로저라
+ *    **호출끼리는 안 막는다.** 안 거두면 관광 사진 요청이 render 마다 늘고 리스너가 쌓인다.
+ */
+let stopSlides: (() => void) | undefined;
+
 function render(root: HTMLElement, regions: Region[]): void {
+  // ⚠️ 갈아 끼우기 **전에** 거둔다. 뒤에 거두면 이미 떨어져 나간 것을 붙잡는다.
+  stopSlides?.();
+  stopSlides = undefined;
   const user = getCurrentUser();
   if (user) {
     root.innerHTML = signedInPanel(user);
@@ -148,25 +163,38 @@ function render(root: HTMLElement, regions: Region[]): void {
   root.innerHTML = `
     <section class="auth" aria-labelledby="auth-title">
       <!--
-        서비스 자랑이 아니라 "나는 어느 계정으로 무엇을 할 수 있나"에 답한다.
-        로그인 탭과 회원가입 탭이 같은 내용을 쓴다 — 탭을 옮길 때 왼쪽 절반이
-        다시 그려지면 시선이 폼에서 떨어진다.
-        브랜드 줄은 두지 않는다. 바로 위 네비게이션이 이미 PromHub를 달고 있다.
+        왼쪽 패널 — **랜딩과 같은 그림**이다(87절). 어두운 사진 슬라이드 위에 브랜드·제목·본문·사실 셋.
+        ⚠️ 랜딩에서 바로 오는 화면이라 여기서 세계가 바뀌면 이음매가 눈에 걸린다.
+
+        ⚠️⚠️ 클래스가 landing__ 인 것들은 **랜딩과 CSS 를 함께 쓴다.** 도형이 같은데 CSS 를
+           두 벌로 두면 갈라진다(40절). photo-slides.ts 의 prefix 옵션이 그러라고 있는 것이다.
+           ⚠️ **그래서 .landing__* 은 이제 「랜딩 전용」이 아니다** — 이름이 거짓말을 시작하는
+              자리다. 이름을 바꿀지는 미결로 뒀다(87절).
+
+        ⚠️ 브랜드는 **누르면 랜딩으로 간다.** 상단바를 이 화면에서 감추므로(시안대로)
+           나갈 길이 여기뿐이다.
       -->
-      <aside class="auth__intro">
-        <h2 class="auth__intro-title">나는 어느 쪽인가요?</h2>
-        <ul class="auth__guide">
-          <li class="auth__guide-item">
-            <p class="auth__guide-case">지자체에서 홍보를 맡고 있습니다</p>
-            <p class="auth__guide-answer">홍보물 제작 계정으로 가입하세요.</p>
-            <p class="auth__guide-detail">주제만 입력하면 카드뉴스·숏폼·문구가 한 번에 만들어지고, 채널별로 내보낼 수 있습니다. 가입할 때 소속 지자체를 고릅니다.</p>
-          </li>
-          <li class="auth__guide-item">
-            <p class="auth__guide-case">관광지 정보를 찾고 있습니다</p>
-            <p class="auth__guide-answer auth__guide-answer--open">가입하지 않아도 됩니다.</p>
-            <p class="auth__guide-detail">전국 지자체가 만든 홍보물을 피드에서 그대로 볼 수 있습니다.</p>
-          </li>
-        </ul>
+      <aside class="auth__aside">
+        <div class="landing__photos" aria-hidden="true"></div>
+        <div class="landing__scrim" aria-hidden="true"></div>
+        <div class="landing__vignette" aria-hidden="true"></div>
+        <div class="landing__tint" aria-hidden="true"></div>
+        <div class="auth__aside-inner">
+          <button class="auth__aside-brand" type="button" data-screen="landing" aria-label="PromHub 소개로">
+            ${brandMark("landing__mark")}
+            <span class="landing__wordmark">Prom<span class="landing__wordmark-hub">Hub</span></span>
+          </button>
+          <h2 class="auth__aside-title">${INTRO_TITLE_LINES.join("<br>")}</h2>
+          <p class="auth__aside-lead">${escapeHtml(INTRO_LEAD)}</p>
+          <ul class="auth__aside-facts">${SUMMARY.map((item) => `
+            <li>${escapeHtml(item)}</li>`).join("")}
+          </ul>
+        </div>
+        <!-- 캡션·표시기 — photo-slides 가 채우고 hidden 을 푼다. ⚠️ 좁은 폭에서는 통째로 감춘다. -->
+        <div class="landing__foot" hidden>
+          <span class="landing__caption"></span>
+          <div class="landing__dots" role="presentation"></div>
+        </div>
       </aside>
       <div class="auth__panel">
         <div class="auth__tabs" role="tablist">
@@ -293,6 +321,11 @@ function render(root: HTMLElement, regions: Region[]): void {
         </form>
       </div>
     </section>`;
+
+  // ⚠️ innerHTML **뒤**라야 `.landing__photos` 자리가 있다. 앞에서 부르면 조용히 아무것도 안 한다.
+  //    ⚠️ region 을 안 넘긴다 — 랜딩과 같이 전국에서 뽑는다(72절).
+  //    ⚠️ refresh 를 안 켠다 — 랜딩과 같은 이유다. 잠깐 있다 떠나는 화면이라 갈아 끼울 일이 없다(78절).
+  stopSlides = startPhotoSlides(root, { prefix: "landing", screen: "login" });
 }
 
 export function mountAuth(root: HTMLElement): void {
@@ -520,7 +553,17 @@ export function mountAuth(root: HTMLElement): void {
     if (regionAction === "browse" || regionAction === "search") {
       setRegion("", "");
       setPickerMode(regionAction);
+      return;
     }
+
+    // ⚠️⚠️ 화면 이동 — **다른 여덟 곳이 다 하는 것을 이 화면만 안 하고 있었다**
+    //    (`home.ts` · `landing.ts` · `deck.ts` · `gallery.ts` · `leaderboard.ts` · `my-page.ts` ·
+    //     `settings.ts` · `rail.ts`). 그래서 signedInPanel 의 **「홈으로」가 눌러도 아무 일이
+    //    없었다** — 실측으로 확인했다(눌러도 `data-screen` 이 `login` 그대로). 51절과 같은 자리다.
+    //    ⚠️ 왼쪽 브랜드를 넣으면서 필요해졌고, 넣으니 그 죽은 버튼도 함께 살아난다. 87절.
+    // ⚠️ `button` 으로 한정한다 — 안 그러면 `closest` 가 `<html>` 의 data-screen 까지 올라간다(30절).
+    const screen = target?.closest<HTMLElement>("button[data-screen]")?.dataset.screen;
+    if (screen) window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));
   });
 
   root.addEventListener("input", (event) => {

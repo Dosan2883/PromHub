@@ -17,31 +17,34 @@ import type { HomeAuthDetail, HomeFaq, HomeFormat, HomeGalleryCard, HomeGalleryF
 /**
  * 제작 흐름 01~04. 시안 D 의 문구를 그대로 쓴다(`home.reference.html:162-264`).
  *
- * ⚠️ 02·03 의 `shot` 이 비어 있다 — 실제 작업 화면 캡처가 들어올 자리다.
- *    없으면 그라데이션 면만 그린다. 캡처가 오면 **import 한 줄 + shot 한 줄**이면 끝난다(75절).
+ * ⚠️ 02·03 은 **자리표시자 그라데이션**이었고 04 는 우리가 만든 배포 다이어그램이었다.
+ *    셋 다 `design-reference/home/workflow-diagrams/` 의 조각으로 바뀌었다 — 82절.
+ *    **캡처를 기다리던 자리가 없어졌다**(할 일 V5 의 성격이 바뀌었다).
  */
 const WORKFLOW_STEPS: WorkflowStep[] = [
   {
     id: "brief", index: "01", name: "주제 입력", tone: "violet", visual: "form",
     description: "축제명이나 관광지 이름을 입력하고, 읽는 사람과 올릴 채널, 말투와 목표까지 함께 설정하면 그에 딱 맞는 초안이 만들어집니다",
   },
-  { id: "generate", index: "02", name: "생성", tone: "sky", visual: "shot", description: "문구·카드뉴스·숏폼이 동시에 만들어집니다" },
-  { id: "review", index: "03", name: "검수", tone: "rose", visual: "shot", description: "담당자가 수정하고 승인합니다" },
+  { id: "generate", index: "02", name: "생성", tone: "sky", visual: "generate", description: "문구·카드뉴스·숏폼이 동시에 만들어집니다" },
+  { id: "review", index: "03", name: "검수", tone: "rose", visual: "review", description: "담당자가 수정하고 승인합니다" },
   { id: "publish", index: "04", name: "배포", tone: "violet", visual: "deploy", description: "여러 채널로 한 번에 내보냅니다" },
 ];
 
 /**
- * 04 배포 다이어그램의 채널 넷.
- * ⚠️ 시안은 브랜드 마크를 근사한 SVG 를 쓰라고 하면서 스스로 「공식 애셋으로 교체」라 적었다.
- *    우리에겐 공식 애셋이 없고, 저장소는 이미 네 곳에서 **글자 표식**(IG·YT·FB·X)을 쓴다
- *    (`leaderboard-metrics.ts:29` `PLATFORM_MARKS`). 그것을 그대로 따른다 — 75절 「시안을 안 따른 자리」.
- * ⚠️ 위치는 시안이 준 퍼센트에서 원 반지름을 뺀 값이다(README:206). CSS 가 맡는다.
+ * 채널 넷 — **04 배포 다이어그램과 ⑦ 성과가 함께 쓴다.**
+ *
+ * ⚠️ 04 를 조각으로 바꾸면서 **`mark`(IG·YT·FB·X) 를 뺐다** — 쓰는 곳이 0이 됐다.
+ *    ⚠️ 그런데 **배열 자체는 못 지운다** — 성과의 `CHANNEL_LABELS` 가 여기서 한글 이름을 가져간다.
+ *    「04 를 지우면 함께 없어진다」고 셌던 것 중 이 하나가 남았다(82절).
+ * ⚠️ 75절이 「우리에겐 공식 애셋이 없어 글자 표식을 쓴다」고 정했는데, 조각이 브랜드 로고를
+ *    근사해 그려 왔다. **그 결정이 조각 안에서 뒤집혔다** — 82절에 적었다.
  */
 const DEPLOY_NODES = [
-  { platform: "instagram", mark: "IG", label: "인스타그램" },
-  { platform: "youtube", mark: "YT", label: "유튜브" },
-  { platform: "facebook", mark: "FB", label: "페이스북" },
-  { platform: "x", mark: "X", label: "X" },
+  { platform: "instagram", label: "인스타그램" },
+  { platform: "youtube", label: "유튜브" },
+  { platform: "facebook", label: "페이스북" },
+  { platform: "x", label: "X" },
 ] as const;
 
 const FORMATS: HomeFormat[] = [
@@ -217,6 +220,171 @@ function sectionBadge(kind: "workflow" | "gallery" | "analytics"): string {
             </p>`;
 }
 
+/* ---------- 워크플로 02·03·04 다이어그램 (조각 · 82절) ---------- */
+
+/**
+ * 형식 아이콘 셋 — **02 의 결과 노드와 03 의 검수 캡슐이 같은 것을 쓴다.**
+ * ⚠️ 조각은 같은 SVG 를 두 자리에 각각 적어 두었다. 그대로 옮기면 한쪽만 고쳐질 수 있어
+ *    한 벌로 모았다(40절).
+ */
+const WF_FORMAT_ICONS = {
+  text: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.4" y="4" width="15.2" height="2.1" rx="1.05" fill="#5B3BE0"/><rect x="2.4" y="9" width="15.2" height="2.1" rx="1.05" fill="#5B3BE0" opacity="0.62"/><rect x="2.4" y="14" width="9.4" height="2.1" rx="1.05" fill="#5B3BE0" opacity="0.38"/></svg>',
+  card: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.6" y="2.6" width="14.8" height="14.8" rx="3.4" stroke="#2B6BC4" stroke-width="2"/><path d="M5.4 13.6 L8.6 9.8 L11.2 12.4 L14.6 8" stroke="#2B6BC4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  short: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="5.6" y="1.8" width="8.8" height="16.4" rx="2.6" stroke="#C0417B" stroke-width="2"/><path d="M8.8 7.6 L12.4 10 L8.8 12.4 Z" fill="#C0417B"/></svg>',
+} as const;
+
+/**
+ * 04 의 채널 아이콘 넷.
+ * ⚠️ **75절 결정이 여기서 뒤집혔다** — 「공식 애셋이 없어 글자 표식(IG·YT·FB·X)을 쓴다」였는데
+ *    조각이 브랜드 로고를 근사해 그려 왔다. 근사한 것이라 여전히 공식 애셋은 아니다(82절).
+ */
+const WF_CHANNEL_ICONS: Record<string, string> = {
+  instagram: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.6" stroke="#E1306C" stroke-width="2.1"/><circle cx="12" cy="12" r="4.4" stroke="#E1306C" stroke-width="2.1"/><circle cx="17.4" cy="6.6" r="1.35" fill="#E1306C"/></svg>',
+  youtube: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="1.5" y="5" width="21" height="14" rx="4.2" fill="#FF0000"/><path d="M10 9.2 L15.4 12 L10 14.8 Z" fill="#FFFFFF"/></svg>',
+  facebook: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1877F2"/><path d="M14.6 8.2 H13.2 C12.5 8.2 12.2 8.6 12.2 9.3 V10.5 H14.5 L14.2 12.9 H12.2 V20.2 H9.6 V12.9 H8 V10.5 H9.6 V9 C9.6 6.9 10.8 5.9 12.7 5.9 C13.5 5.9 14.2 6 14.6 6.05 Z" fill="#FFFFFF"/></svg>',
+  x: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4.6" fill="#0F1419"/><path d="M6.4 6.2 H9.3 L11.9 9.9 L14.9 6.2 H17.4 L13.2 11.3 L17.8 17.8 H14.9 L12.1 13.8 L8.8 17.8 H6.3 L10.8 12.3 Z" fill="#FFFFFF"/></svg>',
+};
+
+/** 승인 체크 — 03 의 캡슐 셋이 같은 것을 쓴다. */
+const WF_CHECK = '<svg class="wf-check" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3 L4.6 8.9 L10 3.2" fill="none" stroke="#4AA37B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/**
+ * 연결선 한 가닥 — 바탕선과 흐르는 대시 **두 겹**이다.
+ * ⚠️ 두 겹이 **같은 `d`** 를 써야 한다. 따로 적으면 한쪽만 고쳐져 선이 갈라진다.
+ */
+function wfWire(path: string, gradient: string, delay: number): string {
+  return `
+                <g>
+                  <path class="wf-wire-base" stroke="url(#${gradient})" d="${path}"/>
+                  <path class="wf-wire-flow" d="${path}" style="animation-delay:${delay}s;"/>
+                </g>`;
+}
+
+/** 그라데이션 정의. id 는 조각마다 달라야 한다 — 한 문서 안에 셋이 함께 있다. */
+function wfGradient(id: string): string {
+  return `
+                <defs>
+                  <linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#7C5CFF"/>
+                    <stop offset="1" stop-color="#C3B0FF"/>
+                  </linearGradient>
+                </defs>`;
+}
+
+/**
+ * 중앙 칩 — **02·03·04 셋이 공유한다.** 구분은 배지로만 한다(02 `AI` · 03 `검수` · 04 없음).
+ *
+ * ⚠️⚠️ P 마크는 **`brandMark()` 를 가져다 쓴다.** 조각은 같은 도형을 인라인으로 들고 왔는데
+ *    (기둥·볼·진행 토막·머리·어깨가 전부 일치) **카운터를 흰색으로 칠하고 색을 `#6E4BFF` 로 못 박았다.**
+ *    75절이 「칠하면 밝은 면에 어두운 타일이 박히고, 뚫어 두면 둘 다에서 맞다」로 이미 판단한 자리라
+ *    그대로 붙였으면 **P 가 네 벌째**가 됐다 — 40절이 막으려는 것이 그것이다(82절).
+ */
+function wfChip(badge?: string): string {
+  return `
+              <div class="wf-chip-wrap">
+                <div class="wf-chip">${brandMark("wf-chip__mark")}
+                  <div class="wf-chip-word">Prom<em>Hub</em></div>${badge ? `
+                  <div class="wf-badge">${escapeHtml(badge)}</div>` : ""}
+                </div>
+              </div>`;
+}
+
+/**
+ * 02·03·04 의 다이어그램.
+ *
+ * ⚠️ **좌표가 두 벌이다** — 연결선은 `viewBox` 단위(520×325)이고 칩·pill·노드는 CSS px 이다.
+ *    선의 양 끝을 요소의 **중심**에 두어 폭이 바뀌어도 틈이 안 생기게 짜여 있다.
+ *    수치를 고치려면 `design-reference/home/workflow-diagrams/READ-ME-FIRST.md` 를 먼저 읽을 것.
+ * ⚠️ **여백을 4의 배수로 안 맞췄다** — 아래 CSS 주석에 이유가 있다(82절).
+ */
+function wfFigure(kind: "generate" | "review" | "deploy"): string {
+  if (kind === "generate") {
+    const targets = [
+      { icon: WF_FORMAT_ICONS.text, label: "문구" },
+      { icon: WF_FORMAT_ICONS.card, label: "카드뉴스 1:1" },
+      { icon: WF_FORMAT_ICONS.short, label: "숏폼 9:16" },
+    ].map((item) => `
+                <div class="wf-target">
+                  <span class="wf-node">${item.icon}</span>
+                  <span class="wf-target-label">${escapeHtml(item.label)}</span>
+                </div>`).join("");
+    return `
+            <div class="home-step__visual wf-figure" aria-hidden="true">
+              <svg class="wf-wires" viewBox="0 0 520 325" aria-hidden="true">${wfGradient("wfGradGen")}
+                <path class="wf-wire-hint" d="M96 162 H230"/>${
+    // 가지 3개. 끝 x = round(520 × 0.68 + 18) = 372
+    wfWire("M290 155 C 352 155 356 72 372 72", "wfGradGen", 0)}${
+    wfWire("M290 162 C 352 162 356 162 372 162", "wfGradGen", 0.5)}${
+    wfWire("M290 169 C 352 169 356 252 372 252", "wfGradGen", 1)}
+              </svg>
+              <div class="wf-source">
+                <div class="wf-pill"><span class="wf-live"></span><span>주제 입력</span></div>
+                <span class="wf-caption">진주 남강유등축제</span>
+              </div>${wfChip("AI")}
+              <div class="wf-targets wf-targets--gen">${targets}
+              </div>
+            </div>`;
+  }
+
+  if (kind === "review") {
+    const inputs = [
+      { icon: WF_FORMAT_ICONS.text, label: "문구" },
+      { icon: WF_FORMAT_ICONS.card, label: "카드뉴스" },
+      { icon: WF_FORMAT_ICONS.short, label: "숏폼" },
+    ].map((item) => `
+                <div class="wf-input">
+                  <span class="wf-node--sm">${item.icon}</span>
+                  <span class="wf-input-label">${escapeHtml(item.label)}</span>${WF_CHECK}
+                </div>`).join("");
+    return `
+            <div class="home-step__visual wf-figure" aria-hidden="true">
+              <svg class="wf-wires" viewBox="0 0 520 325" aria-hidden="true">${wfGradient("wfGradRev")}
+                <path class="wf-wire-hint" d="M290 162 H408"/>${
+    // 모이는 가지 3개. 출발 x = 150(캡슐 안), 끝 x = 230(칩 아래)
+    wfWire("M150 72 C 194 72 192 155 230 155", "wfGradRev", 0)}${
+    wfWire("M150 162 C 194 162 192 162 230 162", "wfGradRev", 0.5)}${
+    wfWire("M150 253 C 194 253 192 169 230 169", "wfGradRev", 1)}
+              </svg>
+              <div class="wf-inputs">${inputs}
+              </div>${wfChip("검수")}
+              <div class="wf-outcome">
+                <div class="wf-outcome-pill">
+                  <svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3 L4.6 8.9 L10 3.2" fill="none" stroke="#5B3BE0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>배포 준비 완료</span>
+                </div>
+                <span class="wf-caption">4개 채널 대기</span>
+              </div>
+            </div>`;
+  }
+
+  // ⚠️ 채널 이름은 DEPLOY_NODES 에서 가져온다 — 조각에 박힌 글자를 두면 성과 화면과 두 벌이 된다.
+  const channels = DEPLOY_NODES.map((node) => `
+                <div class="wf-target">
+                  <span class="wf-node">${WF_CHANNEL_ICONS[node.platform] ?? ""}</span>
+                  <span class="wf-target-label">${escapeHtml(node.label)}</span>
+                </div>`).join("");
+  return `
+            <div class="home-step__visual wf-figure" aria-hidden="true">
+              <svg class="wf-wires" viewBox="0 0 520 325" aria-hidden="true">${wfGradient("wfGradDep")}
+                <path class="wf-wire-hint" d="M96 162 H230"/>${
+    // 가지 4개. 끝 x = round(520 × 0.70 + 18) = 382
+    wfWire("M290 152 C 352 152 356 54 382 54", "wfGradDep", 0)}${
+    wfWire("M290 158 C 352 158 356 126 382 126", "wfGradDep", 0.5)}${
+    wfWire("M290 166 C 352 166 356 198 382 198", "wfGradDep", 1)}${
+    wfWire("M290 172 C 352 172 356 270 382 270", "wfGradDep", 1.5)}
+              </svg>
+              <div class="wf-source">
+                <div class="wf-pill"><span class="wf-live"></span><span>검수 완료</span></div>
+                <!-- ⚠️ 가운뎃점 사이 공백을 뺐다 — 조각은 「문구 · 카드뉴스 · 숏폼」인데 **105.1px** 이라
+                     389 에서 쓸 수 있는 97px 을 넘었다. 공백 넷을 빼면 **93.1px** 로 들어간다(실측).
+                     ⚠️ 셋을 줄이거나 뭉뚱그리지 않았다 — 무엇이 나오는지가 이 줄의 내용이다(82절). -->
+                <span class="wf-caption">문구·카드뉴스·숏폼</span>
+              </div>${wfChip()}
+              <div class="wf-targets wf-targets--dep">${channels}
+              </div>
+            </div>`;
+}
+
 /**
  * 스텝 하나의 시각.
  *
@@ -250,27 +418,9 @@ function stepVisual(step: WorkflowStep): string {
             </div>`;
   }
 
-  if (step.visual === "deploy") {
-    const nodes = DEPLOY_NODES.map((node) => `
-              <span class="home-deploy__node" data-platform="${node.platform}">${node.mark}</span>`).join("");
-    return `
-            <div class="home-step__visual home-step__deploy" aria-hidden="true">
-              <span class="home-deploy__core">${brandMark("home-deploy__mark")}
-                <span class="home-deploy__name">Prom<span class="home-deploy__name-hub">Hub</span></span>
-              </span>${nodes}
-            </div>`;
-  }
-
-  // 02·03 — 실제 작업 화면 캡처가 들어올 자리.
-  // ⚠️ 시안의 「실제 화면으로 교체 예정」 라벨은 안 넣는다 — 그대로 나가면 미완성으로 읽힌다(75절).
-  if (step.shot) {
-    return `
-            <div class="home-step__visual home-step__shot home-step__shot--${escapeHtml(step.id)}">
-              <img class="home-step__image" src="${escapeHtml(step.shot.src)}" alt="${escapeHtml(step.shot.alt)}" loading="lazy" decoding="async" />
-            </div>`;
-  }
-  return `
-            <div class="home-step__visual home-step__shot home-step__shot--${escapeHtml(step.id)}" aria-hidden="true"></div>`;
+  if (step.visual === "generate") return wfFigure("generate");
+  if (step.visual === "review") return wfFigure("review");
+  return wfFigure("deploy");
 }
 
 /**
@@ -821,7 +971,7 @@ function performanceTable(data: LeaderboardData): string {
   return `
               <section class="home-perf__detail">
                 <p class="home-perf__box-title">채널별 상세</p>
-                <div class="home-perf__table-wrap">
+                <div class="home-perf__table-wrap" data-perf-table>
                   <table class="home-perf__table">
                     <thead>
                       <tr><th scope="col">채널</th>${METRICS.map((metric) => `<th scope="col">${escapeHtml(metric.label)}</th>`).join("")}</tr>
@@ -831,6 +981,8 @@ function performanceTable(data: LeaderboardData): string {
                     </tbody>
                   </table>
                 </div>
+                <!-- ⚠️ 넘칠 때만 켠다 — 아래 startPerformance 의 관찰자가 hidden 을 푼다. -->
+                <p class="home-perf__scroll-hint" data-perf-hint hidden>← 좌우로 스크롤</p>
               </section>`;
 }
 
@@ -875,6 +1027,37 @@ function startPerformance(root: HTMLElement): void {
     for (const button of periods) button.setAttribute("aria-pressed", String(Number(button.dataset.perfPeriod) === days));
   };
 
+  /**
+   * 표가 **실제로 넘칠 때만** 「← 좌우로 스크롤」을 켠다.
+   *
+   * ⚠️ 시안은 모바일에서 늘 두라고 하는데, 실측하면 표 자리가 420 을 넘는 폭
+   *    (창 약 508 위)에서는 **다 들어온다.** 거기서 켜면 「안 넘치는데 넘친다」는
+   *    거짓말이 된다 — 80절 「데이터가 없으면 없다고 보인다」와 같은 결이다.
+   */
+  const syncScrollHint = (): void => {
+    const wrap = body.querySelector<HTMLElement>("[data-perf-table]");
+    const hint = body.querySelector<HTMLElement>("[data-perf-hint]");
+    if (!wrap || !hint) return;
+    hint.hidden = wrap.scrollWidth <= wrap.clientWidth + 1;
+  };
+
+  /**
+   * ⚠️⚠️ **폭만 본다** — 높이는 내용이 바뀌면 같이 바뀌므로, 높이까지 보면
+   *    제가 부른 것에 제가 다시 반응한다(⑦ 이 둘러보기에서 세운 규칙 · 함정 43).
+   * ⚠️ 관찰 대상은 **패널 본문**이다 — 표는 기간을 바꿀 때마다 새로 그려져 사라진다.
+   *    본문은 안 사라지므로 다시 붙일 일이 없다.
+   * ⚠️ 부팅 때 홈이 숨어 있으면 폭이 0 이라 힌트가 꺼진 채로 그려지는데,
+   *    화면에 올라오는 순간 폭이 바뀌어 여기가 다시 켠다 — 함정 (43) 이 막는 그 자리다.
+   */
+  let lastBodyWidth = body.clientWidth;
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(() => {
+      if (body.clientWidth === lastBodyWidth) return;
+      lastBodyWidth = body.clientWidth;
+      syncScrollHint();
+    }).observe(body);
+  }
+
   const load = (): void => {
     pending?.abort();
     const controller = new AbortController();
@@ -886,6 +1069,7 @@ function startPerformance(root: HTMLElement): void {
         if (controller.signal.aborted) return;
         range.textContent = periodRange(data);
         body.innerHTML = performanceBody(data);
+        syncScrollHint();
         loaded = true;
       })
       .catch(() => {
@@ -1067,7 +1251,7 @@ export function mountHome(root: HTMLElement): void {
             <p class="home-panel__title">SNS 채널 반응 분석</p>
             <span class="home-panel__range" data-perf-range></span>
             <div class="home-panel__periods" role="group" aria-label="기간">${PERIOD_OPTIONS.map((option) => `
-              <button class="home-panel__period" type="button" data-perf-period="${option}" aria-pressed="false">최근 ${option}일</button>`).join("")}
+              <button class="home-panel__period" type="button" data-perf-period="${option}" aria-pressed="false"><span class="home-panel__period-full">최근 </span>${option}일</button>`).join("")}
             </div>
             <!-- 시안에 링크 카드가 없어 뺐다. 성과 화면으로 가는 길은 여기 한 줄로 남긴다. -->
             <button class="home-panel__more" type="button" data-screen="dashboard">자세히 →</button>

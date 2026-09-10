@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PromHub — 워크플로 02·03·04 다이어그램 (드롭인)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+
+<!--
+  ============================================================
+  PromHub 워크플로 다이어그램 — 생성(02) · 검수(03) · 배포(04)
+  ============================================================
+
+  이미 만든 홈 화면의 02·03·04 시각 슬롯에 그대로 넣는 조각이다.
+  React·Vue·순수 HTML 어디든 붙는다. 의존성 없음(Pretendard만).
+
+  넣는 방법
+  ---------
+  1. 아래 <style> 안의 .wf-* 규칙을 프로젝트 스타일시트에 복사한다.
+     (또는 이 파일의 <style> 블록을 통째로 넣는다. 클래스 이름이 .wf- 로
+      시작해 다른 스타일과 충돌하지 않는다.)
+  2. 각 슬롯의 기존 캡처/플레이스홀더 <div>를 아래 세 조각 중 해당하는
+     <div class="wf-figure"> ... </div> 로 교체한다.
+  3. 슬롯 부모의 폭만 정해 주면 된다. 높이는 aspect-ratio 16/10 이 잡는다.
+
+  ⚠️ 좌표 규칙 — 수치를 고칠 때 반드시 읽을 것
+  ---------------------------------------------
+  연결선 SVG는 viewBox 단위(520×325)로 그려지지만, 칩·pill·노드는
+  스케일되지 않는 CSS px 이다. 슬롯 폭이 바뀌면 두 좌표계가 어긋난다.
+  그래서 이렇게 짜여 있다:
+
+  · 선의 양 끝을 칩·노드의 '중심'에 둔다. 경계에 맞추면 폭에 따라
+    틈이 생겨 선이 떠 보인다. 중심에 두면 남는 부분이 불투명한 흰 면
+    아래로 숨는다.
+  · 좌우 컬럼은 한쪽만 잡지 않고 양쪽을 묶는다.
+      02  left:68%  right:12px
+      03  left:18px right:64%   ← 오른쪽도 % 여야 한다. 고정 폭으로 두면
+                                   칩(left:50%)이 좁은 슬롯에서 컬럼 위로
+                                   올라와 승인 체크를 덮는다.
+      04  left:70%  right:12px
+    라벨에는 min-width:0 + text-overflow:ellipsis 를 같이 준다. 최악의
+    경우 라벨이 줄어들 뿐, 슬롯 밖으로 잘려 나가지 않는다.
+  · 행 중심 y 는 한 식에서 나온다.
+      gap = (324 − 행수 × 행높이) / (행수 + 1)
+      중심_i = gap × (i+1) + 행높이 × (i+0.5)
+    → 36px 3행 [72, 162, 252] · 36px 4행 [54, 126, 198, 270]
+      38px 3행 [72, 162, 253]
+    컬럼 레이아웃(space-evenly)과 연결선 y 가 같은 식을 쓴다. 두 값을
+    따로 적으면 반드시 어긋난다.
+  · 가지의 출발 y 를 조금씩 벌린다(02·03 155/162/169, 04 152/158/166/172).
+    한 점에서 출발시키면 선 여러 겹이 겹쳐 어두운 화살촉처럼 뭉친다.
+
+  슬롯 폭 약 260px ~ 1040px 구간에서 검증됐다. 그 밖으로 나갈 일이 있으면
+  선 끝 x( 02: 372 / 04: 382 )를 `round(520 × 컬럼앵커% + 18)` 로 다시 계산한다.
+
+  플레이스홀더
+  ------------
+  없다. 사진이나 생성 이미지를 쓰지 않고 SVG·CSS 로만 그렸다. 확대·다크
+  배경·저사양에서 깨지지 않고, 안의 글자가 실제 텍스트라 수정·번역이 된다.
+  바꿀 만한 것은 문구뿐이다(주제명, 채널 이름).
+-->
+
+<style>
+  /* ── 데모 페이지용. 프로젝트로 옮길 때는 필요 없다 ───────────── */
+  body {
+    margin: 0;
+    padding: 44px;
+    background: #F4F3F9;
+    font-family: 'Pretendard', 'Pretendard Variable', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    font-feature-settings: 'ss01', 'tnum';
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    color: #14121C;
+  }
+  * { box-sizing: border-box; }
+  a { color: #6E4BFF; text-decoration: none; }
+  a:hover { color: #4B2FD6; }
+  .demo-head { max-width: 780px; margin-bottom: 30px; }
+  .demo-eyebrow { font-family: ui-monospace, Menlo, monospace; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: #5B3BE0; }
+  .demo-title { margin: 10px 0 0; font-size: 30px; font-weight: 800; letter-spacing: -0.035em; color: #191527; }
+  .demo-sub { margin: 9px 0 0; font-size: 14.5px; line-height: 1.75; color: #5F5B72; text-wrap: pretty; }
+  .demo-row { display: flex; gap: 26px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 34px; }
+  .demo-cell { display: flex; flex-direction: column; gap: 10px; }
+  .demo-label { display: flex; align-items: center; gap: 10px; }
+  .demo-step { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; color: #5B3BE0; }
+  .demo-name { font-size: 15px; font-weight: 800; letter-spacing: -0.025em; color: #191527; }
+  .demo-w { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #8F8BA1; }
+
+  /* ══════════════════════════════════════════════════════════════
+     여기서부터가 옮겨야 할 부분
+     ══════════════════════════════════════════════════════════════ */
+
+  /* 슬롯 — 워크플로 02·03·04 세 개가 같은 값을 쓴다 */
+  .wf-figure {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid #DFDCEC;
+    background: linear-gradient(150deg, #F4F1FF, #FBFAFF);
+  }
+
+  /* 연결선 레이어 — 슬롯을 덮는다 */
+  .wf-wires {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* 두 겹 중 아래: 연한 그라데이션 바탕선 */
+  .wf-wire-base { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.36; }
+  /* 두 겹 중 위: 흐르는 대시 */
+  .wf-wire-flow {
+    fill: none;
+    stroke: #6E4BFF;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 14 50;
+    animation: wf-dash 2.6s linear infinite;
+  }
+  /* 입력·출력 보조 점선 (애니메이션 없음) */
+  .wf-wire-hint { fill: none; stroke: #C9BCFF; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 5 8; }
+
+  /* 중앙 칩 — 세 단계가 공유한다 */
+  .wf-chip-wrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .wf-chip {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    border-radius: 24px;
+    background: #FFFFFF;
+    border: 1px solid #F0EEF8;
+    box-shadow: 0 18px 38px rgba(60, 40, 140, 0.14), 0 2px 6px rgba(60, 40, 140, 0.06);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+  }
+  .wf-chip-word { font-size: 11.5px; font-weight: 700; letter-spacing: -0.015em; color: #241E3A; }
+  .wf-chip-word em { font-style: normal; color: #6E4BFF; }
+  /* 단계 배지 — 02 = AI, 03 = 검수, 04 = 없음 */
+  .wf-badge {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: #6E4BFF;
+    box-shadow: 0 6px 16px rgba(110, 75, 255, 0.34);
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #FFFFFF;
+    white-space: nowrap;
+  }
+
+  /* 좌측 입력 블록 (02 · 04) */
+  .wf-source {
+    position: absolute;
+    left: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+  }
+  .wf-pill {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1px solid #DFDCEC;
+    box-shadow: 0 4px 12px rgba(60, 40, 140, 0.07);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #241E3A;
+    white-space: nowrap;
+  }
+  .wf-live { width: 7px; height: 7px; border-radius: 50%; background: #6E4BFF; animation: wf-pulse 2.2s ease-in-out infinite; }
+  .wf-caption { padding-left: 4px; font-size: 11.5px; color: #6B6780; white-space: nowrap; }
+
+  /* 우측 결과 컬럼 (02 · 04) — 양쪽을 묶는다 */
+  .wf-targets {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+  }
+  .wf-targets--gen { left: 68%; right: 12px; }
+  .wf-targets--dep { left: 70%; right: 12px; }
+  .wf-target { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .wf-node {
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 1px solid #F0EEF8;
+    box-shadow: 0 8px 20px rgba(60, 40, 140, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wf-target-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #3A3648;
+  }
+
+  /* 03 좌측 캡슐 컬럼 — 오른쪽도 % 여야 칩과 겹치지 않는다 */
+  .wf-inputs {
+    position: absolute;
+    left: 18px;
+    right: 64%;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    align-items: stretch;
+  }
+  .wf-input {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px 5px 5px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1px solid #E4E1EF;
+    box-shadow: 0 4px 12px rgba(60, 40, 140, 0.06);
+  }
+  .wf-node--sm { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; background: #FFFFFF; border: 1px solid #F0EEF8; box-shadow: 0 8px 20px rgba(60, 40, 140, 0.1); display: flex; align-items: center; justify-content: center; }
+  .wf-input-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; letter-spacing: -0.01em; color: #3A3648; }
+  .wf-check { flex: 0 0 auto; display: block; }
+
+  /* 03 우측 출력 캡슐 */
+  .wf-outcome {
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+  }
+  .wf-outcome-pill {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    background: #EFEAFF;
+    border: 1px solid #C9BCFF;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #3E2BC0;
+    white-space: nowrap;
+  }
+
+  @keyframes wf-dash { to { stroke-dashoffset: -64; } }
+  @keyframes wf-pulse {
+    0%, 100% { opacity: 0.5; transform: scale(1); }
+    50% { opacity: 0.9; transform: scale(1.06); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wf-wire-flow { animation: none; stroke-dasharray: none; }
+    .wf-live { animation: none; opacity: 0.9; }
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-head">
+  <div class="demo-eyebrow">PROMHUB · WORKFLOW 02 · 03 · 04</div>
+  <h1 class="demo-title">생성 · 검수 · 배포 다이어그램</h1>
+  <p class="demo-sub">이미 만든 홈 화면의 세 시각 슬롯에 그대로 넣는 조각입니다. 형태 리듬은 <strong>02가 벌리고(1→3) · 03이 모으고(3→1) · 04가 다시 벌린다(1→4)</strong>입니다. 단계 구분은 중앙 칩 배지로 합니다 — 02는 <code>AI</code>, 03은 <code>검수</code>, 04는 배지 없음. 아래는 좁은 폭(389px)과 넓은 폭(520px) 두 경우를 나란히 놓은 것입니다. 넣는 방법과 좌표 규칙은 이 파일 위쪽 주석에 있습니다.</p>
+</div>
+
+<!-- ══════════ 좁은 폭 389px ══════════ -->
+<div class="demo-row">
+
+  <div class="demo-cell" style="width:389px;">
+    <div class="demo-label"><span class="demo-step">02</span><span class="demo-name">생성</span><span class="demo-w">389px</span></div>
+
+    <!-- ▼▼▼ 02 생성 — 여기부터 복사 ▼▼▼ -->
+    <div class="wf-figure">
+      <svg class="wf-wires" viewBox="0 0 520 325" aria-hidden="true">
+        <defs>
+          <linearGradient id="wfGradGen" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#7C5CFF" />
+            <stop offset="1" stop-color="#C3B0FF" />
+          </linearGradient>
+        </defs>
+        <!-- 입력 → 칩 (pill 안에서 출발해 칩 아래로 들어간다) -->
+        <path class="wf-wire-hint" d="M96 162 H230" />
+        <!-- 가지 3개. 끝 x = round(520 × 0.68 + 18) = 372 -->
+        <g>
+          <path class="wf-wire-base" stroke="url(#wfGradGen)" d="M290 155 C 352 155 356 72 372 72" />
+          <path class="wf-wire-flow" d="M290 155 C 352 155 356 72 372 72" style="animation-delay:0s;" />
+        </g>
+        <g>
+          <path class="wf-wire-base" stroke="url(#wfGradGen)" d="M290 162 C 352 162 356 162 372 162" />
+          <path class="wf-wire-flow" d="M290 162 C 352 162 356 162 372 162" style="animation-delay:0.5s;" />
+        </g>
+        <g>
+          <path class="wf-wire-base" stroke="url(#wfGradGen)" d="M290 169 C 352 169 356 252 372 252" />
+          <path class="wf-wire-flow" d="M290 169 C 352 169 356 252 372 252" style="animation-delay:1s;" />
+        </g>
+      </svg>
+
+      <div class="wf-source">
+        <div class="wf-pill"><span class="wf-live"></span><span>주제 입력</span></div>
+        <span class="wf-caption">진주 남강유등축제</span>
+      </div>
+
+      <div class="wf-chip-wrap">
+        <div class="wf-chip">
+          <svg width="23" height="26" viewBox="0 0 100 112" aria-hidden="true"><rect x="16" y="8" width="17" height="96" rx="5" fill="#6E4BFF"></rect><path d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z" fill="#6E4BFF"></path><rect x="42" y="26" width="36" height="36" rx="8" fill="#FFFFFF"></rect><rect x="47" y="31" width="14" height="5" rx="2.5" fill="#6E4BFF"></rect><rect x="64" y="31" width="7" height="5" rx="2.5" fill="#6E4BFF"></rect><circle cx="60" cy="47" r="6.5" fill="#6E4BFF"></circle><path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="#6E4BFF"></path></svg>
+          <div class="wf-chip-word">Prom<em>Hub</em></div>
+          <div class="wf-badge">AI</div>
+        </div>
+      </div>
+
+      <div class="wf-targets wf-targets--gen">
+        <div class="wf-target">
+          <span class="wf-node">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.4" y="4" width="15.2" height="2.1" rx="1.05" fill="#5B3BE0"></rect><rect x="2.4" y="9" width="15.2" height="2.1" rx="1.05" fill="#5B3BE0" opacity="0.62"></rect><rect x="2.4" y="14" width="9.4" height="2.1" rx="1.05" fill="#5B3BE0" opacity="0.38"></rect></svg>
+          </span>
+          <span class="wf-target-label">문구</span>
+        </div>
+        <div class="wf-target">
+          <span class="wf-node">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.6" y="2.6" width="14.8" height="14.8" rx="3.4" stroke="#2B6BC4" stroke-width="2"></rect><path d="M5.4 13.6 L8.6 9.8 L11.2 12.4 L14.6 8" stroke="#2B6BC4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </span>
+          <span class="wf-target-label">카드뉴스 1:1</span>
+        </div>
+        <div class="wf-target">
+          <span class="wf-node">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="5.6" y="1.8" width="8.8" height="16.4" rx="2.6" stroke="#C0417B" stroke-width="2"></rect><path d="M8.8 7.6 L12.4 10 L8.8 12.4 Z" fill="#C0417B"></path></svg>
+          </span>
+          <span class="wf-target-label">숏폼 9:16</span>
+        </div>
+      </div>
+    </div>
+    <!-- ▲▲▲ 02 생성 — 여기까지 복사 ▲▲▲ -->
+  </div>
+
+  <div class="demo-cell" style="width:389px;">
+    <div class="demo-label"><span class="demo-step">03</span><span class="demo-name">검수</span><span class="demo-w">389px</span></div>
+
+    <!-- ▼▼▼ 03 검수 — 여기부터 복사 ▼▼▼ -->
+    <div class="wf-figure">
+      <svg class="wf-wires" viewBox="0 0 520 325" aria-hidden="true">
+        <defs>
+          <linearGradient id="wfGradRev" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#7C5CFF" />
+            <stop offset="1" stop-color="#C3B0FF" />
+          </linearGradient>
+        </defs>
+        <!-- 칩 → 출력 -->
+        <path class="wf-wire-hint" d="M290 162 H408" />
+        <!-- 모이는 가지 3개. 출발 x = 150 (캡슐 안), 끝 x = 230 (칩 아래) -->
+        <g>
+          <path class="wf-wire-base" stroke="url(#wfGradRev)" d="M150 72 C 194 72 192 155 230 155" />
+          <path class="wf-wire-flow" d="M150 72 C 194 72 192 155 230 155" style="animation-delay:0s;" />
+        </g>
+        <g>
+          <path class="wf-wire-base" stroke="url(#wfGradRev)" d="M150 162 C 194 162 192 162 230 162" />
+          <path class="wf-wire-flow" d="M150 162 C 194 162 192 162 230 162" style="animation-delay:0.5s;" />
+        </g>
+        <g>
+          <path class="wf-wire-base" stroke="url(#wfGradRev)" d="M150 253 C 194 253 192 169 230 169" />
+          <path class="wf-wire-flow" d="M150 253 C 194 253 192 169 230 169" style="animation-delay:1s;" />
+        </g>
+      </svg>
+
+      <div class="wf-inputs">
+        <div class="wf-input">
+          <span class="wf-node--sm">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.4" y="4" width="15.2" height="2.1" rx="1.05" fill="#5B3BE0"></rect><rect x="2.4" y="9" width="15.2" height="2.1" rx="1.05" fill="#5B3BE0" opacity="0.62"></rect><rect x="2.4" y="14" width="9.4" height="2.1" rx="1.05" fill="#5B3BE0" opacity="0.38"></rect></svg>
+          </span>
+          <span class="wf-input-label">문구</span>
+          <svg class="wf-check" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3 L4.6 8.9 L10 3.2" fill="none" stroke="#4AA37B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </div>
+        <div class="wf-input">
+          <span class="wf-node--sm">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.6" y="2.6" width="14.8" height="14.8" rx="3.4" stroke="#2B6BC4" stroke-width="2"></rect><path d="M5.4 13.6 L8.6 9.8 L11.2 12.4 L14.6 8" stroke="#2B6BC4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </span>
+          <span class="wf-input-label">카드뉴스</span>
+          <svg class="wf-check" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3 L4.6 8.9 L10 3.2" fill="none" stroke="#4AA37B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </div>
+        <div class="wf-input">
+          <span class="wf-node--sm">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="5.6" y="1.8" width="8.8" height="16.4" rx="2.6" stroke="#C0417B" stroke-width="2"></rect><path d="M8.8 7.6 L12.4 10 L8.8 12.4 Z" fill="#C0417B"></path></svg>
+          </span>
+          <span class="wf-input-label">숏폼</span>
+          <svg class="wf-check" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3 L4.6 8.9 L10 3.2" fill="none" stroke="#4AA37B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </div>
+      </div>
+
+      <div class="wf-chip-wrap">
+        <div class="wf-chip">
+          <svg width="23" height="26" viewBox="0 0 100 112" aria-hidden="true"><rect x="16" y="8" width="17" height="96" rx="5" fill="#6E4BFF"></rect><path d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z" fill="#6E4BFF"></path><rect x="42" y="26" width="36" height="36" rx="8" fill="#FFFFFF"></rect><rect x="47" y="31" width="14" height="5" rx="2.5" fill="#6E4BFF"></rect><rect x="64" y="31" width="7" height="5" rx="2.5" fill="#6E4BFF"></rect><circle cx="60" cy="47" r="6.5" fill="#6E4BFF"></circle><path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="#6E4BFF"></path></svg>
+          <div class="wf-chip-word">Prom<em>Hub</em></div>
+          <div class="wf-badge">검수</div>
+        </div>
+      </div>
+
+      <div class="wf-outcome">
+        <div class="wf-outcome-pill">
+          <svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3 L4.6 8.9 L10 3.2" fill="none" stroke="#5B3BE0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <span>배포 준비 완료</span>
+        </div>
+        <span class="wf-caption">4개 채널 대기</span>
+      </div>
+    </div>
+    <!-- ▲▲▲ 03 검수 — 여기까지 복사 ▲▲▲ -->
+  </div>
+
+  <div class="demo-cell" style="width:389px;">
+    <div class="demo-label"><span class="demo-step">04</span><span class="demo-name">배포</span><span class="demo-w">389px</span></div>
+
+    <!-- ▼▼▼ 04 배포 — 여기부터 복사 ▼▼▼ -->
+    <div class="wf-figure">
+      <svg class="wf-wires" viewBox="0 0 520 325" aria-hidden="true">
+        <defs>
+          <linearGradient id="wfGradDep" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#7C5CFF" />
+            <stop offset="1" stop-color="#C3B0FF" />
+          </linearGradient>
+        </defs>
+        <!-- 입력 → 칩 -->
+        <path class="wf-wire-hint" d="M96 162 H230" />
+        <!-- 가지 4개. 끝 x = round(520 × 0.70 + 18) = 382 -->
+        <g>
+          <path class="wf-wire-base" stroke="url(#wfGradDep)" d="M290 152 C 352 152 356 54 382 54" />
+          <path class="wf-wire-flow" d="M290 152 C 352 152 356 54 382 54" style="animation-delay:0s;" />
+        </g>
+        <g>
+          <path class="wf-wire-base" stroke="url(#wfGradDep)" d="M290 158 C 352 158 356 126 382 126" />
+          <path class="wf-wire-flow" d="M290 158 C 352 158 356 126 382 126" style="animation-delay:0.5s;" />
+        </g>
+        <g>
+          <path class="wf-wire-base" stroke="url(#wfGradDep)" d="M290 166 C 352 166 356 198 382 198" />
+          <path class="wf-wire-flow" d="M290 166 C 352 166 356 198 382 198" style="animation-delay:1s;" />
+        </g>
+        <g>
+          <path class="wf-wire-base" stroke="url(#wfGradDep)" d="M290 172 C 352 172 356 270 382 270" />
+          <path class="wf-wire-flow" d="M290 172 C 352 172 356 270 382 270" style="animation-delay:1.5s;" />
+        </g>
+      </svg>
+
+      <div class="wf-source">
+        <div class="wf-pill"><span class="wf-live"></span><span>검수 완료</span></div>
+        <span class="wf-caption">문구 · 카드뉴스 · 숏폼</span>
+      </div>
+
+      <div class="wf-chip-wrap">
+        <div class="wf-chip">
+          <svg width="23" height="26" viewBox="0 0 100 112" aria-hidden="true"><rect x="16" y="8" width="17" height="96" rx="5" fill="#6E4BFF"></rect><path d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z" fill="#6E4BFF"></path><rect x="42" y="26" width="36" height="36" rx="8" fill="#FFFFFF"></rect><rect x="47" y="31" width="14" height="5" rx="2.5" fill="#6E4BFF"></rect><rect x="64" y="31" width="7" height="5" rx="2.5" fill="#6E4BFF"></rect><circle cx="60" cy="47" r="6.5" fill="#6E4BFF"></circle><path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="#6E4BFF"></path></svg>
+          <div class="wf-chip-word">Prom<em>Hub</em></div>
+        </div>
+      </div>
+
+      <div class="wf-targets wf-targets--dep">
+        <div class="wf-target">
+          <span class="wf-node">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.6" stroke="#E1306C" stroke-width="2.1"></rect><circle cx="12" cy="12" r="4.4" stroke="#E1306C" stroke-width="2.1"></circle><circle cx="17.4" cy="6.6" r="1.35" fill="#E1306C"></circle></svg>
+          </span>
+          <span class="wf-target-label">인스타그램</span>
+        </div>
+        <div class="wf-target">
+          <span class="wf-node">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="1.5" y="5" width="21" height="14" rx="4.2" fill="#FF0000"></rect><path d="M10 9.2 L15.4 12 L10 14.8 Z" fill="#FFFFFF"></path></svg>
+          </span>
+          <span class="wf-target-label">유튜브</span>
+        </div>
+        <div class="wf-target">
+          <span class="wf-node">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1877F2"></circle><path d="M14.6 8.2 H13.2 C12.5 8.2 12.2 8.6 12.2 9.3 V10.5 H14.5 L14.2 12.9 H12.2 V20.2 H9.6 V12.9 H8 V10.5 H9.6 V9 C9.6 6.9 10.8 5.9 12.7 5.9 C13.5 5.9 14.2 6 14.6 6.05 Z" fill="#FFFFFF"></path></svg>
+          </span>
+          <span class="wf-target-label">페이스북</span>
+        </div>
+        <div class="wf-target">
+          <span class="wf-node">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4.6" fill="#0F1419"></rect><path d="M6.4 6.2 H9.3 L11.9 9.9 L14.9 6.2 H17.4 L13.2 11.3 L17.8 17.8 H14.9 L12.1 13.8 L8.8 17.8 H6.3 L10.8 12.3 Z" fill="#FFFFFF"></path></svg>
+          </span>
+          <span class="wf-target-label">X</span>
+        </div>
+      </div>
+    </div>
+    <!-- ▲▲▲ 04 배포 — 여기까지 복사 ▲▲▲ -->
+  </div>
+</div>
+
+<!-- ══════════ 넓은 폭 520px — 같은 마크업, 폭만 다르다 ══════════ -->
+<div class="demo-head" style="margin-bottom:22px;">
+  <div class="demo-eyebrow">넓은 폭 확인</div>
+  <p class="demo-sub" style="margin-top:6px;">같은 마크업을 520px 슬롯에 넣은 결과입니다. 라벨이 잘리지 않고 선 끝이 노드 안에 머무는지 두 폭 모두에서 확인하세요.</p>
+</div>
+
+<div class="demo-row">
+  <div class="demo-cell" style="width:520px;">
+    <div class="demo-label"><span class="demo-step">02</span><span class="demo-name">생성</span><span class="demo-w">520px</span></div>
+    <div class="wf-figure">
+      <svg class="wf-wires" viewBox="0 0 520 325" aria-hidden="true">
+        <path class="wf-wire-hint" d="M96 162 H230" />
+        <g><path class="wf-wire-base" stroke="url(#wfGradGen)" d="M290 155 C 352 155 356 72 372 72" /><path class="wf-wire-flow" d="M290 155 C 352 155 356 72 372 72" style="animation-delay:0s;" /></g>
+        <g><path class="wf-wire-base" stroke="url(#wfGradGen)" d="M290 162 C 352 162 356 162 372 162" /><path class="wf-wire-flow" d="M290 162 C 352 162 356 162 372 162" style="animation-delay:0.5s;" /></g>
+        <g><path class="wf-wire-base" stroke="url(#wfGradGen)" d="M290 169 C 352 169 356 252 372 252" /><path class="wf-wire-flow" d="M290 169 C 352 169 356 252 372 252" style="animation-delay:1s;" /></g>
+      </svg>
+      <div class="wf-source">
+        <div class="wf-pill"><span class="wf-live"></span><span>주제 입력</span></div>
+        <span class="wf-caption">진주 남강유등축제</span>
+      </div>
+      <div class="wf-chip-wrap">
+        <div class="wf-chip">
+          <svg width="23" height="26" viewBox="0 0 100 112" aria-hidden="true"><rect x="16" y="8" width="17" height="96" rx="5" fill="#6E4BFF"></rect><path d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z" fill="#6E4BFF"></path><rect x="42" y="26" width="36" height="36" rx="8" fill="#FFFFFF"></rect><rect x="47" y="31" width="14" height="5" rx="2.5" fill="#6E4BFF"></rect><rect x="64" y="31" width="7" height="5" rx="2.5" fill="#6E4BFF"></rect><circle cx="60" cy="47" r="6.5" fill="#6E4BFF"></circle><path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="#6E4BFF"></path></svg>
+          <div class="wf-chip-word">Prom<em>Hub</em></div>
+          <div class="wf-badge">AI</div>
+        </div>
+      </div>
+      <div class="wf-targets wf-targets--gen">
+        <div class="wf-target"><span class="wf-node"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.4" y="4" width="15.2" height="2.1" rx="1.05" fill="#5B3BE0"></rect><rect x="2.4" y="9" width="15.2" height="2.1" rx="1.05" fill="#5B3BE0" opacity="0.62"></rect><rect x="2.4" y="14" width="9.4" height="2.1" rx="1.05" fill="#5B3BE0" opacity="0.38"></rect></svg></span><span class="wf-target-label">문구</span></div>
+        <div class="wf-target"><span class="wf-node"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.6" y="2.6" width="14.8" height="14.8" rx="3.4" stroke="#2B6BC4" stroke-width="2"></rect><path d="M5.4 13.6 L8.6 9.8 L11.2 12.4 L14.6 8" stroke="#2B6BC4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="wf-target-label">카드뉴스 1:1</span></div>
+        <div class="wf-target"><span class="wf-node"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="5.6" y="1.8" width="8.8" height="16.4" rx="2.6" stroke="#C0417B" stroke-width="2"></rect><path d="M8.8 7.6 L12.4 10 L8.8 12.4 Z" fill="#C0417B"></path></svg></span><span class="wf-target-label">숏폼 9:16</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="demo-cell" style="width:520px;">
+    <div class="demo-label"><span class="demo-step">03</span><span class="demo-name">검수</span><span class="demo-w">520px</span></div>
+    <div class="wf-figure">
+      <svg class="wf-wires" viewBox="0 0 520 325" aria-hidden="true">
+        <path class="wf-wire-hint" d="M290 162 H408" />
+        <g><path class="wf-wire-base" stroke="url(#wfGradRev)" d="M150 72 C 194 72 192 155 230 155" /><path class="wf-wire-flow" d="M150 72 C 194 72 192 155 230 155" style="animation-delay:0s;" /></g>
+        <g><path class="wf-wire-base" stroke="url(#wfGradRev)" d="M150 162 C 194 162 192 162 230 162" /><path class="wf-wire-flow" d="M150 162 C 194 162 192 162 230 162" style="animation-delay:0.5s;" /></g>
+        <g><path class="wf-wire-base" stroke="url(#wfGradRev)" d="M150 253 C 194 253 192 169 230 169" /><path class="wf-wire-flow" d="M150 253 C 194 253 192 169 230 169" style="animation-delay:1s;" /></g>
+      </svg>
+      <div class="wf-inputs">
+        <div class="wf-input"><span class="wf-node--sm"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.4" y="4" width="15.2" height="2.1" rx="1.05" fill="#5B3BE0"></rect><rect x="2.4" y="9" width="15.2" height="2.1" rx="1.05" fill="#5B3BE0" opacity="0.62"></rect><rect x="2.4" y="14" width="9.4" height="2.1" rx="1.05" fill="#5B3BE0" opacity="0.38"></rect></svg></span><span class="wf-input-label">문구</span><svg class="wf-check" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3 L4.6 8.9 L10 3.2" fill="none" stroke="#4AA37B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+        <div class="wf-input"><span class="wf-node--sm"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.6" y="2.6" width="14.8" height="14.8" rx="3.4" stroke="#2B6BC4" stroke-width="2"></rect><path d="M5.4 13.6 L8.6 9.8 L11.2 12.4 L14.6 8" stroke="#2B6BC4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="wf-input-label">카드뉴스</span><svg class="wf-check" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3 L4.6 8.9 L10 3.2" fill="none" stroke="#4AA37B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+        <div class="wf-input"><span class="wf-node--sm"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="5.6" y="1.8" width="8.8" height="16.4" rx="2.6" stroke="#C0417B" stroke-width="2"></rect><path d="M8.8 7.6 L12.4 10 L8.8 12.4 Z" fill="#C0417B"></path></svg></span><span class="wf-input-label">숏폼</span><svg class="wf-check" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3 L4.6 8.9 L10 3.2" fill="none" stroke="#4AA37B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+      </div>
+      <div class="wf-chip-wrap">
+        <div class="wf-chip">
+          <svg width="23" height="26" viewBox="0 0 100 112" aria-hidden="true"><rect x="16" y="8" width="17" height="96" rx="5" fill="#6E4BFF"></rect><path d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z" fill="#6E4BFF"></path><rect x="42" y="26" width="36" height="36" rx="8" fill="#FFFFFF"></rect><rect x="47" y="31" width="14" height="5" rx="2.5" fill="#6E4BFF"></rect><rect x="64" y="31" width="7" height="5" rx="2.5" fill="#6E4BFF"></rect><circle cx="60" cy="47" r="6.5" fill="#6E4BFF"></circle><path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="#6E4BFF"></path></svg>
+          <div class="wf-chip-word">Prom<em>Hub</em></div>
+          <div class="wf-badge">검수</div>
+        </div>
+      </div>
+      <div class="wf-outcome">
+        <div class="wf-outcome-pill"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3 L4.6 8.9 L10 3.2" fill="none" stroke="#5B3BE0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>배포 준비 완료</span></div>
+        <span class="wf-caption">4개 채널 대기</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="demo-cell" style="width:520px;">
+    <div class="demo-label"><span class="demo-step">04</span><span class="demo-name">배포</span><span class="demo-w">520px</span></div>
+    <div class="wf-figure">
+      <svg class="wf-wires" viewBox="0 0 520 325" aria-hidden="true">
+        <path class="wf-wire-hint" d="M96 162 H230" />
+        <g><path class="wf-wire-base" stroke="url(#wfGradDep)" d="M290 152 C 352 152 356 54 382 54" /><path class="wf-wire-flow" d="M290 152 C 352 152 356 54 382 54" style="animation-delay:0s;" /></g>
+        <g><path class="wf-wire-base" stroke="url(#wfGradDep)" d="M290 158 C 352 158 356 126 382 126" /><path class="wf-wire-flow" d="M290 158 C 352 158 356 126 382 126" style="animation-delay:0.5s;" /></g>
+        <g><path class="wf-wire-base" stroke="url(#wfGradDep)" d="M290 166 C 352 166 356 198 382 198" /><path class="wf-wire-flow" d="M290 166 C 352 166 356 198 382 198" style="animation-delay:1s;" /></g>
+        <g><path class="wf-wire-base" stroke="url(#wfGradDep)" d="M290 172 C 352 172 356 270 382 270" /><path class="wf-wire-flow" d="M290 172 C 352 172 356 270 382 270" style="animation-delay:1.5s;" /></g>
+      </svg>
+      <div class="wf-source">
+        <div class="wf-pill"><span class="wf-live"></span><span>검수 완료</span></div>
+        <span class="wf-caption">문구 · 카드뉴스 · 숏폼</span>
+      </div>
+      <div class="wf-chip-wrap">
+        <div class="wf-chip">
+          <svg width="23" height="26" viewBox="0 0 100 112" aria-hidden="true"><rect x="16" y="8" width="17" height="96" rx="5" fill="#6E4BFF"></rect><path d="M33 8 H62 A36 36 0 0 1 62 80 H33 Z" fill="#6E4BFF"></path><rect x="42" y="26" width="36" height="36" rx="8" fill="#FFFFFF"></rect><rect x="47" y="31" width="14" height="5" rx="2.5" fill="#6E4BFF"></rect><rect x="64" y="31" width="7" height="5" rx="2.5" fill="#6E4BFF"></rect><circle cx="60" cy="47" r="6.5" fill="#6E4BFF"></circle><path d="M49 62 C 49 55 54 51 60 51 C 67 51 72 55 72 62 Z" fill="#6E4BFF"></path></svg>
+          <div class="wf-chip-word">Prom<em>Hub</em></div>
+        </div>
+      </div>
+      <div class="wf-targets wf-targets--dep">
+        <div class="wf-target"><span class="wf-node"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.6" stroke="#E1306C" stroke-width="2.1"></rect><circle cx="12" cy="12" r="4.4" stroke="#E1306C" stroke-width="2.1"></circle><circle cx="17.4" cy="6.6" r="1.35" fill="#E1306C"></circle></svg></span><span class="wf-target-label">인스타그램</span></div>
+        <div class="wf-target"><span class="wf-node"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="1.5" y="5" width="21" height="14" rx="4.2" fill="#FF0000"></rect><path d="M10 9.2 L15.4 12 L10 14.8 Z" fill="#FFFFFF"></path></svg></span><span class="wf-target-label">유튜브</span></div>
+        <div class="wf-target"><span class="wf-node"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1877F2"></circle><path d="M14.6 8.2 H13.2 C12.5 8.2 12.2 8.6 12.2 9.3 V10.5 H14.5 L14.2 12.9 H12.2 V20.2 H9.6 V12.9 H8 V10.5 H9.6 V9 C9.6 6.9 10.8 5.9 12.7 5.9 C13.5 5.9 14.2 6 14.6 6.05 Z" fill="#FFFFFF"></path></svg></span><span class="wf-target-label">페이스북</span></div>
+        <div class="wf-target"><span class="wf-node"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4.6" fill="#0F1419"></rect><path d="M6.4 6.2 H9.3 L11.9 9.9 L14.9 6.2 H17.4 L13.2 11.3 L17.8 17.8 H14.9 L12.1 13.8 L8.8 17.8 H6.3 L10.8 12.3 Z" fill="#FFFFFF"></path></svg></span><span class="wf-target-label">X</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
