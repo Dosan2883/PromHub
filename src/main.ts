@@ -586,8 +586,9 @@ window.addEventListener("promhub:navigate", (event) => {
   }
 
   // deck으로 오는 길(레일·상단 메뉴·주소창)은 홍보 계정 자격을 요구한다.
+  // ⚠️ 물러날 자리는 landingScreenFor() 가 정한다 — 로그아웃한 사람은 랜딩, 로그인한 사람은 홈이다.
   if (screen === "deck" && getCurrentUser()?.role !== "creator") {
-    showScreen("home");
+    showScreen(landingScreenFor());
     return;
   }
 
@@ -644,28 +645,35 @@ window.addEventListener("promhub:auth-changed", () => {
 
   // 홍보 계정으로 홍보물을 만들다가 로그아웃(또는 탈퇴)하면 지금 보고 있는 화면으로
   // 가는 메뉴가 사라진다. 그대로 두면 아무도 못 오는 화면에 혼자 남아, 저장은 401로
-  // 실패하는데 화면은 멀쩡해 보이는 상태가 된다. 그래서 홈으로 물러난다.
+  // 실패하는데 화면은 멀쩡해 보이는 상태가 된다. 그래서 물러난다.
   //
-  // 로그인 화면이 아니라 홈으로 보내는 이유: 방금 스스로 나간 사람에게 곧바로
-  // 다시 들어오라고 하는 꼴이 된다. 홈은 로그인하지 않은 사람이 있을 자리이고,
-  // 다시 만들고 싶어지면 홈의 기능 카드가 그 길을 안내한다.
+  // ⚠️⚠️ 물러날 자리는 landingScreenFor() 가 정한다 — **여기서 "home" 을 못 박지 않는다.**
+  //    자격을 잃는 길은 둘이고 답이 다르다: **로그아웃했으면 랜딩** · **일반 계정으로 로그인해
+  //    있으면 홈**이다. 그 판정이 이미 그 함수 하나에 있다.
+  //
+  // ⚠️ 여기 「홈은 로그인하지 않은 사람이 있을 자리」라고 적혀 있었는데 **틀린 말이 됐다** —
+  //    71절이 랜딩을 만든 뒤로 그 자리는 랜딩이다. 그 주석이 남아 있는 동안
+  //    로그아웃한 사람이 **로그인 전용 화면인 홈**에 머물렀다(80절 뒤 정리에서 실측).
+  //
+  // 로그인 화면으로 안 보내는 판단은 그대로다 — 방금 스스로 나간 사람에게 곧바로
+  // 다시 들어오라고 하는 꼴이 된다. 랜딩의 CTA 가 그 길을 안내한다.
   const onStudio = document.documentElement.dataset.screen === "studio";
   if (onStudio && getCurrentUser()?.role !== "creator") {
-    showScreen("home");
+    showScreen(landingScreenFor());
     showNotice("로그아웃했습니다. 홍보물을 만들려면 홍보물 제작 계정으로 다시 로그인해 주세요.");
   }
 
   const onDashboard = document.documentElement.dataset.screen === "dashboard";
   if (onDashboard && getCurrentUser()?.role !== "creator") {
-    showScreen("home");
+    showScreen(landingScreenFor());
     showNotice("성과 리더보드는 홍보물 제작 계정만 이용할 수 있습니다.");
   }
 
   // deck도 같다. 로그아웃하면 레일의 계정 카드가 빈 채로 남고 메뉴 절반이
-  // 잠긴 화면이 되므로, 로그인하지 않은 사람이 있을 자리인 홈으로 물러난다.
+  // 잠긴 화면이 되므로 물러난다.
   const onDeck = document.documentElement.dataset.screen === "deck";
   if (onDeck && getCurrentUser()?.role !== "creator") {
-    showScreen("home");
+    showScreen(landingScreenFor());
   }
 
   // 앱 시작 직후 세션 복원이 끝나기 전에 리더보드를 눌렀다면 로그인 화면에 머물지 않는다.
@@ -780,7 +788,10 @@ application.addEventListener("click", (event) => {
   if (accountAction === "logout") {
     void logout().finally(() => {
       setCurrentUser(null);
-      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "home" } }));
+      // ⚠️ landingScreenFor() 를 쓴다 — 여기서 "home" 을 못 박으면 **로그아웃한 사람이
+      //    로그인 전용 화면에 남는다.** 새로고침하면 랜딩으로 가는데 눌렀을 때만 홈이라
+      //    같은 상태가 경로에 따라 다르게 보였다(실측).
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: landingScreenFor() } }));
     });
     return;
   }
@@ -791,7 +802,8 @@ application.addEventListener("click", (event) => {
     withdrawDialog(async (username, password) => {
       await withdraw(username, password);
       setCurrentUser(null);
-      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "home" } }));
+      // 탈퇴하면 계정이 없다 — 로그아웃과 같은 자리로 간다.
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: landingScreenFor() } }));
       showNotice("회원탈퇴가 완료되었습니다.");
       // 탈퇴 전 피드 화면이 이미 열려 있었다면 옛 제작자 이름을 그대로 들고 있으므로 다시 불러온다.
       window.dispatchEvent(new CustomEvent("promhub:post-saved"));
