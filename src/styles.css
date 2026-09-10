@@ -2565,68 +2565,233 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 .home-step__chip--violet { background: var(--accent-tint); color: var(--home-violet-strong); }
 .home-step__chip--sky { background: var(--home-sky-tint); color: var(--home-sky-ink); }
 
-/* ---- 02·03 시각 — 실제 작업 화면 캡처가 들어올 자리 ---- */
-/* ⚠️ 캡처가 없으면 이 면만 보인다. 시안의 「실제 화면으로 교체 예정」 라벨은 안 넣는다 —
-      그대로 심사에 나가면 미완성으로 읽힌다(75절). */
-.home-step__shot {
-  overflow: hidden;
-  aspect-ratio: 16 / 10;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-lg);
-}
-.home-step__shot--generate { background: linear-gradient(150deg, #f3f0ff, #eaf2ff 60%, #fff0f7); }
-.home-step__shot--review { background: linear-gradient(150deg, #fff0f7, #f3f0ff 60%, #eaf2ff); }
-.home-step__image { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* ---- 02·03·04 시각 — 워크플로 다이어그램 조각 (82절) ----
+   출처: design-reference/home/workflow-diagrams/workflow-diagrams.html
 
-/* ---- 04 시각 — 배포 다이어그램 ---- */
-.home-step__deploy {
+   ⚠️⚠️ **여백을 4의 배수로 안 맞췄다 — ① 결정의 예외다.**
+   이 조각은 「여백」이 아니라 **좌표**다. 연결선은 SVG `viewBox`(520×325) 단위이고
+   칩·pill·노드는 CSS px 이라, 한쪽만 밀면 두 좌표계가 어긋난다. `.wf-source` 의
+   `left: 22px` 를 24 로 밀면 선의 시작(`M96 162`, viewBox 고정)이 **pill 밖으로 삐져나온다.**
+   ⚠️ 선례가 있다 — `.account-menu__id` 의 `gap: 1px`(4격자 텍스트 스택 예외, 40절).
+   **도형의 좌표는 여백이 아니다.**
+
+   ⚠️ 좌우 컬럼은 한쪽만 잡지 않고 양쪽을 묶는다(02 `left:68% right:12px` ·
+      03 `left:18px right:64%` · 04 `left:70% right:12px`). 03 의 오른쪽을 고정 px 로 두면
+      좁은 슬롯에서 칩이 컬럼 위로 올라와 **승인 체크를 덮는다.**
+   ⚠️ 미디어 쿼리가 없다 — 폭은 `%` 와 `aspect-ratio` 가 맡는다(함정 42·43 자리를 안 만든다). */
+.wf-figure {
   position: relative;
   aspect-ratio: 16 / 10;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--line-card);
+  border-radius: 18px;
   background: linear-gradient(150deg, #f4f1ff, #fbfaff);
 }
-.home-deploy__core {
-  position: absolute;
-  top: 50%;
-  left: 50%;
+
+/* 연결선 레이어 — 슬롯을 덮는다. 두 겹(바탕선 + 흐르는 대시)이다. */
+.wf-wires { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wf-wire-base { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.36; }
+.wf-wire-flow {
+  fill: none;
+  stroke: var(--home-violet);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 14 50;
+  animation: wf-dash 2.6s linear infinite;
+}
+.wf-wire-hint { fill: none; stroke: var(--accent-soft); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 5 8; }
+
+/* 중앙 칩 — 02·03·04 셋이 공유한다. 구분은 배지로만 한다. */
+.wf-chip-wrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.wf-chip {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  width: 104px;
-  height: 104px;
-  transform: translate(-50%, -50%);
-  border-radius: 26px;
+  gap: 9px;
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
   background: var(--paper);
-  box-shadow: 0 16px 34px var(--home-shadow-strong);
+  box-shadow: 0 18px 38px var(--home-shadow-strong), 0 2px 6px var(--home-shadow);
 }
-.home-deploy__mark { display: block; width: 25px; height: 28px; color: var(--home-violet); }
-.home-deploy__name { color: var(--home-ink-base); font-size: var(--text-eyebrow-size); line-height: 1; font-weight: 700; letter-spacing: -0.02em; }
-.home-deploy__name-hub { color: var(--home-violet); }
-
-/* 채널 넷. 시안이 준 퍼센트에서 원 반지름(26)을 뺀다(README:206). */
-.home-deploy__node {
+/* ⚠️ brandMark() 가 그린다 — 조각의 인라인 P 를 안 쓴다(40절 · 82절). */
+.wf-chip__mark { display: block; width: 23px; height: 26px; color: var(--home-violet); }
+.wf-chip-word { color: var(--home-ink-base); font-size: var(--text-eyebrow-size); font-weight: 700; letter-spacing: -0.015em; }
+.wf-chip-word em { font-style: normal; color: var(--home-violet); }
+.wf-badge {
   position: absolute;
+  top: -7px;
+  right: -7px;
+  border-radius: 999px;
+  padding: 4px 9px;
+  background: var(--home-violet);
+  box-shadow: 0 6px 16px var(--home-shadow-strong);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: var(--text-eyebrow-size);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+/* 좌측 입력 블록 (02 · 04) — ⚠️ 오른쪽도 묶는다 */
+/* ⚠️⚠️ 조각은 이 블록을 `left` 만으로 잡았다. 그러면 캡션이 **칩 밑으로 들어간다** —
+   389(슬롯 334)에서 04 의 「문구 · 카드뉴스 · 숏폼」이 9px 가렸다(82절).
+   `50% + 48px` 은 **칩의 왼쪽 모서리 그 자리**다(칩 폭 96 의 절반). 그래서 정확히 칩 앞에서 멈춘다.
+   ⚠️ README 가 「좌우 컬럼은 양쪽을 묶는다」고 한 것을 **캡션 쪽에도** 넓힌 것이고,
+      선 좌표는 안 건드린다. pill 은 83px 이라 남는 97px 안에 든다(실측). */
+.wf-source {
+  position: absolute;
+  left: 22px;
+  right: calc(50% + 48px);
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  transform: translateY(-50%);
+}
+.wf-pill {
   display: flex;
   align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line-card);
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: var(--paper);
+  box-shadow: 0 4px 12px var(--home-shadow);
+  color: var(--home-ink-base);
+  font-size: var(--text-caption-size);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.wf-live { width: 7px; height: 7px; border-radius: 50%; background: var(--home-violet); animation: wf-pulse 2.2s ease-in-out infinite; }
+/* ⚠️ 조각은 #6B6780 인데 --dim 을 쓴다 — 그라데이션의 **어두운 끝**에서 조각 값은 4.87,
+      --muted 로 흡수하면 4.58 이라 여유가 0.08 뿐이다. --dim 은 6.51 이다(함정 44).
+   ⚠️ 라벨과 같은 처리를 준다(min-width:0 + ellipsis) — 조각은 캡션에 `nowrap` 만 줬다.
+      **지금 문구로는 안 잘리지만**(389 에서 93.1 대 97) 더 좁아지면 이것이 받는다. */
+.wf-caption {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding-left: 4px;
+  color: var(--dim);
+  font-size: var(--text-caption-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 우측 결과 컬럼 (02 · 04) — 양쪽을 묶는다 */
+.wf-targets { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
+.wf-targets--gen { left: 68%; right: 12px; }
+.wf-targets--dep { left: 70%; right: 12px; }
+.wf-target { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.wf-node {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
+  width: 36px;
+  height: 36px;
   border: 1px solid var(--line);
   border-radius: 50%;
   background: var(--paper);
-  box-shadow: 0 6px 16px var(--home-shadow);
-  font-family: var(--mono);
-  font-size: var(--text-eyebrow-size);
-  line-height: 1;
-  font-weight: 700;
+  box-shadow: 0 8px 20px var(--home-shadow-strong);
 }
-.home-deploy__node[data-platform="instagram"] { left: calc(76% - 26px); top: calc(24% - 26px); color: var(--sns-instagram); }
-.home-deploy__node[data-platform="youtube"] { left: calc(76% - 26px); top: calc(76% - 26px); color: var(--sns-youtube); }
-.home-deploy__node[data-platform="facebook"] { left: calc(24% - 26px); top: calc(76% - 26px); color: var(--sns-facebook); }
-.home-deploy__node[data-platform="x"] { left: calc(24% - 26px); top: calc(24% - 26px); color: var(--sns-x); }
+/* ⚠️ min-width:0 + ellipsis 를 같이 준다 — 최악의 경우 라벨이 줄어들 뿐 슬롯 밖으로 안 나간다. */
+.wf-target-label {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 03 좌측 캡슐 컬럼 — 오른쪽도 % 여야 칩과 안 겹친다 */
+.wf-inputs {
+  position: absolute;
+  left: 18px;
+  right: 64%;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-evenly;
+}
+.wf-input {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--home-line-soft);
+  border-radius: 999px;
+  padding: 5px 10px 5px 5px;
+  background: var(--paper);
+  box-shadow: 0 4px 12px var(--home-shadow);
+}
+.wf-node--sm {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 8px 20px var(--home-shadow-strong);
+}
+.wf-input-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wf-check { display: block; flex: 0 0 auto; }
+
+/* 03 우측 출력 캡슐 */
+.wf-outcome {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  transform: translateY(-50%);
+}
+.wf-outcome-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--accent-soft);
+  border-radius: 999px;
+  padding: 8px 13px;
+  background: var(--accent-tint);
+  color: var(--home-violet-deepest);
+  font-size: var(--text-caption-size);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+@keyframes wf-dash { to { stroke-dashoffset: -64; } }
+@keyframes wf-pulse {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.06); }
+}
 
 /* ---- 기능 카드 3장 ---- */
 /* ⚠️ 시안에서 이 카드들은 제작하기 구역 **안**에 있다. 바깥 구역이 가로 자리를 이미 잡으므로
@@ -2744,14 +2909,8 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   .home-step__title { font-size: var(--text-home-h3-md-size); line-height: var(--text-home-h3-md-leading); }
   .home-step__description,
   .home-step[data-side="left"]:first-child .home-step__description { max-width: none; }
-  /* 04 는 1열에서 가로가 넓어져 세로가 눌린다 — 시안이 16/11 로 한 단 높이고 안쪽을 줄인다. */
-  .home-step__deploy { aspect-ratio: 16 / 11; }
-  .home-deploy__core { width: 86px; height: 86px; }
-  .home-deploy__node { width: 44px; height: 44px; }
-  .home-deploy__node[data-platform="instagram"] { left: calc(68% - 22px); top: calc(18% - 22px); }
-  .home-deploy__node[data-platform="youtube"] { left: calc(68% - 22px); top: calc(60% - 22px); }
-  .home-deploy__node[data-platform="facebook"] { left: calc(10% - 22px); top: calc(60% - 22px); }
-  .home-deploy__node[data-platform="x"] { left: calc(10% - 22px); top: calc(18% - 22px); }
+  /* ⚠️ 04 를 여기서 16/11 로 높이고 안쪽을 줄이던 일곱 줄을 지웠다 — 조각은 **16/10 하나**이고
+     안쪽 크기를 폭에 맞춰 바꾸지 않는다. 남겨 두면 조각이 1열에서 눌린다(82절). */
   .home-formats { margin-top: 56px; }
   .home-formats__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 }
@@ -6667,6 +6826,10 @@ html.native-shell .deck-toast {
   .home-gallery__tab, .home-gallery__arrow, .home-gallery__dot { transition: none; }
   /* 성과 — 기간 pill 의 면 전환만 있다. 높이가 바뀌는 자리가 아니라 둘러보기와 달리 튐이 없다(80절). */
   .home-panel__period { transition: none; }
+  /* 워크플로 다이어그램 — 조각이 제 블록을 갖고 왔다. 선은 흐름을 멈추고 대시를 풀어 **이어진 선**으로,
+     점은 맥박을 멈추고 밝기를 고정한다. 그림이 사라지지 않는다(82절). */
+  .wf-wire-flow { animation: none; stroke-dasharray: none; }
+  .wf-live { animation: none; opacity: 0.9; }
   /* 랜딩 — 진입·떠오름을 끄고 최종 상태로 바로 놓는다(README 「화면 전환」). 표시기 전환도 끈다. */
   .landing, .landing__title { animation: none; }
   .landing__cta--primary, .landing__cta--secondary, .landing__dot { transition: none; }
