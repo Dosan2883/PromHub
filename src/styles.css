@@ -1998,11 +1998,31 @@ html.native-shell .shortform-panel .edit-block {
   font-size: var(--text-body-size);
   line-height: var(--text-body-leading);
   white-space: nowrap;
-  transition: color var(--duration-sm) ease, border-color var(--duration-sm) ease;
+  transition: color var(--duration-sm) ease, border-color var(--duration-sm) ease,
+    background var(--duration-sm) ease, box-shadow var(--duration-sm) ease;
 }
 
+/* ⚠️ 라벨만 색 하나였다(할 일 V4). 같은 바 안 형제 둘은 이미 --accent-halo 면을 쓴다 —
+   캐럿 토글(:2044) · 패널 항목(:2104). 셋이 같은 바에 있는데 라벨만 면이 없었다.
+
+   ⚠️⚠️ **면을 padding 으로 넓히지 않는다.** 이 버튼은 `padding: 0 0 3px` 이라 면이 글자에
+      딱 붙는데, padding 을 주면 상자가 커져 **라벨 사이 22px 간격**(:1989)과
+      **--active 밑줄 폭**이 함께 움직인다. `box-shadow` 는 자리를 안 먹어 **이동 0** 이다.
+      저장소에 `box-shadow: 0 0 0 3px var(--accent-halo)` 가 이미 다섯 곳 있다(:521 등) — 같은 수법이다.
+      ⚠️ 바깥 그림자는 상자 안쪽이 잘려 나가므로 background 와 겹쳐 진해지지 않는다. 한 톤이다.
+
+   ⚠️ **아래 모서리는 안 굴린다.** .app-nav__link--active 의 밑줄이 border-bottom 이라
+      radius 를 주면 **호버하는 동안 밑줄이 휜다.** 위 둘만 굴려 「밑줄 위에 앉은 탭」으로 읽힌다.
+
+   ⚠️ 전환은 위 규칙에 background·box-shadow 를 더해 걸었다(5단계 6-7).
+      reduced-motion 은 :6857 이 .app-nav__link 를 이미 잡고 있다 — 새로 더할 것이 없다. */
 @media (hover: hover) {
-  .app-nav__link:hover { color: var(--ink); }
+  .app-nav__link:hover {
+    border-radius: 6px 6px 0 0;
+    background: var(--accent-halo);
+    box-shadow: 0 0 0 6px var(--accent-halo);
+    color: var(--ink);
+  }
 }
 .app-nav__link--active { border-bottom-color: var(--accent); color: var(--ink); font-weight: 600; }
 .app-nav__link--preparing { color: var(--faint); cursor: not-allowed; }
@@ -7010,6 +7030,13 @@ html.native-shell .deck-toast {
   .app-nav__group:not(.app-nav__group--tablet) { display: flex; }
   .app-nav__link { padding: 12px 4px; border-bottom: 1px solid var(--line-faint); font-size: var(--text-body-size); white-space: nowrap; }
   .app-nav__link:last-child { border-bottom: 0; }
+  /* ⚠️ 서랍에서는 **퍼지는 면을 거둔다.** 여기 라벨은 세로로 쌓이고 줄 간격이 4px(:7002) 이라
+     6px 이 이웃 줄과 구분선을 덮는다. 행이 이미 padding 12px 4px 을 가져 면만으로 충분하다.
+     ⚠️ 함정 (40) — 덮을 규칙(:2018)보다 **뒤**다.
+     ⚠️ 중첩한다 — 밖에 두면 `@media (hover: hover)` 밖의 :hover 가 하나 는다(:6893 과 같은 방식). */
+  @media (hover: hover) {
+    .app-nav__link:hover { border-radius: 0; box-shadow: none; }
+  }
   /* 서랍 안에서는 패널이 떠 있을 자리가 없다 — 흐름 안에서 한 단 들여쓴다(시안 반응형). */
   .app-nav__group { flex-wrap: wrap; }
   .app-nav__group > .app-nav__link { flex: 1; }
