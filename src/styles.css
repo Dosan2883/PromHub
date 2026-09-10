@@ -230,8 +230,10 @@
      ⚠️ 예외 사유 — 홈은 랜딩이라 첫 화면에서 크기로 말한다. 도구 화면의 32는 작업
         밀도를 위한 값이고 랜딩에는 그 근거가 없다(33절 (1)이 홈을 움직임 규칙에서
         뺀 것과 같은 결).
-     ⚠️ --text-home-og-h1 은 OG 이미지(1200×630)의 값이다. 지금 og-image.png 는 이미
-        구워져 있어 이 토큰을 참조할 CSS 가 없다. 값을 잃지 않으려고 함께 둔다.
+     ⚠️ --text-home-og-h1 은 OG 이미지(1200×630)의 값이다. 배포본은 이미 구워져 있어
+        이 토큰을 참조할 CSS 가 없다. 값을 잃지 않으려고 함께 둔다.
+        ⚠️ 배포본 이름이 **og-image.jpg** 로 바뀌었다(89절 · V9). 시안 원본은 여전히
+           `design-reference/home/assets/og-image.png` 다 — 형식까지 두 벌이다(V7).
      ⚠️ 흡수한 것 — 15.5 · 13.5 · 12.5 를 포함해 스물한 종은 기존 일곱 단으로 갔다. */
   --text-home-h1-size: 64px;        --text-home-h1-weight: 800;        --text-home-h1-tracking: -0.045em;
   --text-home-og-h1-size: 58px;     --text-home-og-h1-weight: 800;     --text-home-og-h1-tracking: -0.045em;
