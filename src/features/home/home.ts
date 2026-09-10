@@ -7,6 +7,11 @@ import { startPhotoSlides } from "../landing/photo-slides";
 // 둘러보기는 **실제 저장된 홍보물**을 보여 준다. 피드와 같은 목록을 같은 함수로 받는다(40절) — 79절.
 import { fetchPosts } from "../post-feed/post-api";
 import type { Post } from "../post-feed/types";
+// 성과는 **계산을 하나도 새로 안 쓴다.** 그 모듈 머리말이 「계산은 공유, 표현은 분리」(25절)이고
+// 홈은 deck·성과 화면에 이은 **세 번째 화면**이다. 같은 데이터로 다른 값이 보이면 명백한 버그다 — 80절.
+import { fetchLeaderboard } from "../leaderboard/leaderboard-api";
+import { METRICS, PERIOD_OPTIONS, formatDate, numberFormatter, sumPlatform, sumTrend } from "../leaderboard/leaderboard-metrics";
+import type { LeaderboardData, LeaderboardMetric, SocialPlatform, SocialTrend } from "../leaderboard/types";
 import type { HomeAuthDetail, HomeFaq, HomeFormat, HomeGalleryCard, HomeGalleryFormat, WorkflowStep } from "./types";
 
 /**
@@ -126,6 +131,53 @@ const GALLERY_MAX = 8;
 /** 한 번에 받는 글 수(서버 상한 100). 형식 판정은 받아서 여기서 하므로 **요청은 1건**이다. */
 const GALLERY_FETCH_LIMIT = 100;
 
+/**
+ * 성과 요약 카드 셋의 면 색. 시안 `#F5F3FF` / `#EDF4FF` / `#FFF1F7` 이고
+ * 앞뒤 둘은 `--home-violet-tint` · `--home-rose-tint` 와 **값이 같다**. 가운데만 (5,3,3) 차이라 흡수했다.
+ * ⚠️ 지표 이름은 여기서 안 짓는다 — 공용 `METRICS` 에서 오고 「총 」만 붙인다.
+ *    그래야 deck·성과 화면과 **같은 말**이 된다(둘 다 「총 조회수 / 총 좋아요 / 총 구독자」).
+ */
+const PERF_TONES: Record<LeaderboardMetric, "violet" | "sky" | "rose"> = {
+  views: "violet",
+  likes: "sky",
+  followers: "rose",
+};
+
+/**
+ * ⚠️⚠️ **막대로 그리기 시작하는 최소 건수.**
+ *
+ * 막대 차트는 **비교**를 위한 그림이다. 1건은 비교가 아니고, 2건은 「둘 중 큰 것」이라
+ * 글 한 줄이 더 빠르다. **형태가 읽히기 시작하는 것은 3~4개부터**다(시안은 12개를 가정했다).
+ * 그래서 그 미만이면 차트 대신 **글로 말한다** — 「실측 N건 · 나머지 M건은 동기화 전입니다」.
+ *
+ * ⚠️ **저절로 갈린다.** 배포·동기화가 쌓여 `measured` 가 4건이 되는 날 막대로 바뀐다 —
+ *    나중에 이 자리를 다시 손댈 필요가 없다. `metricsSource` 는 **연결된 채널에 실제로 배포되고
+ *    스냅샷이 하나라도 잡히면** `measured` 가 된다(`leaderboard-routes.ts:122`).
+ */
+const MEASURED_CHART_MIN = 4;
+
+/** 막대로 보일 최대 건수. 시안 12칸 = 글 6건 × (조회 수 · 좋아요) 두 막대. */
+const PERF_CHART_POSTS = 6;
+
+/**
+ * 채널 이름 — **한글**이다.
+ *
+ * ⚠️ 공용 `PLATFORM_LABELS` 는 영문(`Instagram`)이고 시안 F 의 상세 표는 한글(`인스타그램`)이다.
+ *    그런데 **홈은 이미 한글 어휘를 쓴다** — 04 배포 다이어그램의 `DEPLOY_NODES` 가 그것이다(75절).
+ *    한 화면 안에서 같은 채널이 두 이름으로 불리면 안 되므로 **그쪽에서 가져다 쓴다.**
+ */
+const CHANNEL_LABELS = Object.fromEntries(
+  DEPLOY_NODES.map((node) => [node.platform, node.label]),
+) as Record<SocialPlatform, string>;
+
+/** 도넛 조각 색. 채널마다 하나씩, 남는 몫은 `--line-strong`(시안 `#E1DEF0`). */
+const CHANNEL_TONES: Record<SocialPlatform, string> = {
+  instagram: "var(--home-rose)",
+  youtube: "var(--home-violet-bright)",
+  facebook: "var(--home-sky)",
+  x: "var(--tone-mint-icon)",
+};
+
 function escapeHtml(value: string): string {
   const element = document.createElement("span");
   element.textContent = value;
@@ -134,11 +186,11 @@ function escapeHtml(value: string): string {
 
 /**
  * 섹션 배지. 시안은 세 섹션(WORKFLOW · GALLERY · ANALYTICS)이 같은 알약에 아이콘만 갈아 낀다(README:196).
- * ⚠️ 남은 하나는 ANALYTICS 다 — F 를 지을 때 여기에 더한다.
  * WORKFLOW 아이콘은 「하나가 둘로 갈라지는 선」(README:197),
- * GALLERY 는 「1:1 사각형 외곽선 + 9:16 세로 사각형 면 겹침」이다(README:198).
+ * GALLERY 는 「1:1 사각형 외곽선 + 9:16 세로 사각형 면 겹침」(README:198),
+ * ANALYTICS 는 키가 다른 막대 셋이다. **셋이 다 찼다.**
  */
-const BADGE_ICONS: Record<"workflow" | "gallery", string> = {
+const BADGE_ICONS: Record<"workflow" | "gallery" | "analytics", string> = {
   workflow: `
               <svg class="home-badge__icon" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
                 <path d="M5.2 7 8.8 3.4M5.2 7l3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
@@ -151,9 +203,15 @@ const BADGE_ICONS: Record<"workflow" | "gallery", string> = {
                 <rect x="2.5" y="5" width="11" height="11" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.9"/>
                 <rect x="14" y="8" width="7.5" height="12" rx="2.2" fill="currentColor"/>
               </svg>`,
+  analytics: `
+              <svg class="home-badge__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <rect x="3" y="13" width="4.4" height="8" rx="1.6" fill="currentColor"/>
+                <rect x="9.8" y="8" width="4.4" height="13" rx="1.6" fill="currentColor"/>
+                <rect x="16.6" y="3.5" width="4.4" height="17.5" rx="1.6" fill="currentColor"/>
+              </svg>`,
 };
 
-function sectionBadge(kind: "workflow" | "gallery"): string {
+function sectionBadge(kind: "workflow" | "gallery" | "analytics"): string {
   return `
             <p class="home-badge">${BADGE_ICONS[kind]}${kind.toUpperCase()}
             </p>`;
@@ -625,6 +683,247 @@ function startGallery(root: HTMLElement): void {
     });
 }
 
+/* ---------- 성과 대시보드 (시안 F · 80절) ---------- */
+
+/** 기간 문자열 「2026.08.11 – 09.09」. 시안이 끝 날짜에서 연도를 뺀다. */
+function periodRange(data: LeaderboardData): string {
+  const end = new Date(data.generatedAt);
+  if (Number.isNaN(end.valueOf())) return "";
+  const start = new Date(end);
+  start.setDate(start.getDate() - (data.periodDays - 1));
+  const pad = (value: number): string => String(value).padStart(2, "0");
+  return `${start.getFullYear()}.${pad(start.getMonth() + 1)}.${pad(start.getDate())} – ${pad(end.getMonth() + 1)}.${pad(end.getDate())}`;
+}
+
+/**
+ * 요약 카드 밑에 붙는 줄.
+ *
+ * ⚠️⚠️ **여기가 이번 절의 새 자리다 — 「연결은 됐는데 값이 0」.**
+ *    「아직 데이터가 없습니다」는 **틀린 말**이다. 데이터는 왔고(기간 치 점이 다 있다) **재 보니 0** 이다.
+ *    그래서 0 을 숨기지 않고 **몇 채널을 셌는지**를 말한다 — 그것이 없으면 아래 표의 채널 넷을 보고
+ *    「넷 다 재서 0」으로 읽힌다. **잴 것이 없는 것과 재 보니 그대로인 것은 다른 사실이다**(`deck.ts:291-292`).
+ * ⚠️ 연결이 **아예 없을 때**의 문구는 deck 의 것을 **그대로** 쓴다 — 두 화면이 다른 말을 하면 안 된다.
+ */
+function performanceNote(data: LeaderboardData): string {
+  const connected = data.accounts.filter((account) => account.connected);
+  if (connected.length === 0) return "계정을 연결하면 채워집니다";
+  const names = connected.map((account) => CHANNEL_LABELS[account.platform] ?? account.platform).join(" · ");
+  return `${names} ${connected.length}채널 기준 · ${formatDate(data.generatedAt)}까지`;
+}
+
+function performanceCards(data: LeaderboardData): string {
+  const note = performanceNote(data);
+  return METRICS.map((metric) => `
+              <article class="home-perf__card" data-tone="${PERF_TONES[metric.id]}">
+                <span class="home-perf__card-label">총 ${escapeHtml(metric.label)}</span>
+                <strong class="home-perf__card-value">${escapeHtml(numberFormatter.format(sumTrend(data.trends, metric.id)))}</strong>
+                <span class="home-perf__card-note">${escapeHtml(note)}</span>
+              </article>`).join("");
+}
+
+/**
+ * 홍보물별 조회 수 / 좋아요.
+ *
+ * ⚠️⚠️ **`estimated` 는 한 건도 안 그린다.** 그것은 **글 id 를 해시해 지어낸 값**이고
+ *    (`leaderboard/types.ts` 가 그렇게 적어 두었다), 성과 화면은 글마다 「실측/예시」 딱지를 붙여 가린다.
+ *    **막대에는 딱지를 붙일 자리가 없다** — 그리는 순간 「예시」라는 사실이 **그림에서 사라진다.**
+ * ⚠️ 그래서 `measured` 만 쓰고, 그것이 `MEASURED_CHART_MIN` 미만이면 **글로 말한다.**
+ */
+function performanceChart(data: LeaderboardData): string {
+  const title = '<p class="home-perf__box-title">홍보물별 조회 수 / 좋아요 비교</p>';
+  const measured = data.posts.filter((post) => post.metricsSource === "measured");
+  const pending = data.posts.length - measured.length;
+
+  if (measured.length < MEASURED_CHART_MIN) {
+    const line = data.posts.length === 0
+      ? "아직 배포한 홍보물이 없습니다."
+      : measured.length === 0
+        ? `아직 동기화된 홍보물이 없습니다 · ${numberFormatter.format(pending)}건이 동기화 전입니다.`
+        : `실측 ${numberFormatter.format(measured.length)}건 · 나머지 ${numberFormatter.format(pending)}건은 동기화 전입니다.`;
+    return `${title}
+                <p class="home-perf__empty">${escapeHtml(line)}</p>
+                <p class="home-perf__empty-sub">동기화된 홍보물이 ${MEASURED_CHART_MIN}건이 되면 막대로 견줍니다.</p>`;
+  }
+
+  const shown = measured.slice(0, PERF_CHART_POSTS);
+  const peak = Math.max(1, ...shown.flatMap((post) => [post.views, post.likes]));
+  const bars = shown.flatMap((post) => ([
+    { kind: "views", label: "조회 수", value: post.views, title: post.title },
+    { kind: "likes", label: "좋아요", value: post.likes, title: post.title },
+  ])).map((bar) => `
+                  <span class="home-perf__bar" data-kind="${bar.kind}" style="height: ${Math.max(2, Math.round((bar.value / peak) * 100))}%"
+                    title="${escapeHtml(bar.title)} · ${bar.label} ${escapeHtml(numberFormatter.format(bar.value))}"></span>`).join("");
+  return `${title}
+                <div class="home-perf__bars" role="img" aria-label="실측 ${shown.length}건의 조회 수와 좋아요 비교">${bars}
+                </div>
+                <p class="home-perf__legend">
+                  <span class="home-perf__legend-item" data-kind="views">조회 수</span>
+                  <span class="home-perf__legend-item" data-kind="likes">좋아요</span>
+                </p>`;
+}
+
+/**
+ * 채널별 비율 도넛 하나.
+ *
+ * ⚠️ 총합이 0 이면 **비율이 없다.** `conic-gradient` 로 0/0 을 그리면 **뜻 없는 원**이 되므로
+ *    회색 원과 「나눌 값이 없습니다」로 둔다 — **0 을 비율처럼 보이게 하지 않는다.**
+ */
+function performanceDonut(trends: SocialTrend[], metric: LeaderboardMetric, label: string): string {
+  const slices = trends
+    .map((trend) => ({ platform: trend.platform, value: sumPlatform(trend, metric) }))
+    .filter((slice) => slice.value > 0);
+  const total = slices.reduce((sum, slice) => sum + slice.value, 0);
+  if (total === 0) {
+    return `
+                  <div class="home-perf__donut">
+                    <span class="home-perf__ring" data-empty="true" aria-hidden="true"></span>
+                    <span class="home-perf__donut-label">${escapeHtml(label)}</span>
+                    <span class="home-perf__donut-note">나눌 값이 없습니다</span>
+                  </div>`;
+  }
+  let running = 0;
+  const stops = slices.map((slice) => {
+    const from = (running / total) * 100;
+    running += slice.value;
+    const to = (running / total) * 100;
+    return `${CHANNEL_TONES[slice.platform]} ${from.toFixed(2)}% ${to.toFixed(2)}%`;
+  }).join(", ");
+  return `
+                  <div class="home-perf__donut">
+                    <span class="home-perf__ring" style="background: conic-gradient(${stops})" aria-hidden="true"></span>
+                    <span class="home-perf__donut-label">${escapeHtml(label)}</span>
+                  </div>`;
+}
+
+/**
+ * 채널별 상세.
+ *
+ * ⚠️⚠️ **연결 안 된 채널에 `0` 을 쓰지 않는다.** `0` 은 「재 봤더니 0」이라는 뜻인데
+ *    이 채널들은 **잰 적이 없다.** 그래서 값 대신 「연결 안 됨」을 놓는다.
+ * ⚠️ 합계는 **연결된 채널만** 더한다(`sumTrend` 가 그렇게 센다) — 그래야 위 요약 카드와 한 자리도 안 어긋난다.
+ */
+function performanceTable(data: LeaderboardData): string {
+  const byPlatform = new Map(data.trends.map((trend) => [trend.platform, trend]));
+  const rows = data.accounts.map((account) => {
+    const trend = account.connected ? byPlatform.get(account.platform) : undefined;
+    const name = `<th scope="row">${escapeHtml(CHANNEL_LABELS[account.platform] ?? account.platform)}</th>`;
+    if (!trend) {
+      return `
+                    <tr data-state="off">${name}
+                      <td class="home-perf__off" colspan="3">연결 안 됨</td>
+                    </tr>`;
+    }
+    const cells = METRICS.map((metric) => `<td>${escapeHtml(numberFormatter.format(sumPlatform(trend, metric.id)))}</td>`).join("");
+    return `
+                    <tr>${name}${cells}</tr>`;
+  }).join("");
+  const totals = METRICS.map((metric) => `<td>${escapeHtml(numberFormatter.format(sumTrend(data.trends, metric.id)))}</td>`).join("");
+  return `
+              <section class="home-perf__detail">
+                <p class="home-perf__box-title">채널별 상세</p>
+                <div class="home-perf__table-wrap">
+                  <table class="home-perf__table">
+                    <thead>
+                      <tr><th scope="col">채널</th>${METRICS.map((metric) => `<th scope="col">${escapeHtml(metric.label)}</th>`).join("")}</tr>
+                    </thead>
+                    <tbody>${rows}
+                      <tr data-state="total"><th scope="row">합계</th>${totals}</tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>`;
+}
+
+function performanceBody(data: LeaderboardData): string {
+  return `
+            <div class="home-perf__summary">${performanceCards(data)}
+            </div>
+            <div class="home-perf__grid">
+              <section class="home-perf__box">${performanceChart(data)}
+              </section>
+              <section class="home-perf__box">
+                <div class="home-perf__donuts">${METRICS.map((metric) => performanceDonut(data.trends, metric.id, `채널별 ${metric.label}`)).join("")}
+                </div>
+                <p class="home-perf__channels">${data.accounts.map((account) => `
+                  <span class="home-perf__chip" data-state="${account.connected ? "on" : "off"}"
+                    style="--chip: ${CHANNEL_TONES[account.platform]}">${escapeHtml(CHANNEL_LABELS[account.platform] ?? account.platform)}</span>`).join("")}
+                </p>
+              </section>
+            </div>${performanceTable(data)}`;
+}
+
+/**
+ * 성과 패널 배선.
+ *
+ * ⚠️ 기간을 바꿀 때마다 **그 기간을 새로 받는다**(`?days=`). 앞 요청은 끊는다 —
+ *    78절 「끊기와 재시도는 짝이다」 그대로라, 홈을 떠나면 끊고 **돌아왔는데 비어 있으면 다시 받는다.**
+ * ⚠️ 계정이 들어온 뒤에 시작한다 — 이 파일은 auth-state 를 직접 import 하지 않고 이벤트로만 받는다.
+ */
+function startPerformance(root: HTMLElement): void {
+  const body = root.querySelector<HTMLElement>("[data-perf-body]");
+  const range = root.querySelector<HTMLElement>("[data-perf-range]");
+  const periods = Array.from(root.querySelectorAll<HTMLElement>("[data-perf-period]"));
+  if (!body || !range) return;
+
+  // 시안 기본은 30일이다(README:221) — PERIOD_OPTIONS 의 마지막.
+  let days: number = PERIOD_OPTIONS[PERIOD_OPTIONS.length - 1];
+  let pending: AbortController | undefined;
+  let loaded = false;
+  const onHome = (): boolean => document.documentElement.dataset.screen === "home";
+
+  const paintPeriods = (): void => {
+    for (const button of periods) button.setAttribute("aria-pressed", String(Number(button.dataset.perfPeriod) === days));
+  };
+
+  const load = (): void => {
+    pending?.abort();
+    const controller = new AbortController();
+    pending = controller;
+    loaded = false;
+    body.innerHTML = '<p class="home-perf__status" role="status">성과를 불러오는 중…</p>';
+    void fetchLeaderboard(days, controller.signal)
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        range.textContent = periodRange(data);
+        body.innerHTML = performanceBody(data);
+        loaded = true;
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        range.textContent = "";
+        // ⚠️ 못 받았으면 **아무 수도 짓지 않는다.** 빈 채로 두고 그대로 말한다.
+        body.innerHTML = '<p class="home-perf__status" role="status">성과를 불러오지 못했습니다.</p>';
+      });
+  };
+
+  root.addEventListener("click", (event) => {
+    // ⚠️ Element 로 받는다 — 버튼 안의 도형을 누른 것이 버려지지 않게(함정 16).
+    const target = event.target instanceof Element ? event.target : undefined;
+    const chosen = target?.closest<HTMLElement>("[data-perf-period]")?.dataset.perfPeriod;
+    if (!chosen || Number(chosen) === days) return;
+    days = Number(chosen);
+    paintPeriods();
+    load();
+  });
+
+  let started = false;
+  window.addEventListener("promhub:auth-changed", (event) => {
+    const { user } = (event as CustomEvent<HomeAuthDetail>).detail ?? {};
+    if (started || user?.role !== "creator") return;
+    started = true;
+    paintPeriods();
+    load();
+  });
+
+  window.addEventListener("promhub:navigate", () => {
+    queueMicrotask(() => {
+      if (!onHome()) { pending?.abort(); pending = undefined; return; }
+      // 떠나면서 끊긴 채로 돌아오면 비어 있다 — 다시 받는다.
+      if (started && !loaded) load();
+    });
+  });
+}
+
 /**
  * 스크롤 등장. 형식 카드가 뷰포트에 들어올 때 재생한다.
  * IntersectionObserver가 없거나 관찰이 끝내 발동하지 않아도 폴백 타이머가 전부 켜 준다.
@@ -754,25 +1053,29 @@ export function mountHome(root: HTMLElement): void {
         </div>
       </section>
 
-      <section class="home-performance home__band" data-performance-section hidden>
-        <button class="feature-card feature-card--mint home-performance__card" type="button" data-screen="dashboard">
-          <span class="feature-card__head">
-            <span class="feature-card__index">성과 대시보드</span>
-            <span class="feature-card__arrow" aria-hidden="true">→</span>
-          </span>
-          <span class="feature-card__title">채널별 성과를 한눈에</span>
-          <span class="feature-card__description">연결한 채널의 노출·좋아요·팔로워 추이를 날짜별로 모아 봅니다.</span>
-          <span class="feature-card__foot">
-            <span class="feature-card__chart" aria-hidden="true">
-              <span class="feature-card__bar"></span>
-              <span class="feature-card__bar"></span>
-              <span class="feature-card__bar"></span>
-              <span class="feature-card__bar"></span>
-              <span class="feature-card__bar"></span>
-            </span>
-            <span class="home-performance__more">더보기 →</span>
-          </span>
-        </button>
+      <!-- 시안 F. 배지 → 헤더 → 패널(기간 · 요약 3 · 차트/도넛 · 상세 표).
+           ⚠️ 서버가 주는 지표는 **조회 수 · 좋아요 · 구독자 셋뿐**이다 — 댓글·저장·공유·참여율을
+              쓰는 요소를 만들지 않는다(69절 15 · README:231).
+           ⚠️ 값은 전부 실데이터다. 시안이 적어 준 수(1,969,445 …)는 **한 자리도 안 쓴다** — 80절. -->
+      <section class="home-performance home__band" aria-labelledby="home-performance-title" data-performance-section hidden>
+        <div class="home-performance__intro">${sectionBadge("analytics")}
+          <h2 class="home-performance__title" id="home-performance-title">성과 대시보드</h2>
+          <p class="home-performance__lead">채널별 조회 수와 좋아요, 구독자 수를 한 화면에서 비교합니다.</p>
+        </div>
+        <div class="home-panel">
+          <div class="home-panel__head">
+            <p class="home-panel__title">SNS 채널 반응 분석</p>
+            <span class="home-panel__range" data-perf-range></span>
+            <div class="home-panel__periods" role="group" aria-label="기간">${PERIOD_OPTIONS.map((option) => `
+              <button class="home-panel__period" type="button" data-perf-period="${option}" aria-pressed="false">최근 ${option}일</button>`).join("")}
+            </div>
+            <!-- 시안에 링크 카드가 없어 뺐다. 성과 화면으로 가는 길은 여기 한 줄로 남긴다. -->
+            <button class="home-panel__more" type="button" data-screen="dashboard">자세히 →</button>
+          </div>
+          <div class="home-panel__body" data-perf-body>
+            <p class="home-perf__status" role="status">성과를 불러오는 중…</p>
+          </div>
+        </div>
       </section>
 
       <section class="home-faq home__band" aria-labelledby="home-faq-title">
@@ -826,5 +1129,6 @@ export function mountHome(root: HTMLElement): void {
 
   revealOnScroll(root);
   startGallery(root);
+  startPerformance(root);
   startFaq(root);
 }
