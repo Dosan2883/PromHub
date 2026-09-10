@@ -2004,7 +2004,9 @@ html.native-shell .shortform-panel .edit-block {
 /* 데스크톱에서는 <nav>가 레이아웃 박스를 만들지 않고, 안쪽 -inner가 그 역할을 그대로 한다.
    좁은 화면에서는 반대로 <nav>가 좌측 고정 폭 드로어의 클리핑 박스가 된다. */
 .app-nav__links { display: contents; }
-.app-nav__links-inner { display: flex; align-items: center; gap: 22px; min-width: 0; }  /* 시안 22px — 74절 */
+/* ⚠️ gap 6 이지만 **글자 사이는 시안의 22px 그대로**다 — 라벨이 좌우로 8 씩 물고 있어
+   6 + 8 + 8 = 22 가 된다(74절). 보라 면이 넓어진 만큼 이 값을 내렸다. 둘은 한 쌍이다. */
+.app-nav__links-inner { display: flex; align-items: center; gap: 6px; min-width: 0; }
 
 .app-nav__link {
   flex: none;
@@ -2012,9 +2014,17 @@ html.native-shell .shortform-panel .edit-block {
   border-bottom: 1px solid transparent;
   /* ⚠️ 위 6 · 아래 3. 아래에는 밑줄 자리(3)와 줄상자 여유가 더 있어, 위를 0 으로 두면
      커서를 올린 면이 글자 위 3 · 아래 9 로 **아래가 두껍게** 보인다. 위를 6 채워 맞춘다.
-     세로 padding 은 라벨 사이 간격(가로)과 밑줄 폭에 영향이 없다 —
-     위 주석이 막은 것은 **가로** padding 이다. 머리 높이도 --app-nav-height 로 고정돼 안 밀린다. */
-  padding: 6px 0 3px;
+     머리 높이는 --app-nav-height 로 고정돼 안 밀린다.
+
+     ⚠️⚠️ **좌우 8 은 예전에 일부러 0 이던 자리다.** 가로 padding 이 상자를 넓히면
+        라벨 사이 간격(22)과 --active 밑줄 폭이 함께 움직여서였다. 이제 그 둘을 손으로
+        맞춰 두고 넣는다 — 커서를 올린 보라 면이 글자에 딱 붙어 답답해 보여서다.
+          · 라벨 사이: -inner 의 gap 을 22 → 6 으로 내려 **글자 사이는 22 그대로** 둔다
+            (6 + 좌우 8 + 8 = 22). 눈에 보이는 간격은 안 변하고 보라 면만 넓어진다.
+          · 캐럿: .app-nav__group 의 gap 을 4 → 0 으로. 라벨의 오른쪽 8 이 그 자리를 대신한다.
+        ⚠️ 밑줄(--active)도 같이 16px 넓어진다. 「밑줄 위에 앉은 탭」이라는 원래 읽기와
+           어긋나지 않아 그대로 뒀다 — 좁히려면 밑줄을 따로 그려야 한다. */
+  padding: 6px 8px 3px;
   background: transparent;
   color: var(--dim);
   font-size: var(--text-body-size);
@@ -2073,7 +2083,8 @@ html.native-shell .shortform-panel .edit-block {
 
    하위 메뉴가 붙은 항목. 라벨과 캐럿이 나란히 서고, 패널이 그 아래로 떨어진다.
    ⚠️ position: relative 가 패널의 기준점이다. */
-.app-nav__group { position: relative; display: flex; flex: none; align-items: center; gap: 4px; }
+/* ⚠️ gap 0 — 라벨이 오른쪽으로 8 을 물고 있어 캐럿과의 실제 틈이 그 8 이다(예전 4 + 0). */
+.app-nav__group { position: relative; display: flex; flex: none; align-items: center; gap: 0; }
 .app-nav__caret-toggle {
   display: flex;
   flex: none;
