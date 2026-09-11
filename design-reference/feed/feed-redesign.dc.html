@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+body { margin:0; background:#EFEDF5; font-family:Pretendard, -apple-system, BlinkMacSystemFont, sans-serif; }
+a { color:#6C3CE9; text-decoration:none; }
+a:hover { color:#4E24C4; }
+@keyframes shimmer { from { background-position:180% 0; } to { background-position:-80% 0; } }
+</style>
+</helmet>
+
+<section style="padding:56px 56px 20px; display:flex; flex-direction:column; gap:28px;">
+  <div style="display:flex; flex-direction:column; gap:8px; max-width:780px;">
+    <div style="font:600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:0.12em; color:#6C3CE9;">TURN 5 · 반응형</div>
+    <h1 style="margin:0; font-size:30px; font-weight:700; color:#1A1626; letter-spacing:-0.02em;">1200 · 1024 · 700</h1>
+    <p style="margin:0; font-size:15px; line-height:1.65; color:#6B6480; text-wrap:pretty;">경계를 홈과 같은 1024·700으로 맞추고, 3열↔2열 전환만 1200을 하나 더 뒀습니다. 지금 피드는 800까지 레일을 유지해 801~1024 구간에서 카드가 237px로 눌립니다 — 그 구간이 이번에 채워집니다. 조건 패널은 기둥을 세울 자리가 없어지는 1200부터 접히고, 무엇이 걸렸는지는 칩으로 남습니다.</p>
+  </div>
+
+  <div style="display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start;">
+
+    <div id="5a" style="display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:22px; padding:0 8px; border-radius:6px; background:#1A1626; color:#fff; font:600 12px/1 ui-monospace, Menlo, monospace;">5a</span>
+        <span style="font-size:15px; font-weight:600; color:#1A1626;">1024–1199 — 레일 유지, 조건 접힘, 2열</span>
+      </div>
+      <p style="margin:0; max-width:1100px; font-size:13px; line-height:1.6; color:#5C556E;">본문이 751px로 줄어 조건 패널과 3열을 함께 둘 수 없습니다. 패널을 먼저 접고 레일은 남깁니다.</p>
+      <div style="width:1100px; background:#F7F6FB; border:1px solid #E5E2EF; border-radius:14px; overflow:hidden; box-shadow:0 18px 40px -24px rgba(26,22,38,0.35); display:grid; grid-template-columns:216px minmax(0,1fr);">
+        <div style="background:#fff; border-right:1px solid #EAE7F2; padding:18px 16px; display:flex; flex-direction:column; gap:16px;">
+          <span style="font-size:15px; font-weight:700; color:#4E24C4;">PromHub</span>
+          <div style="display:flex; flex-direction:column; gap:3px;">
+            <span style="padding:8px 10px; border-radius:8px; font-size:13px; color:#3F3950;">홈</span>
+            <span style="padding:8px 10px; border-radius:8px; font-size:13px; color:#3F3950;">워크스페이스</span>
+            <span style="padding:8px 10px; border-radius:8px; font-size:13px; color:#3F3950;">홍보물 만들기</span>
+            <span style="padding:8px 10px; border-radius:8px; background:#EFE9FF; color:#4E24C4; font-size:13px; font-weight:600;">피드</span>
+            <span style="padding:8px 10px; border-radius:8px; font-size:13px; color:#3F3950;">관광 데이터</span>
+          </div>
+        </div>
+        <div>
+          <div style="padding:20px 22px 0; display:flex; flex-direction:column; gap:12px;">
+            <div style="display:flex; flex-direction:column; gap:4px;">
+              <h2 style="margin:0; font-size:20px; font-weight:700; color:#1A1626; letter-spacing:-0.02em;">내 홍보물</h2>
+              <div style="font-size:12.5px; color:#6B6480;">내가 저장한 홍보물 20개 · 최신순</div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <div style="flex:1; display:flex; align-items:center; gap:9px; height:42px; padding:0 13px; background:#fff; border:1px solid #E2DEEE; border-radius:10px;">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#6B6480" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"></circle><line x1="10.5" y1="10.5" x2="14" y2="14"></line></svg>
+                <span style="font-size:13.5px; color:#6B6480;">지자체 · 제작자 · 글 내용으로 찾기</span>
+              </div>
+              <span style="display:inline-flex; align-items:center; gap:7px; height:42px; padding:0 14px; background:#fff; border:1px solid #E2DEEE; border-radius:10px; font-size:13.5px; color:#3F3950;">조건<span style="display:inline-flex; align-items:center; justify-content:center; min-width:17px; height:17px; padding:0 5px; border-radius:9px; background:#6C3CE9; color:#fff; font:600 11px/1 Pretendard;">2</span></span>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <span style="display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 7px 0 11px; border-radius:8px; background:#EFE9FF; color:#4E24C4; font-size:12.5px; font-weight:600;">내 홍보물<span style="color:#8B6EE8;">×</span></span>
+              <span style="display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 7px 0 11px; border-radius:8px; background:#fff; border:1px solid #E2DEEE; color:#3F3950; font-size:12.5px;">2026.08.01 – 09.11<span style="color:#8F87A6;">×</span></span>
+            </div>
+          </div>
+          <div style="padding:16px 22px 22px; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px;">
+            <sc-for list="{{ postsSmall }}" as="post" hint-placeholder-count="4">
+              <article style="display:flex; flex-direction:column; background:#fff; border:1px solid #E8E5F0; border-radius:13px; overflow:hidden;">
+                <div style="position:relative; aspect-ratio:16/10; background:repeating-linear-gradient(135deg,#EDEAF6 0 8px,#E5E1F2 8px 16px); display:flex; align-items:center; justify-content:center;">
+                  <span style="font:500 11px/1 ui-monospace, Menlo, monospace; color:#5F5876; letter-spacing:0.04em;">{{ post.slot }}</span>
+                  <div style="position:absolute; top:8px; right:8px; display:flex; gap:5px;">
+                    <sc-if value="{{ post.isVideo }}" hint-placeholder-val="{{ true }}">
+                      <span style="display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:6px; background:rgba(20,16,32,0.78); color:#fff; font-size:11px; font-weight:600;">▶ 숏폼</span>
+                    </sc-if>
+                    <sc-if value="{{ post.cuts }}" hint-placeholder-val="{{ true }}">
+                      <span style="display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:6px; background:rgba(20,16,32,0.78); color:#fff; font-size:11px; font-weight:600;">{{ post.cuts }}</span>
+                    </sc-if>
+                  </div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:7px; padding:13px 14px 12px; flex:1;">
+                  <h3 style="margin:0; font-size:14.5px; line-height:1.45; font-weight:600; color:#1A1626; word-break:keep-all;">{{ post.title }}</h3>
+                  <div style="font-size:12px; color:#6B6480; font-variant-numeric:tabular-nums;">{{ post.byline }}</div>
+                  <p style="margin:0; font-size:12.5px; line-height:1.6; color:#5C556E; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;">{{ post.body }}</p>
+                  <div style="margin-top:auto; padding-top:11px; min-height:22px; display:flex; align-items:center;">
+                    <sc-if value="{{ post.creator }}" hint-placeholder-val="{{ true }}">
+                      <span style="display:inline-flex; align-items:center; height:20px; padding:0 7px; border-radius:5px; background:#F4F2F7; color:#4E4964; font-size:11px; font-weight:500;">{{ post.creator }}</span>
+                    </sc-if>
+                  </div>
+                </div>
+              </article>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="5b" style="display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:22px; padding:0 8px; border-radius:6px; background:#1A1626; color:#fff; font:600 12px/1 ui-monospace, Menlo, monospace;">5b</span>
+        <span style="font-size:15px; font-weight:600; color:#1A1626;">&lt;1024 — 레일 드로어, 2열</span>
+      </div>
+      <div style="width:800px; background:#F7F6FB; border:1px solid #E5E2EF; border-radius:14px; overflow:hidden; box-shadow:0 18px 40px -24px rgba(26,22,38,0.35);">
+        <div style="display:flex; align-items:center; gap:12px; padding:14px 20px; background:#fff; border-bottom:1px solid #EAE7F2;">
+          <span style="width:32px; height:32px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; border:1px solid #E4E0EF; border-radius:9px;">
+            <span style="width:14px; height:1.6px; background:#3F3950; border-radius:1px;"></span>
+            <span style="width:14px; height:1.6px; background:#3F3950; border-radius:1px;"></span>
+          </span>
+          <span style="font-size:15px; font-weight:700; color:#4E24C4;">PromHub</span>
+        </div>
+        <div style="padding:20px 20px 0; display:flex; flex-direction:column; gap:12px;">
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <h2 style="margin:0; font-size:20px; font-weight:700; color:#1A1626; letter-spacing:-0.02em;">내 홍보물</h2>
+            <div style="font-size:12.5px; color:#6B6480;">내가 저장한 홍보물 20개 · 최신순</div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <div style="flex:1; display:flex; align-items:center; gap:9px; height:42px; padding:0 13px; background:#fff; border:1px solid #E2DEEE; border-radius:10px;">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#6B6480" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"></circle><line x1="10.5" y1="10.5" x2="14" y2="14"></line></svg>
+              <span style="font-size:13.5px; color:#6B6480;">지자체 · 제작자 · 글 내용으로 찾기</span>
+            </div>
+            <span style="display:inline-flex; align-items:center; gap:7px; height:42px; padding:0 14px; background:#fff; border:1px solid #E2DEEE; border-radius:10px; font-size:13.5px; color:#3F3950;">조건<span style="display:inline-flex; align-items:center; justify-content:center; min-width:17px; height:17px; padding:0 5px; border-radius:9px; background:#6C3CE9; color:#fff; font:600 11px/1 Pretendard;">2</span></span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <span style="display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 7px 0 11px; border-radius:8px; background:#EFE9FF; color:#4E24C4; font-size:12.5px; font-weight:600;">내 홍보물<span style="color:#8B6EE8;">×</span></span>
+            <span style="display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 7px 0 11px; border-radius:8px; background:#fff; border:1px solid #E2DEEE; color:#3F3950; font-size:12.5px;">2026.08.01 – 09.11<span style="color:#8F87A6;">×</span></span>
+          </div>
+        </div>
+        <div style="padding:16px 20px 22px; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px;">
+          <sc-for list="{{ postsSmall }}" as="post" hint-placeholder-count="4">
+            <article style="display:flex; flex-direction:column; background:#fff; border:1px solid #E8E5F0; border-radius:13px; overflow:hidden;">
+              <div style="position:relative; aspect-ratio:16/10; background:repeating-linear-gradient(135deg,#EDEAF6 0 8px,#E5E1F2 8px 16px); display:flex; align-items:center; justify-content:center;">
+                <span style="font:500 11px/1 ui-monospace, Menlo, monospace; color:#5F5876; letter-spacing:0.04em;">{{ post.slot }}</span>
+                <div style="position:absolute; top:8px; right:8px; display:flex; gap:5px;">
+                  <sc-if value="{{ post.isVideo }}" hint-placeholder-val="{{ true }}">
+                    <span style="display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:6px; background:rgba(20,16,32,0.78); color:#fff; font-size:11px; font-weight:600;">▶ 숏폼</span>
+                  </sc-if>
+                  <sc-if value="{{ post.cuts }}" hint-placeholder-val="{{ true }}">
+                    <span style="display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:6px; background:rgba(20,16,32,0.78); color:#fff; font-size:11px; font-weight:600;">{{ post.cuts }}</span>
+                  </sc-if>
+                </div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:7px; padding:13px 14px 12px; flex:1;">
+                <h3 style="margin:0; font-size:14.5px; line-height:1.45; font-weight:600; color:#1A1626; word-break:keep-all;">{{ post.title }}</h3>
+                <div style="font-size:12px; color:#6B6480; font-variant-numeric:tabular-nums;">{{ post.byline }}</div>
+                <p style="margin:0; font-size:12.5px; line-height:1.6; color:#5C556E; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;">{{ post.body }}</p>
+                <div style="margin-top:auto; padding-top:11px; min-height:22px; display:flex; align-items:center;">
+                  <sc-if value="{{ post.creator }}" hint-placeholder-val="{{ true }}">
+                    <span style="display:inline-flex; align-items:center; height:20px; padding:0 7px; border-radius:5px; background:#F4F2F7; color:#4E4964; font-size:11px; font-weight:500;">{{ post.creator }}</span>
+                  </sc-if>
+                </div>
+              </div>
+            </article>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+    <div id="5c" style="display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:22px; padding:0 8px; border-radius:6px; background:#1A1626; color:#fff; font:600 12px/1 ui-monospace, Menlo, monospace;">5c</span>
+        <span style="font-size:15px; font-weight:600; color:#1A1626;">&lt;700 — 1열 가로형</span>
+      </div>
+      <div style="width:520px; background:#F7F6FB; border:1px solid #E5E2EF; border-radius:14px; overflow:hidden; box-shadow:0 18px 40px -24px rgba(26,22,38,0.35);">
+        <div style="display:flex; align-items:center; gap:12px; padding:13px 16px; background:#fff; border-bottom:1px solid #EAE7F2;">
+          <span style="width:30px; height:30px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; border:1px solid #E4E0EF; border-radius:9px;">
+            <span style="width:13px; height:1.6px; background:#3F3950; border-radius:1px;"></span>
+            <span style="width:13px; height:1.6px; background:#3F3950; border-radius:1px;"></span>
+          </span>
+          <span style="font-size:14.5px; font-weight:700; color:#4E24C4;">PromHub</span>
+        </div>
+        <div style="padding:16px 16px 0; display:flex; flex-direction:column; gap:11px;">
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <h2 style="margin:0; font-size:19px; font-weight:700; color:#1A1626; letter-spacing:-0.02em;">내 홍보물</h2>
+            <div style="font-size:12.5px; color:#6B6480;">20개 · 최신순</div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <div style="flex:1; display:flex; align-items:center; gap:9px; height:42px; padding:0 12px; background:#fff; border:1px solid #E2DEEE; border-radius:10px;">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#6B6480" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"></circle><line x1="10.5" y1="10.5" x2="14" y2="14"></line></svg>
+              <span style="font-size:13.5px; color:#6B6480;">홍보물 찾기</span>
+            </div>
+            <span style="display:inline-flex; align-items:center; gap:6px; height:42px; padding:0 13px; background:#fff; border:1px solid #E2DEEE; border-radius:10px; font-size:13.5px; color:#3F3950;">조건<span style="display:inline-flex; align-items:center; justify-content:center; min-width:17px; height:17px; padding:0 5px; border-radius:9px; background:#6C3CE9; color:#fff; font:600 11px/1 Pretendard;">2</span></span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <span style="display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 7px 0 11px; border-radius:8px; background:#EFE9FF; color:#4E24C4; font-size:12.5px; font-weight:600;">내 홍보물<span style="color:#8B6EE8;">×</span></span>
+            <span style="display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 7px 0 11px; border-radius:8px; background:#fff; border:1px solid #E2DEEE; color:#3F3950; font-size:12.5px;">2026.08.01 – 09.11<span style="color:#8F87A6;">×</span></span>
+          </div>
+        </div>
+        <div style="padding:14px 16px 20px; display:flex; flex-direction:column; gap:12px;">
+          <sc-for list="{{ postsTiny }}" as="post" hint-placeholder-count="2">
+            <article style="display:grid; grid-template-columns:124px minmax(0,1fr); gap:12px; padding:10px; background:#fff; border:1px solid #E8E5F0; border-radius:13px;">
+              <div style="position:relative; aspect-ratio:1/1; border-radius:9px; overflow:hidden; background:repeating-linear-gradient(135deg,#EDEAF6 0 8px,#E5E1F2 8px 16px); display:flex; align-items:center; justify-content:center;">
+                <span style="font:500 10px/1.3 ui-monospace, Menlo, monospace; color:#5F5876; text-align:center; padding:0 6px;">{{ post.slot }}</span>
+                <sc-if value="{{ post.isVideo }}" hint-placeholder-val="{{ true }}">
+                  <span style="position:absolute; left:6px; bottom:6px; width:22px; height:22px; border-radius:11px; background:rgba(20,16,32,0.72); color:#fff; display:flex; align-items:center; justify-content:center; font-size:10px;">▶</span>
+                </sc-if>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:6px; padding:2px 2px 2px 0;">
+                <h3 style="margin:0; font-size:14.5px; line-height:1.45; font-weight:600; color:#1A1626; word-break:keep-all; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">{{ post.title }}</h3>
+                <div style="font-size:11.5px; color:#6B6480; font-variant-numeric:tabular-nums;">{{ post.byline }}</div>
+                <p style="margin:0; font-size:12.5px; line-height:1.55; color:#5C556E; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">{{ post.body }}</p>
+                <div style="margin-top:auto; min-height:20px; display:flex; align-items:center;">
+                  <sc-if value="{{ post.creator }}" hint-placeholder-val="{{ true }}">
+                    <span style="display:inline-flex; align-items:center; height:20px; padding:0 7px; border-radius:5px; background:#F4F2F7; color:#4E4964; font-size:11px; font-weight:500;">{{ post.creator }}</span>
+                  </sc-if>
+                </div>
+              </div>
+            </article>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+    <div id="5d" style="display:flex; flex-direction:column; gap:10px; width:420px;">
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:22px; padding:0 8px; border-radius:6px; background:#1A1626; color:#fff; font:600 12px/1 ui-monospace, Menlo, monospace;">5d</span>
+        <span style="font-size:15px; font-weight:600; color:#1A1626;">「조건」을 눌렀을 때</span>
+      </div>
+      <div style="padding:16px; background:#F7F6FB; border:1px solid #E5E2EF; border-radius:14px;">
+        <div style="background:#fff; border:1px solid #E8E5F0; border-radius:13px; overflow:hidden;">
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid #EFECF7;">
+            <span style="font-size:14.5px; font-weight:700; color:#1A1626;">조건</span>
+            <span style="font-size:12.5px; color:#6C3CE9; font-weight:600;">모두 지우기</span>
+          </div>
+          <div style="padding:14px 16px; display:flex; flex-direction:column; gap:7px; border-bottom:1px solid #EFECF7;">
+            <span style="font:600 11px/1 Pretendard; letter-spacing:0.08em; color:#655E7A;">누구 것</span>
+            <div style="display:flex; gap:6px;">
+              <span style="flex:1; display:flex; align-items:center; justify-content:center; height:34px; border-radius:8px; background:#EFE9FF; color:#4E24C4; font-size:13px; font-weight:600;">내 홍보물 20</span>
+              <span style="flex:1; display:flex; align-items:center; justify-content:center; height:34px; border-radius:8px; border:1px solid #E4E0EF; color:#3F3950; font-size:13px;">모든 홍보물 46</span>
+            </div>
+          </div>
+          <div style="padding:14px 16px; display:flex; flex-direction:column; gap:7px; border-bottom:1px solid #EFECF7;">
+            <span style="font:600 11px/1 Pretendard; letter-spacing:0.08em; color:#655E7A;">형식</span>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <span style="display:inline-flex; align-items:center; height:30px; padding:0 12px; border-radius:8px; background:#F4F2FA; color:#1A1626; font-size:13px; font-weight:600;">전체</span>
+              <span style="display:inline-flex; align-items:center; height:30px; padding:0 12px; border-radius:8px; border:1px solid #E4E0EF; color:#3F3950; font-size:13px;">숏폼 모아보기</span>
+              <span style="display:inline-flex; align-items:center; height:30px; padding:0 12px; border-radius:8px; border:1px solid #E4E0EF; color:#3F3950; font-size:13px;">사진첩</span>
+            </div>
+          </div>
+          <div style="padding:14px 16px; display:flex; flex-direction:column; gap:8px; border-bottom:1px solid #EFECF7;">
+            <span style="font:600 11px/1 Pretendard; letter-spacing:0.08em; color:#655E7A;">기간</span>
+            <div style="display:flex; gap:8px;">
+              <span style="flex:1; display:flex; align-items:center; justify-content:space-between; height:36px; padding:0 10px; border:1px solid #E4E0EF; border-radius:8px; font-size:12.5px; color:#2F2A3D;">2026.08.01<span style="color:#6B6480; font-size:11.5px;">부터</span></span>
+              <span style="flex:1; display:flex; align-items:center; justify-content:space-between; height:36px; padding:0 10px; border:1px solid #E4E0EF; border-radius:8px; font-size:12.5px; color:#2F2A3D;">2026.09.11<span style="color:#6B6480; font-size:11.5px;">까지</span></span>
+            </div>
+          </div>
+          <div style="padding:14px 16px; display:flex; align-items:center; justify-content:space-between;">
+            <span style="font-size:12.5px; color:#6B6480;">한 페이지에</span>
+            <span style="display:inline-flex; align-items:center; height:32px; padding:0 10px; border:1px solid #E4E0EF; border-radius:8px; font-size:12.5px; color:#2F2A3D;">12개 ▾</span>
+          </div>
+          <div style="padding:12px 16px 16px;">
+            <span style="display:flex; align-items:center; justify-content:center; height:42px; border-radius:10px; background:#6C3CE9; color:#fff; font-size:14px; font-weight:600;">20개 보기</span>
+          </div>
+        </div>
+      </div>
+      <p style="margin:0; font-size:13px; line-height:1.6; color:#5C556E;">좁은 폭에서는 조건을 시트로 내립니다. 목록 위 칩 줄은 시트를 닫아도 남아서, 무엇이 걸렸는지 늘 보입니다.</p>
+    </div>
+  </div>
+
+  <div style="max-width:860px; display:flex; flex-direction:column; gap:10px; padding:20px 22px; background:#fff; border:1px solid #E8E5F0; border-radius:14px;">
+    <div style="font-size:14px; font-weight:700; color:#1A1626;">반응형에서 정한 것</div>
+    <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:7px; font-size:13px; line-height:1.6; color:#5C556E;">
+      <li>경계를 홈과 통일했습니다 — <b>1024 · 700</b>. 여기에 3열↔2열 전환용 <b>1200</b>만 더합니다. 피드 쪽 미디어 쿼리만 바뀌고 홈은 손대지 않습니다.</li>
+      <li>1200 아래에서 조건 패널이 먼저 접힙니다(「조건」 단추 + 칩 줄). 레일은 1024까지 남습니다 — 현재 코드가 800까지 레일을 유지해 카드가 237px로 눌리던 구간이 사라집니다.</li>
+      <li>&lt;700은 카드를 가로형으로 바꿉니다 — 1열 세로 카드는 한 장이 화면을 다 먹어 훑기가 안 됩니다. 제목 2줄·본문 2줄로 줄입니다.</li>
+      <li>숏폼·사진첩은 레일이 안 걸려 있어 1024 규칙이 의미가 없습니다. 열 수 전환(3→2→1)만 같은 값으로 맞춥니다.</li>
+    </ul>
+  </div>
+</section>
+
+<section style="padding:20px 56px; display:flex; flex-direction:column; gap:28px;">
+  <div style="display:flex; flex-direction:column; gap:8px; max-width:780px;">
+    <div style="font:600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:0.12em; color:#6C3CE9;">TURN 4 · 빈 상태 · 로딩 · 오류</div>
+    <h1 style="margin:0; font-size:30px; font-weight:700; color:#1A1626; letter-spacing:-0.02em;">결과가 없거나 못 불러올 때</h1>
+    <p style="margin:0; font-size:15px; line-height:1.65; color:#6B6480; text-wrap:pretty;">다섯 갈래입니다. 조건이 걸려서 0건인 것과 아직 아무것도 만들지 않아 0건인 것은 다른 화면이어야 합니다. 앞의 셋은 목록 자리만 바뀌고 왼쪽 조건 패널과 검색은 그대로 남습니다 — 조건을 걸어서 0건이 됐는데 조건을 지울 자리까지 사라지면 안 됩니다.</p>
+  </div>
+
+  <div style="display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start;">
+
+    <div id="4a" style="display:flex; flex-direction:column; gap:10px; width:560px;">
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:22px; padding:0 8px; border-radius:6px; background:#1A1626; color:#fff; font:600 12px/1 ui-monospace, Menlo, monospace;">4a</span>
+        <span style="font-size:15px; font-weight:600; color:#1A1626;">불러오는 중 — 스켈레톤</span>
+      </div>
+      <p style="margin:0; font-size:13px; line-height:1.6; color:#5C556E;">지금은 「게시물을 불러오는 중…」 한 줄이라 화면이 비어 보입니다. 카드 자리를 그대로 잡아 두면 뒤이어 목록이 들어와도 화면이 뛰지 않습니다. 낭독기용 `role="status"` 한 줄은 그대로 둡니다.</p>
+      <div style="padding:20px; background:#F7F6FB; border:1px solid #E5E2EF; border-radius:14px; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px;">
+        <sc-for list="{{ skeletons }}" as="s" hint-placeholder-count="6">
+          <div style="display:flex; flex-direction:column; background:#fff; border:1px solid #EDEAF5; border-radius:12px; overflow:hidden;">
+            <div style="aspect-ratio:16/10; background:linear-gradient(100deg,#EFECF7 30%,#F7F5FC 50%,#EFECF7 70%); background-size:220% 100%; animation:shimmer 1.4s linear infinite;"></div>
+            <div style="display:flex; flex-direction:column; gap:7px; padding:12px;">
+              <div style="height:11px; border-radius:4px; background:#EFECF7;"></div>
+              <div style="height:11px; width:70%; border-radius:4px; background:#EFECF7;"></div>
+              <div style="height:8px; width:45%; border-radius:4px; background:#F4F2FA; margin-top:3px;"></div>
+              <div style="height:8px; border-radius:4px; background:#F4F2FA;"></div>
+              <div style="height:8px; width:80%; border-radius:4px; background:#F4F2FA;"></div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div id="4b" style="display:flex; flex-direction:column; gap:10px; width:560px;">
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:22px; padding:0 8px; border-radius:6px; background:#1A1626; color:#fff; font:600 12px/1 ui-monospace, Menlo, monospace;">4b</span>
+        <span style="font-size:15px; font-weight:600; color:#1A1626;">검색어가 있는데 0건</span>
+      </div>
+      <p style="margin:0; font-size:13px; line-height:1.6; color:#5C556E;">검색은 부분 일치라 오타 하나로 0건이 됩니다. 무엇을 찾았는지 되돌려 주고, 조건을 하나씩 뗄 수 있게 했습니다.</p>
+      <div style="padding:20px; background:#F7F6FB; border:1px solid #E5E2EF; border-radius:14px; display:flex; flex-direction:column; gap:14px;">
+        <div style="display:flex; align-items:center; gap:10px; height:42px; padding:0 13px; background:#fff; border:1px solid #E2DEEE; border-radius:10px;">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#6B6480" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"></circle><line x1="10.5" y1="10.5" x2="14" y2="14"></line></svg>
+          <span style="flex:1; font-size:14px; color:#1A1626;">전주 한욱마을</span>
+          <span style="width:20px; height:20px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:#F1EFF8; color:#4A4359; font-size:12px; cursor:pointer;">×</span>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:center; gap:12px; padding:44px 24px; background:#fff; border:1px solid #EDEAF5; border-radius:12px;">
+          <div style="width:40px; height:40px; border-radius:20px; background:#F4F2FA; display:flex; align-items:center; justify-content:center;">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#6B6480" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"></circle><line x1="10.5" y1="10.5" x2="14" y2="14"></line></svg>
+          </div>
+          <div style="font-size:15px; font-weight:600; color:#1A1626; text-align:center;">「전주 한욱마을」에 해당하는 홍보물이 없습니다</div>
+          <div style="font-size:13px; line-height:1.6; color:#5C556E; text-align:center; max-width:330px;">검색은 글자 그대로 찾습니다. 낱말을 줄이거나 지자체·제작자 이름으로 바꿔 보세요.</div>
+          <div style="display:flex; gap:8px; margin-top:4px;">
+            <span style="display:inline-flex; align-items:center; height:32px; padding:0 13px; border-radius:9px; background:#6C3CE9; color:#fff; font-size:13px; font-weight:600; cursor:pointer;">검색어 지우기</span>
+            <span style="display:inline-flex; align-items:center; height:32px; padding:0 13px; border-radius:9px; background:#fff; border:1px solid #E2DEEE; color:#3F3950; font-size:13px; cursor:pointer;">모든 홍보물에서 찾기</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="4c" style="display:flex; flex-direction:column; gap:10px; width:560px;">
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:22px; padding:0 8px; border-radius:6px; background:#1A1626; color:#fff; font:600 12px/1 ui-monospace, Menlo, monospace;">4c</span>
+        <span style="font-size:15px; font-weight:600; color:#1A1626;">기간만 걸렸는데 0건</span>
+      </div>
+      <p style="margin:0; font-size:13px; line-height:1.6; color:#5C556E;">어느 기간을 봤는지 문장에 되돌려 넣습니다.</p>
+      <div style="padding:20px; background:#F7F6FB; border:1px solid #E5E2EF; border-radius:14px;">
+        <div style="display:flex; flex-direction:column; align-items:center; gap:12px; padding:44px 24px; background:#fff; border:1px solid #EDEAF5; border-radius:12px;">
+          <div style="width:40px; height:40px; border-radius:20px; background:#F4F2FA; display:flex; align-items:center; justify-content:center;">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#6B6480" stroke-width="1.5"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"></rect><line x1="2.5" y1="6.5" x2="13.5" y2="6.5"></line><line x1="5.5" y1="2" x2="5.5" y2="4"></line><line x1="10.5" y1="2" x2="10.5" y2="4"></line></svg>
+          </div>
+          <div style="font-size:15px; font-weight:600; color:#1A1626; text-align:center;">2026. 8. 1. – 9. 11. 에 만든 홍보물이 없습니다</div>
+          <div style="font-size:13px; line-height:1.6; color:#5C556E; text-align:center; max-width:330px;">기간을 넓히거나 지우면 다시 목록이 나옵니다.</div>
+          <div style="display:flex; gap:8px; margin-top:4px;">
+            <span style="display:inline-flex; align-items:center; height:32px; padding:0 13px; border-radius:9px; background:#6C3CE9; color:#fff; font-size:13px; font-weight:600; cursor:pointer;">기간 지우기</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="4d" style="display:flex; flex-direction:column; gap:10px; width:560px;">
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:22px; padding:0 8px; border-radius:6px; background:#1A1626; color:#fff; font:600 12px/1 ui-monospace, Menlo, monospace;">4d</span>
+        <span style="font-size:15px; font-weight:600; color:#1A1626;">아무 조건 없이 0건 — 첫 화면</span>
+      </div>
+      <p style="margin:0; font-size:13px; line-height:1.6; color:#5C556E;">여기서는 만들 수 없으므로 스튜디오로 보내는 것이 유일한 다음 걸음입니다. 무엇이 쌓이는 자리인지 형식 셋으로 보여 줍니다.</p>
+      <div style="padding:20px; background:#F7F6FB; border:1px solid #E5E2EF; border-radius:14px;">
+        <div style="display:flex; flex-direction:column; align-items:center; gap:16px; padding:40px 28px; background:#fff; border:1px solid #EDEAF5; border-radius:12px;">
+          <div style="display:flex; align-items:flex-end; gap:10px;">
+            <div style="width:78px; height:78px; border-radius:10px; background:repeating-linear-gradient(135deg,#EFECF7 0 7px,#E7E3F2 7px 14px); display:flex; align-items:flex-end; justify-content:center; padding-bottom:7px;">
+              <span style="font:600 10px/1 ui-monospace, Menlo, monospace; color:#5F5876;">1:1</span>
+            </div>
+            <div style="width:56px; height:98px; border-radius:10px; background:repeating-linear-gradient(135deg,#EFECF7 0 7px,#E7E3F2 7px 14px); display:flex; align-items:flex-end; justify-content:center; padding-bottom:7px;">
+              <span style="font:600 10px/1 ui-monospace, Menlo, monospace; color:#5F5876;">9:16</span>
+            </div>
+            <div style="width:78px; height:62px; border-radius:10px; background:repeating-linear-gradient(135deg,#EFECF7 0 7px,#E7E3F2 7px 14px); display:flex; align-items:flex-end; justify-content:center; padding-bottom:7px;">
+              <span style="font:600 10px/1 ui-monospace, Menlo, monospace; color:#5F5876;">TXT</span>
+            </div>
+          </div>
+          <div style="font-size:17px; font-weight:700; color:#1A1626; text-align:center;">아직 저장한 홍보물이 없습니다</div>
+          <div style="font-size:13.5px; line-height:1.7; color:#5C556E; text-align:center; max-width:360px;">주제를 입력하면 문구·카드뉴스·숏폼이 만들어집니다. 저장한 홍보물이 여기에 쌓입니다.</div>
+          <span style="display:inline-flex; align-items:center; gap:7px; height:40px; padding:0 18px; border-radius:10px; background:#6C3CE9; color:#fff; font-size:14px; font-weight:600; cursor:pointer;">홍보물 만들기 →</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="4e" style="display:flex; flex-direction:column; gap:10px; width:560px;">
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:22px; padding:0 8px; border-radius:6px; background:#1A1626; color:#fff; font:600 12px/1 ui-monospace, Menlo, monospace;">4e</span>
+        <span style="font-size:15px; font-weight:600; color:#1A1626;">요청 실패</span>
+      </div>
+      <p style="margin:0; font-size:13px; line-height:1.6; color:#5C556E;">서버가 주는 것은 한국어 문장 한 줄뿐이라 코드·재시도 초를 지어내지 않았습니다. 지금은 화면을 통째로 바꾸지만, 헤더와 조건은 남기고 목록 자리만 바꿉니다.</p>
+      <div style="padding:20px; background:#F7F6FB; border:1px solid #E5E2EF; border-radius:14px;">
+        <div style="display:flex; flex-direction:column; align-items:center; gap:12px; padding:44px 24px; background:#fff; border:1px solid #F0DEDE; border-radius:12px;">
+          <div style="width:40px; height:40px; border-radius:20px; background:#FBEDED; display:flex; align-items:center; justify-content:center;">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#B4433F" stroke-width="1.6" stroke-linecap="round"><line x1="8" y1="4" x2="8" y2="9"></line><circle cx="8" cy="11.8" r="0.9" fill="#B4433F" stroke="none"></circle><circle cx="8" cy="8" r="6"></circle></svg>
+          </div>
+          <div style="font-size:15px; font-weight:600; color:#1A1626; text-align:center;">홍보물을 불러올 수 없습니다</div>
+          <div style="font-size:13px; line-height:1.6; color:#5C556E; text-align:center; max-width:340px;">서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.</div>
+          <div style="display:flex; gap:8px; margin-top:4px;">
+            <span style="display:inline-flex; align-items:center; height:34px; padding:0 14px; border-radius:9px; background:#6C3CE9; color:#fff; font-size:13px; font-weight:600; cursor:pointer;">다시 시도</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding:20px 56px; display:flex; flex-direction:column; gap:28px;">
+  <div style="display:flex; flex-direction:column; gap:8px; max-width:780px;">
+    <div style="font:600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:0.12em; color:#6C3CE9;">TURN 3 · compact 카드</div>
+    <h1 style="margin:0; font-size:30px; font-weight:700; color:#1A1626; letter-spacing:-0.02em;">숏폼 모아보기 · 사진첩</h1>
+    <p style="margin:0; font-size:15px; line-height:1.65; color:#6B6480; text-wrap:pretty;">같은 `.post-card`를 쓰는 두 번째 모양입니다. 사진과 제목뿐이고, 이 두 화면은 좌측 레일이 걸려 있지 않아 본문이 피드보다 넓습니다. 영상 길이·썸네일을 서버가 주지 않으므로 재생 시간은 그리지 않고, 대표 이미지 위에 재생 표시만 얹습니다.</p>
+  </div>
+
+  <div style="display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start;">
+    <div id="3a" style="display:flex; flex-direction:column; gap:12px;">
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:22px; padding:0 8px; border-radius:6px; background:#1A1626; color:#fff; font:600 12px/1 ui-monospace, Menlo, monospace;">3a</span>
+        <span style="font-size:15px; font-weight:600; color:#1A1626;">숏폼 모아보기</span>
+      </div>
+      <div style="width:760px; background:#F7F6FB; border:1px solid #E5E2EF; border-radius:16px; overflow:hidden; box-shadow:0 18px 40px -24px rgba(26,22,38,0.35);">
+        <div style="padding:24px 26px 18px; display:flex; align-items:flex-end; justify-content:space-between; gap:16px; border-bottom:1px solid #EAE7F2;">
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <h2 style="margin:0; font-size:21px; font-weight:700; color:#1A1626; letter-spacing:-0.02em;">숏폼 모아보기</h2>
+            <div style="font-size:13px; color:#6B6480;">저장된 숏폼 영상 14개 · 최신순</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; width:260px; height:38px; padding:0 12px; background:#fff; border:1px solid #E2DEEE; border-radius:10px;">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#6B6480" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"></circle><line x1="10.5" y1="10.5" x2="14" y2="14"></line></svg>
+            <span style="font-size:13px; color:#6B6480;">숏폼 찾기</span>
+          </div>
+        </div>
+        <div style="padding:18px 26px 26px; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px;">
+          <sc-for list="{{ shorts }}" as="item" hint-placeholder-count="6">
+            <article style="display:flex; flex-direction:column; gap:9px; padding:9px; background:#fff; border:1px solid #E8E5F0; border-radius:12px; cursor:pointer;" style-hover="border-color:#C9BEF2; box-shadow:0 12px 26px -20px rgba(76,40,190,0.55);">
+              <div style="position:relative; aspect-ratio:1/1; border-radius:8px; overflow:hidden; background:repeating-linear-gradient(135deg,#EDEAF6 0 8px,#E5E1F2 8px 16px); display:flex; align-items:center; justify-content:center;">
+                <span style="font:500 10.5px/1 ui-monospace, Menlo, monospace; color:#5F5876; letter-spacing:0.04em; padding:0 8px; text-align:center;">{{ item.slot }}</span>
+                <span style="position:absolute; left:8px; bottom:8px; width:26px; height:26px; border-radius:13px; background:rgba(20,16,32,0.7); color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px;">▶</span>
+              </div>
+              <h3 style="margin:0; padding:0 3px 3px; font-size:13.5px; line-height:1.45; font-weight:600; color:#1A1626; word-break:keep-all; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">{{ item.title }}</h3>
+            </article>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+    <div id="3b" style="display:flex; flex-direction:column; gap:12px;">
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:22px; padding:0 8px; border-radius:6px; background:#1A1626; color:#fff; font:600 12px/1 ui-monospace, Menlo, monospace;">3b</span>
+        <span style="font-size:15px; font-weight:600; color:#1A1626;">사진첩 — 같은 카드, 컷 수 표시만 다름</span>
+      </div>
+      <div style="width:520px; background:#F7F6FB; border:1px solid #E5E2EF; border-radius:16px; overflow:hidden; box-shadow:0 18px 40px -24px rgba(26,22,38,0.35);">
+        <div style="padding:24px 26px 18px; display:flex; flex-direction:column; gap:5px; border-bottom:1px solid #EAE7F2;">
+          <h2 style="margin:0; font-size:21px; font-weight:700; color:#1A1626; letter-spacing:-0.02em;">사진첩</h2>
+          <div style="font-size:13px; color:#6B6480;">저장된 카드뉴스 39개 · 최신순</div>
+        </div>
+        <div style="padding:18px 26px 26px; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px;">
+          <sc-for list="{{ photos }}" as="item" hint-placeholder-count="4">
+            <article style="display:flex; flex-direction:column; gap:9px; padding:9px; background:#fff; border:1px solid #E8E5F0; border-radius:12px; cursor:pointer;" style-hover="border-color:#C9BEF2; box-shadow:0 12px 26px -20px rgba(76,40,190,0.55);">
+              <div style="position:relative; aspect-ratio:1/1; border-radius:8px; overflow:hidden; background:repeating-linear-gradient(135deg,#EDEAF6 0 8px,#E5E1F2 8px 16px); display:flex; align-items:center; justify-content:center;">
+                <span style="font:500 10.5px/1 ui-monospace, Menlo, monospace; color:#5F5876; letter-spacing:0.04em; padding:0 8px; text-align:center;">{{ item.slot }}</span>
+                <sc-if value="{{ item.cuts }}" hint-placeholder-val="{{ true }}">
+                  <span style="position:absolute; top:8px; right:8px; display:inline-flex; align-items:center; height:21px; padding:0 8px; border-radius:6px; background:rgba(20,16,32,0.72); color:#fff; font-size:11px; font-weight:600;">{{ item.cuts }}</span>
+                </sc-if>
+              </div>
+              <h3 style="margin:0; padding:0 3px 3px; font-size:13.5px; line-height:1.45; font-weight:600; color:#1A1626; word-break:keep-all; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">{{ item.title }}</h3>
+            </article>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width:860px; display:flex; flex-direction:column; gap:10px; padding:20px 22px; background:#fff; border:1px solid #E8E5F0; border-radius:14px;">
+    <div style="font-size:14px; font-weight:700; color:#1A1626;">compact에서 정한 것</div>
+    <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:7px; font-size:13px; line-height:1.6; color:#5C556E;">
+      <li>지금 gap 8 · padding 8이 너무 붙어 격자가 한 덩어리로 보입니다. 카드에 테두리를 주고 gap 12로 벌렸습니다. 전체 카드와 같은 테두리·모서리·hover를 써서 두 화면이 한 제품으로 읽힙니다.</li>
+      <li>제목 2줄 클램프는 유지하되, 두 줄 자리를 항상 비워 두어 제목 길이에 따라 격자가 어긋나지 않게 했습니다.</li>
+      <li>숏폼은 재생 표시만, 사진첩은 컷 수만 얹습니다. 재생 시간·해상도는 서버가 주지 않으므로 그리지 않습니다.</li>
+      <li>두 화면은 레일이 없어 본문이 넓습니다(피드 1152 / 여기 1425). 열 수는 그대로 3열이라 카드가 더 큽니다.</li>
+    </ul>
+  </div>
+</section>
+
+<section style="padding:20px 56px; display:flex; flex-direction:column; gap:28px;">
+  <div style="display:flex; flex-direction:column; gap:8px; max-width:780px;">
+    <div style="font:600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:0.12em; color:#6C3CE9;">TURN 2 · 상세 모달</div>
+    <h1 style="margin:0; font-size:30px; font-weight:700; color:#1A1626; letter-spacing:-0.02em;">상세 — 형식 세 갈래</h1>
+    <p style="margin:0; font-size:15px; line-height:1.65; color:#6B6480; text-wrap:pretty;">한 구조에 형식별로 무엇이 붙고 빠지는지 나란히 뒀습니다. 형식은 배타적이 아니라서(한 글이 카드뉴스와 숏폼을 둘 다 가짐) 형식 배지 대신 있는 것만 순서대로 쌓습니다. 카드에서 뺀 출처 표기와 배포 상태가 여기 모입니다. 피드는 읽기 전용이므로 수정·삭제·배포 실행 단추는 두지 않았습니다.</p>
+  </div>
+
+  <div style="display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start;">
+
+    <div id="2a" style="display:flex; flex-direction:column; gap:12px;">
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:22px; padding:0 8px; border-radius:6px; background:#1A1626; color:#fff; font:600 12px/1 ui-monospace, Menlo, monospace;">2a</span>
+        <span style="font-size:15px; font-weight:600; color:#1A1626;">문구만 — 사진도 영상도 없음</span>
+      </div>
+      <div style="width:680px; background:#fff; border:1px solid #E5E2EF; border-radius:16px; overflow:hidden; box-shadow:0 24px 60px -30px rgba(26,22,38,0.45);">
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:26px 28px 0;">
+          <div style="display:flex; flex-direction:column; gap:10px; flex:1;">
+            <h2 style="margin:0; font-size:22px; line-height:1.4; font-weight:700; color:#1A1626; word-break:keep-all; letter-spacing:-0.02em;">이번 축제 절대 놓치지 마세요! 학교 동아리 축제 대공개</h2>
+            <div style="font-size:13px; color:#6B6480; font-variant-numeric:tabular-nums;">PromHub AI · 2026. 8. 24. 오전 11:49</div>
+          </div>
+          <button style="flex:none; width:32px; height:32px; display:flex; align-items:center; justify-content:center; border:1px solid #E8E5F0; background:#fff; border-radius:9px; color:#4A4359; font-size:15px; cursor:pointer;" style-hover="border-color:#C9BEF2; color:#4E24C4;">×</button>
+        </div>
+        <div style="padding:18px 28px 0;">
+          <div style="display:flex; align-items:center; gap:10px; padding:12px 14px; background:#F7F6FB; border:1px solid #EAE7F2; border-radius:11px;">
+            <span style="width:8px; height:8px; border-radius:5px; background:#B7AFC9;"></span>
+            <span style="font-size:13px; color:#3F3950; font-weight:600;">아직 배포하지 않음</span>
+            <span style="font-size:12.5px; color:#6B6480;">배포는 마이페이지에서 합니다</span>
+          </div>
+        </div>
+        <div style="padding:20px 28px 0;">
+          <p style="margin:0; font-size:14.5px; line-height:1.8; color:#2F2A3D; white-space:pre-wrap;">드디어 기다리던 동아리 축제가 다가왔습니다! 화려한 밴드 공연과 댄스 무대부터 취향저격 체험 부스와 맛있는 먹거리까지 완벽 준비완료!
+
+오직 축제 날에만 즐길 수 있는 특별한 이벤트와 푸짐한 경품도 기다리고 있어요. 이번 주 금요일, 친구들과 함께 잊지 못할 추억을 만들어보세요.</p>
+        </div>
+        <div style="padding:18px 28px 0; display:flex; flex-wrap:wrap; gap:6px;">
+          <span style="display:inline-flex; align-items:center; height:26px; padding:0 10px; border-radius:7px; background:#F1EDFB; color:#4E24C4; font-size:12.5px; font-weight:500;">#동아리축제Action</span>
+          <span style="display:inline-flex; align-items:center; height:26px; padding:0 10px; border-radius:7px; background:#F1EDFB; color:#4E24C4; font-size:12.5px; font-weight:500;">#학교축제</span>
+          <span style="display:inline-flex; align-items:center; height:26px; padding:0 10px; border-radius:7px; background:#F1EDFB; color:#4E24C4; font-size:12.5px; font-weight:500;">#동아리홍보</span>
+          <span style="display:inline-flex; align-items:center; height:26px; padding:0 10px; border-radius:7px; background:#F1EDFB; color:#4E24C4; font-size:12.5px; font-weight:500;">#축제이벤트</span>
+        </div>
+        <div style="margin:24px 28px 26px; padding:16px 18px; background:#FAF9FD; border:1px solid #EDEAF5; border-radius:12px; display:grid; grid-template-columns:84px minmax(0,1fr); gap:10px 14px;">
+          <span style="font-size:12.5px; color:#6B6480;">제작자</span>
+          <span style="font-size:12.5px; color:#2F2A3D;">김홍보 · 전북특별자치도 전주시</span>
+          <span style="font-size:12.5px; color:#6B6480;">문구</span>
+          <span style="font-size:12.5px; color:#2F2A3D;">AI 생성 · Gemini <span style="color:#6B6480;">(gemini-3.6-flash)</span></span>
+          <span style="font-size:12.5px; color:#6B6480;">주제</span>
+          <span style="font-size:12.5px; color:#2F2A3D;">학교 동아리 축제 홍보</span>
+          <span style="font-size:12.5px; color:#6B6480;">사진</span>
+          <span style="font-size:12.5px; color:#6B6480;">없음</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="2b" style="display:flex; flex-direction:column; gap:12px;">
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:22px; padding:0 8px; border-radius:6px; background:#1A1626; color:#fff; font:600 12px/1 ui-monospace, Menlo, monospace;">2b</span>
+        <span style="font-size:15px; font-weight:600; color:#1A1626;">카드뉴스 — 캐러셀</span>
+      </div>
+      <div style="width:680px; background:#fff; border:1px solid #E5E2EF; border-radius:16px; overflow:hidden; box-shadow:0 24px 60px -30px rgba(26,22,38,0.45);">
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:26px 28px 0;">
+          <div style="display:flex; flex-direction:column; gap:10px; flex:1;">
+            <h2 style="margin:0; font-size:22px; line-height:1.4; font-weight:700; color:#1A1626; word-break:keep-all; letter-spacing:-0.02em;">이번 주말, 감성 가득한 전주 한옥마을로 힐링 여행 어떠세요?</h2>
+            <div style="font-size:13px; color:#6B6480; font-variant-numeric:tabular-nums;">PromHub AI · 2026. 8. 27. 오후 11:30</div>
+          </div>
+          <button style="flex:none; width:32px; height:32px; display:flex; align-items:center; justify-content:center; border:1px solid #E8E5F0; background:#fff; border-radius:9px; color:#4A4359; font-size:15px; cursor:pointer;" style-hover="border-color:#C9BEF2; color:#4E24C4;">×</button>
+        </div>
+        <div style="padding:18px 28px 0;">
+          <div style="display:flex; align-items:center; gap:10px; padding:12px 14px; background:#F2EEFD; border:1px solid #DED3F8; border-radius:11px;">
+            <span style="width:8px; height:8px; border-radius:5px; background:#6C3CE9;"></span>
+            <span style="font-size:13px; color:#3B2B6B; font-weight:600;">배포됨</span>
+            <span style="display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:6px; background:#fff; color:#4E24C4; font-size:11.5px; font-weight:600;">인스타그램 피드</span>
+            <span style="display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:6px; background:#fff; color:#4E24C4; font-size:11.5px; font-weight:600;">PromHub</span>
+            <span style="font-size:12.5px; color:#5C556E; margin-left:auto; font-variant-numeric:tabular-nums;">2026. 9. 2. 게시</span>
+          </div>
+        </div>
+        <div style="padding:18px 28px 0;">
+          <div style="position:relative; aspect-ratio:1/1; border-radius:12px; overflow:hidden; background:repeating-linear-gradient(135deg,#EDEAF6 0 8px,#E5E1F2 8px 16px); display:flex; align-items:center; justify-content:center;">
+            <span style="font:500 12px/1 ui-monospace, Menlo, monospace; color:#5F5876;">카드뉴스 1컷 · 출처 새김</span>
+            <span style="position:absolute; top:12px; right:12px; display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:7px; background:rgba(20,16,32,0.78); color:#fff; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums;">1 / 3</span>
+            <span style="position:absolute; right:12px; top:50%; width:34px; height:34px; margin-top:-17px; display:flex; align-items:center; justify-content:center; border-radius:17px; background:rgba(255,255,255,0.94); color:#2F2A3D; font-size:15px; box-shadow:0 4px 14px -6px rgba(26,22,38,0.5);">›</span>
+            <span style="position:absolute; left:0; right:0; bottom:12px; display:flex; justify-content:center; gap:5px;">
+              <span style="width:7px; height:7px; border-radius:4px; background:#fff;"></span>
+              <span style="width:7px; height:7px; border-radius:4px; background:rgba(255,255,255,0.5);"></span>
+              <span style="width:7px; height:7px; border-radius:4px; background:rgba(255,255,255,0.5);"></span>
+            </span>
+          </div>
+          <div style="margin-top:8px; font-size:12px; color:#6B6480;">좌우로 밀거나 휠·화살표 키로 넘깁니다 (CSS scroll-snap 유지)</div>
+        </div>
+        <div style="padding:18px 28px 0;">
+          <p style="margin:0; font-size:14.5px; line-height:1.8; color:#2F2A3D; white-space:pre-wrap;">바쁜 일상 속 특별한 휴식이 필요하다면, 고즈넉한 한옥 풍경이 펼쳐지는 전주 한옥마을을 추천합니다!
+
+예쁜 한복을 차려입고 고풍스러운 골목길을 거닐며 인생샷을 남겨보세요. 전주의 명물 비빔밥과 달콤한 간식거리까지 놓치면 아쉬운 것들이 골목마다 기다립니다.</p>
+        </div>
+        <div style="padding:18px 28px 0; display:flex; flex-wrap:wrap; gap:6px;">
+          <span style="display:inline-flex; align-items:center; height:26px; padding:0 10px; border-radius:7px; background:#F1EDFB; color:#4E24C4; font-size:12.5px; font-weight:500;">#전주</span>
+          <span style="display:inline-flex; align-items:center; height:26px; padding:0 10px; border-radius:7px; background:#F1EDFB; color:#4E24C4; font-size:12.5px; font-weight:500;">#전주한옥마을</span>
+          <span style="display:inline-flex; align-items:center; height:26px; padding:0 10px; border-radius:7px; background:#F1EDFB; color:#4E24C4; font-size:12.5px; font-weight:500;">#한복나들이</span>
+          <span style="display:inline-flex; align-items:center; height:26px; padding:0 10px; border-radius:7px; background:#F1EDFB; color:#4E24C4; font-size:12.5px; font-weight:500;">#주말여행</span>
+        </div>
+        <div style="margin:24px 28px 26px; padding:16px 18px; background:#FAF9FD; border:1px solid #EDEAF5; border-radius:12px; display:grid; grid-template-columns:84px minmax(0,1fr); gap:10px 14px;">
+          <span style="font-size:12.5px; color:#6B6480;">제작자</span>
+          <span style="font-size:12.5px; color:#2F2A3D;">김홍보 · 전북특별자치도 전주시</span>
+          <span style="font-size:12.5px; color:#6B6480;">문구</span>
+          <span style="font-size:12.5px; color:#2F2A3D;">AI 생성 · Gemini <span style="color:#6B6480;">(gemini-3.6-flash)</span></span>
+          <span style="font-size:12.5px; color:#6B6480;">사진</span>
+          <span style="font-size:12.5px; color:#2F2A3D;">AI 생성 이미지 · Pollinations.ai · 3컷</span>
+          <span style="font-size:12.5px; color:#6B6480;">주제</span>
+          <span style="font-size:12.5px; color:#2F2A3D;">전주 한옥마을 주말 여행</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="2c" style="display:flex; flex-direction:column; gap:12px;">
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:22px; padding:0 8px; border-radius:6px; background:#1A1626; color:#fff; font:600 12px/1 ui-monospace, Menlo, monospace;">2c</span>
+        <span style="font-size:15px; font-weight:600; color:#1A1626;">숏폼 — 영상이 먼저</span>
+      </div>
+      <p style="margin:0; max-width:680px; font-size:13px; line-height:1.6; color:#5C556E;">지금은 영상이 본문·해시태그 아래 맨 끝에 있습니다. 숏폼 글에서 가장 중요한 것이므로 위로 올리고, 사진 5컷은 그 아래 캐러셀로 뒀습니다.</p>
+      <div style="width:680px; background:#fff; border:1px solid #E5E2EF; border-radius:16px; overflow:hidden; box-shadow:0 24px 60px -30px rgba(26,22,38,0.45);">
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:26px 28px 0;">
+          <div style="display:flex; flex-direction:column; gap:10px; flex:1;">
+            <h2 style="margin:0; font-size:22px; line-height:1.4; font-weight:700; color:#1A1626; word-break:keep-all; letter-spacing:-0.02em;">붉은 벽돌과 고즈넉한 한옥 길을 거니는 전주</h2>
+            <div style="font-size:13px; color:#6B6480; font-variant-numeric:tabular-nums;">PromHub AI · 2026. 9. 11. 오후 6:34</div>
+          </div>
+          <button style="flex:none; width:32px; height:32px; display:flex; align-items:center; justify-content:center; border:1px solid #E8E5F0; background:#fff; border-radius:9px; color:#4A4359; font-size:15px; cursor:pointer;" style-hover="border-color:#C9BEF2; color:#4E24C4;">×</button>
+        </div>
+        <div style="padding:18px 28px 0;">
+          <div style="display:flex; align-items:center; gap:10px; padding:12px 14px; background:#F2EEFD; border:1px solid #DED3F8; border-radius:11px;">
+            <span style="width:8px; height:8px; border-radius:5px; background:#6C3CE9;"></span>
+            <span style="font-size:13px; color:#3B2B6B; font-weight:600;">배포됨</span>
+            <span style="display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:6px; background:#fff; color:#4E24C4; font-size:11.5px; font-weight:600;">인스타그램 스토리</span>
+            <span style="display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:6px; background:#fff; color:#4E24C4; font-size:11.5px; font-weight:600;">숏폼</span>
+            <span style="font-size:12.5px; color:#5C556E; margin-left:auto; font-variant-numeric:tabular-nums;">2026. 9. 11. 게시</span>
+          </div>
+        </div>
+        <div style="padding:18px 28px 0; display:grid; grid-template-columns:216px minmax(0,1fr); gap:14px; align-items:start;">
+          <div style="position:relative; aspect-ratio:9/16; border-radius:12px; overflow:hidden; background:#221C36; display:flex; align-items:center; justify-content:center;">
+            <span style="position:absolute; top:10px; left:10px; display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:6px; background:rgba(255,255,255,0.16); font:500 11px/1 ui-monospace, Menlo, monospace; color:#E6E0F6; letter-spacing:0.04em;">숏폼 영상 9:16</span>
+            <span style="width:46px; height:46px; border-radius:23px; background:rgba(255,255,255,0.92); display:flex; align-items:center; justify-content:center; color:#1A1626; font-size:15px;">▶</span>
+            <span style="position:absolute; left:10px; right:10px; bottom:10px; height:4px; border-radius:2px; background:rgba(255,255,255,0.35);"></span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div style="position:relative; aspect-ratio:1/1; border-radius:12px; overflow:hidden; background:repeating-linear-gradient(135deg,#EDEAF6 0 8px,#E5E1F2 8px 16px); display:flex; align-items:center; justify-content:center;">
+              <span style="font:500 12px/1 ui-monospace, Menlo, monospace; color:#5F5876;">카드뉴스 1컷</span>
+              <span style="position:absolute; top:10px; right:10px; display:inline-flex; align-items:center; height:23px; padding:0 9px; border-radius:7px; background:rgba(20,16,32,0.78); color:#fff; font-size:11.5px; font-weight:600; font-variant-numeric:tabular-nums;">1 / 5</span>
+              <span style="position:absolute; right:10px; top:50%; width:30px; height:30px; margin-top:-15px; display:flex; align-items:center; justify-content:center; border-radius:15px; background:rgba(255,255,255,0.94); color:#2F2A3D; font-size:14px;">›</span>
+            </div>
+            <div style="font-size:12px; color:#6B6480;">사진 5컷 · 좌우로 넘깁니다</div>
+          </div>
+        </div>
+        <div style="padding:18px 28px 0;">
+          <p style="margin:0; font-size:14.5px; line-height:1.8; color:#2F2A3D; white-space:pre-wrap;">홀로 느릿하게 걸으며 붉은 벽돌 성당의 예스러운 정취에 온전히 몰입해 보는 건 어떨까요? 1914년에 완공된 전동성당은 붉은색과 회색 벽돌이 어우러진 로마네스크 및 비잔틴 양식 건물로, 숭고한 역사가 서린 순교 터 위에 세워졌습니다.
+
+차분한 성당 전경을 가만히 바라본 뒤 고즈넉한 한옥마을 골목길로 발걸음을 옮겨 보세요.</p>
+        </div>
+        <div style="padding:18px 28px 0; display:flex; flex-wrap:wrap; gap:6px;">
+          <span style="display:inline-flex; align-items:center; height:26px; padding:0 10px; border-radius:7px; background:#F1EDFB; color:#4E24C4; font-size:12.5px; font-weight:500;">#전주</span>
+          <span style="display:inline-flex; align-items:center; height:26px; padding:0 10px; border-radius:7px; background:#F1EDFB; color:#4E24C4; font-size:12.5px; font-weight:500;">#전동성당</span>
+          <span style="display:inline-flex; align-items:center; height:26px; padding:0 10px; border-radius:7px; background:#F1EDFB; color:#4E24C4; font-size:12.5px; font-weight:500;">#전주한옥마을</span>
+          <span style="display:inline-flex; align-items:center; height:26px; padding:0 10px; border-radius:7px; background:#F1EDFB; color:#4E24C4; font-size:12.5px; font-weight:500;">#혼자여행</span>
+        </div>
+        <div style="margin:24px 28px 26px; padding:16px 18px; background:#FAF9FD; border:1px solid #EDEAF5; border-radius:12px; display:grid; grid-template-columns:84px minmax(0,1fr); gap:10px 14px;">
+          <span style="font-size:12.5px; color:#6B6480;">제작자</span>
+          <span style="font-size:12.5px; color:#2F2A3D;">김홍보 · 전북특별자치도 전주시</span>
+          <span style="font-size:12.5px; color:#6B6480;">문구</span>
+          <span style="font-size:12.5px; color:#2F2A3D;">AI 생성 · Gemini <span style="color:#6B6480;">(gemini-3.7-flash)</span></span>
+          <span style="font-size:12.5px; color:#6B6480;">사진</span>
+          <span style="font-size:12.5px; color:#2F2A3D;">원본 사진 · 한국관광공사 관광사진 API · 전라북도 전주시 완산구 · 5컷</span>
+          <span style="font-size:12.5px; color:#6B6480;">숏폼 대본</span>
+          <span style="font-size:12.5px; color:#4E24C4; font-weight:500;">펼쳐 보기</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width:860px; display:flex; flex-direction:column; gap:10px; padding:20px 22px; background:#fff; border:1px solid #E8E5F0; border-radius:14px;">
+    <div style="font-size:14px; font-weight:700; color:#1A1626;">상세에서 정한 것</div>
+    <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:7px; font-size:13px; line-height:1.6; color:#5C556E;">
+      <li>배포 상태를 제목 바로 아래 띠로 올렸습니다. 서버가 이미 보내 주는 `deployment`(46건 중 14건)를 쓰며, 없는 건은 「아직 배포하지 않음」과 배포하는 자리(마이페이지)를 함께 말합니다.</li>
+      <li>출처·모델·주제는 맨 아래 「정보」 표로 모았습니다. 카드에서 뺀 것이 여기 전부 들어오고, `generation.model`·`topic`·`shortFormScript`처럼 받고도 안 쓰던 값도 자리를 얻습니다.</li>
+      <li>숏폼은 영상을 본문 위로 올렸습니다(지금은 해시태그 밑 맨 끝). 사진과 나란히 놓아 한 화면에서 둘 다 보입니다.</li>
+      <li>캐러셀은 화살표·도트·`1 / N` 카운터를 유지합니다. scroll-snap 동작을 JS 슬라이더로 바꾸지 않습니다.</li>
+      <li>형식 배지는 만들지 않았습니다 — 한 글이 카드뉴스와 숏폼을 동시에 가지므로 배타 라벨은 틀립니다.</li>
+    </ul>
+  </div>
+</section>
+
+<section style="padding:20px 56px 56px; display:flex; flex-direction:column; gap:28px;">
+  <div style="display:flex; flex-direction:column; gap:8px; max-width:760px;">
+    <div style="font:600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:0.12em; color:#6C3CE9;">TURN 1 · 채택안 다듬기</div>
+    <h1 style="margin:0; font-size:30px; font-weight:700; color:#1A1626; letter-spacing:-0.02em;">홍보물 피드 개편</h1>
+    <p style="margin:0; font-size:15px; line-height:1.65; color:#6B6480; text-wrap:pretty;">검색을 목록 열 위로 내려 결과와 붙이고, 카드 아래쪽 출처 표기를 칩 한 줄로 정리했습니다. 홈에서 넘어온 강조 카드와 쪽 넘김까지 한 화면에 담았습니다.</p>
+  </div>
+
+  <div id="1c" style="display:flex; flex-direction:column; gap:12px;">
+    <div style="display:flex; align-items:baseline; gap:10px;">
+      <span style="display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:22px; padding:0 8px; border-radius:6px; background:#1A1626; color:#fff; font:600 12px/1 ui-monospace, Menlo, monospace;">1c</span>
+      <span style="font-size:15px; font-weight:600; color:#1A1626;">좌측 조건 패널 · 다듬은 판</span>
+    </div>
+    <div style="width:1160px; background:#F7F6FB; border:1px solid #E5E2EF; border-radius:16px; overflow:hidden; box-shadow:0 18px 40px -24px rgba(26,22,38,0.35);">
+      <div style="padding:26px 32px 22px; display:flex; align-items:flex-end; justify-content:space-between; gap:16px; border-bottom:1px solid #EAE7F2;">
+        <div style="display:flex; flex-direction:column; gap:5px;">
+          <h2 style="margin:0; font-size:23px; font-weight:700; color:#1A1626; letter-spacing:-0.02em;">내 홍보물</h2>
+          <div style="font-size:13px; color:#6B6480;">내가 저장한 홍보물 20개 · 최신순</div>
+        </div>
+        <button style="display:inline-flex; align-items:center; gap:7px; border:1px solid #E2DEEE; background:#fff; color:#4A4359; font-size:13px; font-weight:500; height:38px; padding:0 14px; border-radius:10px; cursor:pointer;" style-hover="border-color:#C9BEF2; color:#4E24C4;">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.8-4.1"></path><path d="M13.5 2v3.2h-3.2"></path></svg>
+          새로고침
+        </button>
+      </div>
+      <div style="padding:22px 32px 32px; display:grid; grid-template-columns:198px minmax(0,1fr); gap:26px; align-items:start;">
+        <aside style="display:flex; flex-direction:column; background:#fff; border:1px solid #E8E5F0; border-radius:12px; overflow:hidden;">
+          <div style="display:flex; flex-direction:column; gap:6px; padding:14px 12px;">
+            <div style="padding:0 4px; font:600 11px/1 Pretendard; letter-spacing:0.08em; color:#655E7A;">누구 것</div>
+            <div style="display:flex; flex-direction:column; gap:1px;">
+              <span style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; border-radius:8px; background:#EFE9FF; color:#4E24C4; font-size:13px; font-weight:600;">내 홍보물<span style="font-variant-numeric:tabular-nums; font-size:12px; color:#8B6EE8;">20</span></span>
+              <span style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; border-radius:8px; color:#4A4359; font-size:13px; cursor:pointer;" style-hover="background:#F4F2FA;">모든 홍보물<span style="font-variant-numeric:tabular-nums; font-size:12px; color:#6B6480;">46</span></span>
+            </div>
+          </div>
+          <div style="height:1px; background:#EFECF7;"></div>
+          <div style="display:flex; flex-direction:column; gap:6px; padding:14px 12px;">
+            <div style="padding:0 4px; font:600 11px/1 Pretendard; letter-spacing:0.08em; color:#655E7A;">형식</div>
+            <div style="display:flex; flex-direction:column; gap:1px;">
+              <span style="display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; background:#F4F2FA; color:#1A1626; font-size:13px; font-weight:600;">전체</span>
+              <span style="display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; color:#4A4359; font-size:13px; cursor:pointer;" style-hover="background:#F7F5FC;">숏폼 모아보기</span>
+              <span style="display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; color:#4A4359; font-size:13px; cursor:pointer;" style-hover="background:#F7F5FC;">사진첩</span>
+            </div>
+          </div>
+          <div style="height:1px; background:#EFECF7;"></div>
+          <div style="display:flex; flex-direction:column; gap:8px; padding:14px 12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:0 4px;">
+              <span style="font:600 11px/1 Pretendard; letter-spacing:0.08em; color:#655E7A;">기간</span>
+              <span style="font-size:11.5px; color:#6C3CE9; font-weight:600; cursor:pointer;">지우기</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <span style="display:flex; align-items:center; justify-content:space-between; height:34px; padding:0 10px; border:1px solid #E4E0EF; border-radius:8px; font-size:12.5px; color:#2F2A3D;">2026.08.01<span style="color:#9A93AD; font-size:11.5px;">부터</span></span>
+              <span style="display:flex; align-items:center; justify-content:space-between; height:34px; padding:0 10px; border:1px solid #E4E0EF; border-radius:8px; font-size:12.5px; color:#2F2A3D;">2026.09.11<span style="color:#9A93AD; font-size:11.5px;">까지</span></span>
+            </div>
+          </div>
+          <div style="height:1px; background:#EFECF7;"></div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:14px 16px;">
+            <span style="font-size:12.5px; color:#6B6480;">한 페이지에</span>
+            <span style="display:inline-flex; align-items:center; gap:5px; height:30px; padding:0 9px; border:1px solid #E4E0EF; border-radius:8px; font-size:12.5px; color:#2F2A3D;">12개 ▾</span>
+          </div>
+        </aside>
+
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div style="display:flex; align-items:center; gap:10px; height:44px; padding:0 14px; background:#fff; border:1px solid #E2DEEE; border-radius:11px;">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#9A93AD" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"></circle><line x1="10.5" y1="10.5" x2="14" y2="14"></line></svg>
+            <span style="flex:1; font-size:14px; color:#6B6480;">지자체 · 제작자 · 글 내용으로 찾기</span>
+            <span style="display:inline-flex; align-items:center; gap:5px; height:30px; padding:0 10px; border-radius:8px; background:#F4F2FA; font-size:12.5px; color:#3F3950;">전체 ▾</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px;">
+            <sc-for list="{{ posts }}" as="post" hint-placeholder-count="6">
+              <article style="position:relative; display:flex; flex-direction:column; background:#fff; border:1px solid #E8E5F0; border-radius:13px; overflow:hidden; cursor:pointer; transition:box-shadow .15s, border-color .15s;" style-hover="border-color:#C9BEF2; box-shadow:0 14px 30px -22px rgba(76,40,190,0.55);">
+                <sc-if value="{{ post.highlight }}" hint-placeholder-val="{{ false }}">
+                  <span style="position:absolute; inset:0; border:2px solid #6C3CE9; border-radius:13px; box-shadow:0 0 0 4px rgba(108,60,233,0.14); pointer-events:none; z-index:2;"></span>
+                </sc-if>
+                <div style="position:relative; aspect-ratio:16/10; background:repeating-linear-gradient(135deg,#EDEAF6 0 8px,#E5E1F2 8px 16px); display:flex; align-items:center; justify-content:center;">
+                  <span style="font:500 11px/1 ui-monospace, Menlo, monospace; color:#5F5876; letter-spacing:0.04em;">{{ post.slot }}</span>
+                  <div style="position:absolute; top:8px; right:8px; display:flex; gap:5px;">
+                    <sc-if value="{{ post.isVideo }}" hint-placeholder-val="{{ true }}">
+                      <span style="display:inline-flex; align-items:center; gap:4px; height:22px; padding:0 8px; border-radius:6px; background:rgba(20,16,32,0.78); color:#fff; font-size:11px; font-weight:600;">▶ 숏폼</span>
+                    </sc-if>
+                    <sc-if value="{{ post.cuts }}" hint-placeholder-val="{{ true }}">
+                      <span style="display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:6px; background:rgba(20,16,32,0.78); color:#fff; font-size:11px; font-weight:600;">{{ post.cuts }}</span>
+                    </sc-if>
+                  </div>
+                  <sc-if value="{{ post.highlight }}" hint-placeholder-val="{{ false }}">
+                    <span style="position:absolute; top:8px; left:8px; display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:6px; background:#6C3CE9; color:#fff; font-size:11px; font-weight:600; z-index:3;">홈에서 찾은 글</span>
+                  </sc-if>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:7px; padding:14px 15px 13px; flex:1;">
+                  <h3 style="margin:0; font-size:14.5px; line-height:1.45; font-weight:600; color:#1A1626; word-break:keep-all; letter-spacing:-0.01em;">{{ post.title }}</h3>
+                  <div style="font-size:12px; color:#6B6480; font-variant-numeric:tabular-nums;">{{ post.byline }}</div>
+                  <p style="margin:0; font-size:12.5px; line-height:1.6; color:#5C556E; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;">{{ post.body }}</p>
+                  <div style="margin-top:auto; padding-top:12px; display:flex; flex-wrap:wrap; gap:5px; min-height:22px; align-items:center;">
+                    <sc-if value="{{ post.creator }}" hint-placeholder-val="{{ true }}">
+                      <span style="display:inline-flex; align-items:center; height:20px; padding:0 7px; border-radius:5px; background:#F4F2F7; color:#4E4964; font-size:11px; font-weight:500;">{{ post.creator }}</span>
+                    </sc-if>
+                  </div>
+                </div>
+              </article>
+            </sc-for>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:center; gap:10px; padding-top:6px;">
+            <span style="display:inline-flex; align-items:center; height:34px; padding:0 14px; border:1px solid #E4E0EF; border-radius:9px; background:#fff; font-size:13px; color:#6B6480;">이전</span>
+            <span style="font-size:13px; color:#6B6480; font-variant-numeric:tabular-nums;">1 / 2</span>
+            <span style="display:inline-flex; align-items:center; height:34px; padding:0 14px; border:1px solid #E4E0EF; border-radius:9px; background:#fff; font-size:13px; color:#2F2A3D; cursor:pointer;" style-hover="border-color:#C9BEF2; color:#4E24C4;">다음</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width:860px; display:flex; flex-direction:column; gap:10px; padding:20px 22px; background:#fff; border:1px solid #E8E5F0; border-radius:14px;">
+    <div style="font-size:14px; font-weight:700; color:#1A1626;">이번에 다듬은 것</div>
+    <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:7px; font-size:13px; line-height:1.6; color:#5C556E;">
+      <li>검색창을 헤더에서 목록 열 위로 내렸습니다. 조건 패널(왼쪽)과 검색(위)이 각자 맡은 일이 갈립니다.</li>
+      <li>카드에는 제작자·소속 하나만 남겼습니다. 사진 출처와 「AI 문구 · Gemini」는 상세로 내렸습니다 — 목록에서는 제목·본문을 읽는 데 방해가 되고, 출처 확인은 상세에서 하는 일입니다. 제작자가 없는 54%는 칩이 빠지고 줄 높이만 유지됩니다.</li>
+      <li>제목 아래는 `작성자 · 날짜` 한 줄로 단순화했습니다(카드 3열에서 두 줄로 접히던 문제).</li>
+      <li>홈 갤러리에서 넘어온 강조 상태를 넣었습니다 — 테두리 링 + 「홈에서 찾은 글」 표시. 지금은 테두리만 바뀌어 어디를 보라는 건지 알기 어렵습니다.</li>
+      <li>쪽 넘김을 목록 바로 아래 두었습니다. 정렬은 최신순 고정이라 선택지를 만들지 않았습니다.</li>
+    </ul>
+  </div>
+</section>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{}">
+class Component extends DCLogic {
+  renderVals() {
+    const posts = [
+      { slot: "관광사진 API · 전주 완산구", photoSource: "원본 사진 · 한국관광공사", cuts: "3장", isVideo: false, highlight: true,
+        title: "전주 완산구 향교길 1920년 한옥 마당에서 누리는 혼자만의 시간",
+        byline: "PromHub AI · 2026. 9. 11. 오후 6:38",
+        body: "바쁜 일상에서 벗어나 호젓한 고택 마당을 거닐며 오롯이 나에게 집중해 보는 건 어떨까요? 전라북도 전주시 완산구 한옥마을 향교길에는 1920년에 지어진 ㄷ자형 전통 한옥이 살포시 자리하고 있습니다.",
+        creator: "김홍보 · 전북특별자치도 전주시" },
+      { slot: "AI 생성 이미지 · Pollinations", photoSource: "AI 생성 이미지 · Pollinations.ai", cuts: "", isVideo: true, highlight: false,
+        title: "은은한 청사초롱 불빛 따라 걷는 전주 한옥마을 밤길",
+        byline: "PromHub AI · 2026. 9. 11. 오후 2:20",
+        body: "해가 지면 한옥마을의 표정이 달라집니다. 처마 끝에 걸린 청사초롱이 하나씩 켜지고, 낮 동안 북적이던 골목은 차분한 걸음의 속도로 돌아옵니다.",
+        creator: "김사람 · 전북특별자치도 전주시" },
+      { slot: "관광사진 API · 제주 한경면", photoSource: "원본 사진 · 한국관광공사", cuts: "", isVideo: false, highlight: false,
+        title: "제주 제주시 한경면 저지곶자왈에서 만나는 초록빛 힐링 여행",
+        byline: "PromHub AI · 2026. 8. 27. 오전 11:30",
+        body: "복잡한 도심을 잠시 떠나 숨을 고르고 싶다면 제주 저지곶자왈이 답이 됩니다. 사철 푸른 숲길이 이어지고, 발밑의 화산암 위로 이끼가 두껍게 덮여 있습니다.",
+        creator: "" },
+      { slot: "관광사진 API · 전주 완산구", photoSource: "원본 사진 · 한국관광공사", cuts: "7장", isVideo: true, highlight: false,
+        title: "붉은 벽돌과 고즈넉한 한옥 길을 거니는 전주",
+        byline: "PromHub AI · 2026. 9. 11. 오후 6:34",
+        body: "홀로 느릿하게 걸으며 붉은 벽돌 성당의 예스러운 정취에 온전히 몰입해 보는 건 어떨까요? 1914년에 완공된 전동성당은 붉은색과 회색 벽돌이 어우러진 로마네스크 및 비잔틴 양식 건물입니다.",
+        creator: "김홍보 · 전북특별자치도 전주시" },
+      { slot: "사진 없음 · 문구만", photoSource: "", cuts: "", isVideo: false, highlight: false,
+        title: "올해 역대급으로 재미있는 학교 동아리 축제로 여러분을 초대합니다",
+        byline: "PromHub AI · 2026. 8. 24. 오후 12:55",
+        body: "기다리고 기다리던 동아리 축제가 드디어 열립니다! 각 동아리에서 준비한 개성 만점 체험 부스부터 입이 즐거운 맛있는 먹거리, 그리고 눈을 뗄 수 없는 화려한 무대 공연까지 전부 준비되어 있어요.",
+        creator: "" },
+      { slot: "AI 생성 이미지 · Pollinations", photoSource: "AI 생성 이미지 · Pollinations.ai", cuts: "2장", isVideo: false, highlight: false,
+        title: "시원한 바닷바람과 맛있는 먹거리! 이번 주말, 밤바다 야시장으로 놀러 오세요",
+        byline: "PromHub AI · 2026. 8. 24. 오전 11:51",
+        body: "여름밤의 로맨틱한 추억을 만들고 싶으신가요? 파도 소리가 가득한 밤바다에서 펼쳐지는 특별한 야시장에 여러분을 초청합니다. 싱싱한 해산물 요리와 다채로운 버스킹이 함께합니다.",
+        creator: "김사람 · 제주특별자치도 제주시" }
+    ];
+    const shorts = [
+      { slot: "관광사진 API · 전주 완산구", isVideo: true, title: "붉은 벽돌과 고즈넉한 한옥 길을 거니는 전주" },
+      { slot: "AI 생성 이미지 · Pollinations", isVideo: true, title: "은은한 청사초롱 불빛 따라 걷는 전주 한옥마을 밤길" },
+      { slot: "관광사진 API · 제주 한경면", isVideo: true, title: "제주 제주시 한경면 저지곶자왈에서 만나는 초록빛 힐링 여행" },
+      { slot: "AI 생성 이미지 · Pollinations", isVideo: true, title: "시원한 바닷바람과 맛있는 먹거리! 이번 주말, 밤바다 야시장으로 놀러 오세요" },
+      { slot: "관광사진 API · 강원 평창군", isVideo: true, title: "가을 하늘 아래 패러글라이딩" },
+      { slot: "관광사진 API · 전주 완산구", isVideo: true, title: "전주 향교길 고택 마당에서 찾는 나만의 고즈넉한 하루" }
+    ];
+    const photos = [
+      { slot: "관광사진 API · 전주 완산구", cuts: "3장", title: "전주 완산구 향교길 1920년 한옥 마당" },
+      { slot: "AI 생성 이미지 · Pollinations", cuts: "", title: "청사초롱 불빛 따라 걷는 한옥마을 밤길" },
+      { slot: "관광사진 API · 제주 한경면", cuts: "2장", title: "저지곶자왈 초록빛 숲길" },
+      { slot: "관광사진 API · 전주 완산구", cuts: "7장", title: "붉은 벽돌 전동성당의 아침" }
+    ];
+    const skeletons = [1, 2, 3, 4, 5, 6];
+    return { posts, shorts, photos, skeletons, postsSmall: posts.slice(0, 4), postsTiny: posts.slice(0, 2) };
+  }
+}
+</script>
+</body>
+</html>
