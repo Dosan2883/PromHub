@@ -2,6 +2,12 @@ export type SocialMetricPlatform = "instagram" | "youtube" | "facebook" | "x";
 
 type CumulativeMetric = "views" | "likes";
 
+type PostMetric = {
+  views: number;
+  likes: number;
+  metricsSource: "estimated" | "measured";
+};
+
 type TrendPoint = {
   date: string;
   views: number;
@@ -42,6 +48,16 @@ export type PublishedRemotePost = {
   publishedAt: string;
 };
 
+function metricDateRange(periodDays: number, today: Date): string[] {
+  const end = new Date(today);
+  end.setUTCHours(0, 0, 0, 0);
+  return Array.from({ length: periodDays }, (_, index) => {
+    const date = new Date(end);
+    date.setUTCDate(date.getUTCDate() - (periodDays - index - 1));
+    return date.toISOString().slice(0, 10);
+  });
+}
+
 function isSocialPlatform(value: string): value is SocialMetricPlatform {
   return value === "instagram" || value === "youtube" || value === "facebook" || value === "x";
 }
@@ -71,6 +87,68 @@ export function publishedRemotePosts(posts: DeployedPost[]): PublishedRemotePost
     }
   }
   return [...entries.values()];
+}
+
+/**
+ * 배포 글 표에 표시하는 최신 누적 실측값만 더한다. 해시로 만든 예시값은 실제 총계에
+ * 섞지 않으며, 아직 실측한 글이 하나도 없을 때만 채널 기간 합계를 대신 쓴다.
+ */
+export function totalMeasuredPostMetric(
+  posts: PostMetric[],
+  metric: CumulativeMetric,
+  periodFallback: number,
+): { value: number; basis: "deployed-posts" | "period-trends" } {
+  const measured = posts.filter((post) => post.metricsSource === "measured");
+  if (measured.length === 0) return { value: periodFallback, basis: "period-trends" };
+  return {
+    value: measured.reduce((total, post) => total + Math.max(0, post[metric]), 0),
+    basis: "deployed-posts",
+  };
+}
+
+/**
+ * 계정 단위 통계 API가 실패해도 저장된 게시물 스냅샷만으로 날짜별 선을 만들 수 있게 한다.
+ * 누적값은 첫 관측일과 이후 증가가 실제로 관측된 날짜에만 놓인다.
+ */
+export function buildPostSnapshotTrend(
+  platform: SocialMetricPlatform,
+  periodDays: number,
+  snapshots: SocialPostSnapshot[],
+  posts: DeployedPost[],
+  today = new Date(),
+): SocialTrend | undefined {
+  const publishedKeys = new Set(publishedRemotePosts(posts)
+    .filter((post) => post.platform === platform)
+    .map((post) => snapshotKey(post.postId, post.platform, post.remoteId)));
+  const hasSnapshot = snapshots.some((snapshot) => snapshot.platform === platform
+    && publishedKeys.has(snapshotKey(snapshot.postId, snapshot.platform, snapshot.remoteId)));
+  if (!hasSnapshot) return undefined;
+
+  const trend: SocialTrend = {
+    platform,
+    points: metricDateRange(periodDays, today).map((date) => ({ date, views: 0, likes: 0, followers: 0 })),
+  };
+  return redistributeCumulativePostMetrics(trend, snapshots, posts, ["views", "likes"]);
+}
+
+/** 계정 그래프의 해당 지표를 배포 글 스냅샷 증가분으로 교체해 총계와 기준을 맞춘다. */
+export function replaceTrendMetrics(
+  trend: SocialTrend,
+  postTrend: SocialTrend | undefined,
+  metrics: CumulativeMetric[],
+): SocialTrend {
+  if (!postTrend || metrics.length === 0) return trend;
+  const postPoints = new Map(postTrend.points.map((point) => [point.date, point]));
+  return {
+    ...trend,
+    points: trend.points.map((point) => {
+      const postPoint = postPoints.get(point.date);
+      if (!postPoint) return point;
+      const next = { ...point };
+      for (const metric of metrics) next[metric] = postPoint[metric];
+      return next;
+    }),
+  };
 }
 
 /**

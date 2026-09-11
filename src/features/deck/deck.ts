@@ -18,7 +18,7 @@ import {
   formatDate,
   numberFormatter,
   sumPlatform,
-  sumTrend,
+  summaryMetricValue,
   syncedAtText,
   syncedRelative,
   topPosts,
@@ -284,7 +284,6 @@ function summaryMarkup(state: DeckState, metric: LeaderboardMetric): string {
   const trends = connectedTrends(state.data);
   const stale = staleAccounts(state.data);
   const staleNames = stale.map((account: SocialAccount) => PLATFORM_LABELS[account.platform] ?? account.platform).join(" · ");
-  const okCount = state.data.accounts.filter((account) => account.connected).length - stale.length;
   /**
    * 값 오른쪽 96×32. 같은 기간 일별 합계라 카드 숫자와 같은 데이터를 그린다.
    * 점이 하나뿐이면 선이 안 그려지므로 자리를 아예 비운다 — 빈 상자를 남기지 않는다.
@@ -314,9 +313,14 @@ function summaryMarkup(state: DeckState, metric: LeaderboardMetric): string {
     //    키보드로도 닿아야 한다. 차트 탭과 같은 metric 하나를 본다.
     const chosen = card.metric === metric;
     // 잴 것이 없을 때는 계산 방식을 설명해 봐야 소용이 없다. 무엇을 하면 채워지는지 말한다.
+    const defaultNote = card.metric === "views" && state.data.summary.viewTotalBasis === "deployed-posts"
+      ? "동기화된 배포 글 누적 합계 · 이전 기간 대비"
+      : card.note;
     const note = stale.length > 0
-      ? `${staleNames} 제외 ${okCount}채널 기준 · ${formatDate(state.data.generatedAt)}까지`
-      : trends.length === 0 ? "계정을 연결하면 채워집니다" : card.note;
+      ? `${staleNames} 저장된 최신값 포함 · ${formatDate(state.data.generatedAt)}까지`
+      : trends.length === 0 && summaryMetricValue(state.data.summary, card.metric) === 0
+        ? "계정을 연결하면 채워집니다"
+        : defaultNote;
     return `
         <button class="deck-summary__card" type="button" data-metric="${card.metric}"
           aria-pressed="${chosen}">
@@ -325,7 +329,7 @@ function summaryMarkup(state: DeckState, metric: LeaderboardMetric): string {
             ${badge}
           </div>
           <div class="deck-summary__figure">
-            <strong class="deck-summary__value">${escapeHtml(numberFormatter.format(sumTrend(trends, card.metric)))}</strong>
+            <strong class="deck-summary__value">${escapeHtml(numberFormatter.format(summaryMetricValue(state.data.summary, card.metric)))}</strong>
             ${sparklineSvg(trends, card.metric)}
           </div>
           <span class="deck-summary__note">${escapeHtml(note)}</span>

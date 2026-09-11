@@ -3,6 +3,8 @@ packages:
   - "mobile"
 
 allowBuilds:
+  # Fabric.js는 브라우저에서만 쓴다. 선택적 Node canvas 네이티브 빌드는 실행하지 않는다.
+  canvas: false
   esbuild: true
 
 # 보안 권고에 걸린 전이 의존성을 안전한 버전으로 끌어올린다.

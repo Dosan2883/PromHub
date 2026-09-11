@@ -9,7 +9,12 @@ import {
 } from "./social-oauth.js";
 import { fetchLiveSocialMetric } from "./social-metrics.js";
 import { syncSocialPostInsightsForUser } from "./post-insight-sync.js";
-import { redistributeCumulativePostMetrics } from "./social-metric-deltas.js";
+import {
+  buildPostSnapshotTrend,
+  redistributeCumulativePostMetrics,
+  replaceTrendMetrics,
+  totalMeasuredPostMetric,
+} from "./social-metric-deltas.js";
 import {
   consumePendingAuthorization,
   deleteSocialConnection,
@@ -325,10 +330,17 @@ export async function handleLeaderboardRoute(
 
   const snapshots = await readSocialSnapshots(dependencies.dataDirectory, user.id);
   const postSnapshots = await readSocialPostSnapshots(dependencies.dataDirectory, user.id);
+  const postTrends = new Map(PLATFORMS.flatMap((platform) => {
+    const trend = buildPostSnapshotTrend(platform, periodDays, postSnapshots, posts);
+    return trend ? [[platform, trend] as const] : [];
+  }));
   const trends: SocialTrend[] = results.flatMap((result) => {
-    if (result.status !== "fulfilled") return [];
+    const postTrend = postTrends.get(result.connection.platform);
+    if (result.status !== "fulfilled") {
+      return postTrend ? [applyFollowerSnapshots(postTrend, snapshots)] : [];
+    }
     const cumulativeMetrics = result.connection.platform === "x"
-      ? ["views", "likes"] as const
+      ? ["likes"] as const
       : result.connection.platform === "instagram" || result.connection.platform === "facebook"
         ? ["likes"] as const
         : [];
@@ -338,10 +350,13 @@ export async function handleLeaderboardRoute(
       posts,
       [...cumulativeMetrics],
     );
-    return [applyFollowerSnapshots(correctedTrend, snapshots)];
+    const postAlignedTrend = replaceTrendMetrics(correctedTrend, postTrend, ["views"]);
+    return [applyFollowerSnapshots(postAlignedTrend, snapshots)];
   });
   const connectedTrends = trends;
-  const totalViews = connectedTrends.reduce((total, trend) => total + trend.points.reduce((sum, point) => sum + point.views, 0), 0);
+  const postMetrics = posts.map((post) => metricFor(post, postSnapshots));
+  const periodViews = connectedTrends.reduce((total, trend) => total + trend.points.reduce((sum, point) => sum + point.views, 0), 0);
+  const totalViews = totalMeasuredPostMetric(postMetrics, "views", periodViews);
   const totalLikes = connectedTrends.reduce((total, trend) => total + trend.points.reduce((sum, point) => sum + point.likes, 0), 0);
   const totalFollowers = connectedTrends.reduce((total, trend) => total + (trend.points.at(-1)?.followers ?? 0), 0);
   const midpoint = Math.max(1, Math.floor(periodDays / 2));
@@ -377,7 +392,8 @@ export async function handleLeaderboardRoute(
     periodDays,
     accounts,
     summary: {
-      totalViews,
+      totalViews: totalViews.value,
+      viewTotalBasis: totalViews.basis,
       totalLikes,
       totalFollowers,
       viewChange: percentChange(currentViews, previousViews),
@@ -385,7 +401,7 @@ export async function handleLeaderboardRoute(
       followerChange: percentChange(totalFollowers, firstFollowers),
     },
     trends,
-    posts: posts.map((post) => metricFor(post, postSnapshots)),
+    posts: postMetrics,
   });
   return true;
 }

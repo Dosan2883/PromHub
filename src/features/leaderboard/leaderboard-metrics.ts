@@ -1,4 +1,4 @@
-import type { DeployedPostMetric, LeaderboardMetric, SocialPlatform, SocialTrend } from "./types";
+import type { DeployedPostMetric, LeaderboardMetric, LeaderboardSummary, SocialPlatform, SocialTrend } from "./types";
 
 /**
  * 성과 숫자를 만드는 계산·포맷·어휘.
@@ -58,6 +58,13 @@ export function sumTrend(trends: SocialTrend[], metric: LeaderboardMetric): numb
     return trends.reduce((sum, trend) => sum + (trend.points.at(-1)?.followers ?? 0), 0);
   }
   return trends.reduce((sum, trend) => sum + trend.points.reduce((subtotal, point) => subtotal + point[metric], 0), 0);
+}
+
+/** 서버가 계산한 요약값을 성과 화면과 deck이 똑같이 표시한다. */
+export function summaryMetricValue(summary: LeaderboardSummary, metric: LeaderboardMetric): number {
+  if (metric === "views") return summary.totalViews;
+  if (metric === "likes") return summary.totalLikes;
+  return summary.totalFollowers;
 }
 
 /**
