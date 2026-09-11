@@ -27,6 +27,15 @@ type EditorDependencies = {
 };
 
 type TextTone = "light" | "dark";
+type FontChoice = "maplestory" | "system" | "malgun" | "serif" | "mono";
+
+const FONT_FAMILIES: Record<FontChoice, string> = {
+  maplestory: MAPLESTORY_FONT_FAMILY,
+  system: "system-ui, sans-serif",
+  malgun: '"Malgun Gothic", "Apple SD Gothic Neo", sans-serif',
+  serif: '"Batang", "AppleMyungjo", serif',
+  mono: "monospace",
+};
 
 const TEXT_TONES: Record<TextTone, { fill: string; backgroundColor: string }> = {
   light: { fill: "rgba(255, 255, 255, 1)", backgroundColor: "transparent" },
@@ -41,6 +50,11 @@ function requiredElement<T extends Element>(root: HTMLElement, selector: string)
 
 function toneOf(text: Textbox): TextTone {
   return text.fill === TEXT_TONES.dark.fill ? "dark" : "light";
+}
+
+function fontChoiceOf(text: Textbox): FontChoice {
+  const choice = Object.entries(FONT_FAMILIES).find(([, family]) => family === text.fontFamily)?.[0];
+  return (choice as FontChoice | undefined) ?? "system";
 }
 
 function cssColor(name: string): string {
@@ -79,6 +93,7 @@ export function createFabricCardNewsEditor(
   const stage = requiredElement<HTMLElement>(root, ".card-editor__stage");
   const title = requiredElement<HTMLElement>(root, ".card-editor__title");
   const textInput = requiredElement<HTMLInputElement>(root, "[data-card-editor-text]");
+  const fontSelect = requiredElement<HTMLSelectElement>(root, "[data-card-editor-font]");
   const sizeInput = requiredElement<HTMLInputElement>(root, "[data-card-editor-size]");
   const toneSelect = requiredElement<HTMLSelectElement>(root, "[data-card-editor-tone]");
   const alignSelect = requiredElement<HTMLSelectElement>(root, "[data-card-editor-align]");
@@ -96,7 +111,7 @@ export function createFabricCardNewsEditor(
   let canvas: Canvas | undefined;
   let cutIndex: number | undefined;
   let opening = 0;
-  let activeFontFamily = "sans-serif";
+  let activeFontFamily = FONT_FAMILIES.system;
   let resizeObserver: ResizeObserver | undefined;
   let cropGuides: CardNewsEditorOpenInput["guides"] = [];
   let guideObjects: FabricObject[] = [];
@@ -136,10 +151,12 @@ export function createFabricCardNewsEditor(
   const syncControls = (): void => {
     const text = activeText();
     textInput.value = text?.text ?? "";
+    fontSelect.value = text ? fontChoiceOf(text) : "maplestory";
     sizeInput.value = String(Math.round(text?.fontSize ?? 48));
     toneSelect.value = text ? toneOf(text) : "light";
     alignSelect.value = text?.textAlign ?? "center";
     const selected = activeObject();
+    fontSelect.disabled = !text;
     sizeInput.disabled = !text;
     toneSelect.disabled = !text;
     alignSelect.disabled = !text;
@@ -472,7 +489,7 @@ export function createFabricCardNewsEditor(
       const scale = Math.min(1, EDITOR_MAXIMUM_SIDE / Math.max(naturalWidth, naturalHeight));
       const width = Math.max(1, Math.round(naturalWidth * scale));
       const height = Math.max(1, Math.round(naturalHeight * scale));
-      activeFontFamily = fontReady ? MAPLESTORY_FONT_FAMILY : "sans-serif";
+      activeFontFamily = fontReady ? FONT_FAMILIES.maplestory : FONT_FAMILIES.system;
       canvas = new Canvas(canvasElement, {
         width,
         height,
@@ -578,6 +595,17 @@ export function createFabricCardNewsEditor(
     const text = activeText();
     if (!canvas || !text) return;
     text.set({ text: textInput.value });
+    text.setCoords();
+    canvas.requestRenderAll();
+  });
+
+  fontSelect.addEventListener("change", () => {
+    const text = activeText();
+    if (!canvas || !text) return;
+    const choice = fontSelect.value as FontChoice;
+    const fontFamily = FONT_FAMILIES[choice] ?? FONT_FAMILIES.system;
+    text.set({ fontFamily });
+    text.initDimensions();
     text.setCoords();
     canvas.requestRenderAll();
   });

@@ -7276,7 +7276,7 @@ html.native-shell .deck-toast {
 .card-editor__guide select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-halo); }
 .card-editor__toolbar {
   display: grid;
-  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(100px, 1fr));
+  grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(100px, 1fr));
   align-items: end;
   gap: 10px;
 }
@@ -7345,12 +7345,14 @@ html.native-shell .deck-toast {
   .card-editor__cancel:hover { border-color: var(--accent); color: var(--accent); }
   .card-editor__save:hover:not(:disabled) { background: var(--accent-strong); }
 }
+@container card-editor (max-width: 660px) {
+  .card-editor__toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .card-editor__control--text { grid-column: 1 / -1; }
+}
 @container card-editor (max-width: 560px) {
   .card-editor__assetbar { display: grid; grid-template-columns: minmax(0, 1fr); }
   .card-editor__toolgroup { align-items: stretch; }
   .card-editor__toolgroup-label { width: 100%; }
-  .card-editor__toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .card-editor__control--text { grid-column: 1 / -1; }
 }
 
 /* ══ 상단바 반응형 — **1024 하나다.** 74절은 700 · 1024 둘이었다(67절 · AGENTS 반응형 표) ══

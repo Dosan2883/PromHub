@@ -36,6 +36,8 @@ assert.match(editor, /fitCardNewsEditorSize\(canvas, availableWidth\)/, "원본 
 assert.match(editor, /\{ cssOnly: true \}/, "표시 크기와 실제 이미지 픽셀 크기를 분리하지 않았다");
 assert.match(editor, /originX: "left"[\s\S]*originY: "top"/, "배경 사진의 원점을 고정하지 않았다");
 assert.match(editor, /font\/maplestory-light/, "편집기가 메이플스토리 글꼴 경로를 쓰지 않는다");
+assert.match(editor, /FONT_FAMILIES/, "선택 가능한 글꼴 목록이 없다");
+assert.match(editor, /fontSelect\.addEventListener\("change"/, "선택 문구의 글꼴 변경이 연결되지 않았다");
 assert.match(editor, /toDataURL\(\{ format: "jpeg"/, "편집 결과를 JPEG로 내보내지 않는다");
 assert.match(studio, /data-cut-action="edit"/, "카드 컷에 편집 진입 버튼이 없다");
 for (const action of [
@@ -54,6 +56,7 @@ for (const action of [
 }
 assert.match(studio, /data-card-editor-file/, "로컬 이미지 선택 입력이 없다");
 assert.match(studio, /data-card-editor-guide/, "SNS 잘림 가이드 선택기가 없다");
+assert.match(studio, /data-card-editor-font/, "선택 문구의 글꼴 선택기가 없다");
 assert.match(studio, /guides: CHANNELS\.flatMap/, "가이드가 실제 배포 채널 규격에서 만들어지지 않는다");
 assert.match(editor, /MAXIMUM_ADDED_IMAGE_BYTES/, "추가 이미지 용량 상한이 없다");
 assert.match(editor, /canvas\.moveObjectTo/, "레이어 순서 변경이 연결되지 않았다");

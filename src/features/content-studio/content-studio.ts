@@ -814,6 +814,16 @@ export function mountContentStudio(root: HTMLElement): void {
                 <input type="text" data-card-editor-text maxlength="120" placeholder="문구를 입력하거나 선택하세요" />
               </label>
               <label class="card-editor__control">
+                <span>글꼴</span>
+                <select data-card-editor-font>
+                  <option value="maplestory">메이플스토리 Light</option>
+                  <option value="system">기본 고딕</option>
+                  <option value="malgun">맑은 고딕</option>
+                  <option value="serif">명조체</option>
+                  <option value="mono">고정폭</option>
+                </select>
+              </label>
+              <label class="card-editor__control">
                 <span>크기</span>
                 <input type="range" min="18" max="180" value="48" data-card-editor-size />
               </label>
