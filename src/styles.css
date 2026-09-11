@@ -1802,6 +1802,56 @@ html.native-shell .shortform-panel .edit-block {
   white-space: pre-wrap;
 }
 
+/* ── 미디어: 영상과 사진이 둘 다 있을 때 나란히 (96절 · 커밋 ⑤) ── */
+.post-dialog__media[data-both="true"] { display: grid; grid-template-columns: minmax(0, 216px) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 520px) {
+  /* 216 + 14 + 캐러셀 최소폭이 안 들어간다. 세로로 쌓되 영상이 먼저다. */
+  .post-dialog__media[data-both="true"] { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ── 조건 때문에 0건 (시안 4b·4c) ─────────────────────────────
+   ⚠️ 헤더·조건·검색은 살아 있고 **목록 자리만** 이것으로 바뀐다. */
+.feed-none { grid-column: 1 / -1; display: grid; justify-items: center; gap: 6px; padding: 52px 16px; text-align: center; }
+.feed-none__title { margin: 0; color: var(--ink); font-size: var(--text-body-size); line-height: var(--text-body-leading); font-weight: 700; word-break: keep-all; }
+.feed-none__hint { margin: 0; max-width: 39em; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; word-break: keep-all; }
+
+/* ── 요청 실패 (시안 4e) ───────────────────────────────────── */
+.feed-error {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  border: 1px solid var(--danger-tint);
+  border-radius: var(--radius-md);
+  padding: 40px 16px;
+  background: var(--danger-tint);
+  text-align: center;
+}
+.feed-error__title { margin: 0; color: var(--danger); font-size: var(--text-body-size); line-height: var(--text-body-leading); font-weight: 700; }
+.feed-error__message { margin: 0 0 4px; max-width: 39em; color: var(--dim); font-size: var(--text-caption-size); line-height: 1.65; word-break: keep-all; }
+
+/* ── 불러오는 중 (시안 4a) ─────────────────────────────────────
+   ⚠️ 스켈레톤은 `.post-list` 안에 들어가므로 **열 수를 세는 코드가 없다**(함정 (43)).
+   ⚠️ `prefers-reduced-motion` 에서는 흐르지 않는다 — 아래 6-3 규칙. */
+.post-skeleton { gap: 8px; pointer-events: none; }
+.post-skeleton__media,
+.post-skeleton__bar {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(100deg, var(--line) 30%, var(--surface-soft) 50%, var(--line) 70%);
+  background-size: 220% 100%;
+  animation: feed-shimmer 1.4s linear infinite;
+}
+.post-skeleton__media { width: 100%; aspect-ratio: 1 / 1; }
+.post-skeleton__bar { height: 12px; }
+.post-skeleton__bar[data-w="full"] { width: 100%; }
+.post-skeleton__bar[data-w="wide"] { width: 82%; }
+.post-skeleton__bar[data-w="mid"] { width: 64%; }
+.post-skeleton__bar[data-w="narrow"] { width: 38%; }
+@keyframes feed-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .post-skeleton__media, .post-skeleton__bar { animation: none; background: var(--line); }
+}
+
 /* 비밀번호 변경 창. 확인 창 껍데기를 그대로 쓰고 입력이 들어갈 만큼만 넓힌다. */
 /* .confirm-dialog가 이 아래에 있어 한 클래스로는 폭이 밀린다. 두 클래스로 묶어 순서와 무관하게 이긴다. */
 .confirm-dialog.password-dialog { width: min(420px, calc(100% - 32px)); }

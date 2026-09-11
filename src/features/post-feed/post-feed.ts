@@ -40,21 +40,23 @@ function feedNote(mode: FeedMode, scope: FeedScope, count: number): string {
   return scope === "mine" ? `내가 저장한 ${noun} ${n}개 · 최신순` : `저장된 ${noun} ${n}개 · 최신순`;
 }
 
-/** 빈 상태 문구는 **갈래와 무관**하다 — 무엇을 만들면 되는지는 누구 것이든 같다. */
-const FEED_EMPTY: Record<FeedMode, { empty: string; hint: string }> = {
-  all: {
-    empty: "아직 저장된 홍보물이 없습니다",
-    hint: "주제를 입력하면 문구·카드뉴스·숏폼이 만들어집니다. 저장한 홍보물이 여기에 쌓입니다.",
-  },
-  video: {
-    empty: "아직 저장된 숏폼 영상이 없습니다",
-    hint: "홍보물 만들기에서 숏폼 영상을 만들어 저장하면 여기 모아서 볼 수 있습니다.",
-  },
-  image: {
-    empty: "아직 저장된 카드뉴스 이미지가 없습니다",
-    hint: "홍보물 만들기에서 카드뉴스 이미지를 만들어 저장하면 여기 모아서 볼 수 있습니다.",
-  },
+/**
+ * 빈 상태의 **안내문**만 형식으로 갈린다 — 무엇을 만들면 되는지는 누구 것이든 같다.
+ * ⚠️ **제목은 갈래를 안다**(96절) — 「내 숏폼 영상이 없다」와 「숏폼 영상이 없다」는 다르다.
+ *    앞은 **내가 안 만든 것**이고 뒤는 **아무도 안 만든 것**이다. 할 일이 다르다.
+ *    제목은 `MODE_NOUN`·`SCOPE_PREFIX` 를 곱해 만든다 — 93절과 같은 방식이라 낱말이 안 흩어진다.
+ */
+const FEED_EMPTY_HINT: Record<FeedMode, string> = {
+  all: "주제를 입력하면 문구·카드뉴스·숏폼이 만들어집니다. 저장한 홍보물이 여기에 쌓입니다.",
+  video: "홍보물 만들기에서 숏폼 영상을 만들어 저장하면 여기 모아서 볼 수 있습니다.",
+  image: "홍보물 만들기에서 카드뉴스 이미지를 만들어 저장하면 여기 모아서 볼 수 있습니다.",
 };
+
+/** 조건 없이 0건일 때의 제목. 갈래 × 형식 여섯 가지가 두 표에서 나온다. */
+function emptyTitle(mode: FeedMode, scope: FeedScope): string {
+  const noun = MODE_NOUN[mode];
+  return scope === "mine" ? `아직 만든 ${noun}이 없습니다` : `아직 저장된 ${noun}이 없습니다`;
+}
 
 /** 검색 범위. 「제주」가 지역인지 글에 나온 말인지에 따라 찾고 싶은 것이 달라진다. */
 const SEARCH_FIELDS: Array<[string, string]> = [
@@ -312,8 +314,7 @@ function postCard(post: Post, state: PostCardState = {}): string {
     </article>`;
 }
 
-function emptyState(mode: FeedMode): string {
-  const copy = FEED_EMPTY[mode];
+function emptyState(mode: FeedMode, scope: FeedScope): string {
   return `
       <div class="feed-empty">
         <div class="feed-empty__slots" aria-hidden="true">
@@ -321,8 +322,8 @@ function emptyState(mode: FeedMode): string {
           <span class="feed-empty__slot feed-empty__slot--vertical">9 : 16</span>
           <span class="feed-empty__slot feed-empty__slot--text">TXT</span>
         </div>
-        <p class="feed-empty__title">${escapeHtml(copy.empty)}</p>
-        <p class="feed-empty__hint">${escapeHtml(copy.hint)}</p>
+        <p class="feed-empty__title">${escapeHtml(emptyTitle(mode, scope))}</p>
+        <p class="feed-empty__hint">${escapeHtml(FEED_EMPTY_HINT[mode])}</p>
         <button class="feed-empty__cta" type="button" data-screen="studio">홍보물 만들기</button>
       </div>`;
 }
@@ -406,10 +407,10 @@ function renderPosts(root: HTMLElement, postPage: PostPage, mode: FeedMode, scop
       <div class="post-list"${mode !== "all" ? ' data-mode="' + mode + '"' : ""} aria-live="polite">
         ${isEmpty
     ? (keyword
-      ? `<p class="feed-search__none" role="status">「${escapeHtml(keyword)}」에 해당하는 홍보물이 없습니다.</p>`
+      ? noResult(mode, scope, "keyword", keyword)
       : (root.querySelector<HTMLInputElement>(".feed-search__from")?.value || root.querySelector<HTMLInputElement>(".feed-search__to")?.value
-        ? '<p class="feed-search__none" role="status">고른 기간에 만든 홍보물이 없습니다.</p>'
-        : emptyState(mode)))
+        ? noResult(mode, scope, "date")
+        : emptyState(mode, scope)))
     : filteredPosts.map((post) => postCard(post, { compact: mode !== "all", highlighted: post.id === highlightId })).join("")}
       </div>
       ${isEmpty ? "" : `
@@ -420,15 +421,79 @@ function renderPosts(root: HTMLElement, postPage: PostPage, mode: FeedMode, scop
       </nav>`}`;
 }
 
+/**
+ * **조건을 걸어서 0건**일 때. 시안 4b·4c.
+ *
+ * ⚠️⚠️ **아무것도 없는 것과 다르다.** 조건 때문에 0건이면 **지울 자리를 남겨야** 한다 —
+ *    헤더·조건·검색은 그대로 두고 **목록 자리만** 바꾼다(시안 `README:178`).
+ * ⚠️ 문구가 **갈래와 형식을 안다** — 「내 숏폼 영상 중에는 없다」와 「숏폼 영상이 없다」는
+ *    다음에 할 일이 다르다. 앞은 전체로 넓혀 보라는 말이 되고 뒤는 조건을 풀라는 말이 된다.
+ */
+function noResult(mode: FeedMode, scope: FeedScope, kind: "keyword" | "date", keyword = ""): string {
+  const noun = MODE_NOUN[mode];
+  const where = scope === "mine" ? `내 ${noun} 중에는` : `${noun} 중에는`;
+  const head = kind === "keyword"
+    ? `「${escapeHtml(keyword)}」에 해당하는 것이 ${escapeHtml(where)} 없습니다`
+    : `고른 기간에 만든 것이 ${escapeHtml(where)} 없습니다`;
+  const hint = kind === "keyword"
+    ? "검색은 글자 그대로 찾습니다. 낱말을 줄이거나 지자체·제작자 이름으로 바꿔 보세요."
+    : "기간을 넓히거나 지우면 다시 목록이 나옵니다.";
+  return `
+      <div class="feed-none" role="status">
+        <p class="feed-none__title">${head}</p>
+        <p class="feed-none__hint">${escapeHtml(hint)}</p>
+      </div>`;
+}
+
+/**
+ * 불러오는 중. 시안 4a.
+ *
+ * ⚠️⚠️ **폭을 재지 않는다 — 함정 (43) 자리를 만들지 않는다.**
+ *    시안은 「현재 격자와 같은 열 수」라고 하는데, 그것을 **JS 로 세면** 숨은 화면에서
+ *    0 이 나오거나 전환 중에 틀린 값이 나온다. 대신 **같은 `.post-list` 안에 넣어**
+ *    격자가 알아서 나눈다. **세는 코드가 아예 없다.**
+ * ⚠️ 여섯 장만 만든다 — 한 쪽이 12~30장이지만 첫 화면에 보이는 것은 그보다 적다.
+ * ⚠️ 낭독기용 한 줄은 남긴다. 네모 여섯 개를 읽어 줄 필요가 없다.
+ */
+function skeleton(mode: FeedMode): string {
+  const one = mode === "all"
+    ? `<div class="post-card post-skeleton" aria-hidden="true">
+        <span class="post-skeleton__media"></span>
+        <span class="post-skeleton__bar" data-w="wide"></span>
+        <span class="post-skeleton__bar" data-w="mid"></span>
+        <span class="post-skeleton__bar" data-w="full"></span>
+        <span class="post-skeleton__bar" data-w="narrow"></span>
+      </div>`
+    : `<div class="post-card post-card--compact post-skeleton" aria-hidden="true">
+        <span class="post-skeleton__media" data-square="true"></span>
+        <span class="post-skeleton__bar" data-w="mid"></span>
+      </div>`;
+  return `
+      <p class="loading" role="status">불러오는 중…</p>
+      <div class="post-list"${mode !== "all" ? ` data-mode="${mode}"` : ""}>${one.repeat(6)}</div>`;
+}
+
+/**
+ * 요청이 실패했을 때. 시안 4e.
+ *
+ * ⚠️⚠️ **예전에는 `root.innerHTML` 로 화면을 통째로 갈아 끼웠다** — 헤더·조건·검색이
+ *    **다 사라졌다.** 검색어를 넣다가 한 번 실패하면 **그 검색어를 지울 자리조차 없어진다.**
+ *    96절에서 **목록 자리만** 바꾸도록 고쳤다(시안 `README:178`·`:186`).
+ * ⚠️ 껍데기가 아직 없을 때만(첫 요청이 실패) 통째로 그린다 — 그때는 지울 조건도 없다.
+ * ⚠️ 서버가 준 **한국어 문장 한 줄**을 그대로 보여준다. 오류 코드·필드명·재시도 초는
+ *    서버가 주지 않으므로 만들지 않는다(`facts.md` 5-3).
+ */
 function renderError(root: HTMLElement, error: unknown): void {
   const message = error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다.";
-  root.innerHTML = `
-    <section class="notice" role="alert">
-      <p class="notice__label">CONNECTION ERROR</p>
-      <h1 class="notice__title">홍보물을 불러올 수 없습니다</h1>
-      <p>${escapeHtml(message)}</p>
-      <button class="refresh-button" type="button">다시 시도</button>
-    </section>`;
+  const body = `
+      <div class="feed-error" role="alert">
+        <p class="feed-error__title">홍보물을 불러올 수 없습니다</p>
+        <p class="feed-error__message">${escapeHtml(message)}</p>
+        <button class="refresh-button" type="button">다시 시도</button>
+      </div>`;
+  const results = root.querySelector<HTMLElement>(".feed-results");
+  if (results) results.innerHTML = body;
+  else root.innerHTML = `<section class="post-feed">${body}</section>`;
 }
 
 /**
@@ -531,6 +596,30 @@ function wireCarousel(root: ParentNode): void {
   paint();
 }
 
+/**
+ * 상세의 미디어 자리. 시안 `design-reference/feed/README.md:141`.
+ *
+ * ⚠️⚠️ **영상이 본문·태그 아래 맨 끝에 있었다. 위로 올린다**(96절).
+ *    숏폼은 **그 글의 결과물**인데 글을 다 읽고 태그까지 지나야 나왔다.
+ * ⚠️ **「영상을 먼저」는 목록 정렬이 아니다** — 시안의 「④ 미디어」 항목 안이고
+ *    **모달 안에서의 순서**다. 정렬은 `createdAt` 내림차순 고정이 따로 못 박혀 있다(`README:218`).
+ * ⚠️ **형식은 배타가 아니다** — 영상과 사진을 **둘 다** 가진 글이 있다. 그때는 나란히 둔다.
+ * ⚠️ 컷 0장 · 영상 없음이면 **미디어 영역 자체를 안 그린다.** 대체 그림을 만들지 않는다.
+ */
+function mediaMarkup(videoUrl: string | undefined, cuts: string[], title: string): string {
+  const video = videoUrl
+    ? `<video class="post-dialog__video" src="${escapeHtml(videoUrl)}" controls></video>`
+    : "";
+  if (!video && cuts.length === 0) return "";
+  if (!video) return carouselMarkup(cuts, title);
+  if (cuts.length === 0) return video;
+  return `
+      <div class="post-dialog__media" data-both="true">
+        ${video}
+        ${carouselMarkup(cuts, title)}
+      </div>`;
+}
+
 export function openPostDialog(post: Post): void {
   const imageUrl = safeMediaUrl(post.media?.cardNewsImageUrl);
   const videoUrl = safeMediaUrl(post.media?.shortFormVideoUrl);
@@ -556,12 +645,11 @@ export function openPostDialog(post: Post): void {
         <button class="post-dialog__close" type="button" aria-label="닫기">×</button>
       </header>
       ${deploymentBand(post)}
-      ${carouselMarkup(cuts, post.title)}
+      ${mediaMarkup(videoUrl, cuts, post.title)}
       <p class="post-dialog__content">${escapeHtml(post.content)}</p>
       ${hashtags.length ? `<div class="post-dialog__tags">${hashtags
         .map((tag) => `<span class="post-dialog__tag">${escapeHtml(tag)}</span>`)
         .join("")}</div>` : ""}
-      ${videoUrl ? `<video class="post-dialog__video" src="${escapeHtml(videoUrl)}" controls></video>` : ""}
       ${infoTable(post)}
     </article>`;
 
@@ -656,7 +744,7 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
       // 결과를 비우면 문서가 짧아진다. 그러면 브라우저가 스크롤을 갈 데까지 끌어당겨,
       // 맨 아래에서 개수를 바꾼 사람이 맨 위로 튕겨 나간다. 자리를 잡아 두어 보던 곳에 머물게 한다.
       results.style.minHeight = `${results.offsetHeight}px`;
-      results.innerHTML = '<p class="loading" role="status">게시물을 불러오는 중…</p>';
+      results.innerHTML = skeleton(mode);
     }
     inFlight?.abort();
     const controller = new AbortController();
