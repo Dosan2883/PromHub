@@ -24,6 +24,7 @@ import {
   type ApiKeySlot,
 } from "./api-key-store.js";
 import { loadServerRuntimeConfig } from "../deployment/runtime-config.js";
+import { readCardNewsFont } from "./card-news-font-store.js";
 
 const runtimeConfig = loadServerRuntimeConfig();
 const allowedOrigin = runtimeConfig.allowedOrigin;
@@ -248,6 +249,23 @@ export async function handleContentStudioRoute(
   const config = await loadContentStudioConfig();
 
   try {
+    if (request.method === "GET" && requestUrl.pathname === "/api/content-studio/font/maplestory-light") {
+      const font = await readCardNewsFont();
+      if (!font) {
+        dependencies.sendJson(response, 404, { message: "카드뉴스 글꼴 파일을 찾을 수 없습니다." });
+        return true;
+      }
+      response.writeHead(200, {
+        "Content-Type": "font/ttf",
+        "Content-Length": font.byteLength,
+        "Cache-Control": "public, max-age=3600",
+        "Access-Control-Allow-Origin": allowedOrigin,
+        "X-Content-Type-Options": "nosniff",
+      });
+      response.end(font);
+      return true;
+    }
+
     const mediaMatch = requestUrl.pathname.match(/^\/api\/content-studio\/media\/([^/]+)$/);
     if (request.method === "GET" && mediaMatch) {
       const media = await readGeneratedMedia(mediaMatch[1]);

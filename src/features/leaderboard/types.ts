@@ -45,6 +45,8 @@ export type DeployedPostMetric = {
 
 export type LeaderboardSummary = {
   totalViews: number;
+  /** 총 조회수가 배포 글 최신 누적 실측값인지, 채널 기간 추이의 합계인지 구분한다. */
+  viewTotalBasis?: "deployed-posts" | "period-trends";
   totalLikes: number;
   totalFollowers: number;
   viewChange: number;

@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
-import { redistributeCumulativePostMetrics } from "../../server/features/leaderboard/social-metric-deltas.ts";
+import {
+  buildPostSnapshotTrend,
+  redistributeCumulativePostMetrics,
+  replaceTrendMetrics,
+  totalMeasuredPostMetric,
+} from "../../server/features/leaderboard/social-metric-deltas.ts";
 
 const post = {
   id: "post-1",
@@ -60,4 +65,26 @@ const delayedFirstSnapshot = redistributeCumulativePostMetrics({
 }], [post], ["likes"]);
 assert.deepEqual(delayedFirstSnapshot.points.map((point) => point.likes), [0, 0, 1]);
 
-console.log("SNS 누적 성과 날짜별 증가량 재배치 통과");
+assert.deepEqual(totalMeasuredPostMetric([
+  { views: 150, likes: 10, metricsSource: "measured" },
+  { views: 8_000, likes: 400, metricsSource: "estimated" },
+  { views: 75, likes: 5, metricsSource: "measured" },
+], "views", 999), { value: 225, basis: "deployed-posts" });
+assert.deepEqual(totalMeasuredPostMetric([
+  { views: 8_000, likes: 400, metricsSource: "estimated" },
+], "views", 321), { value: 321, basis: "period-trends" });
+
+const postSnapshotTrend = buildPostSnapshotTrend("x", 3, snapshots.map((snapshot) => ({
+  ...snapshot,
+  platform: "x" as const,
+  remoteId: "tweet-1",
+})), [xPost], new Date("2026-09-10T12:00:00.000Z"));
+assert.deepEqual(postSnapshotTrend?.points.map((point) => point.views), [100, 30, 20]);
+assert.deepEqual(postSnapshotTrend?.points.map((point) => point.likes), [8, 1, 1]);
+assert.equal(buildPostSnapshotTrend("facebook", 3, snapshots, [post], new Date("2026-09-10T12:00:00.000Z")), undefined);
+
+const replacedViews = replaceTrendMetrics(trend, postSnapshotTrend, ["views"]);
+assert.deepEqual(replacedViews.points.map((point) => point.views), [100, 30, 20]);
+assert.deepEqual(replacedViews.points.map((point) => point.likes), [14, 0, 0]);
+
+console.log("SNS 누적 성과 날짜별 증가량·총 조회수·그래프 복구 계산 통과");

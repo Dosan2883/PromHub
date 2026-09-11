@@ -23,7 +23,7 @@ import {
   formatDate,
   fullDateFormatter,
   numberFormatter,
-  sumTrend,
+  summaryMetricValue,
   trendChange,
 } from "./leaderboard-metrics";
 import { bindPostDialog, closePostDialog, openPostDialog } from "./post-dialog";
@@ -81,9 +81,13 @@ function accountStrip(accounts: SocialAccount[]): string {
  *
  *    지우지 않고 두는 이유와 되살리는 법은 결정문 26절에 있다.
  */
-function summaryCards(trends: SocialTrend[], source: LeaderboardData["source"]): string {
+function summaryCards(data: LeaderboardData, trends: SocialTrend[]): string {
   const cards: { metric: LeaderboardMetric; label: string; note: string }[] = [
-    { metric: "views", label: "총 조회수", note: "선택 기간 합계" },
+    {
+      metric: "views",
+      label: "총 조회수",
+      note: data.summary.viewTotalBasis === "deployed-posts" ? "동기화된 배포 글 누적 합계" : "선택 기간 합계",
+    },
     { metric: "likes", label: "총 좋아요", note: "선택 기간 합계" },
     { metric: "followers", label: "총 구독자", note: "연결 계정 현재값" },
   ];
@@ -95,7 +99,7 @@ function summaryCards(trends: SocialTrend[], source: LeaderboardData["source"]):
             <span class="leaderboard-summary__label">${card.label}</span>
             <span class="leaderboard-summary__change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${changeText(change)}</span>
           </div>
-          <strong class="leaderboard-summary__value">${numberFormatter.format(sumTrend(trends, card.metric))}${source === "demo" ? '<span class="leaderboard-summary__demo">예시</span>' : ""}</strong>
+          <strong class="leaderboard-summary__value">${numberFormatter.format(summaryMetricValue(data.summary, card.metric))}${data.source === "demo" ? '<span class="leaderboard-summary__demo">예시</span>' : ""}</strong>
           <span class="leaderboard-summary__note">${card.note} · 이전 기간 대비</span>
         </article>`;
   }).join("");
@@ -302,7 +306,7 @@ function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: Leaderb
         <button class="leaderboard-accounts__manage" type="button" data-action="manage-accounts">계정 관리</button>
       </section>
 
-      <section class="leaderboard-summary" aria-label="성과 요약">${summaryCards(visibleTrends, data.source)}
+      <section class="leaderboard-summary" aria-label="성과 요약">${summaryCards(data, visibleTrends)}
       </section>
 
       <section class="leaderboard-chart" aria-labelledby="leaderboard-chart-title">

@@ -2,6 +2,28 @@ export type CopyProvider = "gemini" | "openai" | "anthropic";
 
 export type CardNewsProvider = "pollinations" | "openai" | "gemini";
 
+export type CardNewsEditorOpenInput = {
+  cutIndex: number;
+  imageUrl: string;
+  guides: Array<{
+    id: string;
+    label: string;
+    width: number;
+    height: number;
+    anchor: "start" | "center" | "end";
+  }>;
+};
+
+export type CardNewsEditorSaveInput = {
+  cutIndex: number;
+  image: string;
+};
+
+export type CardNewsEditorController = {
+  open(input: CardNewsEditorOpenInput): Promise<void>;
+  close(): void;
+};
+
 export type ContentBrief = {
   topic: string;
   audience: string;

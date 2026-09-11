@@ -15,7 +15,7 @@
     "server": "pnpm run server:build && node server-dist/local-server.js",
     "posts:build": "tsc --project tsconfig.cli.json",
     "posts": "pnpm run posts:build && pnpm exec node cli-dist/post-console.js",
-    "verify": "node scripts/verify/verify-gallery.ts && node scripts/verify/verify-modal.ts && node scripts/verify/verify-a11y.ts && node scripts/verify/labels.ts && node scripts/verify/verify-tourism-place.ts && node scripts/verify/verify-tourism-photo-status.ts && node scripts/verify/verify-short-form.ts && node scripts/verify/verify-dialog.ts && node scripts/verify/verify-gallery-regions.ts && node scripts/verify/verify-social-metric-deltas.ts",
+    "verify": "node scripts/verify/verify-gallery.ts && node scripts/verify/verify-modal.ts && node scripts/verify/verify-a11y.ts && node scripts/verify/labels.ts && node scripts/verify/verify-tourism-place.ts && node scripts/verify/verify-tourism-photo-status.ts && node scripts/verify/verify-short-form.ts && node scripts/verify/verify-dialog.ts && node scripts/verify/verify-gallery-regions.ts && node scripts/verify/verify-social-metric-deltas.ts && node scripts/verify/verify-card-news-editor.ts",
     "preview": "vite preview",
     "preview:mobile": "vite preview --host 0.0.0.0",
     "app": "pnpm --filter @promhub/mobile start --lan",
@@ -27,5 +27,8 @@
     "@types/node": "^22.15.3",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"
+  },
+  "dependencies": {
+    "fabric": "^7.4.0"
   }
 }

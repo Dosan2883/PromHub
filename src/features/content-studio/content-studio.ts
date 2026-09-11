@@ -13,6 +13,8 @@ import {
   storeAttributedImage,
   type StoredApiKeySlot,
 } from "./content-studio-api";
+import { createFabricCardNewsEditor } from "./fabric-card-news-editor";
+import { cropRect, type CardNewsCropAnchor } from "./card-news-crop";
 // 고른 모델의 저장·무효화는 공용 모듈이 맡는다 — 작업 홈도 같은 규칙을 써야 하기
 // 때문이다. feature 간 직접 import 금지의 예외이고 AGENTS.md 에 적어 뒀다.
 import { dropKeyScopedModel, loadStoredModel, pickStoredModel, storeModel } from "../model-catalog/model-store";
@@ -67,7 +69,7 @@ type ChannelAsset = "feed" | "image" | "video";
 /** 크롭으로 잘려 나가는 축. none이면 위치 조정이 의미가 없어 UI를 감춘다. */
 type CropAxis = "none" | "horizontal" | "vertical";
 
-type CropAnchor = "start" | "center" | "end";
+type CropAnchor = CardNewsCropAnchor;
 
 type Channel = {
   id: string;
@@ -187,19 +189,6 @@ function upscaleWarning(factor: number): string {
 }
 const VIDEO_CROP_NOTE = "영상은 렌더링 규격 그대로 내려받습니다.";
 const FEED_CROP_NOTE = "크롭 없음 · API 게시";
-
-/** cover 방식으로 잘라낼 원본 영역. anchor가 그 영역을 원본 안에서 옮긴다. */
-function cropRect(
-  source: { width: number; height: number },
-  target: { width: number; height: number },
-  anchor: CropAnchor,
-): { x: number; y: number; width: number; height: number } {
-  const scale = Math.max(target.width / source.width, target.height / source.height);
-  const width = Math.min(source.width, target.width / scale);
-  const height = Math.min(source.height, target.height / scale);
-  const factor = anchor === "start" ? 0 : anchor === "end" ? 1 : 0.5;
-  return { x: (source.width - width) * factor, y: (source.height - height) * factor, width, height };
-}
 
 /**
  * 출처를 새길 자리. 어느 모서리에 붙일지와 글자 크기를 함께 정한다.
@@ -777,6 +766,83 @@ export function mountContentStudio(root: HTMLElement): void {
           <div class="media-preview" hidden>
             <div class="cut-grid"></div>
           </div>
+          <section class="card-editor" hidden data-state="empty" data-has-selection="false" aria-labelledby="card-editor-title">
+            <div class="card-editor__head">
+              <div>
+                <p class="card-editor__eyebrow">FABRIC EDITOR</p>
+                <h3 class="card-editor__title" id="card-editor-title">카드뉴스 편집</h3>
+              </div>
+              <button class="card-editor__close" type="button" data-card-editor-action="close" aria-label="카드뉴스 편집기 닫기">×</button>
+            </div>
+            <div class="card-editor__assetbar" aria-label="캔버스 오브젝트 도구">
+              <div class="card-editor__toolgroup" role="group" aria-label="오브젝트 추가">
+                <span class="card-editor__toolgroup-label">추가</span>
+                <button class="card-editor__tool" type="button" data-card-editor-action="add-text">문구</button>
+                <button class="card-editor__tool" type="button" data-card-editor-action="add-rect">사각형</button>
+                <button class="card-editor__tool" type="button" data-card-editor-action="add-circle">원</button>
+                <button class="card-editor__tool" type="button" data-card-editor-action="add-triangle">삼각형</button>
+                <button class="card-editor__tool" type="button" data-card-editor-action="add-image">이미지</button>
+                <input class="card-editor__file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-card-editor-file aria-label="캔버스에 넣을 이미지 선택" />
+              </div>
+              <div class="card-editor__toolgroup" role="group" aria-label="자유 그리기">
+                <span class="card-editor__toolgroup-label">그리기</span>
+                <button class="card-editor__tool" type="button" data-card-editor-action="toggle-draw" aria-pressed="false">펜</button>
+                <label class="card-editor__brush-size">
+                  <span>굵기</span>
+                  <input type="range" min="2" max="60" value="12" data-card-editor-brush-size />
+                </label>
+              </div>
+              <div class="card-editor__toolgroup" role="group" aria-label="선택 오브젝트 편집">
+                <span class="card-editor__toolgroup-label">선택</span>
+                <button class="card-editor__tool" type="button" data-card-editor-action="layer-back">뒤로</button>
+                <button class="card-editor__tool" type="button" data-card-editor-action="layer-front">앞으로</button>
+                <button class="card-editor__tool" type="button" data-card-editor-action="duplicate">복제</button>
+                <button class="card-editor__tool" type="button" data-card-editor-action="remove-object">삭제</button>
+              </div>
+              <div class="card-editor__toolgroup" role="group" aria-label="SNS 잘림 영역 확인">
+                <label class="card-editor__guide">
+                  <span>SNS 잘림 가이드</span>
+                  <select data-card-editor-guide aria-label="확인할 SNS 잘림 영역">
+                    <option value="">원본 전체</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div class="card-editor__toolbar" aria-label="카드뉴스 편집 도구">
+              <label class="card-editor__control card-editor__control--text">
+                <span>선택 문구</span>
+                <input type="text" data-card-editor-text maxlength="120" placeholder="문구를 입력하거나 선택하세요" />
+              </label>
+              <label class="card-editor__control">
+                <span>크기</span>
+                <input type="range" min="18" max="180" value="48" data-card-editor-size />
+              </label>
+              <label class="card-editor__control">
+                <span>색상</span>
+                <select data-card-editor-tone>
+                  <option value="light">밝은 글자</option>
+                  <option value="dark">어두운 글자</option>
+                </select>
+              </label>
+              <label class="card-editor__control">
+                <span>정렬</span>
+                <select data-card-editor-align>
+                  <option value="left">왼쪽</option>
+                  <option value="center" selected>가운데</option>
+                  <option value="right">오른쪽</option>
+                </select>
+              </label>
+            </div>
+            <div class="card-editor__stage" tabindex="0">
+              <canvas data-card-editor-canvas aria-label="카드뉴스 편집 캔버스"></canvas>
+            </div>
+            <p class="card-editor__hint">선택한 문구·도형·이미지·그림을 끌어 원하는 위치로 옮기고, 조절점으로 크기와 각도를 바꿀 수 있습니다.</p>
+            <p class="card-editor__status" hidden role="status" aria-live="polite"></p>
+            <div class="card-editor__actions">
+              <button class="card-editor__cancel" type="button" data-card-editor-action="close">취소</button>
+              <button class="card-editor__save" type="button" data-card-editor-action="save">편집 완료</button>
+            </div>
+          </section>
           <p class="cardnews-source" hidden></p>
           <p class="cardnews-status" hidden role="status"></p>
           <button class="studio-wizard-next" type="button" data-action="wizard-to-shortform" aria-label="다음 단계로 (숏폼 결과)">→</button>
@@ -1024,6 +1090,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const promptInput = root.querySelector<HTMLTextAreaElement>(".draft-image-prompt");
   const scriptInput = root.querySelector<HTMLTextAreaElement>(".draft-script");
   const cutGrid = root.querySelector<HTMLElement>(".cut-grid");
+  const cardEditorRoot = root.querySelector<HTMLElement>(".card-editor");
   const publishPanel = root.querySelector<HTMLElement>(".publish-panel");
   const publishCopy = root.querySelector<HTMLElement>(".publish-summary__copy");
   const publishSource = root.querySelector<HTMLElement>(".publish-summary__source");
@@ -1069,7 +1136,8 @@ export function mountContentStudio(root: HTMLElement): void {
     || !videoProviderSelect || !videoApiKeyInput || !videoKeyStatus
     || !videoButton || !saveButton || !feedLink || !tagList || !tagAdd
     || !tagInput || !renderPanel || !renderElapsed || !renderStages || !stepsList
-    || !promptInput || !scriptInput || !cutGrid || !publishPanel || !publishCopy || !publishSource
+    || !promptInput || !scriptInput || !cutGrid || !cardEditorRoot
+    || !publishPanel || !publishCopy || !publishSource
     || !publishTags || !publishThumbs || !publishChannels || !publishNote || !publishActions
     || !copySlotModelDetail || !cardSlotModelDetail || !videoSlotModelDetail) {
     throw new Error("콘텐츠 스튜디오 화면을 초기화하지 못했습니다.");
@@ -1196,10 +1264,11 @@ export function mountContentStudio(root: HTMLElement): void {
       <figure class="cut">
         <img class="cut__image" alt="카드뉴스 ${index + 1}번째 컷"${applySrc && safeUrl ? ` src="${escapeHtml(safeUrl)}"` : ""} />
         <figcaption class="cut__meta">
-          <span class="cut__label">${cuts.length > 1 ? `CUT ${String(index + 1).padStart(2, "0")} · ` : ""}${escapeHtml(source.kind === "tourism-api" ? "관광사진" : "AI 생성")}</span>${source.kind === "tourism-api" ? "" : `
+          <span class="cut__label">${cuts.length > 1 ? `CUT ${String(index + 1).padStart(2, "0")} · ` : ""}${escapeHtml(source.kind === "tourism-api" ? "관광사진" : "AI 생성")}</span>
           <span class="cut__actions">
+            <button class="cut__action" type="button" data-cut-action="edit" data-cut-index="${index}">편집</button>${source.kind === "tourism-api" ? "" : `
             <button class="cut__action" type="button" data-cut-action="regenerate" data-cut-index="${index}">재생성</button>
-          </span>`}
+            `}</span>
         </figcaption>
       </figure>`;
     }).join("");
@@ -2720,6 +2789,51 @@ export function mountContentStudio(root: HTMLElement): void {
   };
 
   /**
+   * Fabric 편집기는 현재 컷을 브라우저 캔버스로 열고, 완성된 JPEG만 기존 저장 경로에 건넨다.
+   * 컷의 출처 정보는 바꾸지 않아 관광공사 사진의 표기가 편집 뒤에도 유지된다.
+   */
+  const cardEditor = createFabricCardNewsEditor(cardEditorRoot, {
+    save: async ({ cutIndex, image }) => {
+      const target = cuts[cutIndex];
+      if (!target) throw new Error("편집할 카드뉴스를 찾을 수 없습니다.");
+      const stored = await storeAttributedImage(image);
+      attributedCopies.delete(target.url);
+      canvasImages.clear();
+      cropSource = undefined;
+      cuts = cuts.map((cut, at) => (at === cutIndex ? { ...cut, url: stored.url } : cut));
+      if (cutIndex === 0) {
+        imageUrl = stored.url;
+        shotstackImageUrl = stored.url;
+      }
+      renderCuts();
+      renderVideoPicks();
+      renderChannels();
+      if (phase === "publish") renderPublish();
+      setStatus(cardnewsStatus, `${cutIndex + 1}번 컷 편집을 저장했습니다.`, "success");
+    },
+  });
+
+  const openCardEditor = (index: number): void => {
+    const target = cuts[index];
+    const editableUrl = canvasUrl(target?.url);
+    if (!target || !editableUrl) {
+      setStatus(cardnewsStatus, "편집할 카드뉴스 이미지를 불러올 수 없습니다.", "error");
+      return;
+    }
+    void cardEditor.open({
+      cutIndex: index,
+      imageUrl: editableUrl,
+      guides: CHANNELS.flatMap((channel) => (channel.size ? [{
+        id: channel.id,
+        label: channel.name,
+        width: channel.size.width,
+        height: channel.size.height,
+        anchor: anchorFor(channel.id, index),
+      }] : [])),
+    });
+  };
+
+  /**
    * AI 그림 한 컷만 다시 그린다. 나머지 컷과 담아 둔 관광사진은 그대로 둔다.
    *
    * 관광사진에는 이 단추가 없다 — 한국관광공사가 준 사진은 「다시 만들」 수 있는 것이 아니고,
@@ -2728,6 +2842,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const regenerateCut = async (index: number): Promise<void> => {
     const target = cuts[index];
     if (!draft || !target || target.source.kind === "tourism-api") return;
+    cardEditor.close();
     const chosen = await chooseCardProvider();
     if (!chosen) return;
     const button = cutGrid.querySelector<HTMLButtonElement>(`[data-cut-action="regenerate"][data-cut-index="${index}"]`);
@@ -2779,6 +2894,7 @@ export function mountContentStudio(root: HTMLElement): void {
 
   imageButton.addEventListener("click", async () => {
     if (!draft) return;
+    cardEditor.close();
     const chosen = await chooseCardProvider();
     if (!chosen) return;
     const { provider, key: cardKey } = chosen;
@@ -2940,6 +3056,7 @@ export function mountContentStudio(root: HTMLElement): void {
   });
 
   const resetStudio = (): void => {
+    cardEditor.close();
     brief = undefined;
     draft = undefined;
     selectedPhotos = [];
@@ -3001,6 +3118,7 @@ export function mountContentStudio(root: HTMLElement): void {
   // 저장 전(작성 중)에는 실수로 화면을 벗어나도 작업 내용을 잃지 않도록 건드리지 않는다.
   window.addEventListener("promhub:navigate", (event) => {
     const { screen } = (event as CustomEvent<{ screen?: unknown }>).detail ?? {};
+    if (screen !== "studio") cardEditor.close();
     if (screen === "studio" && saved) resetStudio();
   });
 
@@ -3070,6 +3188,7 @@ export function mountContentStudio(root: HTMLElement): void {
    */
   const syncCutsWithPhotos = (): void => {
     if (cuts.length === 0) return;
+    cardEditor.close();
     const generated = cuts.filter((cut) => cut.source.kind !== "tourism-api");
     cuts = [
       ...selectedPhotos.map((photo) => ({
@@ -3100,6 +3219,7 @@ export function mountContentStudio(root: HTMLElement): void {
    * 담은 곳이 달라지면 문구·카드뉴스·영상이 모두 그 곳들을 기준으로 다시 나와야 한다.
    */
   const restartFromTopic = (): void => {
+    cardEditor.close();
     brief = undefined;
     draft = undefined;
     imageSource = undefined;
@@ -3222,6 +3342,12 @@ export function mountContentStudio(root: HTMLElement): void {
       const openToggle = root.querySelector<HTMLButtonElement>('[data-action="toggle-model-picker"][aria-expanded="true"]');
       if (openPanel) openPanel.hidden = true;
       openToggle?.setAttribute("aria-expanded", "false");
+    }
+
+    const editButton = target.closest<HTMLElement>('[data-cut-action="edit"]');
+    if (editButton) {
+      openCardEditor(Number(editButton.dataset.cutIndex));
+      return;
     }
 
     const cutButton = target.closest<HTMLElement>('[data-cut-action="regenerate"]');
