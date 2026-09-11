@@ -47,6 +47,9 @@
   --card-shadow: rgba(45, 35, 90, 0.35);
   --card-shadow-soft: rgba(45, 35, 90, 0.28);
   --dialog-scrim: rgba(37, 32, 74, 0.55);
+  /* 사진 위에 겹치는 표시(숏폼 · N장)의 바탕. 92절 색 대응에서 **짝이 없던 하나**다 —
+     다이얼로그 가림막(0.55)은 배지로 쓰기엔 묽어 글자가 안 읽힌다. 시안 값 그대로 둔다. */
+  --scrim-mark: rgba(20, 16, 32, 0.78);
   --toolbar-veil: rgba(37, 32, 74, 0.94);
   --accent-halo: rgba(122, 63, 242, 0.14);
   --surface-soft: rgba(246, 243, 252, 0.6);
@@ -1477,7 +1480,55 @@ html.native-shell .shortform-panel .edit-block {
   .post-card:hover { border-color: var(--accent-soft); }
 }
 
-/* 이미지와 제목만 상세를 여는 영역. 본문은 텍스트 선택을 위해 클릭 대상에서 뺀다. */
+/* ⚠️⚠️ **카드 전체가 클릭 대상이 됐다**(94절 · 시안 `README:212`).
+   예전에는 사진·제목·「자세히 보기」 셋이 각각 `data-post-id` 를 달고 같은 일을 했다.
+   지금은 `.post-card` 자신이 `data-post-id` + `role="button"` + `tabindex="0"` 이다.
+   ⚠️ 위임은 `closest("[data-post-id]")` 라 **JS 는 한 줄도 안 고쳤다.**
+
+   ⚠️⚠️ **`pointer-events: none` 이 여기 꼭 있어야 한다 — 함정 (16).**
+   클릭 리스너가 `event.target instanceof HTMLElement` 로 거르는데, 카드 안쪽 요소가
+   클릭 대상이 되면 `closest` 가 카드를 못 찾는 것이 아니라 **가드에서 먼저 걸러진다.**
+   `<img>` 는 HTMLElement 라 괜찮지만 **SVG 를 넣는 순간 죽는다.** 미리 막아 둔다.
+   ⚠️ 본문 `<p>` 만 빼 둔다 — 글자를 고를 수 있어야 한다.
+      ⚠️⚠️ **`pointer-events` 만으로는 부족하다** — 본문이 클릭 대상이 되면 `closest` 가
+      카드를 찾아 모달이 열린다(실측: 끌어도 열렸고 고른 글자가 사라졌다).
+      **고른 글자가 있으면 안 여는 처리가 `post-feed.ts` 클릭 위임에 함께 있다.** */
+.post-card[role="button"] { cursor: pointer; }
+.post-card[role="button"] > .post-card__media,
+.post-card[role="button"] > .post-card__title,
+.post-card[role="button"] > .post-card__meta,
+.post-card[role="button"] > .post-card__foot { pointer-events: none; }
+.post-card[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 썸네일 상자 — 사진 위에 겹치는 표시(숏폼 · N장)를 담는다. */
+.post-card__media { position: relative; display: block; }
+.post-card__flag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  border-radius: var(--radius-sm);
+  padding: 2px 7px;
+  background: var(--scrim-mark);
+  color: var(--paper);
+  font-size: var(--text-eyebrow-size);
+  line-height: 1.6;
+  font-weight: 700;
+}
+/* 둘 다 붙을 수 있다 — 숏폼이면서 컷이 여럿인 글이 있다. 배타가 아니다. */
+.post-card__flag[data-flag="video"] { right: auto; left: 8px; }
+
+/* ⚠️ 제작자 칩 자리. 값이 없으면 칩을 안 그리지만 **자리는 남긴다** —
+   안 그러면 46건 중 25건에서 카드 높이가 달라져 격자가 들쭉날쭉해진다(facts.md ⓑ). */
+/* ⚠️ `min-height` 는 **실제 칩이 차지하는 높이와 같아야** 자리를 잡는 뜻이 산다.
+   시안은 22 라 적었지만(칩 20 기준) 우리 칩은 `.post-dialog__region` 과 한 벌이라 더 크다 —
+   실측 28(칩 24 + padding-top 4). 22 로 두면 칩 있는 카드와 없는 카드가 6px 어긋난다. */
+.post-card__foot { display: flex; margin-top: auto; padding-top: 4px; min-height: 28px; }
+/* ⚠️ `.post-card__region` 자체는 여기서 안 정의한다 — `.post-dialog__region` 과 **한 벌로**
+   이미 정의돼 있다(아래 「제작자·소속 칩」 블록). 두 벌로 두면 한쪽만 고쳐진다(40절).
+   ⚠️ 긴 이름이 칸을 넘지 않게 하는 것만 여기서 더한다 — 칩 자리가 카드 폭에 매이기 때문이다. */
+.post-card__foot .post-card__region { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* compact 는 예전 그대로 — 사진과 제목이 각각 클릭 대상이다. */
 .post-card__image[data-post-id], .post-card__title[data-post-id] { cursor: pointer; }
 .post-card__title[data-post-id] { transition: color var(--duration-sm) ease; }
 @media (hover: hover) {

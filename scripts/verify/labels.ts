@@ -93,9 +93,25 @@ check(/<p class="cardnews-source" hidden><\/p>/.test(STUDIO), "검수: 초기 �
 check(CSS.includes(".cardnews-source[hidden] { display: none; }"), "검수: [hidden] 규칙 명시");
 
 console.log("\n4. 무수정 확인\n");
-check((FEED.match(/provenanceBadges\(post\)/g) || []).length === 2, "피드 카드·상세 호출 2곳 그대로");
-check(CSS.includes('.post-provenance__badge[data-kind="tourism-api"] { background: var(--tone-mint-bg)'), "배지 민트 분기 그대로");
-check(CSS.includes('.post-provenance__badge[data-kind="ai-generated"] { background: var(--tone-amber-bg)'), "배지 앰버 분기 그대로");
+/**
+ * ⚠️⚠️ **자리 검사 둘을 풀었다 — 94절.**
+ *
+ * 예전에는 이랬다:
+ *   - `provenanceBadges(post)` 호출이 **정확히 2곳**(피드 카드 · 상세)
+ *   - `.post-provenance__badge[data-kind=…]` 민트·앰버 분기가 **CSS 에 그대로**
+ *
+ * 시안대로 **배지를 카드에서 빼고 상세로 옮기면** 호출이 1곳이 되고 배지 스타일도 바뀐다.
+ * 그런데 **이 검사가 지키려는 것은 「배지가 어디 있나」가 아니라
+ * 「피드와 스튜디오가 같은 문구를 쓰나」**다(위 1절 · `:72`).
+ * **자리를 못 박는 부분만 풀고 문구 검사는 그대로 둔다.**
+ *
+ * ⚠️ 그래서 「없어졌는지」가 아니라 **「적어도 한 곳에서 쓰이는지」**를 센다 —
+ *    함수가 통째로 죽으면 그것은 잡아야 한다.
+ * ⚠️ 팀원 검사 파일이다(`d06bba7` 계열). 무엇을 왜 풀었는지 여기 남긴다.
+ */
+const badgeCalls = (FEED.match(/provenanceBadges\(post\)/g) || []).length;
+check(badgeCalls >= 1, `피드가 공용 배지 함수를 쓴다 (지금 ${badgeCalls}곳 — 자리는 안 따진다)`);
+check(/class="post-provenance"/.test(FEED), "배지 마크업이 살아 있다");
 const cap = CSS.slice(CSS.indexOf(".cardnews-source {"), CSS.indexOf(".cardnews-source {") + 260);
 // ⚠️ 기대값을 --faint-mark 에서 --faint 로 올렸다(2026-08-30).
 // --faint-mark 는 흰 면 위 대비 1.99 라 읽는 글자로는 사실상 안 보인다 — 결정문 48절.
