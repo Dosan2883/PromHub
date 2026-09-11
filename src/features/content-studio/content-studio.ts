@@ -2594,7 +2594,10 @@ export function mountContentStudio(root: HTMLElement): void {
     setStatus(formStatus, `${PROVIDER_LABELS[brief.provider]}에서 문구와 제작 대본을 작성하고 있습니다.`);
     try {
       draft = await generateCopy(brief, key || undefined, key ? copyModel : serverCopyModel);
-      // 숏폼은 사진 하나로 영상을 만든다. 여러 장을 담아도 첫 장만 쓴다.
+      // ⚠️ 여기서 첫 장을 잡는 것은 **초기값**이다 — 「숏폼은 첫 장만 쓴다」가 아니다(92절).
+      //    컷이 두 장 이상이면 `.shortform-picks` 가 뜨고(renderVideoPicks) 거기서 고른 것이
+      //    MAX_VIDEO_CUTS(5)까지 `images` 로 실려 간다. 서버도 5장을 받는다(6장 이상 400).
+      //    imageUrl 은 사진을 한 장도 못 그렸을 때를 위한 대비책으로 함께 보낸다.
       imageUrl = selectedPhotos[0]?.imageUrl;
       shotstackImageUrl = selectedPhotos[0]?.imageUrl;
       videoPicks = undefined;
