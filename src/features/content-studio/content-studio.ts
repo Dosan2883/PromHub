@@ -13,6 +13,8 @@ import {
   storeAttributedImage,
   type StoredApiKeySlot,
 } from "./content-studio-api";
+// 담당자의 지자체를 문구 브리프에 실어 보낸다 — 서버가 장소 이름을 찾을 범위로 쓴다.
+import { getCurrentUser } from "../auth/auth-state";
 import { createFabricCardNewsEditor } from "./fabric-card-news-editor";
 import { cropRect, type CardNewsCropAnchor } from "./card-news-crop";
 // 고른 모델의 저장·무효화는 공용 모듈이 맡는다 — 작업 홈도 같은 규칙을 써야 하기
@@ -33,7 +35,13 @@ import type {
 } from "./types";
 
 /** 화면 상단 4단계 표시. 각 단계의 상태는 draft / imageUrl / video 유무에서 파생된다. */
-const STEP_NAMES = ["주제 입력", "생성", "검수", "배포"];
+/**
+ * ⚠️ 셋째 칸은 「검수」였다. 검수는 품질 검사를 뜻해 규격에 맞는지 재는 말인데,
+ *    그 자리에서 하는 일은 나온 글을 읽고 고치는 것이라 「검토」로 바꿨다.
+ * ⚠️ 홈 화면의 제작 흐름과 랜딩 요약에는 아직 「검수」가 남아 있다(home.ts · landing.ts).
+ *    그쪽은 시안이 문구를 못박은 자리라 함께 바꾸려면 시안부터 손봐야 한다.
+ */
+const STEP_NAMES = ["주제 입력", "생성", "검토", "배포"];
 
 /**
  * 문구 생성 제공자의 표시명. 모델명은 이 아래에 따로 나오므로 여기는 회사명을 쓴다.
@@ -572,9 +580,11 @@ export function mountContentStudio(root: HTMLElement): void {
   root.innerHTML = `
     <section class="content-studio" aria-labelledby="studio-title">
       <header class="studio-head">
+        <!-- ⚠️ 옆에 붙던 .studio-head__topic 을 걷었다. 담은 사진 이름을 따라 문장이 바뀌던
+             자리인데(「… 사진으로 홍보물 만들기」), 바로 아래 01 칸에 같은 사진과 주제가
+             이미 보여 두 벌이었다. 제목은 상단바 라벨과 같은 말로 맞춘다. -->
         <div class="studio-head__id">
-          <h1 class="studio-head__title" id="studio-title">콘텐츠 스튜디오</h1>
-          <p class="studio-head__topic">주제 하나로 문구 · 카드뉴스 · 숏폼까지</p>
+          <h1 class="studio-head__title" id="studio-title">홍보물 만들기</h1>
         </div>
       </header>
 
@@ -887,11 +897,14 @@ export function mountContentStudio(root: HTMLElement): void {
             <video class="generated-video" controls hidden></video>
           </div>
           <p class="media-status" hidden role="status"></p>
+          <!-- ⚠️ 여기서는 **아무것도 서버에 안 보낸다.** 다음 화면에서 배포를 눌러야 저장된다 —
+               검수 단계에서 저장하면 배포하지 않고 나간 초안이 피드에 그대로 쌓였다. -->
+          <!-- ⚠️ 여기서는 **아무것도 서버에 안 보낸다.** 다음 화면에서 배포를 눌러야 저장된다 —
+               검수 단계에서 저장하면 배포하지 않고 나간 초안이 피드에 그대로 쌓였다. -->
           <div class="studio-save">
-            <p class="studio-save__note">저장하면 피드에 초안으로 등록되고, 다음 화면에서 배포할 채널을 고를 수 있습니다.</p>
+            <p class="studio-save__note">아직 저장되지 않았습니다. 다음 화면에서 채널을 고르고 배포하면 그때 피드에 등록됩니다.</p>
             <div class="studio-save__actions">
-              <button class="feed-link" type="button" data-action="feed" hidden>홍보물 피드에서 확인하기 →</button>
-              <button class="save-action" type="button" data-action="save" disabled>서버에 저장하기</button>
+              <button class="save-action" type="button" data-action="save" disabled>배포 단계로 넘어가기</button>
             </div>
           </div>
         </section>
@@ -941,8 +954,9 @@ export function mountContentStudio(root: HTMLElement): void {
 
       <section class="studio-models" aria-labelledby="studio-models-title">
         <div class="studio-models__head">
+          <!-- ⚠️ 「AI MODELS」 눈썹을 걷었다. 바로 아래 제목이 「사용할 AI 모델」이라 같은 말이 두 번이었다.
+               성과 화면의 영어 눈썹 넷을 지운 것과 같은 결이다. -->
           <div>
-            <p class="studio-eyebrow">AI MODELS</p>
             <h2 class="studio-models__title" id="studio-models-title">사용할 AI 모델</h2>
           </div>
           <p class="studio-models__hint">서버 기본 모델을 바로 사용하거나 내 API 키로 변경할 수 있습니다.</p>
@@ -1069,7 +1083,6 @@ export function mountContentStudio(root: HTMLElement): void {
   const emptyPanel = root.querySelector<HTMLElement>(".studio-empty");
   const outputLabel = root.querySelector<HTMLElement>(".studio-output__label");
   const outputCount = root.querySelector<HTMLElement>(".studio-output__count");
-  const headTopic = root.querySelector<HTMLElement>(".studio-head__topic");
   const stepItems = Array.from(root.querySelectorAll<HTMLElement>(".studio-steps__item"));
   const titleInput = root.querySelector<HTMLInputElement>(".draft-title");
   const contentInput = root.querySelector<HTMLTextAreaElement>(".draft-content");
@@ -1089,7 +1102,6 @@ export function mountContentStudio(root: HTMLElement): void {
   const videoKeyStatus = root.querySelector<HTMLElement>("[data-video-key-status]");
   const videoButton = root.querySelector<HTMLButtonElement>('[data-action="video"]');
   const saveButton = root.querySelector<HTMLButtonElement>('[data-action="save"]');
-  const feedLink = root.querySelector<HTMLButtonElement>('[data-action="feed"]');
   const tagList = root.querySelector<HTMLElement>(".draft-tags__list");
   const tagAdd = root.querySelector<HTMLButtonElement>(".draft-tags__add");
   const tagInput = root.querySelector<HTMLInputElement>(".draft-tags__input");
@@ -1139,12 +1151,12 @@ export function mountContentStudio(root: HTMLElement): void {
     || !cardnewsStatus || !cardnewsSource || !publishStatus
     || !apiKeyInput || !providerLabel || !checkModelsButton || !modelSelect || !modelSelectWrap || !modelStatus
     || !briefPhoto || !briefPhotoImage || !briefPhotoTitle || !briefPhotoMeta || !draftPanel
-    || !emptyPanel || !outputLabel || !outputCount || !headTopic || !titleInput
+    || !emptyPanel || !outputLabel || !outputCount || !titleInput
     || !contentInput || !mediaStatus || !mediaPreview || !videoElement
     || !imageButton || !imageCount || !cardApiKeyInput || !cardProviderLabel
     || !checkCardModelsButton || !cardModelSelect || !cardModelSelectWrap || !cardModelStatus
     || !videoProviderSelect || !videoApiKeyInput || !videoKeyStatus
-    || !videoButton || !saveButton || !feedLink || !tagList || !tagAdd
+    || !videoButton || !saveButton || !tagList || !tagAdd
     || !tagInput || !renderPanel || !renderElapsed || !renderStages || !stepsList
     || !promptInput || !scriptInput || !cutGrid || !cardEditorRoot
     || !publishPanel || !publishCopy || !publishSource
@@ -1383,7 +1395,7 @@ export function mountContentStudio(root: HTMLElement): void {
     if (!cuts.length) {
       return `
               <span class="crop__label">${escapeHtml(CROP_LABELS.none)}</span>
-              <p class="crop__missing">카드뉴스 이미지가 없습니다. 검수 화면에서 먼저 만들어 주세요.</p>`;
+              <p class="crop__missing">카드뉴스 이미지가 없습니다. 생성 단계에서 먼저 만들어 주세요.</p>`;
     }
 
     const index = shownCutFor(channel.id);
@@ -1855,12 +1867,52 @@ export function mountContentStudio(root: HTMLElement): void {
     }).join("");
   };
 
+  /**
+   * 01 칸을 켤 조건 — **사진을 담았는가.**
+   *
+   * ⚠️⚠️ 주제를 친 것은 **세지 않는다.** 타자마다 칸이 켜졌다 꺼졌다 하면 무엇이 끝났다는
+   *    표시인지 흐려진다. 손으로 쓴 주제는 **문구가 나왔을 때** 01 이 done 으로 넘어가며
+   *    한 번에 인정된다(아래 `if (!draft)` 를 지나면 01 은 늘 done 이다).
+   * ⚠️ 사진만 예외인 이유 — 담는 순간 주제칸이 지역명으로 저절로 채워져 「입력했다」가
+   *    이미 눈에 보이기 때문이다. 사람이 한 일이 화면에 남아 있는 유일한 경우다.
+   */
+  /**
+   * 담당자의 지자체("전남광주통합특별시 광산구").
+   *
+   * ⚠️ 서버가 **사진 없이 주제만 적었을 때** 그 이름을 어느 지역에서 찾을지 가리는 데만 쓴다.
+   *    이름만으로 찾으면 엉뚱한 곳이 걸려서(실측: 「무등산」 → 강남의 같은 이름 고깃집),
+   *    지역을 모르면 서버가 아예 안 찾는다.
+   */
+  const briefRegion = (): string => {
+    const user = getCurrentUser();
+    if (!user) return "";
+    return [user.province, user.district].filter(Boolean).join(" ").trim();
+  };
+
+  const hasBriefInput = (): boolean => selectedPhotos.length > 0;
+
+  /**
+   * 네 칸은 **끝난 것**을 채운다(✓). 테두리는 「지금 할 수 있는 것」이다.
+   *
+   *   01 주제 입력 — 「문구 만들기」를 **누른 순간** 채운다. 누른 시점에 입력은 이미 끝났고,
+   *                 그것은 결과를 기다릴 필요 없이 지금 참이다. 그전에는 사진이 담겼으면 테두리.
+   *   02 생성     — 문구가 **실제로 나와야** 채운다. 만드는 데 몇 초 걸려서, 누른 순간 채우면
+   *                 아직 한 글자도 없는데 끝난 것처럼 보인다.
+   *   03 검수     — 「배포 단계로 넘어가기」를 **누르면** 채운다. 결과물을 보고 있는 동안이
+   *                 검수이고, 그 단추가 「다 봤다」는 뜻이다. 그 사이에는 테두리다.
+   *   04 배포     — **실제로 게시해야** 채운다. 배포 화면에 들어선 것만으로는 아직 아니다.
+   *
+   * ⚠️ 칸마다 따로 세운다. 예전에는 상태마다 네 칸을 통째로 적어 돌려줬는데, 한 칸의 규칙을
+   *    고치려면 여러 줄을 같이 고쳐야 해서 서로 어긋나기 쉬웠다.
+   */
   const stepStates = (): StepState[] => {
-    if (phase === "publish") return ["done", "done", "done", "current"];
-    if (saved) return ["done", "done", "done", "current"];
-    if (!draft) return busy ? ["done", "current", "pending", "pending"] : ["current", "pending", "pending", "pending"];
-    if (busy) return ["done", "current", "pending", "pending"];
-    return ["done", "done", "current", "pending"];
+    // ⚠️ 문구를 만들다 실패하면 draft 없이 busy 만 풀려, 01 은 다시 테두리로 돌아간다.
+    const topic: StepState = draft || busy === "copy" ? "done"
+      : hasBriefInput() ? "current" : "pending";
+    const make: StepState = draft ? "done" : "pending";
+    const check: StepState = phase === "publish" ? "done" : draft ? "current" : "pending";
+    const deploy: StepState = published ? "done" : phase === "publish" ? "current" : "pending";
+    return [topic, make, check, deploy];
   };
 
   /** 화면 상단 표시와 결과 영역 메타를 현재 상태에 맞춰 다시 그린다. */
@@ -2652,6 +2704,8 @@ export function mountContentStudio(root: HTMLElement): void {
       tone: fieldValue(data, "tone"),
       goal: fieldValue(data, "goal"),
       provider,
+      // 사진 없이 주제만 적었을 때, 서버가 그 이름을 이 지역 안에서 찾는다. 없으면 안 찾는다.
+      ...(briefRegion() ? { region: briefRegion() } : {}),
       ...(selectedPhotos[0] ? {
         sourcePhoto: {
           title: selectedPhotos[0].title,
@@ -2690,7 +2744,6 @@ export function mountContentStudio(root: HTMLElement): void {
       video = undefined;
       titleInput.value = draft.title;
       contentInput.value = withSourceAttribution(draft.content, cuts.map((cut) => cut.source));
-      headTopic.textContent = brief.topic;
       tags = [...draft.hashtags];
       renderTags();
       tagInput.hidden = true;
@@ -2714,10 +2767,9 @@ export function mountContentStudio(root: HTMLElement): void {
         cardnewsStatus.hidden = true;
         imageButton.textContent = "카드뉴스 만들기";
       }
-      feedLink.hidden = true;
       videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
       imageButton.disabled = false;
-      setStatus(formStatus, "초안이 완성되었습니다. 내용을 다듬거나 바로 저장할 수 있습니다.", "success");
+      setStatus(formStatus, "초안이 완성되었습니다. 내용을 다듬은 뒤 배포 단계로 넘어가세요.", "success");
       // 최초 생성 시 draft-panel이 아직 hidden 상태라 scrollIntoView가 조용히 무시된다.
       // syncState()가 이걸 뒤에서 다시 걷어내기 전에 먼저 보이게 만들어야 스크롤이 실제로 움직인다.
       draftPanel.hidden = false;
@@ -3016,22 +3068,24 @@ export function mountContentStudio(root: HTMLElement): void {
     }
   });
 
-  feedLink.addEventListener("click", () => {
-    window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "feed" } }));
-  });
-
-  saveButton.addEventListener("click", async () => {
-    if (!draft || !brief) return;
+  /**
+   * 글을 서버에 만든다 — **배포를 누른 순간에만 부른다.**
+   *
+   * ⚠️ 예전에는 검수 단계의 「서버에 저장하기」가 이것을 불렀다. 그래서 배포까지 안 가고
+   *    나가 버린 초안이 피드에 그대로 쌓였다. 저장은 배포의 첫 단계로 옮겼다.
+   * ⚠️ 이미 만든 글이 있으면 그 id 를 그대로 준다 — 배포가 한 번 실패한 뒤 다시 누를 때
+   *    같은 글이 두 벌 생기는 것을 막는다.
+   */
+  const createPostOnServer = async (): Promise<string> => {
+    if (savedPostId) return savedPostId;
+    if (!draft || !brief) throw new Error("저장할 초안이 없습니다.");
     // 저장에 남는 것도 상자에 보이는 것과 같아야 한다. 나중에 「무엇으로 만들었지」 하고 볼 자리다.
     restoreIfEmpty(promptInput, draft.cardNewsPromptKo);
     restoreIfEmpty(scriptInput, draft.shortFormScript);
     const author = fieldValue(new FormData(form), "author");
-    saveButton.disabled = true;
-    setStatus(mediaStatus, "생성한 글을 서버에 저장하고 있습니다.");
-    try {
-      const feedImageUrl = (await attributedImage())?.url ?? imageUrl;
-      const cutUrls = await attributedCutUrls();
-      const savedPost = await saveGeneratedPost({
+    const feedImageUrl = (await attributedImage())?.url ?? imageUrl;
+    const cutUrls = await attributedCutUrls();
+    const savedPost = await saveGeneratedPost({
         title: titleInput.value.trim() || draft.title,
         content: contentInput.value.trim() || draft.content,
         author,
@@ -3053,19 +3107,28 @@ export function mountContentStudio(root: HTMLElement): void {
           ...(imageSource ? { imageSource } : {}),
         },
       });
-      savedPostId = savedPost.id;
-      setStatus(mediaStatus, "서버에 저장했습니다. 홍보물 피드 화면에서 확인할 수 있습니다.", "success");
-      feedLink.hidden = false;
-      saved = true;
-      phase = "publish";
-      window.dispatchEvent(new CustomEvent("promhub:post-saved"));
-    } catch (error) {
-      setStatus(mediaStatus, errorMessage(error), "error");
-    } finally {
-      saveButton.disabled = false;
-      syncState();
-      if (phase === "publish") publishPanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
-    }
+    savedPostId = savedPost.id;
+    saved = true;
+    // 피드와 마이페이지가 이 신호로 목록을 다시 받는다 — 글이 **실제로 생긴 뒤**에 쏜다.
+    window.dispatchEvent(new CustomEvent("promhub:post-saved"));
+    return savedPost.id;
+  };
+
+  /**
+   * 배포 화면으로 넘긴다. **서버를 부르지 않는다** —
+   * 저장은 거기서 「배포」를 누를 때 createPostOnServer() 가 맡는다.
+   *
+   * ⚠️ 잠깐 「검수하기」를 앞에 한 번 더 두었다가 걷었다. 누르면 03 을 채우고 결과물 맨 위로
+   *    올려 보내기만 해서, 단계 표시 말고는 하는 일이 없었다. 03 은 이 단추를 누를 때 채운다.
+   */
+  saveButton.addEventListener("click", () => {
+    if (!draft || !brief) return;
+    // 넘어가기 전에 비운 칸을 되돌려 둔다 — 저장될 값과 화면에 보이는 값이 같아야 한다.
+    restoreIfEmpty(promptInput, draft.cardNewsPromptKo);
+    restoreIfEmpty(scriptInput, draft.shortFormScript);
+    phase = "publish";
+    syncState();
+    publishPanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
   });
 
   const resetStudio = (): void => {
@@ -3115,12 +3178,10 @@ export function mountContentStudio(root: HTMLElement): void {
       briefPhotoRest.hidden = true;
     }
     briefPhotoMeta.textContent = "";
-    feedLink.hidden = true;
     tagInput.hidden = true;
     videoButton.disabled = true;
     imageButton.disabled = false;
     imageButton.textContent = "카드뉴스 만들기";
-    headTopic.textContent = "주제 하나로 문구 · 카드뉴스 · 숏폼까지";
     syncState();
     window.scrollTo({ top: 0, behavior: "auto" });
     form.scrollIntoView({ behavior: "auto", inline: "start" });
@@ -3145,6 +3206,9 @@ export function mountContentStudio(root: HTMLElement): void {
    * 첫 장이 대표라 목록 순서가 그대로 뜻을 가진다 — 빼면 그 다음 장이 대표가 된다.
    */
   const renderSelectedPhotos = (): void => {
+    // 사진을 담거나 빼면 01 칸의 켜짐이 뒤집힌다. 담은 수가 바뀌는 유일한 자리라 여기서 알린다.
+    // ⚠️ syncState 는 renderSelectedPhotos 를 부르지 않는다 — 서로 부르는 고리가 생기지 않는다.
+    syncState();
     const total = selectedPhotos.length;
     if (total === 0) {
       briefPhoto.hidden = true;
@@ -3156,8 +3220,7 @@ export function mountContentStudio(root: HTMLElement): void {
         briefPhotoRest.innerHTML = "";
         briefPhotoRest.hidden = true;
       }
-      headTopic.textContent = "주제 하나로 문구 · 카드뉴스 · 숏폼까지";
-      return;
+        return;
     }
 
     const [first] = selectedPhotos;
@@ -3187,9 +3250,6 @@ export function mountContentStudio(root: HTMLElement): void {
     // 상한까지 찼으면 더 담을 데가 없다. 눌러서 다녀와도 하나도 못 담으니 아예 감춘다.
     if (briefPhotoMore) briefPhotoMore.hidden = total >= MAX_STUDIO_PHOTOS;
     briefPhoto.hidden = false;
-    headTopic.textContent = total > 1
-      ? `${first.title} 외 ${total - 1}장으로 홍보물 만들기`
-      : `${first.title} 사진으로 홍보물 만들기`;
   };
 
   /**
@@ -3488,11 +3548,21 @@ export function mountContentStudio(root: HTMLElement): void {
       shortformPanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
     } else if (action === "publish") {
       const publishButton = target.closest<HTMLButtonElement>('[data-action="publish"]');
-      if (!savedPostId || !publishButton) return;
-      const postId = savedPostId;
+      if (!publishButton) return;
       publishButton.disabled = true;
-      setStatus(publishStatus, "연결한 SNS에 콘텐츠를 실제로 게시하고 있습니다.");
-      void preparePublishingAssets().then((assets) => publishGeneratedPost(postId, [...selected], assets)).then((response) => {
+      // ⚠️⚠️ **저장이 배포 안으로 들어왔다.** 예전에는 검수 단계에서 이미 저장돼 있어서,
+      //    배포까지 안 가고 나간 초안이 피드에 그대로 쌓였다.
+      // ⚠️ 순서가 중요하다 — **준비 → 저장 → 게시**다. 저장을 먼저 하면 준비가 실패했을 때
+      //    「배포 안 된 글」만 피드에 남는다. 지금 고치려는 것이 바로 그 상태다.
+      // ⚠️ createPostOnServer 는 두 번 눌러도 같은 글을 다시 만들지 않는다 —
+      //    게시가 실패해 다시 누를 때 같은 글이 두 벌 생기는 것을 막는다.
+      setStatus(publishStatus, "배포할 파일을 준비하고 있습니다.");
+      void preparePublishingAssets().then(async (assets) => {
+        setStatus(publishStatus, "글을 서버에 저장하고 있습니다.");
+        const postId = await createPostOnServer();
+        setStatus(publishStatus, "연결한 SNS에 콘텐츠를 실제로 게시하고 있습니다.");
+        return publishGeneratedPost(postId, [...selected], assets);
+      }).then((response) => {
         publishResults = new Map(response.results.map((result) => [result.channel, result]));
         const failedResults = response.results.filter((result) => result.status === "failed");
         const publishedResults = response.results.filter((result) => result.status === "published");

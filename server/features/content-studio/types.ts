@@ -5,6 +5,12 @@ export type CardNewsProvider = "pollinations" | "openai" | "gemini";
 export type ContentBrief = {
   topic: string;
   audience: string;
+  /**
+   * 담당자의 지자체("전남광주통합특별시 광산구"). 사진 없이 주제만 적었을 때
+   * **그 이름을 어느 지역에서 찾을지** 가리는 데만 쓴다 — 없으면 안 찾는다.
+   * ⚠️ 이름만으로 찾으면 엉뚱한 곳이 걸린다. 실측: 「무등산」 → 강남의 같은 이름 고깃집.
+   */
+  region?: string;
   /** 관광공사가 쓴 공식 설명. 서버가 채운다 — 화면이 보내는 값이 아니다. */
   placeOverviews?: Array<{ title: string; overview: string }>;
   tone: string;

@@ -4,6 +4,8 @@ import {
   fetchTourismPhotoStatus,
   fetchTourismPlace,
 } from "./gallery-api";
+// 쪽 넘김은 성과 화면과 함께 쓰는 한 벌에서 온다(40절).
+import { PAGE_WINDOW, clampPageInput, pageWindowStart, pagerMarkup } from "../pager/pager";
 import type {
   GalleryAuthDetail,
   Photo,
@@ -172,14 +174,6 @@ type GalleryRow = {
   /** 마지막에 남아 가득 차지 않은 행. 남는 가로 공간을 채우지 않는다. */
   partial: boolean;
 };
-
-/**
- * 쪽 단추를 한 번에 몇 개 보일지.
- *
- * ⚠️ 《 》는 이 묶음 단위로 건너뛴다 — 1~10 을 보고 있으면 》가 11쪽으로 간다.
- *    쪽이 수백이라 한 칸씩 가는 화살표만으로는 뒤쪽에 닿을 수 없다.
- */
-const PAGE_WINDOW = 10;
 
 /** 한 쪽에 몇 장을 볼지. 홍보물 피드의 「한 페이지에」와 같은 성격이다. */
 const GALLERY_PAGE_SIZES = [10, 15, 20, 25, 30];
@@ -961,7 +955,7 @@ function shell(): string {
       </div>
       <div class="gallery__foot" hidden>
         <span class="gallery__progress" role="status"></span>
-        <nav class="gallery-pager" aria-label="사진 쪽 넘기기"></nav>
+        <nav class="pager" aria-label="사진 쪽 넘기기"></nav>
       </div>
     </section>`;
 }
@@ -1011,7 +1005,7 @@ export function mountGallery(root: HTMLElement): void {
   const body = root.querySelector<HTMLElement>(".gallery__body");
   const foot = root.querySelector<HTMLElement>(".gallery__foot");
   const progress = root.querySelector<HTMLElement>(".gallery__progress");
-  const pager = root.querySelector<HTMLElement>(".gallery-pager");
+  const pager = root.querySelector<HTMLElement>(".pager");
   const count = root.querySelector<HTMLElement>(".gallery__count");
   const search = root.querySelector<HTMLInputElement>(".gallery-search__input");
   if (!body || !foot || !progress || !pager || !count || !search) return;
@@ -1232,31 +1226,12 @@ export function mountGallery(root: HTMLElement): void {
     syncBasket();
   };
 
-  /** 지금 쪽이 속한 묶음의 첫 쪽. 1~10 을 보고 있으면 1, 11~20 이면 11. */
-  const windowStart = (): number => Math.floor((page - 1) / PAGE_WINDOW) * PAGE_WINDOW + 1;
+  /** 지금 쪽이 속한 묶음의 첫 쪽. « » 가 얼마나 건너뛸지도 이 값에서 나온다. */
+  const windowStart = (): number => pageWindowStart(page);
 
+  // ⚠️ 쪽 단추 마크업은 `pager.ts` 한 곳에서 온다 — 성과 화면이 같은 것을 쓴다(40절).
   const renderPager = (): void => {
-    if (totalPages <= 1) {
-      pager.innerHTML = "";
-      return;
-    }
-    const start = windowStart();
-    const end = Math.min(start + PAGE_WINDOW - 1, totalPages);
-    const numbers = Array.from({ length: end - start + 1 }, (_, index) => start + index)
-      .map((number) => `
-        <button class="gallery-pager__page" type="button" data-page="${number}"
-          data-active="${number === page}"${number === page ? ' aria-current="page"' : ""}>${number}</button>`)
-      .join("");
-    pager.innerHTML = `
-        <button class="gallery-pager__jump" type="button" data-page-jump="back"
-          aria-label="앞 ${PAGE_WINDOW}쪽"${start <= 1 ? " disabled" : ""}>«</button>${numbers}
-        <button class="gallery-pager__jump" type="button" data-page-jump="forward"
-          aria-label="다음 ${PAGE_WINDOW}쪽"${end >= totalPages ? " disabled" : ""}>»</button>
-        <label class="gallery-pager__jump-to">
-          <input class="gallery-pager__input" type="text" inputmode="numeric" data-page-input
-            value="${page}" aria-label="쪽 번호 (전체 ${totalPages}쪽)" />
-          <span class="gallery-pager__total">/ ${totalPages}</span>
-        </label>`;
+    pager.innerHTML = pagerMarkup(page, totalPages);
   };
 
   const renderFoot = (message?: string): void => {
@@ -1559,9 +1534,8 @@ export function mountGallery(root: HTMLElement): void {
     if (!(target instanceof HTMLInputElement) || !target.matches("[data-page-input]")) return;
     if (event.key !== "Enter") return;
     event.preventDefault();
-    const asked = Number(target.value.replace(/[^0-9]/g, ""));
-    // ⚠️ 범위 밖이면 끝 쪽으로 당긴다. 없는 쪽을 부르면 빈 화면이 돌아온다.
-    const wanted = Math.min(Math.max(1, asked || 1), totalPages);
+    // ⚠️ 범위 밖이면 끝 쪽으로 당긴다(clampPageInput). 없는 쪽을 부르면 빈 화면이 돌아온다.
+    const wanted = clampPageInput(target.value, totalPages);
     // 갈 곳이 같으면 다시 부르지 않고 칸만 지금 쪽으로 되돌린다 —
     // 「999」가 칸에 남으면 그 쪽에 있는 줄로 읽힌다.
     if (wanted === page) target.value = String(page);

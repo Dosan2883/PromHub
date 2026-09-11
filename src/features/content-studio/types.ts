@@ -27,6 +27,11 @@ export type CardNewsEditorController = {
 export type ContentBrief = {
   topic: string;
   audience: string;
+  /**
+   * 담당자의 지자체. 사진 없이 주제만 적었을 때 서버가 **그 이름을 어느 지역에서 찾을지**
+   * 가리는 데만 쓴다 — 없으면 안 찾는다(이름만으로 찾으면 엉뚱한 곳이 걸린다).
+   */
+  region?: string;
   tone: string;
   goal: string;
   provider: CopyProvider;

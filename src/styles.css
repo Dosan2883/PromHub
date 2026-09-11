@@ -349,7 +349,8 @@ img, video { max-width: 100%; }
 .studio-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding-bottom: 20px; }
 .studio-head__id { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px; min-width: 0; }
 .studio-head__title { margin: 0; font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); font-weight: 700; letter-spacing: -0.01em; }
-.studio-head__topic { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
+/* ⚠️ `.studio-head__topic` 을 걷었다 — 제목 옆에 붙던 「… 사진으로 홍보물 만들기」 줄이다.
+   바로 아래 01 칸이 같은 사진과 주제를 이미 보여 주어 두 벌이었다. 되살리려면 규칙째로 다시. */
 
 /* 4단계 스텝. 홈 워크플로와 같은 번호 + 점선 언어를 쓴다. */
 .studio-steps {
@@ -748,7 +749,14 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
 .studio-models__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
 .studio-models__title { margin: 6px 0 0; color: var(--ink); font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); }
 .studio-models__hint { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); text-align: right; }
-.studio-models__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+/* ⚠️⚠️ **`repeat(3, …)` 이 아니라 `auto-fit` 이다.** 셋으로 못박으면 칸이 **얼마든지 좁아진다** —
+   실측 810px(레일 273 + 본문): 격자 폭 368 ÷ 3 = **칸마다 112px**. 그 안의 모델 패널이
+   112px 이 되어 버튼 줄이 **200px 넘쳐 옆 카드 위로 삐져나왔다**(「모델 변경」 114px · 「맡긴 키 지우기」 183px 초과).
+   ⚠️ 아래 .model-picker__row 의 줄바꿈은 **그 다음 방어선**이다. 칸 자체가 안 좁아지는 것이 먼저다.
+   ⚠️ 240 = 패널 안 「모델 다시 불러오기」(119) 가 한 줄로 들어가고도 남는 폭.
+      모자라면 칸 수가 3 → 2 → 1 로 줄 뿐, 칸 폭은 그 아래로 안 내려간다.
+   ⚠️ ≤800 의 1단 규칙(:7626)은 그대로 둔다 — 모바일은 폭이 남아도 한 줄로 쌓는 쪽이 맞다. */
+.studio-models__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .studio-models__item { display: grid; align-self: start; gap: 8px; min-width: 0; }
 .studio-models__card { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--card-pad-sm); background: var(--surface-soft); }
 /* ⚠️ --muted 다. 이 라벨은 .studio-models__card 의 --surface-soft(α0.6) 면 위라
@@ -846,7 +854,10 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
 .model-picker__current { color: var(--ink); }
 .model-picker__body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 14px; }
 .model-picker__body .field { min-width: 0; }
-.model-picker__row { display: flex; align-items: flex-end; gap: 8px; }
+/* ⚠️ `flex-wrap: wrap` — 한 줄에 안 들어가면 **넘치는 대신 아랫줄로 내린다.**
+   예전에는 안 접혀서, 칸이 좁아지면 버튼들이 패널 밖으로 그대로 밀려 나가 옆 카드를 덮었다.
+   넓을 때는 예전과 한 줄로 같다(실측 662px 패널: 네 개가 478px 라 한 줄). */
+.model-picker__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .model-picker__row .field { flex: 1 1 200px; min-width: 0; }
 .model-picker__check {
   border: 1px solid var(--line-strong);
@@ -859,7 +870,10 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
   line-height: var(--text-caption-leading);
   font-weight: 700;
   cursor: pointer;
-  white-space: nowrap;
+  /* ⚠️ `white-space: nowrap` 을 뗐다 — **마지막 방어선**이다.
+     nowrap 이면 버튼의 최소 폭이 「글자 전체 길이」로 굳어, 상자가 그보다 좁아도 안 줄고
+     그대로 밖으로 삐져나간다. 떼면 최소 폭이 「가장 긴 낱말」이 되어 안에서 두 줄로 접힌다.
+     ⚠️ 평소에는 아무 차이가 없다 — 자리가 넉넉하면 애초에 안 접힌다. */
   transition: border-color var(--duration-sm) ease, color var(--duration-sm) ease;
 }
 @media (hover: hover) {
@@ -925,24 +939,31 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
 }
 .model-picker__stored[hidden] { display: none; }
 
-/* 맡긴 키 지우기. 되돌릴 수 없으니 「모델 확인」보다 뒤로 물러나 보여야 한다 —
-   .app-nav__withdraw 와 같은 결로 테두리 없는 작은 글자 링크로 둔다. */
+/* 맡긴 키 지우기.
+   ⚠️ 밑줄 친 작은 글자 링크였다. 옆의 「모델 확인」·「키 저장」이 단추라 혼자만 글자였고,
+      누를 수 있는 것으로 안 보였다. 같은 줄에 선 셋은 같은 모양이어야 한다.
+   ⚠️⚠️ **모양은 같게 하되 색으로 물린다.** 되돌릴 수 없는 자리라 옆 둘과 똑같이 보이면
+      실수로 눌린다 — 평소에는 회색 글자, 커서를 올려야 빨강이 드러난다.
+   ⚠️ nowrap 을 안 건다. 패널이 좁아지면 접혀야 한다(.model-picker__check 와 같은 이유). */
 .model-picker__forget {
-  border: 0;
-  padding: 4px 2px;
-  background: transparent;
-  color: var(--faint);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 9px 14px;
+  background: var(--paper);
+  color: var(--muted);
   font: inherit;
-  font-size: var(--text-eyebrow-size);
-  line-height: var(--text-eyebrow-leading);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  white-space: nowrap;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  font-weight: 700;
   cursor: pointer;
+  transition: border-color var(--duration-sm) ease, color var(--duration-sm) ease, background var(--duration-sm) ease;
 }
 @media (hover: hover) {
-  .model-picker__forget:hover { color: var(--danger); }
+  .model-picker__forget:hover { border-color: var(--danger); background: var(--danger-tint); color: var(--danger); }
 }
+.model-picker__forget:focus-visible { outline: 2px solid var(--danger); outline-offset: 1px; }
+/* 맡겨 둔 키 목록 안에서는 한 줄에 끼는 작은 단추다 — 같은 크기면 줄 높이를 밀어낸다. */
+.stored-keys__item .model-picker__forget { padding: 5px 10px; font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 .model-picker__forget[hidden] { display: none; }
 .media-actions .model-picker { flex-basis: 100%; order: -1; }
 
@@ -2427,7 +2448,12 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 680px;
+  /* ⚠️⚠️ `height` 가 아니라 `min-height` 다. 못박으면 **글이 늘어도 상자가 안 늘어서**
+     가운데 정렬된 내용이 아래로 삐져나가고, 바닥에 절대 배치된 .home-hero__foot(표시기)과
+     **겹친다** — 실측 400px 폭에서 14px 겹쳤다(단추가 세로로 쌓여 묶음이 52 → 134 로 커진다).
+     자리가 남을 때는 예전과 **한 픽셀도 다르지 않다.** 모자랄 때만 늘어난다.
+     ⚠️ 사진·덮개는 전부 `inset: 0` 이라 늘어난 높이를 그대로 따라온다. */
+  min-height: 680px;
   overflow: hidden;
   background: var(--home-ink);
   color: var(--paper);
@@ -2531,14 +2557,22 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 
 /* 태블릿 700~1023 — H1 46 · 히어로 460px. 모바일은 아래 ≤699 블록에서 이어 받는다. */
 @media (max-width: 1023px) {
-  .home-hero { height: 460px; }
+  .home-hero { min-height: 460px; }
   .home-hero__title { font-size: var(--text-home-h1-md-size); line-height: var(--text-home-h1-md-leading); }
   .home-hero__actions { width: 100%; }
   .home-hero__cta { flex: 1; }
 
 }
 @media (max-width: 699px) {
-  .home-hero { height: 420px; }
+  /* ⚠️ 아래 여백 56 = 표시기 바닥 여백 32 + 점 높이 8 + 숨 돌릴 자리 16.
+     .home-hero__foot 은 `position: absolute; bottom: 32` 라 **흐름에서 빠져 있어**,
+     가운데 정렬이 그 자리를 모르고 글을 그 위까지 채운다. 여백으로 그 띠를 미리 비워 둔다.
+     ⚠️ box-sizing 이 border-box 라 이 여백은 위 min-height 안에 든다 —
+        자리가 남으면 높이는 420 그대로이고 내용만 그만큼 위로 붙는다.
+     ⚠️ 캡션은 이 폭에서 숨으므로(:2559) 발에는 점만 남는다. 그래서 8 로 잡았다. */
+  /* ⚠️ 위 24 는 **넘칠 때만** 쓰인다. 자리가 남으면 내용이 가운데로 모여 여백이 안 보이고,
+     모자라 상자가 늘어난 순간에만 제목이 머리띠에 붙는 것을 막는다. */
+  .home-hero { min-height: 420px; padding-top: 24px; padding-bottom: 56px; }
   .home-hero__title { font-size: var(--text-home-h1-sm-size); line-height: var(--text-home-h1-sm-leading); }
   .home-hero__actions { flex-direction: column; width: 100%; max-width: 340px; }
   .home-hero__cta { flex: none; width: 100%; }
@@ -3988,8 +4022,8 @@ html[data-screen="login"] .app-nav { display: none; }
 }
 
 /* 쪽 넘기기. 《 》는 열 쪽씩 건너뛰고, 칸에 번호를 쳐서 바로 갈 수도 있다. */
-.gallery-pager { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.gallery-pager__page, .gallery-pager__jump {
+.pager { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.pager__page, .pager__jump {
   min-width: 34px;
   height: 34px;
   border: 1px solid var(--line-strong);
@@ -4001,21 +4035,21 @@ html[data-screen="login"] .app-nav { display: none; }
   line-height: 1;
   transition: border-color var(--duration-sm) ease, background var(--duration-sm) ease, color var(--duration-sm) ease;
 }
-.gallery-pager__jump { color: var(--accent-strong); font-weight: 600; }
+.pager__jump { color: var(--accent-strong); font-weight: 600; }
 /* 지금 보고 있는 쪽. 테두리만으로는 어느 쪽인지 훑어서 안 보인다. */
-.gallery-pager__page[data-active="true"] {
+.pager__page[data-active="true"] {
   border-color: var(--accent);
   background: var(--accent-tint);
   color: var(--accent-strong);
   font-weight: 700;
 }
-.gallery-pager__page:disabled, .gallery-pager__jump:disabled { border-color: var(--line); color: var(--faint); }
+.pager__page:disabled, .pager__jump:disabled { border-color: var(--line); color: var(--faint); }
 @media (hover: hover) {
-  .gallery-pager__page:not(:disabled):not([data-active="true"]):hover,
-  .gallery-pager__jump:not(:disabled):hover { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
+  .pager__page:not(:disabled):not([data-active="true"]):hover,
+  .pager__jump:not(:disabled):hover { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
 }
-.gallery-pager__jump-to { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; }
-.gallery-pager__input {
+.pager__jump-to { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; }
+.pager__input {
   width: 56px;
   height: 34px;
   border: 1px solid var(--line-strong);
@@ -4029,8 +4063,8 @@ html[data-screen="login"] .app-nav { display: none; }
   text-align: center;
   transition: border-color var(--duration-sm) ease, box-shadow var(--duration-sm) ease;
 }
-.gallery-pager__input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-halo); }
-.gallery-pager__total { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
+.pager__input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-halo); }
+.pager__total { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
 .gallery__foot[hidden] { display: none; }
 .gallery__progress { white-space: nowrap; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.1em; }
 .gallery__progress[data-error="true"] { color: var(--danger); font-family: inherit; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); letter-spacing: normal; }
@@ -5339,6 +5373,24 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 
 .leaderboard-posts { margin-top: 20px; padding: var(--card-pad); }
 .leaderboard-section__count { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
+/* 정렬·쪽당 고르기와 건수. ⚠️ 좁아지면 줄바꿈한다 — 머리 오른쪽에 셋이 나란히 서므로
+   안 접으면 제목을 밀어내고 표 폭까지 넘친다(모델 패널이 같은 이유로 깨졌던 자리다). */
+.leaderboard-posts__controls { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px 12px; min-width: 0; }
+.leaderboard-posts__control { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); white-space: nowrap; }
+.leaderboard-posts__control select {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-caption-size);
+}
+.leaderboard-posts__control select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* 쪽 넘김 줄. 왼쪽에 「몇 번째를 보고 있나」, 오른쪽에 쪽 단추. */
+.leaderboard-posts__foot { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.leaderboard-posts__range { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
+.leaderboard-posts__foot .pager { justify-content: flex-end; }
 .leaderboard-posts__table-wrap { overflow-x: auto; margin-top: 16px; }
 .leaderboard-posts__table { width: 100%; border-collapse: collapse; }
 
