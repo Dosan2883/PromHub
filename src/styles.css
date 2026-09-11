@@ -1736,6 +1736,72 @@ html.native-shell .shortform-panel .edit-block {
 /* 관심 버튼. 모달 아래에 홀로 놓인다. */
 .post-dialog__actions { display: flex; justify-content: flex-end; }
 
+/* ── 상세: 배포 상태 띠 · 정보 표 (95절 · 커밋 ④) ─────────────────
+   ⚠️ 피드와 **마이페이지가 같은 모달을 쓴다**(post-feed.ts:282-283). 여기 바꾸면 양쪽이 바뀐다. */
+.post-dialog__deploy {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  background: var(--surface-soft);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+}
+.post-dialog__deploy[data-deployed="true"] { border-color: var(--accent-soft); background: var(--accent-tint); }
+.post-dialog__deploy-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--faint-mark); }
+.post-dialog__deploy[data-deployed="true"] .post-dialog__deploy-dot { background: var(--accent); }
+.post-dialog__deploy-state { font-weight: 700; color: var(--dim); }
+.post-dialog__deploy[data-deployed="true"] .post-dialog__deploy-state { color: var(--accent-strong); }
+.post-dialog__deploy-hint { color: var(--muted); }
+.post-dialog__deploy-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.post-dialog__deploy-chip {
+  border-radius: var(--radius-sm);
+  padding: 1px 7px;
+  background: var(--paper);
+  color: var(--accent-strong);
+  font-size: var(--text-eyebrow-size);
+  line-height: 1.7;
+  font-weight: 700;
+}
+/* 게시 날짜는 오른쪽 끝으로 민다. 칩이 여러 줄이 되어도 같은 줄 끝에 남는다. */
+.post-dialog__deploy-when { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.post-dialog__info {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  background: var(--surface-soft);
+}
+/* ⚠️ 라벨 칸을 고정한다 — 값이 길어도 라벨이 밀리지 않아야 눈이 세로로 훑어진다. */
+.post-dialog__info-list {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 10px 14px;
+  margin: 0;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+}
+.post-dialog__info-list dt { color: var(--muted); }
+.post-dialog__info-list dd { margin: 0; color: var(--dim); overflow-wrap: anywhere; }
+.post-dialog__script { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.post-dialog__script summary {
+  cursor: pointer;
+  color: var(--accent-strong);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  font-weight: 600;
+}
+.post-dialog__script p {
+  margin: 8px 0 0;
+  color: var(--dim);
+  font-size: var(--text-caption-size);
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
 /* 비밀번호 변경 창. 확인 창 껍데기를 그대로 쓰고 입력이 들어갈 만큼만 넓힌다. */
 /* .confirm-dialog가 이 아래에 있어 한 클래스로는 폭이 밀린다. 두 클래스로 묶어 순서와 무관하게 이긴다. */
 .confirm-dialog.password-dialog { width: min(420px, calc(100% - 32px)); }

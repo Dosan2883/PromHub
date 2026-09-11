@@ -154,6 +154,122 @@ function provenanceBadges(post: Post): string {
 }
 
 /**
+ * 배포 채널의 한국어 이름.
+ *
+ * ⚠️⚠️ **`content-studio.ts` 의 `CHANNELS` 와 같은 값이어야 한다**(40절).
+ *    기능 간 직접 import 를 하지 않는 규칙이라 각자 두되(COPY_PROVIDER_LABELS 와 같은 방식)
+ *    **두 벌이 갈라지는 것은 검사로 막는다** — `scripts/verify/labels.ts` 가 대조한다.
+ *    40절이 말한 둘 중 「검사로 세우는 것」 쪽이다.
+ * ⚠️ 여기 없는 id 가 오면 **id 를 그대로 보여준다.** 이름을 지어내지 않는다.
+ */
+const CHANNEL_LABELS: Record<string, string> = {
+  promhub: "자체 피드",
+  "instagram-feed": "인스타그램 피드",
+  "instagram-story": "인스타그램 스토리",
+  shortform: "유튜브 쇼츠",
+  facebook: "페이스북",
+  kakao: "카카오톡 채널",
+  youtube: "유튜브 커뮤니티",
+  x: "X · 트위터",
+};
+
+const dateOnlyFormatter = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
+
+/**
+ * 배포 상태 띠 — 상세 맨 위.
+ * ⚠️ **여기서 배포를 실행하는 단추는 두지 않는다.** 피드는 읽기 전용이다
+ *    (시안 `design-reference/feed/README.md:139`).
+ * ⚠️⚠️ **시안의 보조문이 틀렸다 — 「배포는 마이페이지에서 합니다」가 아니다.**
+ *    배포를 실제로 부르는 곳은 저장소에 **하나뿐**이고 그것은 **스튜디오**다
+ *    (`content-studio-api.ts:179` → `PATCH /api/posts/:id/deployment`).
+ *    마이페이지에는 배포 단추가 없다 — 「자세히 보기」 하나뿐이다(`my-page.ts:126`).
+ *    ⚠️ 우리 `facts.md:100` 이 「배포 여부를 **그리는** 곳은 마이페이지」라고 적은 것을
+ *    시안이 「배포를 **하는** 곳」으로 읽었다. **그리는 것과 하는 것은 다르다.**
+ *    ⚠️ 이 모달은 마이페이지와 공유하므로, 그 문장을 그대로 뒀으면
+ *    **마이페이지에서 「마이페이지로 가라」고 말하는 화면**이 됐다.
+ * ⚠️ 날짜는 **서버가 준 `publishedAt`** 이다. 시안 목업의 「2026. 9. 2.」 같은 값을 쓰지 않는다.
+ */
+function deploymentBand(post: Post): string {
+  const deployed = post.deployment;
+  if (!deployed) {
+    return `
+      <div class="post-dialog__deploy" data-deployed="false">
+        <span class="post-dialog__deploy-dot" aria-hidden="true"></span>
+        <span class="post-dialog__deploy-state">아직 배포하지 않음</span>
+        <span class="post-dialog__deploy-hint">배포는 홍보물 만들기에서 합니다</span>
+      </div>`;
+  }
+  const chips = deployed.channels
+    .map((id) => `<span class="post-dialog__deploy-chip">${escapeHtml(CHANNEL_LABELS[id] ?? id)}</span>`)
+    .join("");
+  const when = deployed.publishedAt ? dateOnlyFormatter.format(new Date(deployed.publishedAt)) : "";
+  return `
+      <div class="post-dialog__deploy" data-deployed="true">
+        <span class="post-dialog__deploy-dot" aria-hidden="true"></span>
+        <span class="post-dialog__deploy-state">배포됨</span>
+        <span class="post-dialog__deploy-chips">${chips}</span>
+        ${when ? `<span class="post-dialog__deploy-when">${escapeHtml(when)} 게시</span>` : ""}
+      </div>`;
+}
+
+/**
+ * 상세 아래 「정보」 표.
+ *
+ * ⚠️⚠️ **여기 오는 값은 전부 서버가 준 것이다. 지어낸 수치가 하나도 없다** —
+ *    조회·좋아요·순위·재생 시간·해상도는 서버에 **없으므로** 그릴 수 없다(`facts.md` ⓐ).
+ * ⚠️ **값이 없는 행은 통째로 생략한다.** 「없음」으로 채우는 것은 사진 한 줄뿐이고,
+ *    그것은 「사진이 없다」가 **알려 줄 값이기 때문**이다.
+ * ⚠️ 행이 하나도 없으면 표 자체를 안 그린다 — `generation` 이 없는 옛 글이 그렇다.
+ */
+function infoTable(post: Post): string {
+  const gen = post.generation;
+  const source = post.media?.imageSource;
+  const cuts = post.media?.cardNewsImageUrls?.length ?? (post.media?.cardNewsImageUrl ? 1 : 0);
+
+  const photo = source
+    ? `${source.kind === "tourism-api" ? "원본 사진" : "AI 생성 이미지"} · ${source.provider}`
+      + (source.location ? ` · ${source.location}` : "")
+      + (cuts > 0 ? ` · ${cuts}컷` : "")
+    : cuts > 0 ? `${cuts}컷` : "없음";
+
+  const creator = [post.creatorName, municipalityLabel(post)].filter(Boolean).join(" · ");
+  const provider = gen ? COPY_PROVIDER_LABELS[gen.provider] : undefined;
+
+  const rows: Array<[string, string]> = [];
+  if (creator) rows.push(["제작자", creator]);
+  if (provider) rows.push(["문구", `AI 생성 · ${provider}${gen?.model ? ` (${gen.model})` : ""}`]);
+  rows.push(["사진", photo]);
+  if (gen?.topic) rows.push(["주제", gen.topic]);
+
+  /**
+   * ⚠️ 만들 때 **담아 온 관광 사진**. `imageSource`(위 「사진」 행)와 다르다 —
+   *    저쪽은 **그려진 그림이 어디서 왔나**이고 이쪽은 **무엇을 보고 썼나**다.
+   * ⚠️ `others` 를 개수로만 알린다. 서버 주석이 이유를 적는다 —
+   *    「여러 곳을 담았는데 첫 곳만 알리면 글과 사진이 어긋난다」.
+   */
+  const shot = gen?.sourcePhoto;
+  if (shot) {
+    const more = shot.others?.length ? ` 외 ${shot.others.length}곳` : "";
+    rows.push(["담은 사진", `${shot.title} · ${shot.location}${more}`]);
+  }
+
+  const script = gen?.shortFormScript?.trim();
+  if (!rows.length && !script) return "";
+
+  return `
+      <section class="post-dialog__info" aria-label="홍보물 정보">
+        <dl class="post-dialog__info-list">${rows
+    .map(([key, value]) => `
+          <dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd>`).join("")}
+        </dl>
+        ${script ? `<details class="post-dialog__script">
+          <summary>숏폼 대본 펼쳐 보기</summary>
+          <p>${escapeHtml(script)}</p>
+        </details>` : ""}
+      </section>`;
+}
+
+/**
  * 카드 렌더. `state.highlighted` 는 홈 갤러리에서 지목해 온 글에만 켠다.
  */
 function postCard(post: Post, state: PostCardState = {}): string {
@@ -439,12 +555,14 @@ export function openPostDialog(post: Post): void {
         </div>
         <button class="post-dialog__close" type="button" aria-label="닫기">×</button>
       </header>
+      ${deploymentBand(post)}
       ${carouselMarkup(cuts, post.title)}
       <p class="post-dialog__content">${escapeHtml(post.content)}</p>
       ${hashtags.length ? `<div class="post-dialog__tags">${hashtags
         .map((tag) => `<span class="post-dialog__tag">${escapeHtml(tag)}</span>`)
         .join("")}</div>` : ""}
       ${videoUrl ? `<video class="post-dialog__video" src="${escapeHtml(videoUrl)}" controls></video>` : ""}
+      ${infoTable(post)}
     </article>`;
 
   wireCarousel(dialog);

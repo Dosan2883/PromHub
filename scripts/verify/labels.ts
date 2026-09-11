@@ -119,6 +119,36 @@ const cap = CSS.slice(CSS.indexOf(".cardnews-source {"), CSS.indexOf(".cardnews-
 check(cap.includes("color: var(--faint)") && cap.includes("font-family: var(--mono)"), "검수 캡션은 모노체 + --faint");
 check(!/#[0-9a-fA-F]{3,8}\b/.test(cap), "캡션에 하드코딩 hex 없음");
 
+console.log("\n5. 배포 채널 이름 — 피드와 스튜디오가 갈라지지 않았는가\n");
+/**
+ * ⚠️⚠️ **40절이 말한 둘 중 「검사로 세우는 것」이다** — 95절.
+ *
+ * 채널의 한국어 이름이 두 곳에 있다.
+ *   `content-studio.ts` 의 `CHANNELS`  — 배포 화면이 쓴다(원본)
+ *   `post-feed.ts` 의 `CHANNEL_LABELS` — 상세의 배포 띠가 쓴다
+ * 기능 간 직접 import 를 하지 않는 규칙이라 각자 두었다(COPY_PROVIDER_LABELS 와 같은 방식).
+ * **두 벌이 갈라지는 것은 이 검사가 막는다.** 한쪽만 고치면 여기서 걸린다.
+ *
+ * ⚠️ 피드가 **모든** 채널을 알 필요는 없다 — 피드는 `deployment.channels` 에 실제로 오는 것만 그린다.
+ *    그래서 「피드에 있는 것이 스튜디오와 같은가」만 본다. 빠진 것은 id 가 그대로 보이고
+ *    그것은 이름을 지어내는 것보다 낫다.
+ */
+const studioChannels = new Map<string, string>();
+for (const m of STUDIO.matchAll(/id:\s*"([^"]+)",\s*\n\s*name:\s*"([^"]+)"/g)) {
+  studioChannels.set(m[1], m[2]);
+}
+const feedChannels = new Map<string, string>();
+const feedBlock = FEED.slice(FEED.indexOf("const CHANNEL_LABELS"), FEED.indexOf("\n};", FEED.indexOf("const CHANNEL_LABELS")));
+for (const m of feedBlock.matchAll(/"?([a-z-]+)"?:\s*"([^"]+)"/g)) {
+  if (m[1] !== "CHANNEL_LABELS") feedChannels.set(m[1], m[2]);
+}
+check(studioChannels.size >= 8, `스튜디오에서 채널 ${studioChannels.size}개를 읽었다`);
+check(feedChannels.size >= 1, `피드에서 채널 이름 ${feedChannels.size}개를 읽었다`);
+for (const [id, label] of feedChannels) {
+  const studio = studioChannels.get(id);
+  check(studio === label, `${id} — 피드 "${label}" / 스튜디오 "${studio ?? "(없음)"}"`);
+}
+
 console.log("\n" + (fail === 0 ? "전부 통과" : fail + "건 실패"));
 
 // pnpm verify가 실패 지점에서 멈추도록 종료 코드를 남긴다.
