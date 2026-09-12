@@ -16,7 +16,12 @@ import {
 // 담당자의 지자체를 문구 브리프에 실어 보낸다 — 서버가 장소 이름을 찾을 범위로 쓴다.
 import { getCurrentUser } from "../auth/auth-state";
 import { createFabricCardNewsEditor } from "./fabric-card-news-editor";
-import { cropRect, type CardNewsCropAnchor } from "./card-news-crop";
+import {
+  cropPositionFactor,
+  cropRect,
+  type CardNewsCropAnchor,
+  type CardNewsCropPosition,
+} from "./card-news-crop";
 // 고른 모델의 저장·무효화는 공용 모듈이 맡는다 — 작업 홈도 같은 규칙을 써야 하기
 // 때문이다. feature 간 직접 import 금지의 예외이고 AGENTS.md 에 적어 뒀다.
 import { dropKeyScopedModel, loadStoredModel, pickStoredModel, storeModel } from "../model-catalog/model-store";
@@ -78,6 +83,7 @@ type ChannelAsset = "feed" | "image" | "video";
 type CropAxis = "none" | "horizontal" | "vertical";
 
 type CropAnchor = CardNewsCropAnchor;
+type CropPosition = CardNewsCropPosition;
 
 type Channel = {
   id: string;
@@ -266,7 +272,7 @@ function drawCrop(
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
   target: { width: number; height: number },
-  anchor: CropAnchor,
+  position: CropPosition,
   withAttribution: boolean,
   placement: AttributionPlacement = DEFAULT_ATTRIBUTION,
 ): void {
@@ -274,7 +280,7 @@ function drawCrop(
   canvas.height = target.height;
   const context = canvas.getContext("2d");
   if (!context) return;
-  const rect = cropRect({ width: image.naturalWidth, height: image.naturalHeight }, target, anchor);
+  const rect = cropRect({ width: image.naturalWidth, height: image.naturalHeight }, target, position);
   context.drawImage(image, rect.x, rect.y, rect.width, rect.height, 0, 0, target.width, target.height);
   if (withAttribution) drawSourceAttribution(context, canvas, placement);
 }
@@ -325,22 +331,57 @@ function imageSourceLabel(source: PostImageSource): string {
 }
 
 /**
+ * 「확실한 정보」에 받을 글자 수.
+ *
+ * ⚠️ 서버가 프롬프트에 넣을 때 자르는 길이와 **같아야 한다** —
+ *    `server/features/content-studio/providers/copy-schema.ts` 의 `OVERVIEW_LIMIT`.
+ *    여기가 더 크면 넘친 만큼이 **말없이 잘려**, 담당자는 적어 넣은 줄 아는 사실이 AI 에게 안 간다
+ *    (실측: 국가유산청 설명문을 붙여 넣으면 500자를 쉽게 넘긴다).
+ * ⚠️ 기능 간 직접 import 를 하지 않는 규칙이라 두 벌로 둔다 —
+ *    갈라지는 것은 `scripts/verify/labels.ts` 6절이 막는다(40절의 「검사로 세우는 것」).
+ */
+const KNOWN_FACTS_LIMIT = 500;
+
+/**
  * 워터마크는 내려받는 그림·SNS 자산·숏폼에 모두 새겨 나가지만, 글에도 한 줄 남긴다.
  * 캔버스가 막혀 원본을 그대로 내려받는 길이 있고, 사진과 글을 각자 올리는 채널에서는
  * 캡션에 출처가 있어야 어느 쪽으로 쓰이든 표기가 따라간다.
+ *
+ * ⚠️ 자료 출처(「확실한 정보」를 어디서 가져왔는지)도 같은 자리에 붙인다. 국가유산청처럼
+ *    공공기관이 낸 설명문은 공공누리 제1유형이 많고 **출처 표시가 이용 조건**이다.
+ * ⚠️ 사진 출처와 **줄을 나눈다.** 둘은 다른 것이고, 사진 없이 글만 만드는 길이 있다.
  */
-function withSourceAttribution(text: string, sources: (PostImageSource | undefined)[]): string {
+/**
+ * 담은 사진의 출처 문구. 제공자 이름과 촬영지를 잇는다.
+ *
+ * ⚠️ **본문에 붙일 때와 출처 칸에 미리 보여줄 때가 같은 문구여야 한다.** 두 벌로 적으면
+ *    담당자가 칸에서 본 것과 글에 실제로 붙는 것이 어긋난다 — 그래서 여기 한 벌만 둔다.
+ */
+function photoSourceText(sources: (PostImageSource | undefined)[]): string {
   // 담은 사진이 여러 곳이면 모두 적는다. 첫 곳만 적으면 글에 나온 다른 곳의 출처가 빠진다.
   // 같은 곳을 여러 장 담는 일이 흔하므로 겹치는 지역은 한 번만 적는다.
   const tourism = sources.filter((item) => item?.kind === "tourism-api");
   const provider = tourism[0]?.provider;
-  if (!provider) return text;
+  if (!provider) return "";
   const places = [...new Set(tourism.map((item) => item?.location).filter((value): value is string => Boolean(value)))];
   // 지역명 자체에 쉼표가 들어 있는 자료가 있다("… 순천시 낙안면, 낙안읍성").
   // 쉼표로 이으면 그 쉼표와 섞여 한 곳이 두 곳처럼 읽히므로 가운뎃점으로 나눈다.
-  return `${text}
+  return `${provider}${places.length ? ` · ${places.join(" · ")}` : ""}`;
+}
 
-(사진 출처: ${provider}${places.length ? ` · ${places.join(" · ")}` : ""})`;
+function withSourceAttribution(
+  text: string,
+  sources: (PostImageSource | undefined)[],
+  factSource?: string,
+): string {
+  const lines: string[] = [];
+  const photo = photoSourceText(sources);
+  if (photo) lines.push(`(사진 출처: ${photo})`);
+  // ⚠️ 담당자가 적은 그대로 붙인다. 주소인지 기관 이름인지 가리지 않는다 —
+  //    「국가유산청」만 적는 것도, 주소까지 붙이는 것도 모두 옳은 표기다.
+  const fact = factSource?.trim();
+  if (fact) lines.push(`(자료 출처: ${fact})`);
+  return lines.length ? `${text}\n\n${lines.join("\n")}` : text;
 }
 
 function errorMessage(error: unknown): string {
@@ -630,10 +671,33 @@ export function mountContentStudio(root: HTMLElement): void {
             근거가 없어 기억으로 채운다. 여기 적은 것은 공식 설명보다 **먼저** 따르게 한다.
             ⚠️ 선택 칸이다. 비워 두면 예전과 똑같이 동작한다.
           -->
-          <label class="field">
-            <span>확실한 정보 <small>(선택 · 아는 사실을 적으면 그 범위 안에서 씁니다)</small></span>
-            <textarea name="knownFacts" rows="3" data-known-facts
-              placeholder="예: 초기 철기시대 유적. 1992년 사적 지정. 현악기·수레바퀴 등 목제 유물이 나왔다."></textarea>
+          <!-- ⚠️ 사진을 담으면 통째로 숨는다. 사진에는 제목과 촬영지가 붙어 있어 서버가
+               그것으로 장소를 찾는다 — 손으로 적을 일이 없다. renderSelectedPhotos 가 여닫는다. -->
+          <label class="field" data-known-facts-field>
+            <span>확실한 정보 <small>(선택 · 최대 ${KNOWN_FACTS_LIMIT}자 · 아는 사실을 적으면 그 범위 안에서 씁니다)</small></span>
+            <!-- ⚠️ maxlength 로 **넘겨 적는 것 자체를 막는다.** 서버도 같은 길이에서 자르지만,
+                 거기서 잘리면 담당자는 잘린 줄을 모른다 — 적는 자리에서 멈춰 세워야 눈에 보인다. -->
+            <!-- ⚠️ 예시에 **실제 장소의 사실을 적지 않는다.** 예전 예시는 신창동 유적의 사실
+                 그대로였는데, 담당자가 다른 곳을 다루면서 그대로 두고 쓰면 틀린 글이 나간다.
+                 무엇을 적는 칸인지 **모양만** 보인다 — 짧고, 확인할 수 있고, 날짜·수치가 있는 문장. -->
+            <textarea name="knownFacts" rows="3" data-known-facts maxlength="${KNOWN_FACTS_LIMIT}"
+              placeholder="예: 언제 만들어졌는지, 무엇이 있는지, 무엇으로 알려졌는지를 짧은 문장으로. 공식 누리집에서 옮겨 적으면 가장 좋습니다."></textarea>
+            <span class="field__count" data-known-facts-count aria-live="polite"></span>
+          </label>
+          <!--
+            ⚠️ 가져온 곳을 적는 칸. 국가유산청·지자체 홈페이지처럼 공공기관이 낸 설명문은
+               공공누리 제1유형이 많고 **출처 표시가 이용 조건**이다. 문구를 다 만들면
+               본문 끝에 「(자료 출처: …)」 한 줄로 붙는다(withSourceAttribution).
+            ⚠️⚠️ 여기 적은 것은 **AI 에게 보내지 않는다.** 프롬프트에 주소가 들어가면 AI 가
+               열어 본 척 지어내고, 서버가 그 주소를 부르러 나가는 길까지 열린다. **붙이기만 한다.**
+            ⚠️ **사진을 담아도 숨기지 않는다.** 예전에는 「확실한 정보」와 함께 숨겼는데,
+               그러면 사진 출처가 글에 붙는다는 것을 만들고 나서야 알게 된다.
+               이제 사진을 담으면 **붙을 문구를 그대로 채워 미리 보여 준다**(syncState).
+          -->
+          <label class="field" data-fact-source-field>
+            <span>출처 <small data-fact-source-note></small></span>
+            <input name="factSource" type="text" data-fact-source
+              placeholder="예: 국가유산청 heritage.go.kr" />
           </label>
           <label class="field">
             <span>누구와 오는 사람</span>
@@ -809,11 +873,17 @@ export function mountContentStudio(root: HTMLElement): void {
                 <button class="card-editor__tool" type="button" data-card-editor-action="add-circle">원</button>
                 <button class="card-editor__tool" type="button" data-card-editor-action="add-triangle">삼각형</button>
                 <button class="card-editor__tool" type="button" data-card-editor-action="add-image">이미지</button>
+                <button class="card-editor__tool" type="button" data-card-editor-action="toggle-emoji" aria-expanded="false" aria-controls="card-editor-emoji-panel">이모지</button>
                 <input class="card-editor__file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-card-editor-file aria-label="캔버스에 넣을 이미지 선택" />
               </div>
               <div class="card-editor__toolgroup" role="group" aria-label="자유 그리기">
                 <span class="card-editor__toolgroup-label">그리기</span>
                 <button class="card-editor__tool" type="button" data-card-editor-action="toggle-draw" aria-pressed="false">펜</button>
+                <button class="card-editor__tool" type="button" data-card-editor-action="toggle-eraser" aria-pressed="false">지우개</button>
+                <label class="card-editor__brush-color">
+                  <span>색상</span>
+                  <input type="color" data-card-editor-brush-color aria-label="펜 색상" />
+                </label>
                 <label class="card-editor__brush-size">
                   <span>굵기</span>
                   <input type="range" min="2" max="60" value="12" data-card-editor-brush-size />
@@ -833,7 +903,50 @@ export function mountContentStudio(root: HTMLElement): void {
                     <option value="">원본 전체</option>
                   </select>
                 </label>
+                <p class="card-editor__placement" data-card-editor-placement hidden>점선 테두리를 마우스로 끌어 배포 위치를 조정하세요.</p>
               </div>
+            </div>
+            <div class="card-editor__emoji-panel" id="card-editor-emoji-panel" role="group" aria-label="추가할 이모지 선택" data-card-editor-emoji-panel hidden>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="😀" aria-label="웃는 얼굴">😀</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="😍" aria-label="반한 얼굴">😍</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🤩" aria-label="별눈 얼굴">🤩</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🥳" aria-label="축하하는 얼굴">🥳</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="😊" aria-label="미소 짓는 얼굴">😊</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="😂" aria-label="웃는 얼굴과 눈물">😂</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="❤️" aria-label="빨간 하트">❤️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="💜" aria-label="보라색 하트">💜</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="👍" aria-label="좋아요">👍</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🙌" aria-label="두 손 들기">🙌</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="✨" aria-label="반짝임">✨</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="⭐" aria-label="별">⭐</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🔥" aria-label="불꽃">🔥</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🎉" aria-label="파티 폭죽">🎉</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="📸" aria-label="카메라">📸</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🎬" aria-label="영화 슬레이트">🎬</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="📍" aria-label="위치 핀">📍</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🗺️" aria-label="지도">🗺️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🧳" aria-label="여행 가방">🧳</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="✈️" aria-label="비행기">✈️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🚆" aria-label="기차">🚆</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🚗" aria-label="자동차">🚗</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🚌" aria-label="버스">🚌</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="⛺" aria-label="텐트">⛺</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🏕️" aria-label="캠핑장">🏕️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🏖️" aria-label="해변">🏖️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="⛰️" aria-label="산">⛰️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🌊" aria-label="파도">🌊</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🌅" aria-label="일출">🌅</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🌸" aria-label="벚꽃">🌸</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🍁" aria-label="단풍잎">🍁</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="❄️" aria-label="눈송이">❄️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="☀️" aria-label="해">☀️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🌙" aria-label="달">🌙</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="☕" aria-label="커피">☕</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🍜" aria-label="국수">🍜</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🍓" aria-label="딸기">🍓</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🏯" aria-label="전통 건축물">🏯</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🏝️" aria-label="섬">🏝️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🎵" aria-label="음표">🎵</button>
             </div>
             <div class="card-editor__toolbar" aria-label="카드뉴스 편집 도구">
               <label class="card-editor__control card-editor__control--text">
@@ -848,6 +961,7 @@ export function mountContentStudio(root: HTMLElement): void {
                   <option value="malgun">맑은 고딕</option>
                   <option value="serif">명조체</option>
                   <option value="mono">고정폭</option>
+                  <option value="emoji">이모지</option>
                 </select>
               </label>
               <label class="card-editor__control">
@@ -1098,6 +1212,12 @@ export function mountContentStudio(root: HTMLElement): void {
   const briefPhotoMeta = root.querySelector<HTMLElement>(".brief-photo__meta");
   const draftPanel = root.querySelector<HTMLElement>(".draft-panel");
   const draftUnverified = root.querySelector<HTMLElement>(".draft-unverified");
+  const knownFactsField = root.querySelector<HTMLElement>("[data-known-facts-field]");
+  const knownFactsInput = root.querySelector<HTMLTextAreaElement>("[data-known-facts]");
+  const knownFactsCount = root.querySelector<HTMLElement>("[data-known-facts-count]");
+  const factSourceField = root.querySelector<HTMLElement>("[data-fact-source-field]");
+  const factSourceInput = root.querySelector<HTMLInputElement>("[data-fact-source]");
+  const factSourceNote = root.querySelector<HTMLElement>("[data-fact-source-note]");
   const emptyPanel = root.querySelector<HTMLElement>(".studio-empty");
   const outputLabel = root.querySelector<HTMLElement>(".studio-output__label");
   const outputCount = root.querySelector<HTMLElement>(".studio-output__count");
@@ -1168,7 +1288,8 @@ export function mountContentStudio(root: HTMLElement): void {
     || !aiSettingsToggle || !aiSettingsSlot || !studioModels || !cardStepNote || !shortFormStepNote
     || !cardnewsStatus || !cardnewsSource || !publishStatus
     || !apiKeyInput || !providerLabel || !checkModelsButton || !modelSelect || !modelSelectWrap || !modelStatus
-    || !briefPhoto || !briefPhotoImage || !briefPhotoTitle || !briefPhotoMeta || !draftPanel || !draftUnverified
+    || !briefPhoto || !briefPhotoImage || !briefPhotoTitle || !briefPhotoMeta || !draftPanel || !draftUnverified || !knownFactsField || !knownFactsInput
+    || !knownFactsCount || !factSourceField || !factSourceInput || !factSourceNote
     || !emptyPanel || !outputLabel || !outputCount || !titleInput
     || !contentInput || !mediaStatus || !mediaPreview || !videoElement
     || !imageButton || !imageCount || !cardApiKeyInput || !cardProviderLabel
@@ -1223,7 +1344,7 @@ export function mountContentStudio(root: HTMLElement): void {
   let publishResults = new Map<string, PublishResult>();
   const selected = new Set(CHANNELS.filter((channel) => channel.defaultSelected).map((channel) => channel.id));
   /** 채널별 크롭 위치. 기본은 가운데라 값이 없으면 center로 읽는다. */
-  const anchors = new Map<string, CropAnchor>();
+  const anchors = new Map<string, CropPosition>();
   /** 캔버스에 그릴 첫 컷. 로드가 끝나야 비율을 알 수 있어 캐시해 둔다. */
   let cropSource: HTMLImageElement | undefined;
   /** 컷 주소별로 한 번만 읽는다. 규격 미리보기가 컷 수 × 채널 수만큼 그리기 때문이다. */
@@ -1316,7 +1437,7 @@ export function mountContentStudio(root: HTMLElement): void {
 
   /** 자르는 위치는 채널·컷마다 따로 둔다. 사진마다 담긴 것이 다른 자리에 있기 때문이다. */
   const anchorKey = (channelId: string, cutIndex: number): string => `${channelId}:${cutIndex}`;
-  const anchorFor = (channelId: string, cutIndex: number): CropAnchor => anchors.get(anchorKey(channelId, cutIndex)) ?? "center";
+  const anchorFor = (channelId: string, cutIndex: number): CropPosition => anchors.get(anchorKey(channelId, cutIndex)) ?? "center";
   /** 채널마다 지금 보고 있는 컷. 피드처럼 한 장씩 보여주므로 어느 장인지 기억해야 한다. */
   const shownCut = new Map<string, number>();
   const shownCutFor = (channelId: string): number => Math.min(shownCut.get(channelId) ?? 0, Math.max(cuts.length - 1, 0));
@@ -1775,7 +1896,7 @@ export function mountContentStudio(root: HTMLElement): void {
         const image = await loadImageForCanvas(cut.url, true);
         if (!image) return undefined;
         const canvas = document.createElement("canvas");
-        drawCrop(canvas, image, size, "center", cut.source.kind === "tourism-api", SHORT_FORM_ATTRIBUTION);
+        drawCrop(canvas, image, size, anchorFor("shortform", index), cut.source.kind === "tourism-api", SHORT_FORM_ATTRIBUTION);
         return canvas.toDataURL("image/jpeg", 0.92);
       } catch {
         return undefined;
@@ -1916,7 +2037,9 @@ export function mountContentStudio(root: HTMLElement): void {
    */
   const showUnverifiedNotice = (grounding: GeneratedCopy["grounding"]): void => {
     const missing = grounding?.missing ?? [];
-    if (!grounding || grounding.knownFacts || missing.length === 0) {
+    // ⚠️ 사진을 담았으면 안 띄운다. 사진에 붙은 제목·촬영지로 장소를 찾았고, 못 찾았더라도
+    //    화면에 사진이 있어 무엇을 두고 쓴 글인지 담당자가 이미 안다.
+    if (!grounding || grounding.knownFacts || missing.length === 0 || selectedPhotos.length > 0) {
       draftUnverified.hidden = true;
       draftUnverified.textContent = "";
       return;
@@ -1954,6 +2077,20 @@ export function mountContentStudio(root: HTMLElement): void {
     return [topic, make, check, deploy];
   };
 
+  /**
+   * 「확실한 정보」에 얼마나 적었는지 센다.
+   *
+   * ⚠️ maxlength 만으로는 **조용히 멈춘다** — 붙여 넣은 글이 잘려도 화면은 그대로라
+   *    담당자는 다 들어간 줄 안다. 남은 자리를 눈에 보이게 두어야 알아챈다.
+   * ⚠️ 비어 있으면 아무것도 안 적는다. 안 쓰는 선택 칸에 숫자만 떠 있으면 시선만 끈다.
+   */
+  const syncKnownFactsCount = (): void => {
+    const used = knownFactsInput.value.length;
+    knownFactsCount.textContent = used === 0 ? "" : `${used} / ${KNOWN_FACTS_LIMIT}자`;
+    knownFactsCount.dataset.full = String(used >= KNOWN_FACTS_LIMIT);
+  };
+  knownFactsInput.addEventListener("input", syncKnownFactsCount);
+
   /** 화면 상단 표시와 결과 영역 메타를 현재 상태에 맞춰 다시 그린다. */
   const syncState = (): void => {
     stepStates().forEach((state, index) => {
@@ -1976,6 +2113,38 @@ export function mountContentStudio(root: HTMLElement): void {
     completePanel.hidden = !published;
     renderPanel.hidden = busy !== "video";
     saveButton.disabled = !draft || busy === "video";
+    /**
+     * 「확실한 정보」 칸은 **사진이 없을 때만** 보인다.
+     * 사진에는 제목과 촬영지가 붙어 있어 서버가 그것으로 장소를 찾는다 — 손으로 적을 일이 없다.
+     * ⚠️ renderSelectedPhotos 가 아니라 여기서 맞춘다. 그쪽은 사진이 바뀔 때만 도는데,
+     *    이 칸은 **처음 들어왔을 때부터** 맞아야 한다.
+     */
+    knownFactsField.hidden = selectedPhotos.length > 0;
+    syncKnownFactsCount();
+
+    /**
+     * 출처 칸 — **사진을 담으면 붙을 문구를 미리 채워 보여 준다.**
+     *
+     * ⚠️ 예전에는 「확실한 정보」와 함께 숨겼다. 그러면 사진 출처가 글에 붙는다는 것을
+     *    **만들고 나서야** 알게 된다 — 붙기 전에 보이는 것이 이 칸의 쓸모다.
+     * ⚠️ 저절로 채운 값은 **손대지 못하게 한다.** 사진에서 나온 값이라 여기서 고쳐도
+     *    글에 붙는 것은 `cuts` 를 따라간다 — 고칠 수 있게 두면 고친 대로 나갈 줄 안다.
+     * ⚠️ 사진을 빼면 저절로 채운 값만 지운다. 손으로 적어 둔 값은 그대로 둔다.
+     */
+    const photoSource = photoSourceText(selectedPhotos.map((photo) => ({
+      kind: "tourism-api" as const, provider: photo.provider, location: photo.region,
+    })));
+    if (photoSource) {
+      factSourceInput.value = photoSource;
+      factSourceInput.readOnly = true;
+      factSourceInput.dataset.auto = "true";
+      factSourceNote.textContent = "(담은 사진에서 가져왔습니다 · 문구 끝에 붙습니다)";
+    } else {
+      if (factSourceInput.dataset.auto === "true") factSourceInput.value = "";
+      delete factSourceInput.dataset.auto;
+      factSourceInput.readOnly = false;
+      factSourceNote.textContent = "(선택 · 가져온 곳 · 문구 끝에 붙습니다)";
+    }
 
     /**
      * 초안이 있으면 이 단추는 「만들기」가 아니라 「다시 만들기」다. 이름으로 그렇게 말한다.
@@ -2746,7 +2915,10 @@ export function mountContentStudio(root: HTMLElement): void {
       // 사진 없이 주제만 적었을 때, 서버가 그 이름을 이 지역 안에서 찾는다. 없으면 안 찾는다.
       ...(briefRegion() ? { region: briefRegion() } : {}),
       // 담당자가 적어 넣은 사실. 서버가 공식 설명보다 먼저 따르게 한다.
-      ...(fieldValue(data, "knownFacts") ? { knownFacts: fieldValue(data, "knownFacts") } : {}),
+      // ⚠️ 사진을 담았으면 칸이 숨겨져 있으므로 보내지 않는다 — 안 보이는 칸의 옛 값이
+      //    소리 없이 실려 가면, 담당자는 자기가 지운 줄 아는 글이 그대로 쓰인다.
+      ...(selectedPhotos.length === 0 && fieldValue(data, "knownFacts")
+        ? { knownFacts: fieldValue(data, "knownFacts") } : {}),
       ...(selectedPhotos[0] ? {
         sourcePhoto: {
           title: selectedPhotos[0].title,
@@ -2787,7 +2959,13 @@ export function mountContentStudio(root: HTMLElement): void {
       imageSource = cuts[0]?.source;
       video = undefined;
       titleInput.value = draft.title;
-      contentInput.value = withSourceAttribution(draft.content, cuts.map((cut) => cut.source));
+      // ⚠️ 사진을 담았으면 출처 칸이 숨겨져 있으므로 안 붙인다 — 안 보이는 칸의 옛 값이
+      //    소리 없이 실려 가면, 담당자는 자기가 지운 줄 아는 출처가 글에 남는다(knownFacts 와 같은 규칙).
+      contentInput.value = withSourceAttribution(
+        draft.content,
+        cuts.map((cut) => cut.source),
+        selectedPhotos.length === 0 ? factSourceInput.value : undefined,
+      );
       tags = [...draft.hashtags];
       renderTags();
       tagInput.hidden = true;
@@ -2902,6 +3080,10 @@ export function mountContentStudio(root: HTMLElement): void {
    * 컷의 출처 정보는 바꾸지 않아 관광공사 사진의 표기가 편집 뒤에도 유지된다.
    */
   const cardEditor = createFabricCardNewsEditor(cardEditorRoot, {
+    updateGuidePosition: ({ cutIndex, guideId, position }) => {
+      anchors.set(anchorKey(guideId, cutIndex), position);
+      if (phase === "publish") renderPublish();
+    },
     save: async ({ cutIndex, image }) => {
       const target = cuts[cutIndex];
       if (!target) throw new Error("편집할 카드뉴스를 찾을 수 없습니다.");
@@ -2937,7 +3119,7 @@ export function mountContentStudio(root: HTMLElement): void {
         label: channel.name,
         width: channel.size.width,
         height: channel.size.height,
-        anchor: anchorFor(channel.id, index),
+        position: cropPositionFactor(anchorFor(channel.id, index)),
       }] : [])),
     });
   };

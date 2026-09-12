@@ -413,6 +413,19 @@ img, video { max-width: 100%; }
 /* 「직접 입력…」을 고르면 고르는 칸 아래에 서는 글칸. 같은 자리에 이어 붙는 것처럼 보이게 둔다. */
 .field__custom { margin-top: 6px; }
 .field__custom[hidden] { display: none; }
+/* 「확실한 정보」에 남은 자리. 글칸 오른쪽 아래에 붙여 세고 있다는 것만 알린다.
+   가득 차면 --danger 로 바꾼다 — 여기서부터는 더 적어도 안 들어가므로 알려야 한다. */
+.field__count {
+  align-self: flex-end;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--faint);
+}
+/* 안 적었으면 자리도 차지하지 않는다 — .field 의 gap 8px 이 빈 줄만큼 벌어진다. */
+.field__count:empty { display: none; }
+/* 사진에서 저절로 채운 출처. 손댈 수 없다는 것이 보여야 눌러 보고 나서 알지 않는다. */
+.field input[readonly] { color: var(--muted); background: var(--surface-soft); cursor: default; }
+.field__count[data-full="true"] { color: var(--danger); }
 
 .brief-form__divider { margin: 2px 0 0; border-top: 1px dashed var(--line); }
 /* 입력한 글이 외부 AI로 그대로 나간다는 안내. 경고가 아니라 사실을 알리는 자리라
@@ -1531,7 +1544,9 @@ html.native-shell .shortform-panel .edit-block {
 
 .post-card__title { max-width: 39em; margin: 0; font-size: var(--text-body-size); line-height: var(--text-body-leading); font-weight: 700; letter-spacing: -0.02em; word-break: keep-all; }
 .post-card__meta { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
-.post-card__content { max-width: 39em; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* ⚠️ 상세(.post-dialog__content)와 같은 이유로 keep-all 을 더한다. 여기는 3줄로 자르는 자리라
+   낱말이 갈라지면 잘린 끝이 더 어수선해 보인다. 제목(.post-card__title)은 처음부터 keep-all 이었다. */
+.post-card__content { max-width: 39em; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
 /* 자세히 보기와 관심을 한 줄에 둔다. 카드 아래에 붙이는 일은 이 줄이 맡는다(예전에는 __open이 맡았다). */
 .post-card__actions { display: flex; align-items: center; gap: 8px; margin-top: auto; }
 .post-card__open { align-self: flex-start; padding: 7px 13px; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
@@ -1805,36 +1820,37 @@ html.native-shell .shortform-panel .edit-block {
 
 /* ── 상세: 배포 상태 띠 · 정보 표 (95절 · 커밋 ④) ─────────────────
    ⚠️ 피드와 **마이페이지가 같은 모달을 쓴다**(post-feed.ts:282-283). 여기 바꾸면 양쪽이 바뀐다. */
-.post-dialog__deploy {
-  display: flex;
+/* ⚠️ **상자를 통째로 걷었다.** `.post-dialog__deploy`(테두리·바탕) · `-dot`(회색 점) ·
+   `-hint`(안내 문구) 세 규칙은 쓰는 곳이 없어져 함께 지웠다 — 죽은 클래스를 남기지 않는다.
+   이 자리에 남는 것은 두 가지뿐이다: 안 했으면 아래 한 줄, 했으면 `-links` 의 고리. */
+.post-dialog__deploy-state { margin: 0; color: var(--dim); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 700; }
+/* 실제 게시물로 가는 고리. 여럿이면 나란히 선다(인스타 + X 처럼).
+   ⚠️ 밑줄을 평소에도 둔다 — 이 줄에서 유일하게 누를 수 있는 것이라 눌린다는 표시가 필요하다. */
+/* 실제 게시물로 가는 고리 — **성과 화면의 채널 배지와 같은 모양**이다(`.leaderboard-post-dialog__platform`).
+   ⚠️ 같은 것(올라간 채널)을 두 화면이 다르게 그리면 같은 것인 줄 모른다. 값을 맞춰 둔다. */
+.post-dialog__deploy-link {
+  display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  background: var(--surface-soft);
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-leading);
-}
-.post-dialog__deploy[data-deployed="true"] { border-color: var(--accent-soft); background: var(--accent-tint); }
-.post-dialog__deploy-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--faint-mark); }
-.post-dialog__deploy[data-deployed="true"] .post-dialog__deploy-dot { background: var(--accent); }
-.post-dialog__deploy-state { font-weight: 700; color: var(--dim); }
-.post-dialog__deploy[data-deployed="true"] .post-dialog__deploy-state { color: var(--accent-strong); }
-.post-dialog__deploy-hint { color: var(--muted); }
-.post-dialog__deploy-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.post-dialog__deploy-chip {
-  border-radius: var(--radius-sm);
-  padding: 1px 7px;
-  background: var(--paper);
-  color: var(--accent-strong);
+  gap: 4px;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: var(--line);
+  color: var(--ink);
+  font-family: var(--mono);
   font-size: var(--text-eyebrow-size);
-  line-height: 1.7;
-  font-weight: 700;
+  text-decoration: none;
+  transition: filter var(--duration-sm) ease;
 }
-/* 게시 날짜는 오른쪽 끝으로 민다. 칩이 여러 줄이 되어도 같은 줄 끝에 남는다. */
-.post-dialog__deploy-when { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.post-dialog__deploy-link[data-platform="instagram"] { background: var(--sns-instagram-tint); color: var(--sns-instagram); }
+.post-dialog__deploy-link[data-platform="youtube"] { background: var(--sns-youtube-tint); color: var(--sns-youtube); }
+.post-dialog__deploy-link[data-platform="facebook"] { background: var(--sns-facebook-tint); color: var(--sns-facebook); }
+.post-dialog__deploy-link[data-platform="x"] { background: var(--sns-x-tint); color: var(--sns-x); }
+@media (hover: hover) {
+  .post-dialog__deploy-link:hover { filter: brightness(0.94); text-decoration: underline; text-underline-offset: 2px; }
+}
+.post-dialog__deploy-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 배포된 글에는 **배지만 남는다** — 상자도 날짜도 없다. 여럿이면 나란히 선다(인스타 + X 처럼). */
+.post-dialog__deploy-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 
 .post-dialog__info {
   border: 1px solid var(--line);
@@ -2034,7 +2050,18 @@ html.native-shell .shortform-panel .edit-block {
 @media (hover: hover) {
   .post-dialog__close:hover { border-color: var(--accent); color: var(--accent); }
 }
-.post-dialog__content { max-width: 39em; margin: 0; color: var(--muted); font-size: var(--text-body-size); line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* ⚠️ `word-break: keep-all` 이 **빠져 있었다.** 한국어는 기본값이 글자 사이 어디서나 줄을 바꿔
+   「숨 쉬 / 는」·「베 / 틀」·「고 / 대」처럼 낱말 한가운데가 갈라졌다(실측).
+   ⚠️ `overflow-wrap: anywhere` 는 **남긴다.** 둘은 싸우지 않는다 — keep-all 이 낱말을 지키고,
+   그래도 한 줄에 못 들어가는 것(본문 끝에 붙는 출처 주소)만 anywhere 가 쪼갠다.
+   ⚠️ 성과의 `.leaderboard-post-dialog__content` 는 처음부터 keep-all 이었다. 같은 글이
+   피드에서만 깨지고 있었다 — 이제 두 곳이 같다. */
+/* ⚠️ `max-width: 39em` 을 **뗐다.** 39em × 14px = 546px 인데 다이얼로그 안쪽은 616px 이라
+   본문만 70px 짧게 끊기고 오른쪽이 비었다 — 태그줄·정보표는 616px 을 다 쓰는데 본문만 그랬다.
+   ⚠️ 읽는 폭을 재려고 둔 값이지만 여기서는 잴 필요가 없다. 다이얼로그 자체가 680px 에서 멈추므로
+   떼어도 줄이 길어질 수 있는 한계가 616px 이다(한글 14px 기준 한 줄 44자 안팎).
+   ⚠️ 성과의 `.leaderboard-post-dialog__content` 에는 처음부터 이 제한이 없었다 — 이제 두 곳이 같다. */
+.post-dialog__content { margin: 0; color: var(--muted); font-size: var(--text-body-size); line-height: 1.75; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
 .post-dialog__image, .post-dialog__video { display: block; width: 100%; margin: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 /* 자르지 않는다. 아래가 잘리면 오른쪽 아래에 새긴 출처 표기가 함께 사라진다. */
 .post-dialog__image { height: auto; }
@@ -6152,7 +6179,11 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
   /* 줄마다 옅은 선으로 가른다(서랍과 같은 --line-faint). 마지막 줄은 아래에서 뗀다. */
   border-bottom: 1px solid var(--line-faint);
   border-radius: 6px 6px 0 0;
-  padding: 12px 4px;
+  /* ⚠️ 좌우를 4px 에서 12px 로 넓혔다. 활성 칸이 흰 면을 받는데 4px 면 아이콘이 면에 붙는다.
+     ⚠️ **모든 칸에 같이 준다.** 활성 칸에만 주면 화면을 옮길 때마다 아이콘이 8px 씩 튄다.
+     12px 는 아래 `.deck-rail__account`·`.deck-rail__sns` 카드의 안쪽 여백과 같은 값이라
+     레일 안에서 아이콘과 계정 사진의 왼쪽 선이 맞는다. */
+  padding: 12px;
   background: none;
   color: var(--dim);
   font-size: var(--text-body-size);
@@ -6169,14 +6200,21 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
    아이콘은 aria-hidden 인 꾸밈이므로 클릭 표적에서 빼는 것이 맞다 — 11절 함정 (16). */
 .deck-rail__icon { display: block; flex: none; width: 20px; height: 20px; color: var(--dim); pointer-events: none; }
 .deck-rail__link-label { min-width: 0; }
-/* 보라 바탕에서 활성은 흰 면으로 떠오른다. 정지 그림자는 .settings-card 와 같은 값이고
-   호버 그림자가 아니라 2절 규칙 대상이 아니다 — 결정문 44절 (3). */
-/* 활성은 면이 아니라 **글자**로 알린다 — 서랍의 「홈」과 같은 방식이다. */
+/* 보라 바탕에서 활성은 **흰 면으로 떠오른다.**
+   ⚠️ 한동안 「면이 아니라 글자로 알린다」로 두었다가 되돌렸다 — 굵기만으로는 지금 어디인지
+      한눈에 안 들어온다.
+   ⚠️ 값은 같은 레일의 `.deck-rail__sns`·`.deck-rail__account` 와 **맞춘다.** 한 레일 안에서
+      흰 면이 두 가지 모양이면 다른 것인 줄 안다.
+   ⚠️ 테두리는 `border` 가 아니라 **그림자 고리**로 준다. border 를 주면 1px 만큼
+      글자가 밀려 활성일 때만 아이콘이 튄다.
+   ⚠️ 아래 선(`border-bottom`)은 지운다. 흰 면을 가로질러 칸을 자르는 것처럼 보인다. */
 .deck-rail__link--active {
-  background: none;
+  border-bottom-color: transparent;
+  border-radius: var(--radius-lg);
+  background: var(--paper);
   color: var(--ink);
   font-weight: 700;
-  box-shadow: none;
+  box-shadow: 0 0 0 1px var(--line-card), 0 1px 3px var(--card-shadow-soft);
 }
 
 /*
@@ -7399,7 +7437,9 @@ html.native-shell .deck-toast {
   .deck-topbar__menu:hover { border-color: var(--accent-soft); color: var(--accent); }
   .deck-drawer__search:hover { border-color: var(--accent-soft); }
   .deck-rail__sns-manage:hover { color: var(--accent-strong); }
-  .deck-rail__link--active:hover { background: var(--accent-tint); }
+  /* ⚠️ 활성 칸은 흰 면이라 **호버에도 흰 면을 지킨다.** 예전 값(--accent-tint)을 그대로 두면
+     지금 보고 있는 칸에 커서를 얹었을 때 보라로 뒤집혀, 안 누른 칸처럼 보인다. */
+  .deck-rail__link--active:hover { background: var(--paper); color: var(--ink); }
   .deck-rail__account:hover { background: var(--surface-soft); border-color: var(--line-strong); }
   .deck-summary__card:hover { background: var(--surface-soft); }
   .deck-head__period:hover { border-color: var(--accent-soft); }
@@ -7591,6 +7631,30 @@ html.native-shell .deck-toast {
   font-size: var(--text-title-sm-size);
 }
 .card-editor__assetbar { display: flex; align-items: stretch; flex-wrap: wrap; gap: 10px; }
+.card-editor__emoji-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  background: var(--paper);
+}
+.card-editor__emoji {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  background: var(--surface-soft);
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 24px;
+  line-height: 1;
+  transition: border-color var(--duration-sm), background-color var(--duration-sm), transform var(--duration-sm);
+}
 .card-editor__toolgroup {
   display: flex;
   align-items: center;
@@ -7603,9 +7667,20 @@ html.native-shell .deck-toast {
 }
 .card-editor__toolgroup-label { padding-inline: 4px; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); font-weight: 700; letter-spacing: 0.04em; }
 .card-editor__file { display: none; }
+.card-editor__brush-color,
 .card-editor__brush-size { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--text-caption-size); font-weight: 600; }
+.card-editor__brush-color input {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  background: var(--paper);
+}
+.card-editor__brush-color input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .card-editor__brush-size input { width: 88px; accent-color: var(--accent); }
 .card-editor__guide { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--text-caption-size); font-weight: 600; }
+.card-editor__placement { margin: 0; color: var(--accent-strong); font-size: var(--text-caption-size); font-weight: 700; line-height: 1.45; }
 .card-editor__guide select {
   min-height: 42px;
   border: 1px solid var(--line-strong);
@@ -7642,7 +7717,8 @@ html.native-shell .deck-toast {
 .card-editor__control select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-halo); }
 .card-editor__tool { padding: 9px 12px; font-size: var(--text-caption-size); font-weight: 700; }
 .card-editor__assetbar .card-editor__tool { width: auto; }
-.card-editor__tool[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
+.card-editor__tool[aria-pressed="true"],
+.card-editor__tool[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
 .card-editor__tool:disabled,
 .card-editor__control input:disabled,
 .card-editor__control select:disabled { cursor: not-allowed; opacity: 0.55; }
@@ -7679,6 +7755,7 @@ html.native-shell .deck-toast {
 }
 .card-editor__close:focus-visible,
 .card-editor__tool:focus-visible,
+.card-editor__emoji:focus-visible,
 .card-editor__stage:focus-visible,
 .card-editor__cancel:focus-visible,
 .card-editor__save:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -7686,6 +7763,7 @@ html.native-shell .deck-toast {
   .card-editor__close:hover,
   .card-editor__tool:hover:not(:disabled),
   .card-editor__cancel:hover { border-color: var(--accent); color: var(--accent); }
+  .card-editor__emoji:hover { border-color: var(--accent-soft); background: var(--accent-tint); transform: translateY(-1px); }
   .card-editor__save:hover:not(:disabled) { background: var(--accent-strong); }
 }
 @container card-editor (max-width: 660px) {

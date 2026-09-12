@@ -149,6 +149,42 @@ for (const [id, label] of feedChannels) {
   check(studio === label, `${id} — 피드 "${label}" / 스튜디오 "${studio ?? "(없음)"}"`);
 }
 
+console.log("\n6. 「확실한 정보」 글자 수 — 화면과 서버가 같은 길이를 보는가\n");
+/**
+ * ⚠️⚠️ **40절이 말한 둘 중 「검사로 세우는 것」이다.**
+ *
+ * 같은 길이가 두 곳에 있다.
+ *   `src/features/content-studio/content-studio.ts` 의 `KNOWN_FACTS_LIMIT` — 글칸이 막는 길이
+ *   `server/.../providers/copy-schema.ts` 의 `OVERVIEW_LIMIT`              — 프롬프트에서 자르는 길이
+ * 기능 간 직접 import 를 하지 않는 규칙이라 각자 두었다(CHANNEL_LABELS 와 같은 방식).
+ *
+ * ⚠️ **화면 쪽이 더 크면 사고가 난다** — 담당자는 500자를 넘겨 적을 수 있는데 서버가 잘라 버리고,
+ *    잘렸다는 말이 어디에도 안 나온다. 적어 넣은 줄 아는 사실이 AI 에게 안 가는 자리다.
+ *    (작으면 손해는 아니지만 적을 수 있는 자리를 놀리는 것이라 같은 값으로 못 박는다.)
+ * ⚠️ maxlength 도 함께 본다. 상수만 맞고 글칸에 안 걸려 있으면 막는 것이 아무것도 없다.
+ */
+const SCHEMA = fs.readFileSync("server/features/content-studio/providers/copy-schema.ts", "utf8");
+const clientLimit = Number(STUDIO.match(/const KNOWN_FACTS_LIMIT = (\d+);/)?.[1]);
+const serverLimit = Number(SCHEMA.match(/const OVERVIEW_LIMIT = (\d+);/)?.[1]);
+check(Number.isFinite(clientLimit), `화면에서 KNOWN_FACTS_LIMIT 를 읽었다 (${clientLimit})`);
+check(Number.isFinite(serverLimit), `서버에서 OVERVIEW_LIMIT 를 읽었다 (${serverLimit})`);
+check(clientLimit === serverLimit, `두 길이가 같다 — 화면 ${clientLimit} / 서버 ${serverLimit}`);
+check(/maxlength="\$\{KNOWN_FACTS_LIMIT\}"/.test(STUDIO), "글칸 maxlength 가 그 상수를 쓴다 (숫자를 따로 적지 않았다)");
+check(/knownFacts\.slice\(0, OVERVIEW_LIMIT\)/.test(SCHEMA), "서버가 그 상수로 자른다");
+
+console.log("\n7. 자료 출처 — 적은 것이 AI 로 새어 나가지 않는가\n");
+/**
+ * ⚠️⚠️ 출처 칸은 **붙이기만 하는 값**이다. 프롬프트로 보내면 두 가지가 열린다 —
+ *    ① AI 가 그 주소를 열어 본 척 내용을 지어낸다.
+ *    ② 서버가 남의 주소를 부르러 나가는 길(SSRF)이 생긴다.
+ *    그래서 브리프에 실리지 않는 것을 **검사로 못 박는다.** 나중에 무심코 넣으면 여기서 걸린다.
+ */
+const briefBlock = STUDIO.slice(STUDIO.indexOf("brief = {"), STUDIO.indexOf("if (submitButton) submitButton.disabled = true;"));
+check(briefBlock.length > 0, "brief 를 만드는 자리를 찾았다");
+check(!briefBlock.includes("factSource"), "brief 에 factSource 가 실리지 않는다 (AI 로 안 나간다)");
+check(/withSourceAttribution\(\s*\n?\s*draft\.content/.test(STUDIO), "문구를 다 만들면 본문에 출처를 붙인다");
+check(SCHEMA.indexOf("factSource") === -1, "서버 프롬프트에도 factSource 가 없다");
+
 console.log("\n" + (fail === 0 ? "전부 통과" : fail + "건 실패"));
 
 // pnpm verify가 실패 지점에서 멈추도록 종료 코드를 남긴다.
