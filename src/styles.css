@@ -2281,10 +2281,16 @@ html.native-shell .shortform-panel .edit-block {
   .screen:not([hidden]) { opacity: 0; }
 }
 
+/* ⚠️⚠️ **머리 높이.** 예전에는 `.app-nav` 안에 선언했는데 **`:root` 로 올렸다**(110절).
+   그러면 `.app-nav` 와 그 자손만 볼 수 있어, **셸의 다른 자리에서 쓰면 빈값을 받는다.**
+   ⚠️ 실제로 걸렸다 — 스크롤 보초(`#app-nav-sentinel`)를 `#app` 직속에 두니 높이가 **0** 이 됐다.
+   ⚠️ `.app-nav` 에 둔 데 **뜻이 있는지 찾아봤으나 주석에도 이력에도 없었다.** 그래서 올린다.
+   ⚠️ 쓰는 곳 둘(`.app-nav__inner` · `.app-nav__links`)은 자손이라 올려도 그대로 받는다(실측).
+   ⚠️ 좁아지면 58 로 줄고, 상단바 서랍의 top 이 이 값을 따라간다. */
+:root { --app-nav-height: 66px; }
+
 /* 전역 네비게이션. 화면 밖(#app 직속)에 있어 모든 화면에서 그대로 보인다. */
 .app-nav {
-  /* 머리 높이. 좁아지면 58 로 줄고, 서랍의 top 이 이 값을 따라간다. */
-  --app-nav-height: 66px;
   position: sticky;
   top: 0;
   z-index: 30;
@@ -7568,7 +7574,11 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
    늘어나는 동안 글자가 다시 배치되지 않는다. 뷰포트 기준으로 꽉 채워야 해서
    .app-nav의 sticky 기준(absolute) 대신 fixed를 쓴다.
 
-   ⚠️ 서랍의 top 은 머리 높이를 따라간다(--app-nav-height). 박아 두면 폭에 따라 틈이 생긴다. */
+   ⚠️ **상단바 서랍**(`.app-nav__links`)의 top 은 머리 높이를 따라간다(`--app-nav-height`).
+      박아 두면 폭에 따라 틈이 생긴다.
+      ⚠️ 「서랍」이 이 저장소에 **둘**이다 — 여기 상단바 서랍과 워크스페이스 사진첩
+      (`.deck__drawer`). **사진첩 쪽 top 은 이 값을 안 본다**(≤1279 에서 `top: 0`).
+      예전 주석이 「서랍」이라고만 적어 한 번 헷갈렸다(110절). */
 @media (max-width: 1023px) {
   .app-nav__links {
     display: block;
@@ -7662,10 +7672,11 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 }
 
 /* 모바일 ~699 — 머리가 낮아지고 여백이 좁아진다. 서랍 자체는 위 1023 블록이 맡는다.
-   ⚠️ --app-nav-height 를 함께 줄인다. 서랍의 top 이 이 값을 보므로, 안 줄이면
-   머리는 58 인데 서랍은 66 에서 시작해 8px 틈이 남는다. */
+   ⚠️ --app-nav-height 를 함께 줄인다. 상단바 서랍의 top 이 이 값을 보므로, 안 줄이면
+   머리는 58 인데 서랍은 66 에서 시작해 8px 틈이 남는다.
+   ⚠️ 선언 자리를 `:root` 로 함께 옮겼다(110절) — 위 선언과 **같은 자리**여야 한다. */
 @media (max-width: 699px) {
-  .app-nav { --app-nav-height: 58px; }
+  :root { --app-nav-height: 58px; }
   .app-nav__inner { gap: 16px; padding-inline: 20px; }
 }
 
