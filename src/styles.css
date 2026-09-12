@@ -1469,6 +1469,13 @@ html.native-shell .shortform-panel .edit-block {
       화면들이 함께 움직인다. **격자만 고친다.**
    ⚠️ 그래서 **801 에서 레일이 273 을 먹는 것은 그대로다** — 아래 「안 없앤 것」 참조. */
 .post-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-top: 24px; }
+/* 내 피드 ↔ 전체 피드 전환을 포함해, 목록을 다시 그릴 때마다(검색·쪽 넘김·갈래 전환)
+   .feed-results.innerHTML 이 통째로 새 노드를 심는다 — .post-list 는 그때마다 진짜
+   새로 생기는 엘리먼트라 애니메이션이 매번 다시 탄다(deck-drawer-in과 같은 방식). */
+@media (prefers-reduced-motion: no-preference) {
+  .post-list { animation: post-list-in var(--duration-md) ease; }
+}
+@keyframes post-list-in { from { opacity: 0; } to { opacity: 1; } }
 #post-feed-root > .loading, #shortform-root > .loading, #photos-root > .loading { color: var(--muted); font-size: var(--text-caption-size); }
 
 /* 숏폼/사진첩 탭(글 탭과 같은 데이터를 모드만 바꿔 보여줌)은 텍스트 없이 촘촘한 그리드로 본다.
@@ -2228,8 +2235,24 @@ html.native-shell .shortform-panel .edit-block {
 .post-dialog__tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .post-dialog__tag { border-radius: 999px; padding: 5px 11px; background: var(--accent-tint); color: var(--accent-strong); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 600; }
 
-.screen[hidden] { display: none; }
+/* 탭(내비) 전환 — 이전 화면은 [hidden] 이 즉시 걸려 사라지지만, 새 화면은
+   숨김이 풀리는 순간 비쳐 들어온다. opacity 만 쓴다 — transform·filter 는
+   .screen 에 새 containing block 을 만들어 안의 position: fixed 요소
+   (예: ≤1279px 의 .deck__drawer)를 뷰포트가 아니라 .screen 기준으로 옮겨버린다.
+   ⚠️ --duration-home-enter(520ms)가 아니라 --duration-lg(280ms)를 쓴다 — 이 화면은
+   홈 전용이 아니라 모든 도구 화면이 같이 쓰는 자리라 --home- 접두사 토큰과 묶이면
+   안 된다(163행 33절 (1)). 이징도 홈 전용 --ease-home 대신 도구 화면 관례인
+   plain ease를 쓴다. */
+.screen {
+  transition: opacity var(--duration-lg) ease,
+              display var(--duration-lg) allow-discrete;
+}
+.screen[hidden] { display: none; opacity: 0; }
 .screen:focus { outline: none; }
+
+@starting-style {
+  .screen:not([hidden]) { opacity: 0; }
+}
 
 /* 전역 네비게이션. 화면 밖(#app 직속)에 있어 모든 화면에서 그대로 보인다. */
 .app-nav {
@@ -2792,11 +2815,11 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   background: var(--home-glass);
   backdrop-filter: blur(8px);
   font-weight: 600;
-  transition: background var(--duration-md) ease, border-color var(--duration-md) ease;
+  transition: background var(--duration-md) ease, border-color var(--duration-md) ease, transform var(--duration-md) ease;
 }
 @media (hover: hover) {
   .home-hero__cta--primary:hover { transform: translateY(-2px); box-shadow: 0 20px 46px var(--glow-violet-hover); }
-  .home-hero__cta--secondary:hover { background: var(--home-glass-hover); border-color: var(--paper); }
+  .home-hero__cta--secondary:hover { background: var(--home-glass-hover); border-color: var(--paper); transform: translateY(-2px); }
 }
 /* 어두운 사진 위라 보라 링이 묻힌다. 랜딩과 같은 이유로 흰색으로 둔다. */
 .home-hero__cta:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
@@ -5606,7 +5629,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 /* ⚠️ deck 과 같은 값이라야 한다. 「날짜별 채널 추이」는 두 화면에 있는 같은 이름의
    같은 블록이다 — 화면마다 크기가 다르면 같은 데이터가 다르게 보이는 것과 같다. 46절 ③. */
 .leaderboard-connect__head h2 { margin: 0; font-size: var(--text-title-size); line-height: var(--text-title-leading); letter-spacing: -0.025em; }
+.leaderboard-chart__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .leaderboard-chart__tabs { display: flex; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.leaderboard-chart__tab:disabled { cursor: not-allowed; opacity: 0.4; }
 .leaderboard-chart__tab { min-height: 32px; border: 0; border-radius: 999px; padding: 0 14px; background: transparent; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); transition: color var(--duration-sm) ease; }
 .leaderboard-chart__tab[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 600; }
 /* 선택된 탭은 --ink 배경이라 호버 색이 묻힌다. 안 고른 탭에만 건다. */
@@ -5621,6 +5646,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-legend__line[data-platform="youtube"] { border-color: var(--sns-youtube); }
 .leaderboard-legend__line[data-platform="facebook"] { border-color: var(--sns-facebook); }
 .leaderboard-legend__line[data-platform="x"] { border-color: var(--sns-x); }
+/* 종합(전체 채널 합계)선 — data-platform이 없어 기본 --ink 색을 그대로 쓰고, 점선만
+   더해 채널별 실선과 구분한다. */
+.leaderboard-legend__line--total { border-top-style: dashed; }
 .leaderboard-chart__canvas { overflow: hidden; width: 100%; min-height: 260px; }
 .leaderboard-chart__svg { display: block; width: 100%; height: auto; min-height: 260px; }
 .leaderboard-chart__grid line { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
@@ -5638,6 +5666,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-chart__line[data-platform="youtube"], .leaderboard-chart__dot[data-platform="youtube"] { stroke: var(--sns-youtube); }
 .leaderboard-chart__line[data-platform="facebook"], .leaderboard-chart__dot[data-platform="facebook"] { stroke: var(--sns-facebook); }
 .leaderboard-chart__line[data-platform="x"], .leaderboard-chart__dot[data-platform="x"] { stroke: var(--sns-x); }
+.leaderboard-chart__line--total { stroke-dasharray: 6 5; }
 .leaderboard-chart__empty { max-width: 39em; display: grid; place-items: center; min-height: 260px; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); text-align: center; }
 
 .leaderboard-posts { margin-top: 20px; padding: var(--card-pad); }
@@ -7500,6 +7529,8 @@ html.native-shell .deck-toast {
   .deck-drawer__thumb--loading { animation: none; opacity: 0.75; }
   /* 도착 페이드도 끈다 — @starting-style 이 준 시작값이 그대로 최종값이 된다. */
   .deck-summary__card, .deck-chart, .deck-tool, .deck-top__card, .deck-stale { transition: none; }
+  /* 탭 전환 페이드도 끈다 — 숨김이 풀리자마자 최종 상태(opacity: 1)로 바로 놓는다. */
+  .screen { transition: none; }
   .leaderboard-skeleton span { animation: none; }
 }
 
@@ -7595,6 +7626,30 @@ html.native-shell .deck-toast {
   font-size: var(--text-title-sm-size);
 }
 .card-editor__assetbar { display: flex; align-items: stretch; flex-wrap: wrap; gap: 10px; }
+.card-editor__emoji-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  background: var(--paper);
+}
+.card-editor__emoji {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  background: var(--surface-soft);
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 24px;
+  line-height: 1;
+  transition: border-color var(--duration-sm), background-color var(--duration-sm), transform var(--duration-sm);
+}
 .card-editor__toolgroup {
   display: flex;
   align-items: center;
@@ -7607,9 +7662,20 @@ html.native-shell .deck-toast {
 }
 .card-editor__toolgroup-label { padding-inline: 4px; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); font-weight: 700; letter-spacing: 0.04em; }
 .card-editor__file { display: none; }
+.card-editor__brush-color,
 .card-editor__brush-size { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--text-caption-size); font-weight: 600; }
+.card-editor__brush-color input {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  background: var(--paper);
+}
+.card-editor__brush-color input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .card-editor__brush-size input { width: 88px; accent-color: var(--accent); }
 .card-editor__guide { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--text-caption-size); font-weight: 600; }
+.card-editor__placement { margin: 0; color: var(--accent-strong); font-size: var(--text-caption-size); font-weight: 700; line-height: 1.45; }
 .card-editor__guide select {
   min-height: 42px;
   border: 1px solid var(--line-strong);
@@ -7646,7 +7712,8 @@ html.native-shell .deck-toast {
 .card-editor__control select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-halo); }
 .card-editor__tool { padding: 9px 12px; font-size: var(--text-caption-size); font-weight: 700; }
 .card-editor__assetbar .card-editor__tool { width: auto; }
-.card-editor__tool[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
+.card-editor__tool[aria-pressed="true"],
+.card-editor__tool[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
 .card-editor__tool:disabled,
 .card-editor__control input:disabled,
 .card-editor__control select:disabled { cursor: not-allowed; opacity: 0.55; }
@@ -7683,6 +7750,7 @@ html.native-shell .deck-toast {
 }
 .card-editor__close:focus-visible,
 .card-editor__tool:focus-visible,
+.card-editor__emoji:focus-visible,
 .card-editor__stage:focus-visible,
 .card-editor__cancel:focus-visible,
 .card-editor__save:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -7690,6 +7758,7 @@ html.native-shell .deck-toast {
   .card-editor__close:hover,
   .card-editor__tool:hover:not(:disabled),
   .card-editor__cancel:hover { border-color: var(--accent); color: var(--accent); }
+  .card-editor__emoji:hover { border-color: var(--accent-soft); background: var(--accent-tint); transform: translateY(-1px); }
   .card-editor__save:hover:not(:disabled) { background: var(--accent-strong); }
 }
 @container card-editor (max-width: 660px) {
@@ -8334,7 +8403,9 @@ html.native-shell .deck-toast {
   .leaderboard-summary__note { max-width: 120px; }
   .leaderboard-chart { padding: 20px 16px 8px; }
   .leaderboard-chart__head { align-items: stretch; flex-direction: column; }
+  .leaderboard-chart__controls { flex-direction: column; align-items: stretch; }
   .leaderboard-chart__tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .leaderboard-chart__tabs--view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .leaderboard-chart__tab { padding: 0 8px; }
   .leaderboard-chart__canvas { overflow-x: auto; }
   .leaderboard-chart__svg { width: 720px; max-width: none; }

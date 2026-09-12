@@ -10,13 +10,19 @@ export type CardNewsEditorOpenInput = {
     label: string;
     width: number;
     height: number;
-    anchor: "start" | "center" | "end";
+    position: number;
   }>;
 };
 
 export type CardNewsEditorSaveInput = {
   cutIndex: number;
   image: string;
+};
+
+export type CardNewsEditorCropChangeInput = {
+  cutIndex: number;
+  guideId: string;
+  position: number;
 };
 
 export type CardNewsEditorController = {
