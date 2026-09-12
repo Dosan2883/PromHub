@@ -1,6 +1,5 @@
+// ⚠️ beginSocialConnection · disconnectSocialAccount 는 social-accounts-panel.ts 로 옮겼다.
 import {
-  beginSocialConnection,
-  disconnectSocialAccount,
   fetchLeaderboard,
   fetchLeaderboardPost,
 } from "./leaderboard-api";
@@ -30,6 +29,8 @@ import {
 // 쪽 넘김은 사진첩(관광 데이터)과 함께 쓰는 한 벌에서 온다(40절).
 import { PAGE_WINDOW, clampPageInput, pageWindowStart, pagerMarkup } from "../pager/pager";
 import { bindPostDialog, closePostDialog, openPostDialog } from "./post-dialog";
+// 계정 목록과 그 누름 처리는 마이페이지와 **한 벌을 나눠 쓴다**(social-accounts-panel.ts).
+import { bindSocialAccountActions, socialAccountsMarkup, socialAccountsNotice } from "./social-accounts-panel";
 
 function escapeHtml(value: string): string {
   const element = document.createElement("span");
@@ -57,19 +58,6 @@ function socialAccounts(value: unknown): SocialAccount[] | undefined {
 
 function platformMark(platform: SocialPlatform): string {
   return `<span class="leaderboard-platform__mark" data-platform="${escapeHtml(platform)}" aria-hidden="true">${escapeHtml(PLATFORM_MARKS[platform])}</span>`;
-}
-
-function accountStrip(accounts: SocialAccount[]): string {
-  return accounts.map((account) => `
-          <span class="leaderboard-account" data-connected="${account.connected}">
-            ${platformMark(account.platform)}
-            <span class="leaderboard-account__copy">
-              <span class="leaderboard-account__name">${escapeHtml(account.name)}</span>
-              <span class="leaderboard-account__state">${account.connected
-                ? escapeHtml(account.handle)
-                : account.configured ? "연결 안 됨" : "설정 필요"}</span>
-            </span>
-          </span>`).join("");
 }
 
 /*
@@ -355,7 +343,6 @@ function postsSection(posts: DeployedPostMetric[], view: PostsView): string {
 }
 
 function accountDialog(accounts: SocialAccount[]): string {
-  const configuredCount = accounts.filter((account) => account.configured).length;
   return `
     <dialog class="leaderboard-connect">
       <div class="leaderboard-connect__body">
@@ -363,21 +350,8 @@ function accountDialog(accounts: SocialAccount[]): string {
           <div><h2>SNS 계정 관리</h2></div>
           <button class="leaderboard-connect__close" type="button" data-action="close-accounts" aria-label="닫기">✕</button>
         </header>
-        <p class="leaderboard-connect__notice">${configuredCount > 0
-          ? "연결을 누르면 각 SNS의 공식 로그인·동의 화면으로 이동합니다. 액세스 토큰은 암호화되어 서버에만 저장됩니다."
-          : "서버에 SNS OAuth 환경변수를 설정하면 실제 계정을 연결할 수 있습니다. 필요한 값은 프로젝트 README를 확인해 주세요."}</p>
-        <div class="leaderboard-connect__list">${accounts.map((account) => `
-          <article class="leaderboard-connect__account" data-connected="${account.connected}" data-configured="${account.configured}">
-            ${platformMark(account.platform)}
-            <span class="leaderboard-connect__identity">
-              <strong>${escapeHtml(account.name)}</strong>
-              <span>${account.connected
-                ? escapeHtml(account.handle)
-                : escapeHtml(account.statusMessage ?? (account.configured ? "연결된 계정 없음" : "서버 설정 필요"))}</span>
-            </span>
-            <button type="button" data-account-platform="${escapeHtml(account.platform)}" data-account-action="${account.connected ? "disconnect" : "connect"}"${account.configured ? "" : " disabled"}>${account.connected ? "연결 해제" : account.configured ? "연결" : "설정 필요"}</button>
-          </article>`).join("")}
-        </div>
+        <p class="leaderboard-connect__notice">${escapeHtml(socialAccountsNotice(accounts))}</p>
+        ${socialAccountsMarkup(accounts)}
       </div>
     </dialog>`;
 }
@@ -408,14 +382,9 @@ function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: Leaderb
         <span>${data.source === "live"
           ? connected.size > 0
             ? "<strong>실제 SNS 계정 데이터를 표시하고 있습니다.</strong> 새로고침하면 각 플랫폼에서 최신 성과를 다시 가져옵니다."
-            : "<strong>연결된 SNS 계정이 없습니다.</strong> 계정 관리에서 실제 계정을 연결하면 성과가 표시됩니다."
+            : "<strong>연결된 SNS 계정이 없습니다.</strong> 마이페이지의 「SNS 연결」에서 계정을 이으면 성과가 표시됩니다."
           : "<strong>예시 데이터로 보는 화면입니다.</strong> 실제 계정 연동 전에도 그래프와 게시물 성과 흐름을 확인할 수 있습니다."}</span>
       </aside>
-
-      <section class="leaderboard-accounts" aria-label="SNS 연결 계정">
-        <div class="leaderboard-accounts__list">${accountStrip(data.accounts)}</div>
-        <button class="leaderboard-accounts__manage" type="button" data-action="manage-accounts">계정 관리</button>
-      </section>
 
       <section class="leaderboard-summary" aria-label="성과 요약">${summaryCards(data, visibleTrends)}
       </section>
@@ -545,35 +514,15 @@ export function mountLeaderboard(root: HTMLElement): void {
         return;
       }
 
-      const accountButton = target.closest<HTMLButtonElement>("[data-account-platform]");
-      const platform = accountButton?.dataset.accountPlatform;
-      if (!accountButton || (platform !== "instagram" && platform !== "youtube" && platform !== "facebook" && platform !== "x")) return;
-      const action = accountButton.dataset.accountAction;
-      if (action !== "connect" && action !== "disconnect") return;
-      accountButton.disabled = true;
-      void (async () => {
-        try {
-          if (action === "disconnect") {
-            await disconnectSocialAccount(platform);
-            closeAccountDialog();
-            accountDialogPending = true;
-            data = undefined;
-            window.dispatchEvent(new CustomEvent("promhub:social-accounts-changed"));
-            return;
-          }
-          const authorizationUrl = new URL(await beginSocialConnection(platform));
-          if (authorizationUrl.protocol !== "https:") throw new Error("SNS 인증 주소가 안전하지 않습니다.");
-          window.dispatchEvent(new CustomEvent("promhub:social-oauth-starting", {
-            detail: { returnScreen: document.documentElement.dataset.screen },
-          }));
-          window.location.assign(authorizationUrl.href);
-        } catch (error) {
-          window.dispatchEvent(new CustomEvent("promhub:notice", {
-            detail: { message: error instanceof Error ? error.message : "SNS 연결을 처리하지 못했습니다." },
-          }));
-          if (accountButton.isConnected) accountButton.disabled = false;
-        }
-      })();
+    });
+    /**
+     * 연결·해제는 **마이페이지와 한 벌을 나눠 쓴다**(social-accounts-panel.ts).
+     * ⚠️ 해제한 뒤에는 이 창을 닫고 새 목록을 기다린다 — 끊긴 계정이 그대로 보이면 안 된다.
+     */
+    bindSocialAccountActions(dialog, () => {
+      closeAccountDialog();
+      accountDialogPending = true;
+      data = undefined;
     });
     dialog.addEventListener("close", () => {
       dialog.remove();
@@ -741,7 +690,6 @@ export function mountLeaderboard(root: HTMLElement): void {
 
     const action = target.closest<HTMLElement>("[data-action]")?.dataset.action;
     if (action === "refresh") void load();
-    if (action === "manage-accounts") openAccountDialog(data?.accounts);
   });
 
   window.addEventListener("promhub:post-published", () => void load());
@@ -750,11 +698,34 @@ export function mountLeaderboard(root: HTMLElement): void {
     const candidate = (event as CustomEvent<{ accounts?: unknown }>).detail?.accounts;
     const accounts = socialAccounts(candidate);
     openAccountDialog(accounts);
-    // 성과 화면의 직전 요청이 실패한 뒤 다시 누른 경우에는 이 화면이 재시도를 맡는다.
-    // 이미 요청 중이면 그 결과 이벤트를 기다려 중복 호출하지 않는다.
-    if (!accounts && !data && !controller && document.documentElement.dataset.screen === "dashboard") {
+    /**
+     * 계정 목록을 못 받은 채로 열렸으면 이 화면이 받아 온다.
+     * 이미 요청 중이면 그 결과 이벤트를 기다려 중복 호출하지 않는다.
+     *
+     * ⚠️ 예전에는 **성과 화면일 때만** 받아 왔다. 마이페이지의 「SNS 연결」 탭이
+     *    같은 창을 열게 되면서(my-page.ts), 거기서 열면 목록이 영영 안 채워졌다 —
+     *    그쪽은 계정을 받아 오는 길이 없어 이 창에 맡긴다.
+     */
+    const screen = document.documentElement.dataset.screen;
+    if (!accounts && !data && !controller && (screen === "dashboard" || screen === "my-page")) {
       void load();
     }
+  });
+  /**
+   * 마이페이지의 「SNS 연결」 탭이 목록을 부탁한다.
+   *
+   * ⚠️ 계정만 주는 서버 자리가 없어 이 화면이 받는 묶음 안에 들어 있다. 그래서 저쪽이
+   *    직접 못 받고 여기에 맡긴다 — 받으면 `promhub:social-accounts-loaded` 로 함께 알린다.
+   * ⚠️ 이미 받아 둔 것이 있으면 다시 부르지 않고 그것을 그대로 알린다.
+   */
+  window.addEventListener("promhub:social-accounts-request", () => {
+    if (data) {
+      window.dispatchEvent(new CustomEvent("promhub:social-accounts-loaded", {
+        detail: { accounts: data.accounts, source: "leaderboard" },
+      }));
+      return;
+    }
+    if (!controller) void load();
   });
   window.addEventListener("promhub:social-accounts-loaded", (event) => {
     if (!accountDialogPending) return;

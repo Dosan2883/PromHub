@@ -25,7 +25,7 @@ import {
 // 고른 모델의 저장·무효화는 공용 모듈이 맡는다 — 작업 홈도 같은 규칙을 써야 하기
 // 때문이다. feature 간 직접 import 금지의 예외이고 AGENTS.md 에 적어 뒀다.
 import { dropKeyScopedModel, loadStoredModel, pickStoredModel, storeModel } from "../model-catalog/model-store";
-import type { ModelOption, ModelSlot, StoredModel } from "../model-catalog/types";
+import type { ModelSlot, StoredModel } from "../model-catalog/types";
 import { videoReadiness } from "./video-readiness";
 import type {
   CardNewsProvider,
@@ -449,6 +449,19 @@ function isCardNewsProvider(value: string): value is CardNewsProvider {
 const storedKeySlots = new Map<StoredApiKeySlot, { provider: string; hint: string }>();
 
 /**
+ * 맡긴 키가 바뀌었다고 알린다 — 마이페이지의 「AI 키」 탭이 받아 다시 읽는다.
+ *
+ * ⚠️ **양쪽이 같은 자리를 고친다.** 저쪽에서 바꾸면 이 화면이 받고, 이 화면에서 바꾸면
+ *    저쪽이 받는다. `source` 를 실어 **제가 보낸 것은 안 받는다** — 안 그러면 바꿀 때마다
+ *    쓸데없이 한 번 더 받아 온다.
+ * ⚠️ 모듈 수준에 둔다. 키를 맡기는 자리가 mount 안팎에 걸쳐 있다(runModelLookup 은 밖이다).
+ */
+function announceKeyChange(): void {
+  window.dispatchEvent(new CustomEvent("promhub:api-keys-changed", { detail: { source: "studio" } }));
+}
+
+
+/**
  * 브라우저에 남아 있던 옛 키를 전부 지운다.
  *
  * ⚠️ API 키는 이제 세 자리 모두 계정마다 서버가 맡는다(api-key-store.ts). 예전에는 여기 두었는데,
@@ -534,6 +547,7 @@ async function runModelLookup(
       try {
         await storeApiKeyOnServer(scope, result.provider, apiKey);
         storedKeySlots.set(scope, { provider: result.provider, hint: apiKey.slice(-4) });
+        announceKeyChange();
       } catch {
         setStatus(status, `${providerName} 키 확인됨 · 이 브라우저에서만 쓰입니다(로그인하면 계정에 저장됩니다)`, "success");
       }
@@ -2239,7 +2253,6 @@ export function mountContentStudio(root: HTMLElement): void {
    * ⚠️ 키로 받은 목록이 있으면 **그 칸만** 그것을 싣는다. 전에는 서버 목록만 실어서,
    * 키를 넣은 사람의 작업 홈 시트가 1개만 보이고 ✓ 도 아무 데도 안 떴다(실측).
    */
-  let modelOptionsReady = false;
   /**
    * 내 API 키로 받은 목록. 슬롯마다 따로 둔다 — 문구에만 키를 넣은 상태가 실제로 있다.
    *
@@ -2250,24 +2263,6 @@ export function mountContentStudio(root: HTMLElement): void {
    * 그대로 유효하고 `<select>` 옵션도 그대로다. 여기만 지우면 스튜디오는 55개를 보는데
    * 작업 홈은 서버 목록을 보게 되어 둘이 어긋난다.
    */
-  let keyCopyOptions: ModelOption[] | undefined;
-  let keyCardOptions: ModelOption[] | undefined;
-  const broadcastModelOptions = (): void => {
-    const options = (list: ProviderStatus[]) =>
-      list.map((item) => ({ id: item.id, provider: item.provider, model: item.model }));
-    window.dispatchEvent(new CustomEvent("promhub:model-options", {
-      detail: {
-        copy: keyCopyOptions ?? options(serverCopyOptions),
-        cardNews: keyCardOptions ?? options(serverCardOptions),
-        ready: modelOptionsReady,
-        // ⚠️ 담아 두지 않고 여기서 파생시킨다. 따로 두면 목록과 어긋날 틈이 생기고,
-        //    「어느 쪽이 참인가」가 방송 경로마다 달라진다.
-        keyed: { copy: Boolean(keyCopyOptions), cardNews: Boolean(keyCardOptions) },
-      },
-    }));
-  };
-  // ⚠️ 마운트 때 동기로 단다. 요청이 동기로 오므로 늦게 달면 첫 요청을 놓친다.
-  window.addEventListener("promhub:model-options-request", broadcastModelOptions);
 
   /**
    * 작업 홈에서 모델을 바꾸면 떠 있는 `<select>` 도 따라온다.
@@ -2292,7 +2287,22 @@ export function mountContentStudio(root: HTMLElement): void {
     const keyInput = slot === "copy" ? apiKeyInput : cardApiKeyInput;
     const saved = loadStoredModel(slot);
     if (!saved || select.value === saved.model) return;
-    applyStoredModel(select, slot, keyInput.value.trim() ? "key" : "server");
+    /**
+     * ⚠️⚠️ **맡겨 둔 키도 「key」다.** 예전에는 입력칸에 글자가 있는지로만 갈랐는데,
+     *    맡긴 키는 **서버에 있어 입력칸이 비어 있다.** 그래서 마이페이지에서 고른
+     *    `scope: "key"` 저장값이 여기서 「server」로 판정돼 **버려졌다** —
+     *    마이페이지에서 모델을 바꿔도 이 화면은 옛 모델을 그대로 보였다(실측).
+     *    위쪽 `useStored`(`!apiKey && storedKeySlots.has(scope)`)와 같은 기준으로 맞춘다.
+     */
+    const keyed = Boolean(keyInput.value.trim()) || storedKeySlots.has(slot);
+    /**
+     * ⚠️⚠️ **아직 그 목록이 아니면 손대지 않는다.** `applyStoredModel` 은 목록에 없는
+     *    저장값을 **버린다**(52절 (4) 규칙 ①). 이 화면이 키 목록을 아직 못 받았을 때
+     *    알림이 오면 마이페이지에서 방금 고른 것이 그 자리에서 지워진다.
+     *    버리지 말고 넘긴다 — 목록을 받고 나면 `checkCopyModels` 가 같은 값을 다시 세운다.
+     */
+    if (![...select.options].some((option) => option.value === saved.model)) return;
+    applyStoredModel(select, slot, keyed ? "key" : "server");
   });
 
   const applyStudioConfig = (config: StudioConfig): void => {
@@ -2325,8 +2335,6 @@ export function mountContentStudio(root: HTMLElement): void {
       : "서버 API 키 설정 필요";
     videoButton.disabled = !shotstackImageUrl
       || (!videoApiKeyInput.value.trim() && !storedKeySlots.has("shortForm") && !serverVideoReady);
-    modelOptionsReady = true;
-    broadcastModelOptions();
   };
 
   const checkCopyModels = async (): Promise<boolean> => {
@@ -2356,9 +2364,6 @@ export function mountContentStudio(root: HTMLElement): void {
       //    `promhub:model-changed` 가 나가는데, 그때 이미 새 목록이 서 있어야 한다.
       // ⚠️ `<select>` 에서 꺼낸다 — runModelLookup 이 방금 채운 것이고 그것이 이 칸이
       //    실제로 쓸 수 있는 목록이다. 라벨은 받는 쪽이 자기 규칙으로 만든다(25절).
-      keyCopyOptions = [...modelSelect.options].map((option) => ({
-        id: resolved.provider, provider: resolved.provider, model: option.value,
-      }));
       // 목록을 새로 받았다. 지난번에 고른 모델이 아직 있으면 그것으로, 없으면 받은 것으로.
       const restored = applyStoredModel(modelSelect, "copy", "key");
       copyModel = restored ? restored.model : resolved.model;
@@ -2372,7 +2377,6 @@ export function mountContentStudio(root: HTMLElement): void {
       //    안 돌고, 시트가 top layer 에 그대로 남는다. 실측에서 그때 스튜디오는 55개인데
       //    시트는 1개를 계속 보여줬다. 그 자리를 이 한 줄이 덮는다.
       //    ⚠️ 시트가 닫혀 있으면 받는 쪽이 `sheet.open` 검사로 되돌아가 아무 일도 없다.
-      broadcastModelOptions();
     }
     return Boolean(resolved);
   };
@@ -2421,7 +2425,6 @@ export function mountContentStudio(root: HTMLElement): void {
     if (!apiKey && !storedKeySlots.has("copy")) {
       // ⚠️ 목록과 **같은 자리에서** 지운다. 불변식이 「키가 있다 ⇔ 키 목록이 있다」라
       //    이 둘이 떨어지면 어느 쪽이 참인지가 흐려진다 — 43절 (0)·52절 (6) 과 같은 이유.
-      keyCopyOptions = undefined;
       // 키로 고른 모델은 키가 없으면 쓸 수 없다. 두면 작업 홈 부제가 못 쓰는 모델을 가리킨다.
       dropKeyScopedModel("copy");
     }
@@ -2456,9 +2459,6 @@ export function mountContentStudio(root: HTMLElement): void {
     cardModel = resolved?.model;
     if (resolved) {
       // ⚠️ 위 문구 칸과 같은 이유로 먼저 담는다.
-      keyCardOptions = [...cardModelSelect.options].map((option) => ({
-        id: resolved.provider, provider: resolved.provider, model: option.value,
-      }));
       const restored = applyStoredModel(cardModelSelect, "cardNews", "key");
       cardModel = restored ? restored.model : resolved.model;
       storeModel("cardNews", { scope: "key", provider: resolved.provider, model: cardModel });
@@ -2466,7 +2466,6 @@ export function mountContentStudio(root: HTMLElement): void {
       const modelLabel = cardModelSelect.options[cardModelSelect.selectedIndex]?.textContent ?? cardModel;
       cardSlotModelDetail.textContent = `${providerName} · ${modelLabel}`;
       // ⚠️ 위 문구 칸과 같은 이유다.
-      broadcastModelOptions();
     }
     return Boolean(resolved);
   };
@@ -2485,7 +2484,6 @@ export function mountContentStudio(root: HTMLElement): void {
     const apiKey = cardApiKeyInput.value.trim();
     // ⚠️ 맡긴 키는 칸을 비워도 안 지운다 — 위 문구 칸과 같은 이유다.
     if (!apiKey && !storedKeySlots.has("cardNews")) {
-      keyCardOptions = undefined;
       dropKeyScopedModel("cardNews");
     }
     cardProvider = undefined;
@@ -2623,6 +2621,27 @@ export function mountContentStudio(root: HTMLElement): void {
     setStatus(status, `모델을 '${modelLabel}'로 바꿨습니다.`, "success");
   };
 
+  /**
+   * 한 자리를 **서버 기본 키 쓰는 상태로** 되돌린다.
+   *
+   * ⚠️ 「맡긴 키 지우기」와 `applyStoredApiKeys` 가 **같은 정리를 해야 한다.** 한쪽만 하면
+   *    저쪽 경로로 지웠을 때 옛 모델 목록과 상태 줄이 남는다 — 실제로 그랬다.
+   */
+  const resetSlotToServer = (slot: StoredApiKeySlot, message: string): void => {
+    paintStoredKey(slot);
+    if (slot === "shortForm") {
+      videoApiKeyInput.value = "";
+      setStatus(videoKeyStatus, `${message} 서버 키가 있으면 그것을 씁니다.`);
+      videoButton.disabled = !shotstackImageUrl && !serverVideoReady;
+      return;
+    }
+    dropKeyScopedModel(slot);
+    (slot === "copy" ? apiKeyInput : cardApiKeyInput).value = "";
+    if (slot === "copy") showServerCopyOptions();
+    else showServerCardOptions();
+    setStatus(slot === "copy" ? modelStatus : cardModelStatus, `${message} 서버 기본 모델을 씁니다.`);
+  };
+
   const applyStoredApiKeys = async (): Promise<void> => {
     forgetBrowserApiKeys();
     let stored: Awaited<ReturnType<typeof fetchStoredApiKeys>>;
@@ -2637,12 +2656,19 @@ export function mountContentStudio(root: HTMLElement): void {
        */
       stored = [];
     }
+    /**
+     * ⚠️⚠️ **있다가 없어진 자리는 화면까지 되돌린다.** 예전에는 `paintStoredKey` 로 줄만
+     *    지웠는데, 그러면 **모델 목록과 상태 줄이 그대로 남았다** — 마이페이지에서 키를
+     *    지우고 와도 「Gemini · 맡겨 둔 키 · 모델 18개」가 계속 떠 있었다(실측).
+     *    「맡긴 키 지우기」 단추가 하던 정리를 같은 함수로 나눠 쓴다.
+     */
+    const had = new Set(storedKeySlots.keys());
     storedKeySlots.clear();
     for (const item of stored) storedKeySlots.set(item.slot, item);
 
-    // 맡긴 것이 없어진 자리는 줄을 지운다 — 계정을 바꾸면 앞사람 것이 남아 보이면 안 된다.
     for (const slot of ["copy", "cardNews", "shortForm"] as const) {
-      paintStoredKey(slot);
+      if (had.has(slot) && !storedKeySlots.has(slot)) resetSlotToServer(slot, "맡긴 키가 없어졌습니다.");
+      else paintStoredKey(slot);
     }
     for (const item of stored) {
       // 숏폼은 모델을 고르는 자리가 아니라 확인할 것이 없다 — 맡겨 둔 사실만 알린다.
@@ -2689,6 +2715,7 @@ export function mountContentStudio(root: HTMLElement): void {
     void storeApiKeyOnServer(slot, provider ?? "auto", apiKey)
       .then((summary) => {
         storedKeySlots.set(slot, summary);
+        announceKeyChange();
         // 맡겼으면 칸을 비운다 — 화면에 남겨 두면 다음 사람이 그대로 본다.
         input.value = "";
         paintStoredKey(slot);
@@ -2706,77 +2733,25 @@ export function mountContentStudio(root: HTMLElement): void {
     if (slot !== "copy" && slot !== "cardNews" && slot !== "shortForm") return;
     void deleteStoredApiKey(slot).then(() => {
       storedKeySlots.delete(slot);
-      paintStoredKey(slot);
-      if (slot === "shortForm") {
-        videoApiKeyInput.value = "";
-        setStatus(videoKeyStatus, "맡긴 키를 지웠습니다. 서버 키가 있으면 그것을 씁니다.");
-        videoButton.disabled = !shotstackImageUrl && !serverVideoReady;
-      } else if (slot === "copy") {
-        keyCopyOptions = undefined;
-        dropKeyScopedModel("copy");
-        apiKeyInput.value = "";
-        showServerCopyOptions();
-        setStatus(modelStatus, "맡긴 키를 지웠습니다. 서버 기본 모델을 씁니다.");
-      } else {
-        keyCardOptions = undefined;
-        dropKeyScopedModel("cardNews");
-        cardApiKeyInput.value = "";
-        showServerCardOptions();
-        setStatus(cardModelStatus, "맡긴 키를 지웠습니다. 서버 기본 모델을 씁니다.");
-      }
+      announceKeyChange();
+      resetSlotToServer(slot, "맡긴 키를 지웠습니다.");
     });
   });
 
   void applyStoredApiKeys();
   // 로그인·로그아웃하면 맡겨 둔 키가 달라진다. 앞사람 키가 남아 보이지 않도록 다시 맞춘다.
   window.addEventListener("promhub:auth-changed", () => { void applyStoredApiKeys(); });
-
   /**
-   * 작업 홈 시트에서 친 키로 이 화면의 조회를 그대로 돌린다.
-   *
-   * ⚠️ **왜 저쪽이 직접 조회하지 않나** — 43절 (0)의 「성공했을 때만 저장」과 52절 (4)의
-   * 무효화가 두 벌이 되고, 무엇보다 이 화면이 키가 들어온 줄 몰라 서버 목록을 계속 보여
-   * 두 화면이 갈린다. ④-2 에서 실측한 것과 같은 병이다.
-   *
-   * ⚠️ **화면으로 좁히지 않는다.** 작업 홈에서 오는 요청이라 이 화면이 떠 있든 아니든 처리해야 한다.
-   *
-   * ⚠️ `input` 이벤트를 흉내내지 않는다. 그쪽은 「키를 비웠다」를 다루는 자리이고 여기는
-   * 값이 있는 경우다. 부르면 부제가 「개인 API 키 모델 확인 필요」로 잠깐 튄다.
-   *
-   * ⚠️ 실패해도 무엇 하나 저장되지 않으므로(`runModelLookup` 의 `catch`) 알릴 길이
-   * 이 응답뿐이다. 없으면 저쪽 시트가 「확인하고 있습니다…」에서 영영 멈춘다.
-   * 문구는 이 화면의 상태 줄에서 그대로 읽는다 — 두 벌로 만들지 않는다(2절).
+   * ⚠️ 마이페이지의 「AI 키」 탭에서도 같은 자리에 맡기고 지운다(my-page.ts).
+   *    이 화면은 시작할 때 한 번 그려지고 숨었다 보였다 할 뿐이라, 알려 주지 않으면
+   *    저쪽에서 지운 키가 여기서는 계속 「맡겨 둠」으로 남는다.
    */
-  window.addEventListener("promhub:model-key-submit", (event) => {
-    const { slot, apiKey } = (event as CustomEvent<{ slot?: unknown; apiKey?: unknown }>).detail ?? {};
-    if (slot !== "copy" && slot !== "cardNews") return;
-    if (typeof apiKey !== "string" || !apiKey.trim()) return;
-    const input = slot === "copy" ? apiKeyInput : cardApiKeyInput;
-    const status = slot === "copy" ? modelStatus : cardModelStatus;
-    input.value = apiKey.trim();
-    void (slot === "copy" ? checkCopyModels() : checkCardModels()).then((ok) => {
-      window.dispatchEvent(new CustomEvent("promhub:model-key-result", {
-        detail: { slot, ok, message: ok ? "" : status.textContent ?? "" },
-      }));
-    });
+  window.addEventListener("promhub:api-keys-changed", (event) => {
+    if ((event as CustomEvent<{ source?: string }>).detail?.source === "studio") return;
+    void applyStoredApiKeys();
   });
 
-  /**
-   * 작업 홈 AI 카드를 눌러 왔을 때 그 픽커로 데려간다.
-   *
-   * ⚠️ 픽커는 스튜디오 위쪽이 아니다 — 실측 top 이 1440 에서 983(첫 화면에 걸침),
-   * **800 에서 1681 · 520 에서 2021** 이라 좁은 폭에서는 안 보인다. 52절.
-   * ⚠️ 펴지는 않는다. 만들러 온 사람에게까지 열려 있게 된다.
-   */
-  window.addEventListener("promhub:studio-model-slot", () => {
-    const target = root.querySelector<HTMLElement>(".studio-models");
-    if (!target) return;
-    const 조용히 = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // 화면이 실제로 그려진 뒤에 옮긴다 — 이동 직후에는 아직 높이가 안 잡힌다.
-    window.requestAnimationFrame(() => {
-      target.scrollIntoView({ block: "start", behavior: 조용히 ? "auto" : "smooth" });
-    });
-  });
+
 
   /**
    * ⚠️ 맡겨 둔 키를 입력칸에 되돌려 놓지 않는다. 예전에는 그렇게 했는데, 그러면 키가
@@ -2798,6 +2773,7 @@ export function mountContentStudio(root: HTMLElement): void {
     void storeApiKeyOnServer("shortForm", videoProviderSelect.value, apiKey)
       .then((summary) => {
         storedKeySlots.set("shortForm", summary);
+        announceKeyChange();
         // 맡겼으면 칸을 비운다 — 화면에 남겨 두면 다음 사람이 그대로 본다.
         videoApiKeyInput.value = "";
         paintStoredKey("shortForm");
@@ -2820,8 +2796,6 @@ export function mountContentStudio(root: HTMLElement): void {
       }
       videoSlotModelDetail.textContent = "서버 AI 확인 실패";
       // ⚠️ 실패도 알린다. 안 알리면 작업 홈 시트가 「불러오는 중」에서 안 벗어난다.
-      modelOptionsReady = true;
-      broadcastModelOptions();
     });
 
   /** 앱 전용 스와이프 위저드 화면 전환. 웹에서는 버튼 자체가 숨겨져 있다. */

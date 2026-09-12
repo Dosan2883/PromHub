@@ -185,6 +185,102 @@ check(!briefBlock.includes("factSource"), "brief 에 factSource 가 실리지 �
 check(/withSourceAttribution\(\s*\n?\s*draft\.content/.test(STUDIO), "문구를 다 만들면 본문에 출처를 붙인다");
 check(SCHEMA.indexOf("factSource") === -1, "서버 프롬프트에도 factSource 가 없다");
 
+console.log("\n8. AI 제공자 — 스튜디오와 마이페이지가 같은 것을 고르게 하는가\n");
+/**
+ * ⚠️⚠️ **40절이 말한 둘 중 「검사로 세우는 것」이다.**
+ *
+ * 같은 자리(`/api/content-studio/keys`)에 키를 맡기는 화면이 **둘**이 되었다.
+ *   `content-studio.ts` 의 `PROVIDER_LABELS`(문구) · `CARD_PROVIDER_LABELS`(카드뉴스)
+ *   `my-page.ts` 의 `KEY_SLOTS[].providers`
+ * 기능 간 직접 import 를 하지 않는 규칙이라 각자 두었다(CHANNEL_LABELS 와 같은 방식).
+ *
+ * ⚠️ **한쪽에만 제공자가 있으면 사고가 난다** — 스튜디오에서 맡긴 키를 마이페이지가
+ *    이름도 못 붙여 제공자 id 를 날것으로 보여 주고, 반대로 마이페이지에서 맡긴 것을
+ *    스튜디오가 모르는 제공자로 친다.
+ */
+const MYPAGE = fs.readFileSync("src/features/my-page/my-page.ts", "utf8");
+const PANEL = fs.readFileSync("src/features/leaderboard/social-accounts-panel.ts", "utf8");
+const LEADERBOARD = fs.readFileSync("src/features/leaderboard/leaderboard.ts", "utf8");
+const STUDIO_TABLE = (name: string): Map<string, string> => {
+  const start = STUDIO.indexOf(`const ${name}`);
+  const block = STUDIO.slice(start, STUDIO.indexOf("\n};", start));
+  const out = new Map<string, string>();
+  for (const m of block.matchAll(/^\s+([a-zA-Z]+):\s*"([^"]+)",/gm)) out.set(m[1], m[2]);
+  return out;
+};
+/** my-page 의 `providers: { … }` 를 자리 차례대로 읽는다(copy · cardNews · shortForm). */
+const myPageProviders = [...MYPAGE.matchAll(/providers:\s*\{([^}]*)\}/g)].map((m) => {
+  const out = new Map<string, string>();
+  for (const p of m[1].matchAll(/([a-zA-Z]+):\s*"([^"]+)"/g)) out.set(p[1], p[2]);
+  return out;
+});
+check(myPageProviders.length === 3, `마이페이지에서 자리 ${myPageProviders.length}개를 읽었다 (문구·카드뉴스·숏폼)`);
+for (const [at, name] of [[0, "PROVIDER_LABELS"], [1, "CARD_PROVIDER_LABELS"]] as const) {
+  const studio = STUDIO_TABLE(name);
+  const mine = myPageProviders[at] ?? new Map();
+  check(studio.size > 0, `스튜디오에서 ${name} 를 읽었다 (${studio.size}개)`);
+  check(studio.size === mine.size, `${name} — 개수가 같다 (스튜디오 ${studio.size} / 마이페이지 ${mine.size})`);
+  for (const [id, label] of studio) {
+    check(mine.get(id) === label, `  ${id} — 스튜디오 "${label}" / 마이페이지 "${mine.get(id) ?? "(없음)"}"`);
+  }
+}
+// 숏폼은 스튜디오가 표가 아니라 <option> 하나라 그것과 맞춘다.
+check(/<option value="shotstack">Shotstack<\/option>/.test(STUDIO), "스튜디오 숏폼 제공자는 Shotstack 하나");
+check(myPageProviders[2]?.get("shotstack") === "Shotstack", "마이페이지 숏폼도 Shotstack");
+
+console.log("\n9. 키를 바꿨을 때 스튜디오가 다시 읽는가\n");
+/**
+ * ⚠️ 스튜디오는 시작할 때 한 번 mount 하고 숨겼다 보였다 할 뿐이다(main.ts). 마이페이지에서
+ *    키를 지워도 알려 주지 않으면 스튜디오는 계속 「맡겨 둠」으로 보인다. 이 고리를 못 박는다.
+ */
+/**
+ * ⚠️⚠️ **양쪽이 서로 알려야 한다.** 한쪽만 이으면 그 반대에서 바꿨을 때 옛 값이 남는다 —
+ *    실제로 스튜디오에서 지운 키가 마이페이지에 「맡겨 둠」으로 남아 있었다(실측).
+ * ⚠️ `source` 로 제가 보낸 것은 건너뛴다. 없으면 바꿀 때마다 한 번 더 받아 온다.
+ */
+for (const [name, src] of [["마이페이지", MYPAGE], ["스튜디오", STUDIO]] as const) {
+  check(/dispatchEvent\(new CustomEvent\("promhub:api-keys-changed"/.test(src), `${name}가 키 변경을 알린다`);
+  check(/addEventListener\("promhub:api-keys-changed"/.test(src), `${name}가 그 알림을 듣는다`);
+  check(/detail\?\.source === "(my-page|studio)"\) return;/.test(src), `${name}가 제가 보낸 알림은 건너뛴다`);
+}
+check(/source: "studio"/.test(STUDIO) && /source: "my-page"/.test(MYPAGE), "둘이 서로 다른 이름으로 보낸다");
+check(/applyStoredApiKeys\(\);/.test(STUDIO), "스튜디오는 듣고 나서 맡긴 키를 다시 읽는다");
+/**
+ * ⚠️ 다시 읽는 것만으로는 모자랐다. 「맡긴 키 지우기」 단추는 모델 목록·상태 줄까지 되돌리는데
+ *    `applyStoredApiKeys` 는 줄만 지워, 마이페이지에서 지우고 오면 옛 목록이 남았다(실측).
+ *    **두 길이 같은 정리 함수를 쓰는지** 센다 — 한쪽만 고치면 여기서 걸린다.
+ */
+const resetCalls = (STUDIO.match(/resetSlotToServer\(slot,/g) || []).length;
+check(resetCalls >= 2, `지우는 두 길이 같은 정리 함수를 쓴다 (호출 ${resetCalls}곳)`);
+check(/deleteStoredApiKey\(slot\)[\s\S]{0,160}resetSlotToServer\(slot,/.test(STUDIO), "「맡긴 키 지우기」가 그 함수를 쓴다");
+check(/had\.has\(slot\) && !storedKeySlots\.has\(slot\)\) resetSlotToServer/.test(STUDIO), "다시 읽었을 때 없어진 자리도 그 함수를 쓴다");
+
+console.log("\n10. 모델 — 마이페이지에서 고른 것이 홍보물 만들기에 닿는가\n");
+/**
+ * ⚠️ 저장은 공용 모듈 한 벌이지만(52절 (4)), **받는 쪽이 성격을 잘못 재면 버려진다.**
+ *    맡긴 키는 서버에 있어 입력칸이 비는데, 예전에는 그것으로 「server」라 판정해
+ *    마이페이지가 저장한 `scope: "key"` 를 무시했다(실측).
+ */
+check(/storeModel\(slot, \{ scope: "key"/.test(MYPAGE), "마이페이지가 key 성격으로 저장한다");
+check(/storedKeySlots\.has\(slot\);/.test(STUDIO), "스튜디오가 맡긴 키도 key 로 센다");
+check(/option\.value === saved\.model\)\) return;/.test(STUDIO), "아직 그 목록이 아니면 저장값을 안 버린다");
+check(/loadStoredModel/.test(MYPAGE) && /model-catalog\/model-store/.test(MYPAGE), "마이페이지가 공용 모델 모듈을 쓴다");
+/** ⚠️ 반대 방향도 있어야 한다 — 홍보물 만들기에서 바꾼 것이 마이페이지에 닿아야 한다. */
+for (const [name, src] of [["마이페이지", MYPAGE], ["스튜디오", STUDIO]] as const) {
+  check(/addEventListener\("promhub:model-changed"/.test(src), `${name}가 모델 변경을 듣는다`);
+  check(/select\.value === saved\.model\) return;/.test(src), `${name}가 값이 같으면 고리를 끊는다`);
+}
+check(/loadKeys\(true\);/.test(MYPAGE), "마이페이지는 듣고 나서 다시 받아 온다");
+
+/**
+ * ⚠️ SNS 계정도 **같은 구멍이 있었다.** 성과 화면에서 해제하면 마이페이지의 목록이 옛것으로
+ *    남는다. 두 화면이 같은 것을 그리는 자리는 전부 이 고리가 있어야 한다.
+ */
+check(/addEventListener\("promhub:social-accounts-changed"/.test(MYPAGE), "마이페이지가 SNS 변경을 듣는다");
+check(/loadSocial\(true\);/.test(MYPAGE), "듣고 나서 계정을 다시 받아 온다");
+check(/dispatchEvent\(new CustomEvent\("promhub:social-accounts-changed"\)\)/.test(PANEL), "연결·해제가 그 변경을 알린다");
+check(/data = undefined;/.test(LEADERBOARD), "성과가 그 신호에 캐시를 버린다");
+
 console.log("\n" + (fail === 0 ? "전부 통과" : fail + "건 실패"));
 
 // pnpm verify가 실패 지점에서 멈추도록 종료 코드를 남긴다.
