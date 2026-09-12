@@ -19,6 +19,7 @@ import {
   PLATFORM_MARKS,
   changeText,
   compactFormatter,
+  dailyTotals,
   dateFormatter,
   formatDate,
   fullDateFormatter,
@@ -110,13 +111,42 @@ function metricTabs(activeMetric: LeaderboardMetric): string {
           <button class="leaderboard-chart__tab" type="button" data-metric="${metric.id}" aria-pressed="${metric.id === activeMetric}">${metric.label}</button>`).join("");
 }
 
-function chart(trends: SocialTrend[], metric: LeaderboardMetric, source: LeaderboardData["source"]): string {
+/**
+ * 구독자는 "흐르는 값"이 아니라 매일의 현재값이라(leaderboard-metrics.ts sumTrend 주석)
+ * 날마다 더하면 의미 없는 값이 된다. 그래서 누적 보기는 조회수·좋아요에만 두고,
+ * 구독자 탭에서는 버튼을 눌러도 소용없다는 것을 disabled로 미리 알린다.
+ */
+function viewTabs(activeMetric: LeaderboardMetric, cumulative: boolean): string {
+  const disabled = activeMetric === "followers";
+  const options: { id: "daily" | "cumulative"; label: string }[] = [
+    { id: "daily", label: "일별" },
+    { id: "cumulative", label: "누적" },
+  ];
+  return options.map((option) => `
+          <button class="leaderboard-chart__tab" type="button" data-view="${option.id}" aria-pressed="${(option.id === "cumulative") === cumulative}"${disabled && option.id === "cumulative" ? ' disabled title="구독자는 현재값이라 누적 개념이 없습니다."' : ""}>${option.label}</button>`).join("");
+}
+
+function cumulativeSum(values: number[]): number[] {
+  let running = 0;
+  return values.map((value) => (running += value));
+}
+
+function chart(trends: SocialTrend[], metric: LeaderboardMetric, source: LeaderboardData["source"], cumulative: boolean): string {
   const width = 920;
   const height = 300;
   const padding = { top: 24, right: 22, bottom: 38, left: 62 };
   const plotWidth = width - padding.left - padding.right;
   const plotHeight = height - padding.top - padding.bottom;
-  const values = trends.flatMap((trend) => trend.points.map((point) => point[metric]));
+  const showCumulative = cumulative && metric !== "followers";
+  const seriesFor = (points: SocialTrend["points"]): number[] => {
+    const raw = points.map((point) => point[metric]);
+    return showCumulative ? cumulativeSum(raw) : raw;
+  };
+  // 채널이 둘 이상 연결됐을 때만 종합선을 그린다 — 하나뿐이면 그 채널 선과 그대로 겹친다.
+  // 누적 종합은 "일별 종합을 누적한 값" = "채널별 누적을 더한 값"이라 순서를 바꿔도 같다.
+  const rawTotals = trends.length > 1 ? dailyTotals(trends, metric) : undefined;
+  const totals = rawTotals ? (showCumulative ? cumulativeSum(rawTotals) : rawTotals) : undefined;
+  const values = trends.flatMap((trend) => seriesFor(trend.points)).concat(totals ?? []);
   if (values.length === 0) {
     return '<div class="leaderboard-chart__empty" role="status">연결된 SNS 계정이 없습니다. 계정을 연결하면 추이가 표시됩니다.</div>';
   }
@@ -142,13 +172,20 @@ function chart(trends: SocialTrend[], metric: LeaderboardMetric, source: Leaderb
   }).join("");
 
   const lines = trends.map((trend) => {
-    const points = trend.points.map((point, index) => `${xFor(index, trend.points.length).toFixed(1)},${yFor(point[metric]).toFixed(1)}`).join(" ");
-    const last = trend.points.at(-1);
-    const lastIndex = trend.points.length - 1;
+    const series = seriesFor(trend.points);
+    const points = series.map((value, index) => `${xFor(index, series.length).toFixed(1)},${yFor(value).toFixed(1)}`).join(" ");
+    const last = series.at(-1);
+    const lastIndex = series.length - 1;
     return `
             <polyline class="leaderboard-chart__line" data-platform="${trend.platform}" points="${points}" />
-            ${last ? `<circle class="leaderboard-chart__dot" data-platform="${trend.platform}" cx="${xFor(lastIndex, trend.points.length)}" cy="${yFor(last[metric])}" r="4.5" />` : ""}`;
+            ${last !== undefined ? `<circle class="leaderboard-chart__dot" data-platform="${trend.platform}" cx="${xFor(lastIndex, series.length)}" cy="${yFor(last)}" r="4.5" />` : ""}`;
   }).join("");
+
+  // 종합선 — 채널별 선 위에 점선으로 겹쳐 그린다. 색이 없어(data-platform 미지정)
+  // 기본값인 --ink 를 그대로 쓰고, 점선만 줘서 "이건 합계"라는 게 선 자체로 구분된다.
+  const totalLine = totals ? `
+            <polyline class="leaderboard-chart__line leaderboard-chart__line--total" points="${totals.map((value, index) => `${xFor(index, totals.length).toFixed(1)},${yFor(value).toFixed(1)}`).join(" ")}" />
+            <circle class="leaderboard-chart__dot leaderboard-chart__line--total" cx="${xFor(totals.length - 1, totals.length)}" cy="${yFor(totals.at(-1) ?? 0)}" r="4.5" />` : "";
 
   const metricLabel = METRICS.find((item) => item.id === metric)?.label ?? metric;
   // 워터마크는 SVG 안에 둔다. 화면 위쪽 안내 띠는 그래프만 잘라 캡처하면 따라오지 않는데,
@@ -167,17 +204,24 @@ function chart(trends: SocialTrend[], metric: LeaderboardMetric, source: Leaderb
     ? `<text class="leaderboard-chart__demo" x="${padding.left + plotWidth * 0.25}" y="${padding.top + plotHeight * 0.76}" text-anchor="middle" aria-hidden="true">예시 데이터</text>`
     : "";
   return `
-        <svg class="leaderboard-chart__svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="SNS별 일자별 ${escapeHtml(metricLabel)} 추이${source === "demo" ? " (예시 데이터)" : ""}">
-          ${gridRows}${watermark}${dateLabels}${lines}
+        <svg class="leaderboard-chart__svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="SNS별 일자별 ${escapeHtml(metricLabel)}${showCumulative ? " 누적" : ""} 추이${totals ? " · 전체 채널 종합 포함" : ""}${source === "demo" ? " (예시 데이터)" : ""}">
+          ${gridRows}${watermark}${dateLabels}${lines}${totalLine}
         </svg>`;
 }
 
 function legend(trends: SocialTrend[]): string {
-  return trends.map((trend) => `
+  const items = trends.map((trend) => `
           <span class="leaderboard-legend__item">
             <span class="leaderboard-legend__line" data-platform="${trend.platform}" aria-hidden="true"></span>
             ${escapeHtml(PLATFORM_LABELS[trend.platform])}
           </span>`).join("");
+  // 채널이 둘 이상일 때만 종합 항목을 더한다 — chart()의 종합선 표시 조건과 맞춘다.
+  const total = trends.length > 1 ? `
+          <span class="leaderboard-legend__item">
+            <span class="leaderboard-legend__line leaderboard-legend__line--total" aria-hidden="true"></span>
+            종합
+          </span>` : "";
+  return `${items}${total}`;
 }
 
 function postRow(post: DeployedPostMetric): string {
@@ -271,7 +315,7 @@ function accountDialog(accounts: SocialAccount[]): string {
     </dialog>`;
 }
 
-function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: LeaderboardMetric): void {
+function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: LeaderboardMetric, cumulative: boolean): void {
   // ⚠️ 아래 innerHTML 이 열린 상세 다이얼로그를 함께 지운다. render 가 셀으로 갈려 있어
   //    세 자리에 각각 둔다 — load() 에만 넣으면 지표 변경 경로가 빠진다.
   closePostDialog(root);
@@ -314,10 +358,13 @@ function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: Leaderb
           <div>
             <h2 id="leaderboard-chart-title">날짜별 채널 추이</h2>
           </div>
-          <div class="leaderboard-chart__tabs" role="group" aria-label="그래프 지표">${metricTabs(metric)}</div>
+          <div class="leaderboard-chart__controls">
+            <div class="leaderboard-chart__tabs" role="group" aria-label="그래프 지표">${metricTabs(metric)}</div>
+            <div class="leaderboard-chart__tabs leaderboard-chart__tabs--view" role="group" aria-label="그래프 보기 방식">${viewTabs(metric, cumulative)}</div>
+          </div>
         </div>
         <div class="leaderboard-legend">${legend(visibleTrends)}</div>
-        <div class="leaderboard-chart__canvas">${chart(visibleTrends, metric, data.source)}</div>
+        <div class="leaderboard-chart__canvas">${chart(visibleTrends, metric, data.source, cumulative)}</div>
       </section>
 
       ${postsSection(data.posts)}
@@ -355,6 +402,7 @@ function renderError(root: HTMLElement, error: unknown): void {
 export function mountLeaderboard(root: HTMLElement): void {
   let periodDays = 14;
   let metric: LeaderboardMetric = "views";
+  let cumulative = false;
   let data: LeaderboardData | undefined;
   let controller: AbortController | undefined;
   let detailController: AbortController | undefined;
@@ -380,7 +428,7 @@ export function mountLeaderboard(root: HTMLElement): void {
       const fetched = await fetchLeaderboard(periodDays, currentController.signal);
       if (controller !== currentController || currentController.signal.aborted) return undefined;
       data = fetched;
-      renderSuccess(root, data, metric);
+      renderSuccess(root, data, metric, cumulative);
       window.dispatchEvent(new CustomEvent("promhub:social-accounts-loaded", {
         detail: { accounts: fetched.accounts, source: "leaderboard" },
       }));
@@ -505,7 +553,15 @@ export function mountLeaderboard(root: HTMLElement): void {
     const selectedMetric = metricButton?.dataset.metric;
     if (selectedMetric === "views" || selectedMetric === "likes" || selectedMetric === "followers") {
       metric = selectedMetric;
-      if (data) renderSuccess(root, data, metric);
+      if (data) renderSuccess(root, data, metric, cumulative);
+      return;
+    }
+
+    const viewButton = target.closest<HTMLButtonElement>("[data-view]:not(:disabled)");
+    const selectedView = viewButton?.dataset.view;
+    if (selectedView === "daily" || selectedView === "cumulative") {
+      cumulative = selectedView === "cumulative";
+      if (data) renderSuccess(root, data, metric, cumulative);
       return;
     }
 
