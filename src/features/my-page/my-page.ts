@@ -2,7 +2,7 @@ import { changePassword } from "../auth/auth-api";
 import { getCurrentUser } from "../auth/auth-state";
 import type { User } from "../auth/types";
 import type { Post } from "../post-feed/types";
-import { openPostDialog } from "../post-feed/post-feed";
+import { CHANNEL_LABELS, openPostDialog } from "../post-feed/post-feed";
 import { fetchMyPosts } from "./my-page-api";
 
 type Tab = "profile" | "posts";
@@ -18,6 +18,20 @@ function escapeHtml(value: string): string {
   const element = document.createElement("span");
   element.textContent = value;
   return element.innerHTML;
+}
+
+/**
+ * 배포 채널 id 를 한국어 이름으로. **표는 피드 것을 가져다 쓴다**(40절 첫째 길 · 106절).
+ *
+ * ⚠️⚠️ **여기에 표를 또 두지 않는다.** 두 벌이 되면 한쪽만 고쳐도 아무도 모른다.
+ *    ⚠️ 예전 주석이 「기능 간 직접 import 를 하지 않는 규칙」이라 적었는데 **그런 규칙이 없다** —
+ *       기능 간 import 가 30건이고, 이 파일은 **이미** 같은 줄에서 `openPostDialog` 를 가져온다.
+ * ⚠️ **모르는 id 가 오면 id 를 그대로 보여준다.** 이름을 지어내지 않는다 —
+ *    화면에 `instagram-feed` 가 보이는 것이 **없는 채널 이름을 지어내는 것보다 낫다.**
+ *    실측으로 확인했다(106절).
+ */
+function channelLabel(id: string): string {
+  return CHANNEL_LABELS[id] ?? id;
 }
 
 function formatDate(value: string): string {
@@ -119,7 +133,7 @@ function postCard(post: Post): string {
           <span class="my-post__state" data-deployed="${Boolean(deployed)}">${deployed ? "배포됨" : "초안"}</span>
           <p class="my-post__title">${escapeHtml(post.title)}</p>
           <p class="my-post__meta">${escapeHtml(formatDateTime(post.createdAt))}${
-            deployed ? ` · ${escapeHtml(deployed.channels.join(" · "))}` : ""
+            deployed ? ` · ${escapeHtml(deployed.channels.map(channelLabel).join(" · "))}` : ""
           }</p>
         </div>
         <div class="my-post__actions">

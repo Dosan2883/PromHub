@@ -152,13 +152,21 @@ function provenanceBadges(post: Post): string {
 }
 
 /**
- * 배포 채널의 한국어 이름.
+ * 배포 채널의 한국어 이름. **마이페이지가 이것을 가져다 쓴다**(106절).
  *
  * ⚠️⚠️ **`content-studio.ts` 의 `CHANNELS` 와 같은 값이어야 한다**(40절).
- *    기능 간 직접 import 를 하지 않는 규칙이라 각자 두되(COPY_PROVIDER_LABELS 와 같은 방식)
- *    **두 벌이 갈라지는 것은 검사로 막는다** — `scripts/verify/labels.ts` 가 대조한다.
- *    40절이 말한 둘 중 「검사로 세우는 것」 쪽이다.
- * ⚠️ 여기 없는 id 가 오면 **id 를 그대로 보여준다.** 이름을 지어내지 않는다.
+ *    스튜디오는 제 표를 따로 갖고, **두 벌이 갈라지는 것은 검사로 막는다** —
+ *    `scripts/verify/labels.ts` 가 대조한다. 40절이 말한 둘 중 「검사로 세우는 것」 쪽이다.
+ *
+ * ⚠️⚠️ **예전 주석은 「기능 간 직접 import 를 하지 않는 규칙」이라고 적었는데 그런 규칙이 없다.**
+ *    세어 보니 기능 간 직접 import 가 **30건**이고(타입 빼고), `my-page.ts` 는 **이미**
+ *    이 파일에서 `openPostDialog` 를 가져가고 있었다. **주석 하나를 관례로 읽은 것이다**(106절).
+ *    그래서 마이페이지에는 **표를 또 두지 않고 이것을 내보낸다** — 40절의 **첫째** 길이다.
+ * ⚠️ 스튜디오와는 여전히 두 벌이다 — 그쪽은 `CHANNELS` 가 이름 말고도 설명·아이콘을 함께
+ *    들고 있어 모양이 다르다. **거기는 검사로 막는 쪽이 맞다.**
+ *
+ * ⚠️ 여기 없는 id 가 오면 **id 를 그대로 보여준다.** 이름을 지어내지 않는다 —
+ *    쓰는 쪽이 `?? id` 로 물러난다(실측으로 확인했다, 106절).
  */
 /**
  * SNS 표시 이름과 두 글자 마크.
@@ -182,7 +190,7 @@ const PLATFORM_MARKS: Record<string, string> = {
   x: "X",
 };
 
-const CHANNEL_LABELS: Record<string, string> = {
+export const CHANNEL_LABELS: Record<string, string> = {
   promhub: "자체 피드",
   "instagram-feed": "인스타그램 피드",
   "instagram-story": "인스타그램 스토리",
