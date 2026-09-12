@@ -5871,17 +5871,13 @@ a.leaderboard-post-dialog__platform:focus-visible { outline: 2px solid var(--acc
    위·아래 여유가 0 이 되기 때문이다 — 옵션만 적었더니 키 입력칸이 남았다(실측). */
 .deck-model-sheet__body :focus-visible { outline-offset: -2px; }
 
-/* 이 화면들에서는 레일이 상단 헤더의 역할을 한다. 둘을 함께 두면 같은 메뉴가
-   두 번 보인다. 화면 전환이 <html data-screen>을 갱신하므로 JS는 건드리지 않는다.
-   ⚠️ .mobile-toolbar 가 .app-nav__actions 안에 있어 함께 사라진다 — 의도한 것이다.
-      좁은 폭의 오프라인 안내는 레일의 .deck-rail__offline 가 대신한다.
-   작업요청 "레일 고정 셸" — studio(1단계)에 이어 feed·dashboard·gallery(2단계)도
-   같은 레일을 쓰게 되어 함께 숨긴다. 목록은 rail.ts의 RAIL_SCREENS와 같아야 한다. */
-html[data-screen="deck"] .app-nav,
-html[data-screen="studio"] .app-nav,
-html[data-screen="feed"] .app-nav,
-html[data-screen="dashboard"] .app-nav,
-html[data-screen="gallery"] .app-nav { display: none; }
+/* ⚠️⚠️ **다섯 화면에서 상단바를 숨기던 규칙을 걷었다**(104절).
+   예전에는 레일이 상단 헤더 노릇을 해서 둘을 함께 두면 같은 메뉴가 두 번 보였다.
+   ⚠️ **회의 결정으로 레일을 걷었으므로 이제 상단바가 그 자리를 그대로 맡는다** —
+      상단바와 레일은 **메뉴가 같았다**(홈·워크스페이스·성과·홍보물 만들기·피드·관광 데이터).
+   ⚠️ `.mobile-toolbar` 가 함께 돌아온다 — `.app-nav__actions` 안에 있어 같이 숨어 있었다.
+   ⚠️ 랜딩·로그인은 여전히 숨긴다(위 `html[data-screen="landing"] .app-nav`). 그쪽은
+      「상단바를 안 쓰는 화면」이지 「레일이 대신하는 화면」이 아니었다. */
 
 /* 273 = 시안 원문 240 + 좌우 padding 16 + 경계선 1.
    시안에는 box-sizing 리셋이 없어 240이 "콘텐츠 폭"이지만, 우리는
@@ -5922,14 +5918,9 @@ html[data-screen="feed"] .deck__rail,
 html[data-screen="dashboard"] .deck__rail,
 html[data-screen="gallery"] .deck__rail { display: flex; }
 
-/* 레일이 화면 밖으로 빠져 고정되므로, 레일이 걸린 화면은 그만큼 오른쪽으로 밀어야
-   겹치지 않는다. 800px 이하는 레일이 드로어(overlay)로 바뀌어 자리를 안 차지하므로
-   아래 미디어 쿼리에서 0으로 되돌린다. */
-html[data-screen="deck"] #deck-screen,
-html[data-screen="studio"] #studio-screen,
-html[data-screen="feed"] #feed-screen,
-html[data-screen="dashboard"] #dashboard-screen,
-html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width); }
+/* ⚠️ **본문을 레일만큼 밀던 규칙을 걷었다**(104절). 레일이 없으니 밀 것이 없다.
+   ⚠️ 그래서 다섯 화면의 본문이 **273px 넓어진다** — 넓힌 것이 아니라 **빼앗겼던 것을
+      돌려받는 것**이다. 실측으로 열이 넷 뒤집힌다(104절 표). */
 
 .deck__body {
   /* ⚠️ 안쪽 블록들이 「제 자리가 얼마인지」를 물어보는 기준점이다. 아래 @container 참조.
@@ -6985,7 +6976,9 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
    ⚠️ 800 이하는 이 규칙이 없다 — 그쪽 레일은 드로어라 자리를 안 차지하므로 본문 왼쪽이
    곧 화면 왼쪽이고, 열렸을 때는 레일(z 40)이 토스트를 덮는 것이 드로어의 정상 동작이다. */
 @media (min-width: 801px) {
-  html[data-screen="deck"] .deck-toast { left: calc(var(--deck-rail-width) + 24px); }
+  /* ⚠️ 레일을 걷어 본문 왼쪽이 곧 화면 왼쪽이 됐다(104절). 예전에는
+     `calc(var(--deck-rail-width) + 24px)` 로 레일을 피했다. */
+  html[data-screen="deck"] .deck-toast { left: 24px; }
 }
 /* ⚠️ 줄 높이를 토큰으로 못 박는다. 상속에 맡기면 높이가 44 가 아니라 38.3 이 된다(실측). */
 .deck-toast__text,
@@ -7941,12 +7934,7 @@ html.native-shell .deck-toast {
   html[data-screen="gallery"] .deck__rail { display: none; }
   html[data-rail-open="true"] .deck__rail { transform: translateX(0); }
 
-  /* 레일이 드로어로 바뀌어 자리를 안 차지하는 폭이라 본문 밀기도 되돌린다. */
-  html[data-screen="deck"] #deck-screen,
-  html[data-screen="studio"] #studio-screen,
-  html[data-screen="feed"] #feed-screen,
-  html[data-screen="dashboard"] #dashboard-screen,
-  html[data-screen="gallery"] #gallery-screen { margin-left: 0; }
+  /* ⚠️ 본문 밀기를 되돌리던 규칙도 함께 걷었다(104절) — 위에서 안 밀므로 되돌릴 것이 없다. */
 
   .deck__scrim {
     position: fixed;

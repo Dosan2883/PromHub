@@ -122,8 +122,15 @@ console.log("\n[0] 검사기가 아는 것을 잡는가 — 함정 (53)");
  */
 const SHELL_IDS = (() => {
   const ids = new Set(["app"]);
-  const shell = MAIN.slice(MAIN.indexOf('id="app-rail-root"') - 4000, MAIN.indexOf('id="login-screen"') + 4000);
-  for (const m of shell.matchAll(/id="([a-z0-9-]+)"/g)) ids.add(m[1]);
+  /**
+   * ⚠️ 닻은 **본문 슬롯**이다. 예전에는 `#app-rail-root` 였는데 104절에서 레일을 걷어
+   *    그 id 가 사라졌고, `indexOf` 가 −1 을 내면서 **엉뚱한 구간을 읽었다.**
+   *    검사기가 조용히 0개를 읽는 것이 아니라 **실패로 드러나게** 아래에서 수를 센다.
+   */
+  const from = MAIN.indexOf('id="app-screen-slot"');
+  const to = MAIN.indexOf('id="login-screen"');
+  if (from < 0 || to < 0) throw new Error("셸 마크업의 닻을 못 찾았다 — main.ts 구조가 바뀌었다");
+  for (const m of MAIN.slice(from, to + 4000).matchAll(/id="([a-z0-9-]+)"/g)) ids.add(m[1]);
   return ids;
 })();
 
@@ -134,7 +141,7 @@ console.log("\n[1] 보호 대상을 소스에서 읽었는가");
 check(SHELL_IDS.has("app"), "#app");
 check(SHELL_IDS.has("deck-screen") && SHELL_IDS.has("home-screen"), "화면 id 를 읽었다");
 check([...SHELL_IDS].filter((i) => i.endsWith("-screen")).length >= 12, `화면 ${[...SHELL_IDS].filter((i) => i.endsWith("-screen")).length}개`);
-check(SHELL_IDS.has("app-rail-root"), "#app-rail-root (레일이 간 길)");
+check(SHELL_IDS.has("app-screen-slot"), "#app-screen-slot (본문 슬롯 — ③ 이 만든 자리)");
 
 /* ── 4. CSS 를 훑는다 ─────────────────────────────────────────────────── */
 

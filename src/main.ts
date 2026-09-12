@@ -7,7 +7,6 @@ import { brandMark } from "./features/brand/brand-mark";
 import { navIcon, pickDashboardIcon, type DashboardIconName, type NavIconName } from "./features/nav/nav-icons";
 import { mountContentStudio } from "./features/content-studio/content-studio";
 import { mountDeck } from "./features/deck/deck";
-import { mountRail } from "./features/deck/rail";
 import { mountGallery } from "./features/gallery/gallery";
 import { mountHome } from "./features/home/home";
 import { mountLanding } from "./features/landing/landing";
@@ -42,7 +41,6 @@ type NavItem = {
   children?: Array<{
     label: string;
     screen: Screen;
-    feedScope?: "mine" | "all";
     icon?: NavIconName;
     /** 펼칠 때마다 지표 아이콘을 다시 뽑는 자리(성과). icon 과 함께 쓰지 않는다. */
     randomIcon?: true;
@@ -58,13 +56,15 @@ const NAV_ITEMS: NavItem[] = [
     children: [{ label: "성과", screen: "dashboard", randomIcon: true }],
   },
   { label: "홍보물 만들기", screen: "studio", icon: "studio" },
-  {
-    label: "피드", screen: "feed", icon: "feed", tablet: true,
-    children: [
-      { label: "내 피드", screen: "feed", feedScope: "mine", icon: "feed-mine" },
-      { label: "전체 피드", screen: "feed", feedScope: "all", icon: "feed-all" },
-    ],
-  },
+  /**
+   * ⚠️ 하위(「내 피드」·「전체 피드」)를 걷었다 — 99절·104절.
+   *
+   * 「내 것 목록」이 이미 둘이다(마이페이지 「내 게시물」 · 성과 「배포한 글」).
+   * 피드의 「내 피드」는 **셋째이고 중복**이었다. 94절이 두 축을 곱하게 만든 것을
+   * 이제 **축 자체를 없앤다** — 근거가 바뀐 것이 아니라 더 나은 답을 찾은 것이다.
+   * ⚠️ 덤으로 V18(둘이 동시에 활성)이 **문제 자체로** 사라진다.
+   */
+  { label: "피드", screen: "feed", icon: "feed", tablet: true },
   { label: "관광 데이터", screen: "gallery", icon: "gallery" },
 ];
 
@@ -213,7 +213,7 @@ function navItem(item: NavItem): string {
           <div class="app-nav__panel" inert>
             <div class="app-nav__panel-inner" role="menu">${item.children.map((child) => `
               <button class="app-nav__link app-nav__panel-item" type="button" role="menuitem"
-                data-screen="${escapeHtml(child.screen)}"${child.feedScope ? ` data-feed-scope="${child.feedScope}"` : ""}>${panelIcon(child)}<span>${escapeHtml(child.label)}</span></button>`).join("")}
+                data-screen="${escapeHtml(child.screen)}">${panelIcon(child)}<span>${escapeHtml(child.label)}</span></button>`).join("")}
             </div>
           </div>
         </div>`;
@@ -263,14 +263,13 @@ application.innerHTML = `
     <button class="app-menu__link" type="button" data-screen="dashboard">성과</button>
     <button class="app-menu__link" type="button" data-screen="gallery">관광 데이터</button>
   </nav>
-  <div id="app-rail-root"></div>
   <!--
     본문 슬롯. 상단바 아래에서 화면이 갈아 끼워지는 자리다(103절).
     좌우 여백을 주지 않는다(100절 (2)) — 창 폭 = 칸 폭이어야 @media 가 보는 값과
     화면이 실제로 쓰는 칸이 같다. 스타일과 그 까닭은 styles.css 의 #app-screen-slot 에 있다.
     여기에 기준점을 옮기는 속성(transform 계열 등)을 걸지 마라 — 안쪽 fixed 가 뷰포트를
     떠난다(102절). verify-fixed-containing-block.ts 가 이 id 를 이 마크업에서 읽어 간다.
-    레일(app-rail-root)과 탭바(app-tabbar)는 밖에 둔다 — 둘 다 fixed 이고 셸에 속한다.
+    탭바(app-tabbar)는 밖에 둔다 — fixed 이고 화면이 아니라 셸에 속한다.
   -->
   <div id="app-screen-slot">
   <div class="screen" id="deck-screen" tabindex="-1" hidden>
@@ -327,7 +326,6 @@ const loginScreen = document.querySelector<HTMLElement>("#login-screen");
 const landingScreen = document.querySelector<HTMLElement>("#landing-screen");
 const landingRoot = document.querySelector<HTMLElement>("#landing-root");
 const deckRoot = document.querySelector<HTMLElement>("#deck-root");
-const appRailRoot = document.querySelector<HTMLElement>("#app-rail-root");
 const homeRoot = document.querySelector<HTMLElement>("#home-root");
 const contentStudioRoot = document.querySelector<HTMLElement>("#content-studio-root");
 const postFeedRoot = document.querySelector<HTMLElement>("#post-feed-root");
@@ -347,7 +345,7 @@ const menuToggle = document.querySelector<HTMLButtonElement>(".app-nav__menu-tog
 const appMenu = document.querySelector<HTMLElement>(".app-menu");
 
 if (
-  !deckScreen || !deckRoot || !appRailRoot ||
+  !deckScreen || !deckRoot ||
   !homeScreen || !studioScreen || !feedScreen || !galleryScreen || !dashboardScreen || !shortformScreen || !photosScreen || !settingsScreen || !myPageScreen || !loginScreen || !landingScreen || !landingRoot ||
   !homeRoot || !contentStudioRoot || !postFeedRoot || !galleryRoot || !leaderboardRoot || !shortformRoot || !photosRoot || !settingsRoot || !myPageRoot || !authRoot ||
   !notice || !appNav || !navActions || !navAuth || !appMenuAuth || !menuToggle || !appMenu
@@ -915,14 +913,6 @@ application.addEventListener("click", (event) => {
 
   const screen = trigger.dataset.screen;
   if (isScreen(screen)) {
-    // 피드 하위(내 피드 · 전체 피드)는 갈래를 먼저 알린다 — 레일이 쓰는 것과 같은 신호다.
-    const scope = trigger.dataset.feedScope;
-    if (scope === "mine" && !getCurrentUser()) {
-      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "login" } }));
-      showNotice("내 피드는 로그인한 뒤 볼 수 있습니다.");
-      return;
-    }
-    if (scope) window.dispatchEvent(new CustomEvent("promhub:feed-scope-selected", { detail: { scope } }));
     window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));
     return;
   }
@@ -969,7 +959,15 @@ mountSettings(settingsRoot);
 mountMyPage(myPageRoot);
 mountAuth(authRoot);
 mountDeck(deckRoot);
-mountRail(appRailRoot);
+/**
+ * ⚠️⚠️ **레일을 걷었다**(104절). `mountRail(appRailRoot)` 가 여기 있었다.
+ *
+ * 회의에서 「상단바는 그대로 두고 그 아래 본문만 갈아 끼운다」로 정해졌다.
+ * 상단바에서 메뉴 이동이 되므로 레일이 할 일이 없어진다 — 둘은 **메뉴가 같았다.**
+ * ⚠️ `rail.ts` 는 **지우지 않았다.** 팀원 구역이고 방금 고쳐진 파일이라
+ *    되돌리기 쉬운 쪽을 골랐다. 아무도 부르지 않으므로 번들에서 빠진다.
+ *    **지울지는 팀과 정한다**(미결).
+ */
 mountMobileApp();
 
 renderNavActions();
