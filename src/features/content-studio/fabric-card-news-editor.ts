@@ -12,6 +12,7 @@ import { fitCardNewsEditorSize } from "./card-news-editor-size";
 import { cropRect } from "./card-news-crop";
 import type {
   CardNewsEditorController,
+  CardNewsEditorCropChangeInput,
   CardNewsEditorOpenInput,
   CardNewsEditorSaveInput,
 } from "./types";
@@ -23,11 +24,14 @@ const MAPLESTORY_FONT_FAMILY = "PromHub Maplestory Light";
 const MAPLESTORY_FONT_URL = "/api/content-studio/font/maplestory-light";
 
 type EditorDependencies = {
+  updateGuidePosition(input: CardNewsEditorCropChangeInput): void;
   save(input: CardNewsEditorSaveInput): Promise<void>;
 };
 
 type TextTone = "light" | "dark";
-type FontChoice = "maplestory" | "system" | "malgun" | "serif" | "mono";
+type FontChoice = "maplestory" | "system" | "malgun" | "serif" | "mono" | "emoji";
+type GuideAxis = "none" | "horizontal" | "vertical";
+type DrawingTool = "pen" | "eraser";
 
 const FONT_FAMILIES: Record<FontChoice, string> = {
   maplestory: MAPLESTORY_FONT_FAMILY,
@@ -35,6 +39,7 @@ const FONT_FAMILIES: Record<FontChoice, string> = {
   malgun: '"Malgun Gothic", "Apple SD Gothic Neo", sans-serif',
   serif: '"Batang", "AppleMyungjo", serif',
   mono: "monospace",
+  emoji: '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif',
 };
 
 const TEXT_TONES: Record<TextTone, { fill: string; backgroundColor: string }> = {
@@ -99,8 +104,13 @@ export function createFabricCardNewsEditor(
   const alignSelect = requiredElement<HTMLSelectElement>(root, "[data-card-editor-align]");
   const fileInput = requiredElement<HTMLInputElement>(root, "[data-card-editor-file]");
   const brushSizeInput = requiredElement<HTMLInputElement>(root, "[data-card-editor-brush-size]");
+  const brushColorInput = requiredElement<HTMLInputElement>(root, "[data-card-editor-brush-color]");
   const guideSelect = requiredElement<HTMLSelectElement>(root, "[data-card-editor-guide]");
+  const placement = requiredElement<HTMLElement>(root, "[data-card-editor-placement]");
+  const emojiToggle = requiredElement<HTMLButtonElement>(root, '[data-card-editor-action="toggle-emoji"]');
+  const emojiPanel = requiredElement<HTMLElement>(root, "[data-card-editor-emoji-panel]");
   const drawButton = requiredElement<HTMLButtonElement>(root, '[data-card-editor-action="toggle-draw"]');
+  const eraserButton = requiredElement<HTMLButtonElement>(root, '[data-card-editor-action="toggle-eraser"]');
   const removeButton = requiredElement<HTMLButtonElement>(root, '[data-card-editor-action="remove-object"]');
   const layerBackButton = requiredElement<HTMLButtonElement>(root, '[data-card-editor-action="layer-back"]');
   const layerFrontButton = requiredElement<HTMLButtonElement>(root, '[data-card-editor-action="layer-front"]');
@@ -115,6 +125,13 @@ export function createFabricCardNewsEditor(
   let resizeObserver: ResizeObserver | undefined;
   let cropGuides: CardNewsEditorOpenInput["guides"] = [];
   let guideObjects: FabricObject[] = [];
+  let backgroundObject: FabricObject | undefined;
+  let guideHandle: Rect | undefined;
+  let updateGuideGeometry: (() => void) | undefined;
+  let drawingTool: DrawingTool = "pen";
+  let drawnPaths = new WeakSet<FabricObject>();
+
+  brushColorInput.value = cssColor("--accent");
 
   /** 실제 캔버스 비율은 건드리지 않고, 보이는 CSS 크기만 편집 영역 안에 contain 한다. */
   const fitCanvasToStage = (): void => {
@@ -142,11 +159,20 @@ export function createFabricCardNewsEditor(
     return active instanceof Textbox ? active : undefined;
   };
 
-  /** 배경 사진은 선택 불가이고, 다중 선택은 레이어 순서가 모호하므로 단일 오브젝트만 돌려준다. */
+  /** 배경 사진과 크롭 가이드는 편집 오브젝트가 아니며, 다중 선택은 레이어 순서가 모호하다. */
   const activeObject = (): FabricObject | undefined => {
     const active = canvas?.getActiveObject();
-    return active && canvas?.getObjects().includes(active) ? active : undefined;
+    return active
+      && canvas?.getObjects().includes(active)
+      && active !== backgroundObject
+      && !guideObjects.includes(active)
+      ? active
+      : undefined;
   };
+
+  const editableObjects = (): FabricObject[] => (
+    canvas?.getObjects().filter((object) => object !== backgroundObject && !guideObjects.includes(object)) ?? []
+  );
 
   const syncControls = (): void => {
     const text = activeText();
@@ -156,31 +182,40 @@ export function createFabricCardNewsEditor(
     toneSelect.value = text ? toneOf(text) : "light";
     alignSelect.value = text?.textAlign ?? "center";
     const selected = activeObject();
+    const objects = editableObjects();
+    const layerIndex = selected ? objects.indexOf(selected) : -1;
     fontSelect.disabled = !text;
     sizeInput.disabled = !text;
     toneSelect.disabled = !text;
     alignSelect.disabled = !text;
     removeButton.disabled = !selected;
-    layerBackButton.disabled = !selected;
-    layerFrontButton.disabled = !selected;
+    layerBackButton.disabled = layerIndex <= 0;
+    layerFrontButton.disabled = layerIndex < 0 || layerIndex >= objects.length - 1;
     duplicateButton.disabled = !selected;
     root.dataset.hasSelection = String(Boolean(selected));
   };
 
-  const setDrawingMode = (enabled: boolean): void => {
+  const setDrawingMode = (enabled: boolean, tool: DrawingTool = drawingTool): void => {
     if (!canvas) return;
     canvas.isDrawingMode = enabled;
     if (enabled) {
+      drawingTool = tool;
       const brush = new PencilBrush(canvas);
-      brush.color = cssColor("--accent");
+      brush.color = tool === "eraser" ? "rgba(255, 255, 255, 0.45)" : brushColorInput.value;
       brush.width = Number(brushSizeInput.value);
       canvas.freeDrawingBrush = brush;
       canvas.discardActiveObject();
     }
-    drawButton.setAttribute("aria-pressed", String(enabled));
-    root.dataset.drawing = String(enabled);
+    drawButton.setAttribute("aria-pressed", String(enabled && drawingTool === "pen"));
+    eraserButton.setAttribute("aria-pressed", String(enabled && drawingTool === "eraser"));
+    root.dataset.drawing = enabled ? drawingTool : "false";
     canvas.requestRenderAll();
     syncControls();
+  };
+
+  const setEmojiPanelOpen = (open: boolean): void => {
+    emojiPanel.hidden = !open;
+    emojiToggle.setAttribute("aria-expanded", String(open));
   };
 
   const disposeCanvas = (): void => {
@@ -189,7 +224,11 @@ export function createFabricCardNewsEditor(
     resizeObserver = undefined;
     const current = canvas;
     canvas = undefined;
+    backgroundObject = undefined;
+    drawnPaths = new WeakSet<FabricObject>();
     guideObjects = [];
+    guideHandle = undefined;
+    updateGuideGeometry = undefined;
     cropGuides = [];
     if (current) void current.dispose();
   };
@@ -201,7 +240,10 @@ export function createFabricCardNewsEditor(
     root.dataset.state = "empty";
     root.dataset.drawing = "false";
     drawButton.setAttribute("aria-pressed", "false");
+    eraserButton.setAttribute("aria-pressed", "false");
     guideSelect.disabled = true;
+    placement.hidden = true;
+    setEmojiPanelOpen(false);
     syncControls();
     status.hidden = true;
   };
@@ -225,43 +267,65 @@ export function createFabricCardNewsEditor(
     }
   };
 
-  const clearGuide = (): void => {
-    if (canvas && guideObjects.length > 0) canvas.remove(...guideObjects);
-    guideObjects = [];
+  const selectedGuide = (): CardNewsEditorOpenInput["guides"][number] | undefined => (
+    cropGuides.find((candidate) => candidate.id === guideSelect.value)
+  );
+
+  const guideAxis = (guide: CardNewsEditorOpenInput["guides"][number]): GuideAxis => {
+    if (!canvas) return "none";
+    const sourceAspect = canvas.width / canvas.height;
+    const targetAspect = guide.width / guide.height;
+    if (Math.abs(sourceAspect - targetAspect) < 0.01) return "none";
+    return targetAspect < sourceAspect ? "horizontal" : "vertical";
   };
 
-  /** 선택한 SNS 규격에서 사라지는 면을 어둡게 덮는다. 이 오브젝트들은 저장 직전에 숨긴다. */
+  const clearGuide = (): void => {
+    const active = canvas?.getActiveObject();
+    if (active && guideObjects.includes(active)) canvas?.discardActiveObject();
+    if (canvas && guideObjects.length > 0) canvas.remove(...guideObjects);
+    guideObjects = [];
+    guideHandle = undefined;
+    updateGuideGeometry = undefined;
+  };
+
+  /** 선택한 SNS 규격에서 남는 점선 영역을 드래그하면 그 위치를 실제 배포 크롭에 쓴다. */
   const renderGuide = (): void => {
     clearGuide();
     if (!canvas) return;
-    const guide = cropGuides.find((candidate) => candidate.id === guideSelect.value);
+    const guide = selectedGuide();
     if (!guide) {
+      placement.hidden = true;
       canvas.requestRenderAll();
       return;
     }
-    const kept = cropRect(canvas, guide, guide.anchor);
-    const masked = (left: number, top: number, width: number, height: number): void => {
-      if (width <= 0.5 || height <= 0.5 || !canvas) return;
-      const mask = new Rect({
-        left,
-        top,
-        width,
-        height,
-        originX: "left",
-        originY: "top",
-        fill: cssColor("--ink"),
-        opacity: 0.48,
-        selectable: false,
-        evented: false,
-        excludeFromExport: true,
-      });
-      guideObjects.push(mask);
-      canvas.add(mask);
-    };
-    masked(0, 0, canvas.width, kept.y);
-    masked(0, kept.y + kept.height, canvas.width, canvas.height - kept.y - kept.height);
-    masked(0, kept.y, kept.x, kept.height);
-    masked(kept.x + kept.width, kept.y, canvas.width - kept.x - kept.width, kept.height);
+    const axis = guideAxis(guide);
+    if (axis === "none") {
+      placement.hidden = true;
+      canvas.requestRenderAll();
+      return;
+    }
+    placement.hidden = false;
+    placement.textContent = axis === "horizontal"
+      ? "점선 테두리를 좌우로 끌어 배포 위치를 조정하세요."
+      : "점선 테두리를 위아래로 끌어 배포 위치를 조정하세요.";
+    const kept = cropRect(canvas, guide, guide.position);
+    const mask = (): Rect => new Rect({
+      left: 0,
+      top: 0,
+      width: 0,
+      height: 0,
+      originX: "left",
+      originY: "top",
+      fill: cssColor("--ink"),
+      opacity: 0.48,
+      selectable: false,
+      evented: false,
+      excludeFromExport: true,
+    });
+    const topMask = mask();
+    const bottomMask = mask();
+    const leftMask = mask();
+    const rightMask = mask();
     const strokeWidth = Math.max(2, Math.round(Math.min(canvas.width, canvas.height) * 0.004));
     const outline = new Rect({
       left: kept.x,
@@ -279,9 +343,66 @@ export function createFabricCardNewsEditor(
       evented: false,
       excludeFromExport: true,
     });
-    guideObjects.push(outline);
-    canvas.add(outline);
+    guideHandle = new Rect({
+      left: kept.x,
+      top: kept.y,
+      width: kept.width,
+      height: kept.height,
+      originX: "left",
+      originY: "top",
+      fill: "transparent",
+      stroke: "rgba(255, 255, 255, 0.01)",
+      strokeWidth: Math.max(14, strokeWidth * 5),
+      strokeUniform: true,
+      perPixelTargetFind: true,
+      selectable: true,
+      evented: true,
+      hasControls: false,
+      hasBorders: false,
+      lockMovementX: axis === "vertical",
+      lockMovementY: axis === "horizontal",
+      hoverCursor: axis === "horizontal" ? "ew-resize" : "ns-resize",
+      moveCursor: axis === "horizontal" ? "ew-resize" : "ns-resize",
+      excludeFromExport: true,
+    });
+    updateGuideGeometry = () => {
+      if (!canvas || !guideHandle) return;
+      const maximumLeft = Math.max(0, canvas.width - kept.width);
+      const maximumTop = Math.max(0, canvas.height - kept.height);
+      const left = axis === "horizontal"
+        ? Math.min(maximumLeft, Math.max(0, guideHandle.left ?? 0))
+        : kept.x;
+      const top = axis === "vertical"
+        ? Math.min(maximumTop, Math.max(0, guideHandle.top ?? 0))
+        : kept.y;
+      guideHandle.set({ left, top });
+      outline.set({ left, top });
+      topMask.set({ left: 0, top: 0, width: canvas.width, height: top });
+      bottomMask.set({ left: 0, top: top + kept.height, width: canvas.width, height: canvas.height - top - kept.height });
+      leftMask.set({ left: 0, top, width: left, height: kept.height });
+      rightMask.set({ left: left + kept.width, top, width: canvas.width - left - kept.width, height: kept.height });
+      guideHandle.setCoords();
+    };
+    guideObjects.push(topMask, bottomMask, leftMask, rightMask, outline, guideHandle);
+    canvas.add(topMask, bottomMask, leftMask, rightMask, outline, guideHandle);
+    updateGuideGeometry();
     bringGuidesToFront();
+    canvas.requestRenderAll();
+  };
+
+  const moveGuide = (): void => {
+    const guide = selectedGuide();
+    const handle = guideHandle;
+    if (!canvas || !guide || !handle || cutIndex === undefined) return;
+    updateGuideGeometry?.();
+    const axis = guideAxis(guide);
+    const maximum = axis === "horizontal"
+      ? Math.max(0, canvas.width - handle.width)
+      : Math.max(0, canvas.height - handle.height);
+    const offset = axis === "horizontal" ? (handle.left ?? 0) : (handle.top ?? 0);
+    const position = maximum > 0 ? Math.min(1, Math.max(0, offset / maximum)) : 0.5;
+    guide.position = position;
+    dependencies.updateGuidePosition({ cutIndex, guideId: guide.id, position });
     canvas.requestRenderAll();
   };
 
@@ -387,16 +508,41 @@ export function createFabricCardNewsEditor(
 
   const moveLayer = (direction: "front" | "back"): void => {
     const object = activeObject();
-    if (!canvas || !object) return;
-    const objects = canvas.getObjects();
+    const targetCanvas = canvas;
+    if (!targetCanvas || !object) return;
+    const objects = editableObjects();
     const index = objects.indexOf(object);
-    const nextIndex = direction === "front"
-      ? Math.min(objects.length - 1, index + 1)
-      : Math.max(1, index - 1);
-    canvas.moveObjectTo(object, nextIndex);
-    canvas.setActiveObject(object);
+    const next = direction === "front" ? objects[index + 1] : objects[index - 1];
+    if (!next) {
+      setStatus(direction === "front" ? "이미 가장 앞에 있습니다." : "이미 가장 뒤에 있습니다.");
+      syncControls();
+      return;
+    }
+
+    // SNS 가이드는 편집 레이어가 아니므로 Fabric 스택에서 잠시 분리한다.
+    // 그래야 한 단계 이동이 가이드가 아니라 실제 편집 오브젝트를 기준으로 동작한다.
+    const attachedGuides = guideObjects.filter((guideObject) => (
+      targetCanvas.getObjects().includes(guideObject)
+    ));
+    if (attachedGuides.length > 0) targetCanvas.remove(...attachedGuides);
+    const changed = direction === "front"
+      ? targetCanvas.bringObjectForward(object)
+      : targetCanvas.sendObjectBackwards(object);
+    if (attachedGuides.length > 0) targetCanvas.add(...attachedGuides);
+
+    targetCanvas.setActiveObject(object);
+    object.setCoords();
     bringGuidesToFront();
-    canvas.requestRenderAll();
+    targetCanvas.renderAll();
+    syncControls();
+    setStatus(
+      changed
+        ? direction === "front"
+          ? "선택한 오브젝트를 한 단계 앞으로 옮겼습니다."
+          : "선택한 오브젝트를 한 단계 뒤로 옮겼습니다."
+        : "레이어 순서를 바꾸지 못했습니다.",
+      changed ? "success" : "error",
+    );
   };
 
   const duplicateObject = async (): Promise<void> => {
@@ -404,13 +550,23 @@ export function createFabricCardNewsEditor(
     const targetCanvas = canvas;
     if (!source || !targetCanvas) return;
     const clone = await source.clone();
-    if (canvas !== targetCanvas) return;
+    if (canvas !== targetCanvas || !editableObjects().includes(source)) return;
     const offset = Math.max(12, Math.round(Math.min(targetCanvas.width, targetCanvas.height) * 0.025));
     clone.set({
       left: (source.left ?? 0) + offset,
       top: (source.top ?? 0) + offset,
     });
-    addObject(clone);
+    if (drawnPaths.has(source)) drawnPaths.add(clone);
+    setDrawingMode(false);
+    styleEditableObject(clone);
+    targetCanvas.add(clone);
+    const sourceIndex = targetCanvas.getObjects().indexOf(source);
+    targetCanvas.moveObjectTo(clone, sourceIndex + 1);
+    targetCanvas.setActiveObject(clone);
+    clone.setCoords();
+    bringGuidesToFront();
+    targetCanvas.requestRenderAll();
+    syncControls();
     setStatus("선택한 오브젝트를 복제했습니다.", "success");
   };
 
@@ -453,6 +609,29 @@ export function createFabricCardNewsEditor(
     text.selectAll();
   };
 
+  const addEmoji = (value: string): void => {
+    if (!canvas || !value) return;
+    const fontSize = Math.max(48, Math.round(Math.min(canvas.width, canvas.height) * 0.16));
+    const width = fontSize * 1.5;
+    const emoji = new Textbox(value, {
+      left: (canvas.width - width) / 2,
+      top: (canvas.height - fontSize * 1.25) / 2,
+      width,
+      fill: TEXT_TONES.dark.fill,
+      backgroundColor: "transparent",
+      fontFamily: FONT_FAMILIES.emoji,
+      fontSize,
+      fontWeight: "normal",
+      lineHeight: 1,
+      textAlign: "center",
+      splitByGrapheme: false,
+      padding: Math.max(6, Math.round(fontSize * 0.1)),
+    });
+    addObject(emoji);
+    setEmojiPanelOpen(false);
+    setStatus(`${value} 이모지를 추가했습니다. 끌어서 위치와 크기를 조정하세요.`, "success");
+  };
+
   const removeObject = (): void => {
     const object = activeObject();
     if (!canvas || !object) return;
@@ -469,6 +648,7 @@ export function createFabricCardNewsEditor(
     cropGuides = input.guides;
     renderGuideOptions();
     guideSelect.disabled = true;
+    setEmojiPanelOpen(false);
     root.hidden = false;
     root.dataset.state = "loading";
     title.textContent = `${input.cutIndex + 1}번 컷 편집`;
@@ -506,6 +686,7 @@ export function createFabricCardNewsEditor(
         selectable: false,
         evented: false,
       });
+      backgroundObject = image;
       canvas.add(image);
       canvas.sendObjectToBack(image);
       renderGuide();
@@ -516,11 +697,33 @@ export function createFabricCardNewsEditor(
       canvas.on("selection:updated", syncControls);
       canvas.on("selection:cleared", syncControls);
       canvas.on("text:changed", syncControls);
-      canvas.on("path:created", ({ path }) => {
-        if (path) {
-          styleEditableObject(path);
-          bringGuidesToFront();
+      canvas.on("object:moving", ({ target }) => {
+        if (target === guideHandle) moveGuide();
+      });
+      canvas.on("object:modified", ({ target }) => {
+        if (target === guideHandle) {
+          moveGuide();
+          const guide = selectedGuide();
+          if (guide) setStatus(`${guide.label} 배포 위치를 저장했습니다.`, "success");
         }
+      });
+      canvas.on("path:created", ({ path }) => {
+        if (!path) return;
+        if (drawingTool === "eraser") {
+          const erased = canvas?.getObjects().filter((object) => (
+            object !== path
+            && drawnPaths.has(object)
+            && (object.intersectsWithObject(path) || object.isContainedWithinObject(path) || path.isContainedWithinObject(object))
+          )) ?? [];
+          canvas?.remove(path, ...erased);
+          for (const object of erased) drawnPaths.delete(object);
+          canvas?.requestRenderAll();
+          setStatus(erased.length > 0 ? `그린 선 ${erased.length}개를 지웠습니다.` : "지울 선 위를 문질러 주세요.", "success");
+          return;
+        }
+        drawnPaths.add(path);
+        styleEditableObject(path);
+        bringGuidesToFront();
       });
       canvas.requestRenderAll();
       root.dataset.state = "ready";
@@ -541,15 +744,31 @@ export function createFabricCardNewsEditor(
 
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
+    const emojiButton = target?.closest<HTMLButtonElement>("[data-card-editor-emoji]");
+    if (emojiButton?.dataset.cardEditorEmoji) {
+      addEmoji(emojiButton.dataset.cardEditorEmoji);
+      return;
+    }
     const action = target?.closest<HTMLElement>("[data-card-editor-action]")?.dataset.cardEditorAction;
     if (!action) return;
+    if (action !== "toggle-emoji") setEmojiPanelOpen(false);
     if (action === "close") close();
     else if (action === "add-text") addText();
     else if (action === "add-rect") addShape("rect");
     else if (action === "add-circle") addShape("circle");
     else if (action === "add-triangle") addShape("triangle");
     else if (action === "add-image") fileInput.click();
-    else if (action === "toggle-draw") setDrawingMode(!canvas?.isDrawingMode);
+    else if (action === "toggle-emoji") setEmojiPanelOpen(emojiPanel.hidden);
+    else if (action === "toggle-draw") {
+      const enabled = !canvas?.isDrawingMode || drawingTool !== "pen";
+      setDrawingMode(enabled, "pen");
+      if (enabled) setStatus("펜으로 자유롭게 그리세요.", "success");
+    }
+    else if (action === "toggle-eraser") {
+      const enabled = !canvas?.isDrawingMode || drawingTool !== "eraser";
+      setDrawingMode(enabled, "eraser");
+      if (enabled) setStatus("지우개로 그린 선을 문질러 지우세요.", "success");
+    }
     else if (action === "layer-back") moveLayer("back");
     else if (action === "layer-front") moveLayer("front");
     else if (action === "duplicate") void duplicateObject();
@@ -583,11 +802,15 @@ export function createFabricCardNewsEditor(
     if (canvas?.freeDrawingBrush) canvas.freeDrawingBrush.width = Number(brushSizeInput.value);
   });
 
+  brushColorInput.addEventListener("input", () => {
+    if (canvas?.freeDrawingBrush && drawingTool === "pen") canvas.freeDrawingBrush.color = brushColorInput.value;
+  });
+
   guideSelect.addEventListener("change", () => {
     renderGuide();
     const guide = cropGuides.find((candidate) => candidate.id === guideSelect.value);
     setStatus(guide
-      ? `${guide.label}에서 어둡게 표시된 부분은 잘리고 점선 안쪽만 남습니다.`
+      ? `${guide.label}에서 점선 테두리를 마우스로 끌어 배포 위치를 정하세요.`
       : "SNS 잘림 가이드를 숨겼습니다.", "success");
   });
 

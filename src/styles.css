@@ -7586,6 +7586,30 @@ html.native-shell .deck-toast {
   font-size: var(--text-title-sm-size);
 }
 .card-editor__assetbar { display: flex; align-items: stretch; flex-wrap: wrap; gap: 10px; }
+.card-editor__emoji-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  background: var(--paper);
+}
+.card-editor__emoji {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  background: var(--surface-soft);
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 24px;
+  line-height: 1;
+  transition: border-color var(--duration-sm), background-color var(--duration-sm), transform var(--duration-sm);
+}
 .card-editor__toolgroup {
   display: flex;
   align-items: center;
@@ -7598,9 +7622,20 @@ html.native-shell .deck-toast {
 }
 .card-editor__toolgroup-label { padding-inline: 4px; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); font-weight: 700; letter-spacing: 0.04em; }
 .card-editor__file { display: none; }
+.card-editor__brush-color,
 .card-editor__brush-size { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--text-caption-size); font-weight: 600; }
+.card-editor__brush-color input {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  background: var(--paper);
+}
+.card-editor__brush-color input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .card-editor__brush-size input { width: 88px; accent-color: var(--accent); }
 .card-editor__guide { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--text-caption-size); font-weight: 600; }
+.card-editor__placement { margin: 0; color: var(--accent-strong); font-size: var(--text-caption-size); font-weight: 700; line-height: 1.45; }
 .card-editor__guide select {
   min-height: 42px;
   border: 1px solid var(--line-strong);
@@ -7637,7 +7672,8 @@ html.native-shell .deck-toast {
 .card-editor__control select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-halo); }
 .card-editor__tool { padding: 9px 12px; font-size: var(--text-caption-size); font-weight: 700; }
 .card-editor__assetbar .card-editor__tool { width: auto; }
-.card-editor__tool[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
+.card-editor__tool[aria-pressed="true"],
+.card-editor__tool[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
 .card-editor__tool:disabled,
 .card-editor__control input:disabled,
 .card-editor__control select:disabled { cursor: not-allowed; opacity: 0.55; }
@@ -7674,6 +7710,7 @@ html.native-shell .deck-toast {
 }
 .card-editor__close:focus-visible,
 .card-editor__tool:focus-visible,
+.card-editor__emoji:focus-visible,
 .card-editor__stage:focus-visible,
 .card-editor__cancel:focus-visible,
 .card-editor__save:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -7681,6 +7718,7 @@ html.native-shell .deck-toast {
   .card-editor__close:hover,
   .card-editor__tool:hover:not(:disabled),
   .card-editor__cancel:hover { border-color: var(--accent); color: var(--accent); }
+  .card-editor__emoji:hover { border-color: var(--accent-soft); background: var(--accent-tint); transform: translateY(-1px); }
   .card-editor__save:hover:not(:disabled) { background: var(--accent-strong); }
 }
 @container card-editor (max-width: 660px) {

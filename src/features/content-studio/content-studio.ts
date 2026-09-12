@@ -16,7 +16,12 @@ import {
 // 담당자의 지자체를 문구 브리프에 실어 보낸다 — 서버가 장소 이름을 찾을 범위로 쓴다.
 import { getCurrentUser } from "../auth/auth-state";
 import { createFabricCardNewsEditor } from "./fabric-card-news-editor";
-import { cropRect, type CardNewsCropAnchor } from "./card-news-crop";
+import {
+  cropPositionFactor,
+  cropRect,
+  type CardNewsCropAnchor,
+  type CardNewsCropPosition,
+} from "./card-news-crop";
 // 고른 모델의 저장·무효화는 공용 모듈이 맡는다 — 작업 홈도 같은 규칙을 써야 하기
 // 때문이다. feature 간 직접 import 금지의 예외이고 AGENTS.md 에 적어 뒀다.
 import { dropKeyScopedModel, loadStoredModel, pickStoredModel, storeModel } from "../model-catalog/model-store";
@@ -78,6 +83,7 @@ type ChannelAsset = "feed" | "image" | "video";
 type CropAxis = "none" | "horizontal" | "vertical";
 
 type CropAnchor = CardNewsCropAnchor;
+type CropPosition = CardNewsCropPosition;
 
 type Channel = {
   id: string;
@@ -266,7 +272,7 @@ function drawCrop(
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
   target: { width: number; height: number },
-  anchor: CropAnchor,
+  position: CropPosition,
   withAttribution: boolean,
   placement: AttributionPlacement = DEFAULT_ATTRIBUTION,
 ): void {
@@ -274,7 +280,7 @@ function drawCrop(
   canvas.height = target.height;
   const context = canvas.getContext("2d");
   if (!context) return;
-  const rect = cropRect({ width: image.naturalWidth, height: image.naturalHeight }, target, anchor);
+  const rect = cropRect({ width: image.naturalWidth, height: image.naturalHeight }, target, position);
   context.drawImage(image, rect.x, rect.y, rect.width, rect.height, 0, 0, target.width, target.height);
   if (withAttribution) drawSourceAttribution(context, canvas, placement);
 }
@@ -809,11 +815,17 @@ export function mountContentStudio(root: HTMLElement): void {
                 <button class="card-editor__tool" type="button" data-card-editor-action="add-circle">원</button>
                 <button class="card-editor__tool" type="button" data-card-editor-action="add-triangle">삼각형</button>
                 <button class="card-editor__tool" type="button" data-card-editor-action="add-image">이미지</button>
+                <button class="card-editor__tool" type="button" data-card-editor-action="toggle-emoji" aria-expanded="false" aria-controls="card-editor-emoji-panel">이모지</button>
                 <input class="card-editor__file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-card-editor-file aria-label="캔버스에 넣을 이미지 선택" />
               </div>
               <div class="card-editor__toolgroup" role="group" aria-label="자유 그리기">
                 <span class="card-editor__toolgroup-label">그리기</span>
                 <button class="card-editor__tool" type="button" data-card-editor-action="toggle-draw" aria-pressed="false">펜</button>
+                <button class="card-editor__tool" type="button" data-card-editor-action="toggle-eraser" aria-pressed="false">지우개</button>
+                <label class="card-editor__brush-color">
+                  <span>색상</span>
+                  <input type="color" data-card-editor-brush-color aria-label="펜 색상" />
+                </label>
                 <label class="card-editor__brush-size">
                   <span>굵기</span>
                   <input type="range" min="2" max="60" value="12" data-card-editor-brush-size />
@@ -833,7 +845,50 @@ export function mountContentStudio(root: HTMLElement): void {
                     <option value="">원본 전체</option>
                   </select>
                 </label>
+                <p class="card-editor__placement" data-card-editor-placement hidden>점선 테두리를 마우스로 끌어 배포 위치를 조정하세요.</p>
               </div>
+            </div>
+            <div class="card-editor__emoji-panel" id="card-editor-emoji-panel" role="group" aria-label="추가할 이모지 선택" data-card-editor-emoji-panel hidden>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="😀" aria-label="웃는 얼굴">😀</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="😍" aria-label="반한 얼굴">😍</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🤩" aria-label="별눈 얼굴">🤩</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🥳" aria-label="축하하는 얼굴">🥳</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="😊" aria-label="미소 짓는 얼굴">😊</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="😂" aria-label="웃는 얼굴과 눈물">😂</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="❤️" aria-label="빨간 하트">❤️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="💜" aria-label="보라색 하트">💜</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="👍" aria-label="좋아요">👍</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🙌" aria-label="두 손 들기">🙌</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="✨" aria-label="반짝임">✨</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="⭐" aria-label="별">⭐</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🔥" aria-label="불꽃">🔥</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🎉" aria-label="파티 폭죽">🎉</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="📸" aria-label="카메라">📸</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🎬" aria-label="영화 슬레이트">🎬</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="📍" aria-label="위치 핀">📍</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🗺️" aria-label="지도">🗺️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🧳" aria-label="여행 가방">🧳</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="✈️" aria-label="비행기">✈️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🚆" aria-label="기차">🚆</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🚗" aria-label="자동차">🚗</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🚌" aria-label="버스">🚌</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="⛺" aria-label="텐트">⛺</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🏕️" aria-label="캠핑장">🏕️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🏖️" aria-label="해변">🏖️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="⛰️" aria-label="산">⛰️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🌊" aria-label="파도">🌊</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🌅" aria-label="일출">🌅</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🌸" aria-label="벚꽃">🌸</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🍁" aria-label="단풍잎">🍁</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="❄️" aria-label="눈송이">❄️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="☀️" aria-label="해">☀️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🌙" aria-label="달">🌙</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="☕" aria-label="커피">☕</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🍜" aria-label="국수">🍜</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🍓" aria-label="딸기">🍓</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🏯" aria-label="전통 건축물">🏯</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🏝️" aria-label="섬">🏝️</button>
+              <button class="card-editor__emoji" type="button" data-card-editor-emoji="🎵" aria-label="음표">🎵</button>
             </div>
             <div class="card-editor__toolbar" aria-label="카드뉴스 편집 도구">
               <label class="card-editor__control card-editor__control--text">
@@ -848,6 +903,7 @@ export function mountContentStudio(root: HTMLElement): void {
                   <option value="malgun">맑은 고딕</option>
                   <option value="serif">명조체</option>
                   <option value="mono">고정폭</option>
+                  <option value="emoji">이모지</option>
                 </select>
               </label>
               <label class="card-editor__control">
@@ -1223,7 +1279,7 @@ export function mountContentStudio(root: HTMLElement): void {
   let publishResults = new Map<string, PublishResult>();
   const selected = new Set(CHANNELS.filter((channel) => channel.defaultSelected).map((channel) => channel.id));
   /** 채널별 크롭 위치. 기본은 가운데라 값이 없으면 center로 읽는다. */
-  const anchors = new Map<string, CropAnchor>();
+  const anchors = new Map<string, CropPosition>();
   /** 캔버스에 그릴 첫 컷. 로드가 끝나야 비율을 알 수 있어 캐시해 둔다. */
   let cropSource: HTMLImageElement | undefined;
   /** 컷 주소별로 한 번만 읽는다. 규격 미리보기가 컷 수 × 채널 수만큼 그리기 때문이다. */
@@ -1316,7 +1372,7 @@ export function mountContentStudio(root: HTMLElement): void {
 
   /** 자르는 위치는 채널·컷마다 따로 둔다. 사진마다 담긴 것이 다른 자리에 있기 때문이다. */
   const anchorKey = (channelId: string, cutIndex: number): string => `${channelId}:${cutIndex}`;
-  const anchorFor = (channelId: string, cutIndex: number): CropAnchor => anchors.get(anchorKey(channelId, cutIndex)) ?? "center";
+  const anchorFor = (channelId: string, cutIndex: number): CropPosition => anchors.get(anchorKey(channelId, cutIndex)) ?? "center";
   /** 채널마다 지금 보고 있는 컷. 피드처럼 한 장씩 보여주므로 어느 장인지 기억해야 한다. */
   const shownCut = new Map<string, number>();
   const shownCutFor = (channelId: string): number => Math.min(shownCut.get(channelId) ?? 0, Math.max(cuts.length - 1, 0));
@@ -1775,7 +1831,7 @@ export function mountContentStudio(root: HTMLElement): void {
         const image = await loadImageForCanvas(cut.url, true);
         if (!image) return undefined;
         const canvas = document.createElement("canvas");
-        drawCrop(canvas, image, size, "center", cut.source.kind === "tourism-api", SHORT_FORM_ATTRIBUTION);
+        drawCrop(canvas, image, size, anchorFor("shortform", index), cut.source.kind === "tourism-api", SHORT_FORM_ATTRIBUTION);
         return canvas.toDataURL("image/jpeg", 0.92);
       } catch {
         return undefined;
@@ -2902,6 +2958,10 @@ export function mountContentStudio(root: HTMLElement): void {
    * 컷의 출처 정보는 바꾸지 않아 관광공사 사진의 표기가 편집 뒤에도 유지된다.
    */
   const cardEditor = createFabricCardNewsEditor(cardEditorRoot, {
+    updateGuidePosition: ({ cutIndex, guideId, position }) => {
+      anchors.set(anchorKey(guideId, cutIndex), position);
+      if (phase === "publish") renderPublish();
+    },
     save: async ({ cutIndex, image }) => {
       const target = cuts[cutIndex];
       if (!target) throw new Error("편집할 카드뉴스를 찾을 수 없습니다.");
@@ -2937,7 +2997,7 @@ export function mountContentStudio(root: HTMLElement): void {
         label: channel.name,
         width: channel.size.width,
         height: channel.size.height,
-        anchor: anchorFor(channel.id, index),
+        position: cropPositionFactor(anchorFor(channel.id, index)),
       }] : [])),
     });
   };
