@@ -12,36 +12,39 @@ type PostCardState = { highlighted?: boolean; compact?: boolean };
 /** 앱 하단 탭바의 글/숏폼/사진첩이 같은 피드를 서로 다른 기준으로 걸러서 보여준다. */
 type FeedMode = "all" | "video" | "image";
 
+/** 레일·상단바의 「내 피드 / 전체 피드」 갈래. `FeedMode` 와 **곱해진다**(94절). */
+export type FeedScope = "mine" | "all";
 
 type FeedOptions = { mode?: FeedMode };
 
 /**
- * ⚠️⚠️ **형식마다 이름 하나만 둔다 — 낱말을 흩지 않는다**(94절 · 40절).
+ * ⚠️⚠️ **문구를 여섯 벌로 적지 않는다 — 두 축을 곱해서 만든다**(94절 · 40절).
  *
- * ⚠️ **갈래 축(`SCOPE_PREFIX`)은 걷었다**(99절 · 104절). 「내 피드」가 없어져
- *    **축이 하나가 되었고, 말할 것도 하나가 되었다.**
- *    ⚠️ 그래도 **`MODE_NOUN` 은 그대로 산다** — 형식 셋은 여전히 갈린다.
- *    ⚠️ V19(갈래를 안 알림)는 **다시 열리지 않는다.** V19 는 「두 축이 있는데 하나만
- *       말한다」가 문제였다. 축이 하나면 그 문제 자체가 없다.
+ * 갈래(2) × 형식(3) 이면 제목·개수 문구가 **여섯 가지**다. 그것을 여섯 칸에 적어 두면
+ * 「홍보물」이라는 낱말이 여섯 곳에 흩어지고, 한 곳만 고쳐도 아무도 모른다 — 40절 그 자리다.
+ * 그래서 **형식마다 이름 하나 · 갈래마다 꾸밈말 하나**만 두고 조합한다. 문자열은 3 + 2 벌뿐이다.
  */
 const MODE_NOUN: Record<FeedMode, string> = { all: "홍보물", video: "숏폼 영상", image: "사진" };
+const SCOPE_PREFIX: Record<FeedScope, string> = { mine: "내", all: "모든" };
 
 /** 화면 제목. `main.ts` 가 문서 제목을 만들 때도 **이 함수를 가져다 쓴다**(40절). */
-export function feedTitle(mode: FeedMode): string {
-  return MODE_NOUN[mode];
+export function feedTitle(mode: FeedMode, scope: FeedScope): string {
+  return `${SCOPE_PREFIX[scope]} ${MODE_NOUN[mode]}`;
 }
 
-/** 제목 옆 개수 줄. 「무엇이 몇 개인지」를 말한다. */
-function feedNote(mode: FeedMode, count: number): string {
+/** 제목 옆 개수 줄. 「무엇이 몇 개인지」와 「누구 것인지」를 한 줄에서 말한다. */
+function feedNote(mode: FeedMode, scope: FeedScope, count: number): string {
   const noun = MODE_NOUN[mode];
-  if (count === 0) return `저장된 ${noun} 없음`;
-  return `저장된 ${noun} ${count.toLocaleString("ko-KR")}개 · 최신순`;
+  if (count === 0) return scope === "mine" ? `내가 저장한 ${noun} 없음` : `저장된 ${noun} 없음`;
+  const n = count.toLocaleString("ko-KR");
+  return scope === "mine" ? `내가 저장한 ${noun} ${n}개 · 최신순` : `저장된 ${noun} ${n}개 · 최신순`;
 }
 
 /**
- * 빈 상태의 **안내문**은 형식으로 갈린다 — 무엇을 만들면 되는지가 형식마다 다르다.
- * ⚠️ 96절은 **제목이 갈래를 알아야 한다**고 적었다(「내 숏폼이 없다」와 「숏폼이 없다」는
- *    다르다). **그 갈래가 없어졌으므로**(104절) 이제 말할 것은 하나다.
+ * 빈 상태의 **안내문**만 형식으로 갈린다 — 무엇을 만들면 되는지는 누구 것이든 같다.
+ * ⚠️ **제목은 갈래를 안다**(96절) — 「내 숏폼 영상이 없다」와 「숏폼 영상이 없다」는 다르다.
+ *    앞은 **내가 안 만든 것**이고 뒤는 **아무도 안 만든 것**이다. 할 일이 다르다.
+ *    제목은 `MODE_NOUN`·`SCOPE_PREFIX` 를 곱해 만든다 — 93절과 같은 방식이라 낱말이 안 흩어진다.
  */
 const FEED_EMPTY_HINT: Record<FeedMode, string> = {
   all: "주제를 입력하면 문구·카드뉴스·숏폼이 만들어집니다. 저장한 홍보물이 여기에 쌓입니다.",
@@ -49,9 +52,10 @@ const FEED_EMPTY_HINT: Record<FeedMode, string> = {
   image: "홍보물 만들기에서 카드뉴스 이미지를 만들어 저장하면 여기 모아서 볼 수 있습니다.",
 };
 
-/** 조건 없이 0건일 때의 제목. 형식 셋이 한 표에서 나온다. */
-function emptyTitle(mode: FeedMode): string {
-  return `아직 저장된 ${MODE_NOUN[mode]}이 없습니다`;
+/** 조건 없이 0건일 때의 제목. 갈래 × 형식 여섯 가지가 두 표에서 나온다. */
+function emptyTitle(mode: FeedMode, scope: FeedScope): string {
+  const noun = MODE_NOUN[mode];
+  return scope === "mine" ? `아직 만든 ${noun}이 없습니다` : `아직 저장된 ${noun}이 없습니다`;
 }
 
 /** 검색 범위. 「제주」가 지역인지 글에 나온 말인지에 따라 찾고 싶은 것이 달라진다. */
@@ -152,13 +156,21 @@ function provenanceBadges(post: Post): string {
 }
 
 /**
- * 배포 채널의 한국어 이름.
+ * 배포 채널의 한국어 이름. **마이페이지가 이것을 가져다 쓴다**(106절).
  *
  * ⚠️⚠️ **`content-studio.ts` 의 `CHANNELS` 와 같은 값이어야 한다**(40절).
- *    기능 간 직접 import 를 하지 않는 규칙이라 각자 두되(COPY_PROVIDER_LABELS 와 같은 방식)
- *    **두 벌이 갈라지는 것은 검사로 막는다** — `scripts/verify/labels.ts` 가 대조한다.
- *    40절이 말한 둘 중 「검사로 세우는 것」 쪽이다.
- * ⚠️ 여기 없는 id 가 오면 **id 를 그대로 보여준다.** 이름을 지어내지 않는다.
+ *    스튜디오는 제 표를 따로 갖고, **두 벌이 갈라지는 것은 검사로 막는다** —
+ *    `scripts/verify/labels.ts` 가 대조한다. 40절이 말한 둘 중 「검사로 세우는 것」 쪽이다.
+ *
+ * ⚠️⚠️ **예전 주석은 「기능 간 직접 import 를 하지 않는 규칙」이라고 적었는데 그런 규칙이 없다.**
+ *    세어 보니 기능 간 직접 import 가 **30건**이고(타입 빼고), `my-page.ts` 는 **이미**
+ *    이 파일에서 `openPostDialog` 를 가져가고 있었다. **주석 하나를 관례로 읽은 것이다**(106절).
+ *    그래서 마이페이지에는 **표를 또 두지 않고 이것을 내보낸다** — 40절의 **첫째** 길이다.
+ * ⚠️ 스튜디오와는 여전히 두 벌이다 — 그쪽은 `CHANNELS` 가 이름 말고도 설명·아이콘을 함께
+ *    들고 있어 모양이 다르다. **거기는 검사로 막는 쪽이 맞다.**
+ *
+ * ⚠️ 여기 없는 id 가 오면 **id 를 그대로 보여준다.** 이름을 지어내지 않는다 —
+ *    쓰는 쪽이 `?? id` 로 물러난다(실측으로 확인했다, 106절).
  */
 /**
  * SNS 표시 이름과 두 글자 마크.
@@ -182,7 +194,7 @@ const PLATFORM_MARKS: Record<string, string> = {
   x: "X",
 };
 
-const CHANNEL_LABELS: Record<string, string> = {
+export const CHANNEL_LABELS: Record<string, string> = {
   promhub: "자체 피드",
   "instagram-feed": "인스타그램 피드",
   "instagram-story": "인스타그램 스토리",
@@ -356,7 +368,7 @@ function postCard(post: Post, state: PostCardState = {}): string {
     </article>`;
 }
 
-function emptyState(mode: FeedMode): string {
+function emptyState(mode: FeedMode, scope: FeedScope): string {
   return `
       <div class="feed-empty">
         <div class="feed-empty__slots" aria-hidden="true">
@@ -364,7 +376,7 @@ function emptyState(mode: FeedMode): string {
           <span class="feed-empty__slot feed-empty__slot--vertical">9 : 16</span>
           <span class="feed-empty__slot feed-empty__slot--text">TXT</span>
         </div>
-        <p class="feed-empty__title">${escapeHtml(emptyTitle(mode))}</p>
+        <p class="feed-empty__title">${escapeHtml(emptyTitle(mode, scope))}</p>
         <p class="feed-empty__hint">${escapeHtml(FEED_EMPTY_HINT[mode])}</p>
         <button class="feed-empty__cta" type="button" data-screen="studio">홍보물 만들기</button>
       </div>`;
@@ -375,12 +387,12 @@ function emptyState(mode: FeedMode): string {
  * 목록을 다시 그릴 때 함께 새로 만들면 타이핑 중에 입력칸이 사라져 글자가 먹히지 않는다.
  * 그래서 결과만 갈아 끼우고 이 상자는 건드리지 않는다.
  */
-function renderShell(root: HTMLElement, mode: FeedMode, field: string, keyword: string, from: string, to: string, pageSize: number): void {
+function renderShell(root: HTMLElement, mode: FeedMode, scope: FeedScope, field: string, keyword: string, from: string, to: string, pageSize: number): void {
   root.innerHTML = `
     <section class="post-feed" aria-labelledby="page-title">
       <header class="feed-head">
         <div class="feed-head__id">
-          <h1 class="feed-head__title" id="page-title">${escapeHtml(feedTitle(mode))}</h1>
+          <h1 class="feed-head__title" id="page-title">${escapeHtml(feedTitle(mode, scope))}</h1>
           <!-- 검색 결과를 소리로 알리는 자리. 목록에 붙이면 카드 30장을 통째로 읽어 못 쓴다.
                이 문구는 다시 만들지 않고 글자만 바꾸므로 낭독기가 변화를 알아챈다. -->
           <p class="feed-head__note" role="status"></p>
@@ -429,14 +441,14 @@ function renderShell(root: HTMLElement, mode: FeedMode, field: string, keyword: 
     </section>`;
 }
 
-function renderPosts(root: HTMLElement, postPage: PostPage, mode: FeedMode, keyword = "", field = "all", highlightId?: string): void {
+function renderPosts(root: HTMLElement, postPage: PostPage, mode: FeedMode, scope: FeedScope, keyword = "", field = "all", highlightId?: string): void {
   const filteredPosts = postPage.posts.filter((post) => matchesMode(post, mode));
   const isEmpty = filteredPosts.length === 0;
   const results = root.querySelector<HTMLElement>(".feed-results");
   if (!results) return;
   const note = root.querySelector<HTMLElement>(".feed-head__note");
   // 페이지에 온 것이 아니라 조건에 맞는 전체 개수를 보여준다.
-  if (note) note.textContent = feedNote(mode, postPage.totalItems);
+  if (note) note.textContent = feedNote(mode, scope, postPage.totalItems);
   const clear = root.querySelector<HTMLElement>("[data-search-clear]");
   // 「날짜 지우기」는 날짜만 맡는다. 검색어는 그 옆의 × 가 지운다.
   if (clear) clear.hidden = !root.querySelector<HTMLInputElement>(".feed-search__from")?.value
@@ -449,10 +461,10 @@ function renderPosts(root: HTMLElement, postPage: PostPage, mode: FeedMode, keyw
       <div class="post-list"${mode !== "all" ? ' data-mode="' + mode + '"' : ""} aria-live="polite">
         ${isEmpty
     ? (keyword
-      ? noResult(mode, "keyword", keyword)
+      ? noResult(mode, scope, "keyword", keyword)
       : (root.querySelector<HTMLInputElement>(".feed-search__from")?.value || root.querySelector<HTMLInputElement>(".feed-search__to")?.value
-        ? noResult(mode, "date")
-        : emptyState(mode)))
+        ? noResult(mode, scope, "date")
+        : emptyState(mode, scope)))
     : filteredPosts.map((post) => postCard(post, { compact: mode !== "all", highlighted: post.id === highlightId })).join("")}
       </div>
       ${isEmpty ? "" : `
@@ -468,12 +480,12 @@ function renderPosts(root: HTMLElement, postPage: PostPage, mode: FeedMode, keyw
  *
  * ⚠️⚠️ **아무것도 없는 것과 다르다.** 조건 때문에 0건이면 **지울 자리를 남겨야** 한다 —
  *    헤더·조건·검색은 그대로 두고 **목록 자리만** 바꾼다(시안 `README:178`).
- * ⚠️ 문구가 **형식을 안다** — 「숏폼 영상 중에는 없다」와 「사진 중에는 없다」는 다르다.
- *    ⚠️ 갈래(「내 …」)는 걷었다(104절). 축이 하나라 말할 것도 하나다.
+ * ⚠️ 문구가 **갈래와 형식을 안다** — 「내 숏폼 영상 중에는 없다」와 「숏폼 영상이 없다」는
+ *    다음에 할 일이 다르다. 앞은 전체로 넓혀 보라는 말이 되고 뒤는 조건을 풀라는 말이 된다.
  */
-function noResult(mode: FeedMode, kind: "keyword" | "date", keyword = ""): string {
+function noResult(mode: FeedMode, scope: FeedScope, kind: "keyword" | "date", keyword = ""): string {
   const noun = MODE_NOUN[mode];
-  const where = `${noun} 중에는`;
+  const where = scope === "mine" ? `내 ${noun} 중에는` : `${noun} 중에는`;
   const head = kind === "keyword"
     ? `「${escapeHtml(keyword)}」에 해당하는 것이 ${escapeHtml(where)} 없습니다`
     : `고른 기간에 만든 것이 ${escapeHtml(where)} 없습니다`;
@@ -723,7 +735,7 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
    */
   const syncDocumentTitle = (): void => {
     if (document.documentElement.dataset.screen !== MODE_SCREEN[mode]) return;
-    document.title = `${feedTitle(mode)} | PromHub`;
+    document.title = `${feedTitle(mode, feedScope)} | PromHub`;
   };
   let currentPage = 1;
   let lastPage: PostPage | undefined;
@@ -737,6 +749,17 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
 
   /**
    * 레일·상단바의 「내 피드 / 전체 피드」 갈래.
+   *
+   * ⚠️⚠️ **예전에는 "all" 모드에서만 뜻이 있었다** — 「숏폼·사진첩 탭은 이 갈래를 모른 채
+   *    지금처럼 전체를 본다」가 여기 적혀 있었다. **94절에서 뒤집혔다.**
+   *    시안이 「누구 것」과 「형식」을 한 패널에 **나란히** 두었고, 나란히 있으면
+   *    **곱해진다고 읽힌다.** 「내 홍보물」을 골랐는데 숏폼에서 남의 것이 나오면
+   *    화면이 말한 것과 보여주는 것이 다르다.
+   * ⚠️ 서버는 처음부터 곱하고 있었다 — `post-server.ts:224` 가 `mine`·`has` 를 한 줄에서
+   *    함께 거른다. 막고 있던 것은 이 파일의 두 줄뿐이었다.
+   */
+  let feedScope: FeedScope = "all";
+
   /** 검색어와 뒤질 범위. 범위는 SEARCH_FIELDS 의 값 중 하나다. */
   let keyword = "";
   let searchField = "all";
@@ -769,7 +792,7 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
     if (!keepHighlight) highlightId = undefined;
     const target = clampPage(page);
     // 껍데기(제목·검색 상자)는 없을 때만 만든다. 매번 다시 그리면 타이핑이 끊긴다.
-    if (!root.querySelector(".feed-results")) renderShell(root, mode, searchField, keyword, fromDate, toDate, pageSize);
+    if (!root.querySelector(".feed-results")) renderShell(root, mode, feedScope, searchField, keyword, fromDate, toDate, pageSize);
     const results = root.querySelector<HTMLElement>(".feed-results");
     if (results) {
       // 결과를 비우면 문서가 짧아진다. 그러면 브라우저가 스크롤을 갈 데까지 끌어당겨,
@@ -789,14 +812,15 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
         has: mode === "all" ? "" : mode,
         limit: pageSize,
         // ⚠️ 모드를 안 본다 — 갈래와 형식은 곱해진다(94절).
+        mine: feedScope === "mine",
       });
       currentPage = postPage.page;
       lastPage = postPage;
       // ⚠️ 껍데기는 다시 안 그리므로(타이핑이 끊긴다) 제목 글자만 갈아 끼운다.
       const heading = root.querySelector<HTMLElement>(".feed-head__title");
-      if (heading) heading.textContent = feedTitle(mode);
+      if (heading) heading.textContent = feedTitle(mode, feedScope);
       syncDocumentTitle();
-      renderPosts(root, postPage, mode, keyword, searchField, highlightId);
+      renderPosts(root, postPage, mode, feedScope, keyword, searchField, highlightId);
     } catch (error) {
       // 새 검색이 앞선 요청을 끊은 것은 오류가 아니다. 화면은 새 요청이 채운다.
       if (controller.signal.aborted) return;
@@ -835,6 +859,7 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
       to: dayStart(toDate, 1),
       has: mode === "all" ? "" : mode,
       limit: 1,
+      mine: feedScope === "mine",
     });
     return Math.max(1, Math.ceil(counted.totalItems / pageSize));
   };
@@ -866,9 +891,30 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
    * 로그인 상태가 바뀌면 다시 그려야 버튼이 나타나고 사라진다.
    */
   window.addEventListener("promhub:auth-changed", () => {
-    // ⚠️ 갈래를 걷어 되돌릴 것이 없어졌다(104절). 예전에는 「내 피드」를 보던 중
-    //    로그아웃하면 401 로 걸려서 전체로 미리 돌려놓아야 했다.
-    if (lastPage) renderPosts(root, lastPage, mode, keyword, searchField);
+    // 내 피드를 보던 중 로그아웃하면 다음 새로고침·페이지 넘김에서 401로 걸린다.
+    // 로그인이 필요 없는 전체 피드로 미리 되돌린다.
+    // ⚠️ 모드를 안 본다 — 이제 세 화면 다 갈래를 쓴다(94절).
+    if (feedScope === "mine" && !getCurrentUser()) {
+      feedScope = "all";
+      void load(1);
+      return;
+    }
+    if (lastPage) renderPosts(root, lastPage, mode, feedScope, keyword, searchField);
+  });
+
+  /**
+   * 레일·상단바가 「내 피드 / 전체 피드」를 고르면 쏘는 신호.
+   * ⚠️ **세 모드가 다 듣는다**(94절) — 예전에는 "all" 만 들어서, 숏폼·사진첩으로 옮기면
+   *    갈래가 조용히 풀렸다. 셋이 같은 신호를 들어야 **갈래가 화면을 건너 따라간다.**
+   * ⚠️ 보이지 않는 화면도 다시 불러온다. 값이 어긋난 채 나중에 보이는 것보다 낫다 —
+   *    `load` 가 이전 요청을 `abort` 하므로 겹쳐도 마지막 것만 남는다.
+   */
+  window.addEventListener("promhub:feed-scope-selected", (event) => {
+    const scope = (event as CustomEvent<{ scope?: unknown }>).detail?.scope;
+    if ((scope !== "mine" && scope !== "all") || scope === feedScope) return;
+    feedScope = scope;
+    window.clearTimeout(searchTimer);
+    void load(1);
   });
 
   // 글자마다 서버를 부르지 않고 잠깐 모았다 보낸다. 사진첩 검색과 같은 방식이다.
@@ -1047,8 +1093,7 @@ export function mountPostFeed(root: HTMLElement, options: FeedOptions = {}): voi
    * 홈 갤러리가 지목한 글. 홈이 `navigate → feed` 와 함께 쏜다.
    *
    * ⚠️ `promhub:navigate` 는 `screen` 만 읽으므로(`main.ts:574`) 글을 실을 수 없다.
-   *    라우팅을 안 건드리려고 **별도 이벤트**를 판다.
-   *    ⚠️ 예전에는 `promhub:feed-scope-selected` 가 같은 꼴이었는데 104절에서 걷혔다.
+   *    라우팅을 안 건드리려고 **별도 이벤트**를 판다 — `promhub:feed-scope-selected` 와 같은 꼴이다.
    * ⚠️⚠️ **`mountPostFeed` 는 셋이 걸려 있다**(홍보물 피드 · 숏폼 · 사진첩 — `main.ts:852-856`).
    *    가리지 않으면 셋이 다 응답해 **엉뚱한 화면이 요청을 쏘고 스크롤을 옮긴다.**
    *    홈이 보내는 곳은 `data-screen="feed"`, 곧 "all" 하나다.
