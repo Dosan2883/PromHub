@@ -624,6 +624,17 @@ export function mountContentStudio(root: HTMLElement): void {
             겹치는 만큼 20~30대와 60대의 글이 거의 같게 나왔다.
             동행은 다르다 — 아이가 있으면 놀 거리를, 혼자면 조용함을 쓰게 되어 내용 자체가 갈린다.
           -->
+          <!--
+            ⚠️ 담당자가 아는 사실을 적는 칸. **관광정보에 없는 곳을 다룰 유일한 길이다** —
+            「신창동유적지」처럼 관광공사 DB 에 이름이 없는 장소가 실제로 있고, 그때 AI 는
+            근거가 없어 기억으로 채운다. 여기 적은 것은 공식 설명보다 **먼저** 따르게 한다.
+            ⚠️ 선택 칸이다. 비워 두면 예전과 똑같이 동작한다.
+          -->
+          <label class="field">
+            <span>확실한 정보 <small>(선택 · 아는 사실을 적으면 그 범위 안에서 씁니다)</small></span>
+            <textarea name="knownFacts" rows="3" data-known-facts
+              placeholder="예: 초기 철기시대 유적. 1992년 사적 지정. 현악기·수레바퀴 등 목제 유물이 나왔다."></textarea>
+          </label>
           <label class="field">
             <span>누구와 오는 사람</span>
             <select name="audience" data-choice="audience">
@@ -710,6 +721,12 @@ export function mountContentStudio(root: HTMLElement): void {
 
           <div class="draft-panel" hidden>
             <p class="studio-eyebrow" id="draft-title">01 문구 · 편집 가능</p>
+            <!--
+              ⚠️ 근거 없이 쓴 글이라는 표시. 지금까지 이 사실은 **AI 에게만** 전해졌고
+              담당자는 몰랐다. 지자체 공식 계정으로 나가는 글이라 사람이 알아야 한다.
+              ⚠️ role="status" 다 — alert 로 하면 화면 읽기 프로그램이 하던 일을 끊는다.
+            -->
+            <p class="draft-unverified" role="status" hidden></p>
             <label class="field">
               <span>제목</span>
               <input class="draft-title" />
@@ -1080,6 +1097,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const briefPhotoTitle = root.querySelector<HTMLElement>(".brief-photo__title");
   const briefPhotoMeta = root.querySelector<HTMLElement>(".brief-photo__meta");
   const draftPanel = root.querySelector<HTMLElement>(".draft-panel");
+  const draftUnverified = root.querySelector<HTMLElement>(".draft-unverified");
   const emptyPanel = root.querySelector<HTMLElement>(".studio-empty");
   const outputLabel = root.querySelector<HTMLElement>(".studio-output__label");
   const outputCount = root.querySelector<HTMLElement>(".studio-output__count");
@@ -1150,7 +1168,7 @@ export function mountContentStudio(root: HTMLElement): void {
     || !aiSettingsToggle || !aiSettingsSlot || !studioModels || !cardStepNote || !shortFormStepNote
     || !cardnewsStatus || !cardnewsSource || !publishStatus
     || !apiKeyInput || !providerLabel || !checkModelsButton || !modelSelect || !modelSelectWrap || !modelStatus
-    || !briefPhoto || !briefPhotoImage || !briefPhotoTitle || !briefPhotoMeta || !draftPanel
+    || !briefPhoto || !briefPhotoImage || !briefPhotoTitle || !briefPhotoMeta || !draftPanel || !draftUnverified
     || !emptyPanel || !outputLabel || !outputCount || !titleInput
     || !contentInput || !mediaStatus || !mediaPreview || !videoElement
     || !imageButton || !imageCount || !cardApiKeyInput || !cardProviderLabel
@@ -1887,6 +1905,27 @@ export function mountContentStudio(root: HTMLElement): void {
     const user = getCurrentUser();
     if (!user) return "";
     return [user.province, user.district].filter(Boolean).join(" ").trim();
+  };
+
+  /**
+   * 근거 없이 쓴 글이라는 표시.
+   *
+   * ⚠️ **서버가 알려 준 사실만 쓴다** — 모델에게 「지어냈니」라고 물으면 또 지어낸다.
+   * ⚠️ 담당자가 「확실한 정보」를 적어 넣었으면 안 띄운다. 근거를 댄 것이다.
+   * ⚠️ 문구를 다시 만들 때마다 갱신된다 — 근거가 생기면 저절로 사라져야 한다.
+   */
+  const showUnverifiedNotice = (grounding: GeneratedCopy["grounding"]): void => {
+    const missing = grounding?.missing ?? [];
+    if (!grounding || grounding.knownFacts || missing.length === 0) {
+      draftUnverified.hidden = true;
+      draftUnverified.textContent = "";
+      return;
+    }
+    const names = missing.map((name) => `「${name}」`).join(", ");
+    draftUnverified.textContent = `${names}에 대한 확인된 관광정보가 없어, 사실을 확인하지 못한 채 썼습니다.`
+      + " 내용이 맞는지 직접 확인하고 고쳐 주세요."
+      + " 위 「확실한 정보」 칸에 아는 사실을 적고 다시 만들면 그 범위 안에서 씁니다.";
+    draftUnverified.hidden = false;
   };
 
   const hasBriefInput = (): boolean => selectedPhotos.length > 0;
@@ -2706,6 +2745,8 @@ export function mountContentStudio(root: HTMLElement): void {
       provider,
       // 사진 없이 주제만 적었을 때, 서버가 그 이름을 이 지역 안에서 찾는다. 없으면 안 찾는다.
       ...(briefRegion() ? { region: briefRegion() } : {}),
+      // 담당자가 적어 넣은 사실. 서버가 공식 설명보다 먼저 따르게 한다.
+      ...(fieldValue(data, "knownFacts") ? { knownFacts: fieldValue(data, "knownFacts") } : {}),
       ...(selectedPhotos[0] ? {
         sourcePhoto: {
           title: selectedPhotos[0].title,
@@ -2722,11 +2763,14 @@ export function mountContentStudio(root: HTMLElement): void {
     if (submitButton) submitButton.disabled = true;
     busy = "copy";
     saved = false;
+    // ⚠️ 옛 표시를 먼저 지운다. 안 지우면 만들다 실패했을 때 지난번 경고가 새 글의 것인 양 남는다.
+    showUnverifiedNotice(undefined);
     syncState();
     // 조사 "가"를 붙이면 Anthropic처럼 자음으로 끝나는 이름에서 틀린다. 에서는 형태가 하나뿐이다.
     setStatus(formStatus, `${PROVIDER_LABELS[brief.provider]}에서 문구와 제작 대본을 작성하고 있습니다.`);
     try {
       draft = await generateCopy(brief, key || undefined, key ? copyModel : serverCopyModel);
+      showUnverifiedNotice(draft.grounding);
       // ⚠️ 여기서 첫 장을 잡는 것은 **초기값**이다 — 「숏폼은 첫 장만 쓴다」가 아니다(92절).
       //    컷이 두 장 이상이면 `.shortform-picks` 가 뜨고(renderVideoPicks) 거기서 고른 것이
       //    MAX_VIDEO_CUTS(5)까지 `images` 로 실려 간다. 서버도 5장을 받는다(6장 이상 400).
@@ -3158,6 +3202,7 @@ export function mountContentStudio(root: HTMLElement): void {
     scriptInput.value = "";
     clearNotice(promptInput);
     clearNotice(scriptInput);
+    showUnverifiedNotice(undefined);
     renderCuts();
     renderTags();
     videoElement.removeAttribute("src");

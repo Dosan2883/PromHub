@@ -82,10 +82,13 @@ function isContentBrief(value: unknown): value is ContentBrief {
     && isSizedString(sourcePhoto.provider, 300)
   );
   const hasValidRegion = candidate.region === undefined || isSizedString(candidate.region, 160);
+  // ⚠️ 담당자가 적어 넣는 사실. 프롬프트에 그대로 실려 가므로 길이를 막아 둔다.
+  const hasValidKnownFacts = candidate.knownFacts === undefined || isSizedString(candidate.knownFacts, 2_000);
   return isSizedString(candidate.topic, 2_000)
     && [candidate.audience, candidate.tone, candidate.goal]
       .every((field) => isSizedString(field, 300))
     && hasValidRegion
+    && hasValidKnownFacts
     && hasValidSourcePhoto;
 }
 
@@ -276,6 +279,25 @@ async function placeOverviews(brief: ContentBrief): Promise<Array<{ title: strin
   });
   const found = await Promise.race([lookups, timeout]);
   return found.filter((item): item is Overview => item !== undefined);
+}
+
+/**
+ * 무엇에 근거를 댔고 무엇을 못 댔는지.
+ *
+ * ⚠️ copy-schema 의 placeOverviewPromptLines 와 **같은 규칙으로 센다.** 둘이 어긋나면
+ *    AI 에게는 「설명이 없다」고 해 놓고 화면에는 「확인됨」이라 뜨는 일이 생긴다.
+ */
+function copyGrounding(brief: ContentBrief): { grounded: string[]; missing: string[]; knownFacts: boolean } {
+  const photo = brief.sourcePhoto;
+  const asked = photo
+    ? [...new Set([photo.title, ...(photo.others ?? []).map((item) => item.title)])].filter(Boolean)
+    : [brief.topic.trim()].filter(Boolean);
+  const found = (brief.placeOverviews ?? []).filter((place) => place.overview.trim());
+  return {
+    grounded: found.map((place) => place.title),
+    missing: asked.filter((title) => !found.some((place) => place.title === title)),
+    knownFacts: Boolean(brief.knownFacts?.trim()),
+  };
 }
 
 export async function handleContentStudioRoute(
@@ -478,6 +500,7 @@ export async function handleContentStudioRoute(
         goal: input.goal,
         provider,
         ...(input.region ? { region: input.region } : {}),
+        ...(input.knownFacts ? { knownFacts: input.knownFacts } : {}),
         ...(input.sourcePhoto ? { sourcePhoto: input.sourcePhoto } : {}),
       };
       // 담은 장소의 공식 설명을 함께 넘긴다. 없으면 AI 가 그 지역 일반론을 사실인 양 쓴다.
@@ -494,7 +517,13 @@ export async function handleContentStudioRoute(
         : provider === "anthropic"
           ? await generateCopyWithAnthropic(brief, apiKey, model)
           : await generateCopyWithGemini(brief, apiKey, model);
-      dependencies.sendJson(response, 200, generated);
+      /**
+       * ⚠️ **근거가 있었는지를 화면에도 알린다.** 지금까지는 「확인된 설명이 없다」를
+       *    AI 에게만 말하고 담당자는 몰랐다. 지자체 계정으로 나가는 글이라,
+       *    지어냈을 수 있다는 사실은 사람이 알아야 한다.
+       * ⚠️ 모델이 준 값이 아니라 **서버가 아는 사실**이다 — 모델에게 물으면 또 지어낸다.
+       */
+      dependencies.sendJson(response, 200, { ...generated, grounding: copyGrounding(brief) });
       return true;
     }
 

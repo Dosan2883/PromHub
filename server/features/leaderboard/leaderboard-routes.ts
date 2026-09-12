@@ -125,6 +125,17 @@ function metricFor(post: LeaderboardPost, snapshots: SocialPostMetricSnapshot[])
     platforms,
     views,
     likes,
+    /**
+     * 실제로 올라간 게시물로 가는 주소.
+     *
+     * ⚠️ **이미 저장돼 있던 값이다.** 배포할 때 인스타는 permalink 를 따로 조회해 넣고,
+     *    X·유튜브는 주소를 조립해 넣는다(social-publishing.ts). 그런데 성과 화면까지
+     *    안 보내 줘서, 담당자가 「내가 올린 글」로 갈 방법이 없었다.
+     * ⚠️ `published` 인 것만 보낸다 — 실패했거나 수동 업로드로 남은 것은 열 곳이 없다.
+     */
+    links: (post.deployment?.results ?? [])
+      .filter((result) => result.status === "published" && result.remoteUrl && isSocialPlatform(result.platform))
+      .map((result) => ({ platform: result.platform as SocialPlatform, url: result.remoteUrl! })),
     metricsSource: measured.length > 0 ? "measured" : "estimated",
   };
 }

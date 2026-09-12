@@ -32,6 +32,11 @@ export type ContentBrief = {
    * 가리는 데만 쓴다 — 없으면 안 찾는다(이름만으로 찾으면 엉뚱한 곳이 걸린다).
    */
   region?: string;
+  /**
+   * 담당자가 직접 적어 넣은 사실. 관광정보 DB 에 없는 곳(「신창동유적지」처럼)을
+   * 다룰 유일한 근거다 — 서버가 이것을 공식 설명보다 먼저 따르게 시킨다.
+   */
+  knownFacts?: string;
   tone: string;
   goal: string;
   provider: CopyProvider;
@@ -52,6 +57,8 @@ export type GeneratedCopy = {
   shortFormScript: string;
   provider: CopyProvider;
   model: string;
+  /** 서버가 근거를 댔는지. 화면이 이걸 보고 사실 확인 안내를 띄운다. */
+  grounding?: { grounded: string[]; missing: string[]; knownFacts: boolean };
 };
 
 export type ProviderStatus = { id: string; provider: string; model: string; ready: boolean };

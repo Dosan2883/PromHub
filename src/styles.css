@@ -813,6 +813,22 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
 
 .draft-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .draft-panel[hidden] { display: none; }
+/* 근거 없이 쓴 글이라는 표시.
+   ⚠️ 빨강(--danger)이 아니라 호박색이다. 고장이 아니라 **확인이 필요한 상태**다 —
+      빨강으로 두면 만들기가 실패한 줄 알고, 매번 뜨면 그 색이 무뎌져 진짜 오류를 가린다.
+   ⚠️ 왼쪽 굵은 선은 상태 문구(.studio-status 계열)와 같은 결이다. */
+.draft-unverified {
+  margin: 0;
+  border-left: 3px solid var(--tone-amber-icon);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--tone-amber-bg);
+  color: var(--tone-amber-ink);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  word-break: keep-all;
+}
+.draft-unverified[hidden] { display: none; }
 .draft-panel .draft-title { font-size: var(--text-body-size); font-weight: 700; }
 
 .draft-panel details { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-soft); }
@@ -5673,6 +5689,19 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-post-dialog__platform[data-platform="youtube"] { background: var(--sns-youtube-tint); color: var(--sns-youtube); }
 .leaderboard-post-dialog__platform[data-platform="facebook"] { background: var(--sns-facebook-tint); color: var(--sns-facebook); }
 .leaderboard-post-dialog__platform[data-platform="x"] { background: var(--sns-x-tint); color: var(--sns-x); }
+/* 실제 게시물로 가는 배지. ⚠️ 같은 줄에 고리인 것과 아닌 것이 섞이므로 **누를 수 있음이 보여야 한다** —
+   배포에 성공한 채널에만 주소가 있고, 실패·수동 업로드 채널은 그대로 글자로 남는다. */
+a.leaderboard-post-dialog__platform {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  transition: filter var(--duration-sm) ease, box-shadow var(--duration-sm) ease;
+}
+@media (hover: hover) {
+  a.leaderboard-post-dialog__platform:hover { filter: brightness(0.94); text-decoration: underline; text-underline-offset: 2px; }
+}
+a.leaderboard-post-dialog__platform:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .leaderboard-post-dialog__metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .leaderboard-post-dialog__metrics > span { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; border: 1px solid var(--line); border-radius: var(--radius-md); padding: 13px 16px; }
 .leaderboard-post-dialog__metrics small { color: var(--faint); font-size: var(--text-eyebrow-size); }

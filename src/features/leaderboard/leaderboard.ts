@@ -234,19 +234,19 @@ function postTime(post: DeployedPostMetric): number {
  * ⚠️ 원본 배열을 갈지 않는다(`[...posts]`). data.posts 는 다시 그릴 때마다 쓰이는 값이라,
  *    제자리 정렬하면 정렬을 한 번 바꾼 뒤로는 원래 순서로 못 돌아간다.
  *
- * ⚠️⚠️ **수가 같으면 먼저 올린 글이 위로 간다**(`postTime(left) - postTime(right)`).
- *    바로 아래 최신순과 **방향이 반대**라 헷갈리기 쉬운 자리다:
- *      · 최신순     — 늦게 올린 것이 위 (요즘 뭘 올렸나를 보는 목록이라)
- *      · 동점일 때  — 먼저 올린 것이 위 (같은 수라면 더 오래 걸려 쌓은 쪽이 앞선다)
+ * ⚠️ **수가 같으면 나중에 만든 글이 위로 간다** — 세 정렬이 모두 같은 방향이다.
+ *    ⚠️ 한 번 「먼저 올린 것이 위」로 뒤집었다가 되돌린 자리다. 최신순과 방향이 반대면
+ *       같은 목록 안에서 날짜가 어떤 줄은 내려가고 어떤 줄은 올라가, 읽는 사람이
+ *       무엇으로 줄 세운 것인지 알 수 없다. **한 목록 안에서는 한 방향이다.**
  * ⚠️ 동점 기준이 아예 없으면 같은 수끼리 순서가 그때그때 달라져, 쪽을 넘겼다 돌아오면
  *    줄이 바뀌어 있다. 기준이 있어야 목록이 가만히 있는다.
  */
 export function sortedPosts(posts: DeployedPostMetric[], sort: PostSort): DeployedPostMetric[] {
   const copy = [...posts];
-  const earlierFirst = (left: DeployedPostMetric, right: DeployedPostMetric): number => postTime(left) - postTime(right);
-  if (sort === "likes") return copy.sort((left, right) => right.likes - left.likes || earlierFirst(left, right));
-  if (sort === "views") return copy.sort((left, right) => right.views - left.views || earlierFirst(left, right));
-  return copy.sort((left, right) => postTime(right) - postTime(left));
+  const newerFirst = (left: DeployedPostMetric, right: DeployedPostMetric): number => postTime(right) - postTime(left);
+  if (sort === "likes") return copy.sort((left, right) => right.likes - left.likes || newerFirst(left, right));
+  if (sort === "views") return copy.sort((left, right) => right.views - left.views || newerFirst(left, right));
+  return copy.sort(newerFirst);
 }
 
 function postsSection(posts: DeployedPostMetric[], view: PostsView): string {
