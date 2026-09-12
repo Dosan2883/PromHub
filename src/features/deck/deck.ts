@@ -214,6 +214,22 @@ const REFRESH_ICON = `<svg class="deck-head__refresh-icon" viewBox="0 0 20 20" f
  * 알약은 "지금 보고 있는 기간"을 알리는 표시이고 옆 select 는 그것을 바꾸는 도구다.
  * 같은 글자가 두 번 나오지만 역할이 달라 시안대로 둔다 — 46절.
  */
+/**
+ * 서랍이 열렸다는 것을 `.deck` 에 **직접** 표시한다.
+ *
+ * ⚠️⚠️ 예전에는 `.deck:has(.deck__drawer:not([hidden]))` 로 **서랍을 찾아서** 알아냈다.
+ *    그러면 **서랍이 `.deck` 안에 있어야만** 본문이 반응한다 —
+ *    서랍을 화면 밖으로 옮기는 순간 규칙 **일곱 개가 한꺼번에 조용히 끊긴다**(101절).
+ * ⚠️ 표시를 직접 붙이면 **서랍이 어디에 있든** 본문이 같이 움직인다.
+ *    `:has` 는 「그 자리에 있는가」를 묻고 이 표시는 「열렸는가」를 말한다 —
+ *    본문이 알고 싶은 것은 **뒤엣것**이다.
+ * ⚠️ `data-drawer-search`·`data-drawer-page` 와 **속성 이름이 다르다**(`data-drawer`).
+ *    `[data-drawer]` 로 고르면 저 둘은 안 걸린다 — 셋은 각각 다른 속성이다.
+ */
+function markDrawer(root: HTMLElement, open: boolean): void {
+  root.querySelector<HTMLElement>(".deck")?.setAttribute("data-drawer", open ? "open" : "closed");
+}
+
 function headMarkup(periodDays: number, state: DeckState, drawerOpen: boolean): string {
   const user = getCurrentUser();
   const region = user?.district ?? user?.name ?? "내";
@@ -1535,9 +1551,11 @@ export function mountDeck(root: HTMLElement): void {
       if (onlySelectionChanged) applySelection(panel);
       else if (drawerDirty) panel.innerHTML = drawerHtml;
       panel.hidden = !drawerOpen;
+      // 통째로 다시 그린 뒤 표시가 날아가는 것을 막는다. 여닫는 일은 applyDrawer 가 맡는다.
+      markDrawer(root, drawerOpen);
     } else {
       root.innerHTML = `
-      <div class="deck">
+      <div class="deck" data-drawer="${drawerOpen ? "open" : "closed"}">
         <div class="deck__body">${bodyHtml}
         </div>
         <aside class="deck__drawer"${drawerOpen ? "" : " hidden"} aria-label="사진첩">${drawerHtml}
@@ -1576,6 +1594,10 @@ export function mountDeck(root: HTMLElement): void {
     const panel = root.querySelector<HTMLElement>(".deck__drawer");
     if (panel) panel.hidden = !drawerOpen;
     root.querySelector(".deck-head__drawer-open")?.setAttribute("aria-expanded", String(drawerOpen));
+    // ⚠️⚠️ **여기가 진짜 토글 지점이다.** 서랍을 여닫을 때 `render()` 는 안 돈다 —
+    //    본문 마크업이 같아서 일부러 그렇게 해 뒀다(위 render 주석). 그래서 표시도 여기서 붙인다.
+    //    ⚠️ render 쪽에만 붙였다가 「닫아도 본문이 열린 모양 그대로」인 결함을 만들었다(101절).
+    markDrawer(root, drawerOpen);
   };
 
   const load = async (): Promise<void> => {

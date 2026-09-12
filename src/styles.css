@@ -5912,8 +5912,13 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
    ⚠️ 사진첩 버튼은 빼지 않는다. 시안은 「중복 제거」라 하지만 머리 오른쪽이 40 줄어
       자리가 움직이고, 서랍을 닫으면 다시 나타나며 또 움직인다.
    ⚠️ 열림 판정은 :has 다 — 서랍은 hidden 속성으로만 갈린다. 이미 쓰는 방식이다. */
-.deck:has(.deck__drawer:not([hidden])) .deck__body { padding: 32px; }
-.deck:has(.deck__drawer:not([hidden])) .deck-summary__value {
+/* ⚠️⚠️ **`:has(.deck__drawer:not([hidden]))` 에서 `[data-drawer="open"]` 으로 바꿨다**(101절).
+   예전 것은 **서랍이 `.deck` 안에 있어야만** 맞았다 — 서랍을 화면 밖으로 옮기면
+   아래 일곱 규칙이 **한꺼번에 조용히 끊긴다.** 표시는 `deck.ts` 의 `markDrawer` 가 붙인다.
+   ⚠️ `:has` 는 「그 자리에 있는가」를 묻고 이 표시는 「열렸는가」를 말한다 —
+      본문이 알고 싶은 것은 뒤엣것이다. */
+.deck[data-drawer="open"] .deck__body { padding: 32px; }
+.deck[data-drawer="open"] .deck-summary__value {
   font-size: var(--text-display-sm-size);
   line-height: var(--text-display-sm-leading);
   letter-spacing: var(--text-display-sm-tracking);
@@ -5923,14 +5928,14 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
    ⚠️ min-width 로 감싼 이유: :has 는 특정도가 높아 아래 @media 규칙을 이긴다.
       520 에서 서랍을 열어도 카드는 441 로 넓으니 이 규격이 가면 안 된다. */
 @media (min-width: 801px) {
-  .deck:has(.deck__drawer:not([hidden])) .deck-tool__go {
+  .deck[data-drawer="open"] .deck-tool__go {
     gap: 8px;
     padding: var(--card-pad-sm) 4px var(--card-pad-sm) 12px;
   }
-  .deck:has(.deck__drawer:not([hidden])) .deck-tool__mark { width: 32px; height: 32px; }
-  .deck:has(.deck__drawer:not([hidden])) .deck-tool__model { width: 56px; }
-  .deck:has(.deck__drawer:not([hidden])) .deck-tool__value { display: none; }
-  .deck:has(.deck__drawer:not([hidden])) .deck-tool__short { display: inline; }
+  .deck[data-drawer="open"] .deck-tool__mark { width: 32px; height: 32px; }
+  .deck[data-drawer="open"] .deck-tool__model { width: 56px; }
+  .deck[data-drawer="open"] .deck-tool__value { display: none; }
+  .deck[data-drawer="open"] .deck-tool__short { display: inline; }
 }
 
 /* 361 = 시안 원문 320(안쪽) + 좌우 padding 20×2 + 경계선 1.
