@@ -5,8 +5,6 @@ import type { Photo } from "../gallery/types";
 import { fetchLeaderboard, fetchLeaderboardPost } from "../leaderboard/leaderboard-api";
 import { bindPostDialog, closePostDialog, openPostDialog } from "../leaderboard/post-dialog";
 // 저장·무효화는 공용 모듈이 맡는다 — 스튜디오와 같은 규칙을 써야 두 벌이 안 된다.
-import { loadStoredModel, storeModel } from "../model-catalog/model-store";
-import type { ModelOptions, StoredModel } from "../model-catalog/types";
 import {
   METRICS,
   PERIOD_OPTIONS,
@@ -52,72 +50,13 @@ const SUMMARY_CARDS: { metric: LeaderboardMetric; label: string; note: string }[
 ];
 
 /**
- * AI 도구 3종. 표식은 고정 상자 안에 놓인 글자라 행간을 1로 못 박는다 — 2절 예외 (1).
- *
- * 부제의 모델 이름은 content-studio 의 기본 제공자다. 사용자가 스튜디오에서 고른 값을
- * 그대로 비추지는 못한다 — 그 값이 스튜디오 안에만 있다. 미결로 남긴다(26절).
+ * ⚠️ **AI 도구 카드 3종을 걷었다.** 「문구·카드뉴스·숏폼 만들기」는 상단바의
+ * 「홍보물 만들기」와 **같은 곳으로 가는 같은 길**이었다. 작업 홈은 성과를 보는 자리이지
+ * 도구를 고르는 자리가 아니다 — AI_TOOLS·toolsMarkup 과 .deck-tool* 을 함께 지웠다.
  */
-/**
- * ⚠️ 부제(note)는 하드코딩이다. 고치는 사람은 **서버와 스튜디오 양쪽에 맞춰야** 한다.
- *
- * 제공자 이름 — `content-studio.ts` 의 `PROVIDER_LABELS` · `CARD_PROVIDER_LABELS`
- * 모델 이름   — `server/features/content-studio/config.ts` 의 기본값
- *               (`GEMINI_MODEL` · `POLLINATIONS_IMAGE_MODEL` 환경변수로 덮인다)
- *
- * 모으지 않은 이유: 기능 간 직접 import 를 하지 않는 규칙이 있고(content-studio ↔
- * post-feed 의 같은 라벨도 각자 둔다), 모델 이름은 클라이언트 상수가 아니라
- * 서버 응답(`/api/content-studio/config`)이라 상수로는 절반만 모인다.
- * 부제 세 줄 때문에 요청을 하나 더 만들 일이 아니다 — 결정문 38절.
- */
-const AI_TOOLS: { tone: string; mark: string; label: string; note: string; model: string; slot?: "copy" | "cardNews" }[] = [
-  { tone: "violet", mark: "Aa", label: "문구 만들기", note: "Gemini", model: "gemini-3.6-flash", slot: "copy" },
-  { tone: "pink", mark: "1:1", label: "카드뉴스 만들기", note: "Pollinations.ai", model: "flux", slot: "cardNews" },
-  // 앞 두 줄은 제공자와 모델인데 Shotstack 에는 고를 모델이 없다. 그 자리에 있던
-  // "stage" 는 샌드박스 환경 이름이라 이용자가 알 이유가 없고 「아직 시험 중」으로 읽힌다.
-  // 대신 무엇을 받는지를 적는다.
-  { tone: "mint", mark: "9:16", label: "숏폼 만들기", note: "Shotstack", model: "MP4" },
-];
 
 /** 로딩 카드 안 막대 폭. 카드마다 달라야 같은 그림 세 장으로 안 보인다. */
 const TOP_SKELETON_WIDTHS = [200, 160, 180];
-
-/**
- * 스튜디오에서 고른 모델을 그대로 보인다 — 38절 「모델 이름 연동」.
- *
- * ⚠️ 저장된 선택이 없으면 위 `note` 를 그대로 쓴다. 서버 기본값을 알려면 요청을
- * 하나 더 만들어야 하는데 부제 두 줄 때문에 그럴 일이 아니다 — 38절.
- *
- * ⚠️ 여기서는 읽기만 한다. 저장·형식 판정은 `content-studio.ts` 가 한다 —
- * 기능 간 직접 import 를 하지 않는 규칙이라 키 이름만 공유한다.
- */
-const MODEL_LABELS: Record<string, string> = {
-  gemini: "Gemini", openai: "OpenAI", anthropic: "Anthropic", pollinations: "Pollinations.ai",
-};
-
-/** 저장된 선택. 없거나 깨졌으면 undefined — 부르는 쪽이 하드코딩 값으로 돌아간다. */
-function storedModel(slot: "copy" | "cardNews" | undefined): { provider: string; model: string } | undefined {
-  if (!slot) return undefined;
-  try {
-    const raw = window.localStorage.getItem(`promhub:model:${slot}`);
-    if (!raw) return undefined;
-    const value: unknown = JSON.parse(raw);
-    if (!value || typeof value !== "object") return undefined;
-    const { provider, model } = value as Record<string, unknown>;
-    if (typeof provider !== "string" || typeof model !== "string") return undefined;
-    return { provider, model };
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * 부제는 제공사 한 단어다 — 모델 이름은 오른쪽 알약이 이고 있어 같은 정보가
- * 카드에 두 번 나올 이유가 없다. 시안 1c(2턴 D안).
- */
-function storedModelProvider(slot: "copy" | "cardNews" | undefined, fallback: string): string {
-  const saved = storedModel(slot);
-  return saved ? (MODEL_LABELS[saved.provider] ?? saved.provider) : fallback;
-}
 
 /**
  * 서랍 지역 칩. 사진첩 본 화면(gallery.ts)과 **같은 목록을 그대로 가져다 쓴다** —
@@ -569,44 +508,6 @@ function chartMarkup(state: DeckState, metric: LeaderboardMetric): string {
 
 /* ── AI 도구 · TOP 3 ─────────────────────────────────────────── */
 
-/**
- * 카드는 좌우 두 칸이다 — 왼쪽 「만들기」, 오른쪽 「모델」. 시안 1c(2턴 D안).
- *
- * ⚠️ 카드가 `<button>` 하나였는데 칸마다 눌려야 해서 컨테이너로 바꿨다.
- * 버튼 안에 버튼을 넣을 수 없다 — 이 구조 변경이 모델 선택의 선행 조건이다.
- *
- * ⚠️ 칸막이는 `border` 가 아니라 폭 1px 요소다. 배율 175% 에서 `border: 1px` 은
- * 0.571429px 로 스냅되지만 `width` 는 정확하다.
- *
- * ⚠️ 모델 버튼은 아직 아무 일도 안 한다. `disabled` 로 둔다 —
- * 눌리는데 아무 일이 없으면 51절의 「눌러도 아무 일이 없는 자리」가 된다.
- */
-function toolsMarkup(): string {
-  const cards = AI_TOOLS.map((tool) => {
-    const saved = storedModel(tool.slot);
-    const model = saved?.model ?? tool.model;
-    return `
-        <div class="deck-tool">
-          <button class="deck-tool__go" type="button" data-screen="studio"${tool.slot ? ` data-model-slot="${tool.slot}"` : ""}>
-            <span class="deck-tool__mark" data-tone="${tool.tone}" aria-hidden="true">${escapeHtml(tool.mark)}</span>
-            <span class="deck-tool__copy">
-              <span class="deck-tool__label" title="${escapeHtml(tool.label)}">${escapeHtml(tool.label)}</span>
-              <span class="deck-tool__note">${escapeHtml(storedModelProvider(tool.slot, tool.note))}</span>
-            </span>
-            <span class="deck-tool__cta" aria-hidden="true">→</span>
-          </button>
-          <span class="deck-tool__divider" aria-hidden="true"></span>
-          <button class="deck-tool__model" type="button" aria-haspopup="dialog" aria-expanded="false">
-            <span class="deck-tool__pill" title="${escapeHtml(model)}"><span
-              class="deck-tool__value">${escapeHtml(model)}</span><span
-              class="deck-tool__short">모델</span><span
-              class="deck-tool__caret" aria-hidden="true">⌄</span></span>
-          </button>
-        </div>`;
-  }).join("");
-  return `<section class="deck-tools" aria-label="AI 도구">${cards}
-      </section>`;
-}
 
 function topCardMarkup(post: DeployedPostMetric, rank: number): string {
   const marks = post.platforms.map((platform) => `
@@ -828,604 +729,6 @@ export function mountDeck(root: HTMLElement): void {
   let selected: Photo[] = [];
   let drawerPending: AbortController | undefined;
 
-  /**
-   * 모델 시트. `<dialog>` 를 쓰는 이유는 넷을 한꺼번에 얻기 때문이다 —
-   * top layer(z-index 다툼 없음) · ESC · 바깥 누르기 · **포커스 가두기**.
-   * 저장소에 focus trap 을 직접 만든 곳이 0곳이라 손으로 만들 선례가 없다.
-   *
-   * ⚠️ `root` 밖(`document.body`)에 둔다. `root.innerHTML` 안에 두면 `render()` 가
-   * 열린 `<dialog>` 를 DOM 에서 떼어내 top layer 에 유령이 남는다.
-   * `.confirm-dialog`(main.ts)와 같은 자리다.
-   */
-  const sheet = document.createElement("dialog");
-  sheet.className = "deck-model-sheet";
-  sheet.innerHTML = `
-    <div class="deck-model-sheet__head">
-      <p class="deck-model-sheet__title"></p>
-      <button class="deck-model-sheet__close" type="button" data-action="sheet-close" aria-label="닫기">✕</button>
-    </div>
-    <div class="deck-model-sheet__body"></div>`;
-  document.body.append(sheet);
-
-  const closeSheet = (): void => { if (sheet.open) sheet.close(); };
-
-  /**
-   * 되돌리기 토스트. **용도를 「되돌릴 수 있는 동작」으로 좁힌다** — 알림 전반은
-   * `.app-notice` 가 맡는다. 두 벌이 되는 대가를 받아들인 자리다: `.app-notice` 는
-   * `<p>` 라 단추를 담을 수 없고, 18곳이 쓰고 있어 고치면 전부가 회귀 대상이 된다.
-   *
-   * ⚠️ `root` 밖(`document.body`)에 둔다. 토스트를 띄우는 그 동작이 `storeModel` →
-   * `promhub:model-changed` → `render()` 를 부르므로, `root` 안에 두면 뜨자마자 지워진다.
-   * ⚠️ 그래서 **화면 전환에서 스스로 닫아야 한다** — AGENTS.md 의 top layer 규칙과
-   * 함정 (26) 이 적용되는 첫 자리다.
-   * ⚠️ 다만 `render()` 는 토스트를 **안 닫는다.** 시트(`closeSheet()`)와 다르다 —
-   * `render()` 가 **토스트를 만든 그 동작의 결과**이기 때문이다.
-   */
-  const toast = document.createElement("div");
-  toast.className = "deck-toast";
-  toast.hidden = true;
-  toast.setAttribute("role", "status");
-  toast.innerHTML = `
-    <span class="deck-toast__text"></span>
-    <button class="deck-toast__undo" type="button" data-action="toast-undo">되돌리기</button>`;
-  document.body.append(toast);
-  const toastText = toast.querySelector<HTMLElement>(".deck-toast__text");
-  const toastUndoButton = toast.querySelector<HTMLElement>(".deck-toast__undo");
-
-  /**
-   * ⚠️ 4초는 8초(58절 (7))와 **성격이 다르다.** 그쪽은 「응답이 오기를 기다리는 상한」이라
-   * 정상값 32.9ms 의 240배로 잡았고 끝나면 화면을 전환한다. 이것은 **사람이 읽고 결정할
-   * 시간**이라 기다리는 대상이 없고 끝나면 그냥 사라진다. 같은 종류로 묶지 말 것.
-   */
-  const TOAST_MS = 4000;
-  let toastTimer: number | undefined;
-  /**
-   * 되돌릴 직전 값. **`StoredModel` 통째로 담는다** — `scope` 까지 정확히 돌아가야
-   * 스튜디오의 규칙 ③(scope 불일치는 미적용)에 걸리지 않는다.
-   * ⚠️ `before` 가 `undefined` 인 것은 「저장값이 없던 상태」라 **유효한 값**이다.
-   * 되돌리면 지운다.
-   */
-  let toastUndo: { slot: "copy" | "cardNews"; before: StoredModel | undefined } | undefined;
-
-  const clearToastTimer = (): void => {
-    if (toastTimer !== undefined) window.clearTimeout(toastTimer);
-    toastTimer = undefined;
-  };
-  const startToastTimer = (): void => { clearToastTimer(); toastTimer = window.setTimeout(hideToast, TOAST_MS); };
-  function hideToast(): void {
-    clearToastTimer();
-    toast.hidden = true;
-    toastUndo = undefined;
-  }
-
-  /** 하나만 둔다. 또 바꾸면 쌓지 않고 갈아 끼우며 타이머가 다시 돈다 — 「직전 한 걸음」이다. */
-  const showToast = (text: string, undo?: { slot: "copy" | "cardNews"; before: StoredModel | undefined }): void => {
-    if (toastText) toastText.textContent = text;
-    if (toastUndoButton) toastUndoButton.hidden = !undo;
-    toastUndo = undo;
-    toast.hidden = false;
-    startToastTimer();
-  };
-
-  /**
-   * ⚠️ 포커스가 안에 있으면 타이머를 멈춘다. **시안을 벗어난 유일한 자리다** —
-   * 시안은 4초 고정인데, 키보드로 Tab 해 오는 동안 사라지면 되돌리기가 그 사람에게는
-   * **없는 것과 같다**(WCAG 2.2.1 시간 제한 조정). 시안이 마우스 기준으로 정한 값이라
-   * 보고 키보드 쪽만 늘린다 — 마우스 사용자의 4초는 그대로다.
-   */
-  toast.addEventListener("focusin", clearToastTimer);
-  toast.addEventListener("focusout", (event) => {
-    if (toast.contains(event.relatedTarget as Node | null)) return;
-    if (!toast.hidden) startToastTimer();
-  });
-
-  toast.addEventListener("click", (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLElement) || !target.closest('[data-action="toast-undo"]')) return;
-    const undo = toastUndo;
-    if (!undo) return;
-    // ⚠️⚠️ `storeModel` 은 **판정을 안 한다.** 판정은 `pickStoredModel` 이 하므로 여기서
-    //    직접 확인한다 — 그냥 저장하면 52절 (4) 규칙 ①(목록에 없으면 폐기)을 우회해
-    //    카드 부제가 못 쓰는 모델을 가리킨다.
-    // ⚠️ 4초 안에 목록이 바뀌는 길이 실제로 있다: 스튜디오에서 키를 넣거나 지우거나,
-    //    앱을 켠 직후 `config` 가 늦게 도착할 때.
-    // ⚠️ 요청이 동기라 그 자리에서 답이 온다(58절 (6)). 시트가 닫혀 있으면 응답 리스너가
-    //    `sheet.open` 검사로 되돌아가 아무것도 다시 그리지 않는다.
-    window.dispatchEvent(new CustomEvent("promhub:model-options-request"));
-    const before = undo.before;
-    if (before && !currentOptions()?.[undo.slot].some((item) => item.model === before.model)) {
-      // ⚠️ 단추를 없앤다 — 남겨 두면 「눌러도 아무 일이 없는 자리」가 된다(51절).
-      //    타이머는 다시 돈다. 새 글자를 읽을 시간이 필요하고 4초가 거의 다 지났을 수 있다.
-      // ⚠️ 조사를 붙이지 않는다. 모델 이름이 영문·숫자라 받침을 알 수 없어
-      //    「zimage 은」처럼 틀린 조사가 나온다. 가운뎃점으로 가른다.
-      showToast(`${before.model} · 지금 목록에 없어 되돌릴 수 없습니다`);
-      return;
-    }
-    storeModel(undo.slot, before);
-    hideToast();
-  });
-
-  const sheetBody = sheet.querySelector<HTMLElement>(".deck-model-sheet__body");
-  /**
-   * ⚠️ 캐시가 아니라 「방금 받은 답」이다. 시트를 열 때마다 다시 물어본다 —
-   * `CustomEvent` 는 동기라 요청이 네트워크가 아니라 함수 호출이고, 그래서
-   * 낡을 일이 없다. 캐시를 두면 스튜디오에서 키를 넣어 목록이 늘어도 옛 것을 본다.
-   */
-  let options: ModelOptions | undefined;
-  const currentOptions = (): ModelOptions | undefined => options;
-  let sheetSlot: "copy" | "cardNews" | undefined;
-  /**
-   * 응답이 영영 안 올 때 빠져나갈 길. ⚠️ **요청 취소가 아니라 화면 표시 전환이다** —
-   * deck 은 `fetch` 를 하지 않으므로 끊을 것이 없다. `AbortSignal` 을 찾지 말 것.
-   *
-   * 왜 8초인가 — `/api/content-studio/config` 응답이 실측 평균 32.9ms(901 byte)라
-   * 정상값의 240배로 잡았다. 3초는 짧다(느린 회선의 정상 응답을 실패로 표시한다).
-   * 30초는 길다(그 전에 시트를 닫아 「다시 시도」가 무의미해진다).
-   * ⚠️ 서버의 목록 조회 타임아웃 30초와 헷갈리지 말 것 — 그쪽은 바깥 API 를 기다리는 값이다.
-   */
-  const SHEET_WAIT_MS = 8000;
-  let sheetTimer: number | undefined;
-  let sheetLate = false;
-
-  /**
-   * 시트에서 치던 API 키. 시트가 닫혔다 다시 열릴 때까지만 산다.
-   *
-   * ⚠️ **localStorage 에 두지 않는다.** 43절 (0)·52절 (6) 이 「서버가 받아 준 키만
-   * 저장한다」인데, 여기 두면 **거절당한 키가 브라우저에 남아** 그 규칙과 정면으로 어긋난다.
-   * ⚠️ 새로 고침에 사라지는 것이 맞다 — 그때는 시트도 안 열려 있어 되살릴 대상이 없고,
-   * 공용 컴퓨터에 안 남는 편이 낫다.
-   * ⚠️ 스튜디오에는 이런 자리가 없다. 거기는 다시 그리지 않아 `<input>` 자체가 살아남기
-   * 때문이다 — 같은 모양이라고 같은 이유가 아니다(함정 24). deck 은 `render()` 가 카드를
-   * 새로 만들고 시트를 닫으므로 대신할 자리가 필요하다.
-   */
-  let typedKey: { slot: "copy" | "cardNews"; value: string } | undefined;
-  /**
-   * 친 키를 잊는다.
-   *
-   * ⚠️⚠️ **화면의 입력칸도 함께 비워야 한다.** 변수만 지우면 지운 것처럼 보이는데
-   * 실제로는 남는다 — ④-1 의 부분 갱신이 「그릴 것이 같으면 손대지 않는」다서
-   * 옛 `<input>` 요소가 값을 든 채 살아남고, 다시 열어도 그 요소를 그대로 본다.
-   * 실측에서 `navigate` 이탈과 `auth-changed` 뒤에 친 키가 그대로 있었다.
-   * ⚠️ 되살리기(`restoreTypedKey`)는 「다시 그린 뒤」에만 도는데, 지우기는 「다시 안 그릴
-   * 때」도 들어야 한다 — 두 자리의 성질이 다르다.
-   */
-  const forgetTypedKey = (): void => {
-    typedKey = undefined;
-    const input = sheetBody?.querySelector<HTMLInputElement>("[data-sheet-key]");
-    if (input) input.value = "";
-  };
-  /** 「확인」을 눌러 답을 기다리는 칸. 답이 오거나 시트가 닫히면 없어진다. */
-  let keyPending: "copy" | "cardNews" | undefined;
-
-  /**
-   * 시트를 누른 카드에 붙인다 — 카드 왼쪽 끝 정렬, 카드 아래 8px.
-   *
-   * ⚠️ 오른쪽 한계는 본문 사각형만으로 부족하다. 800 에서는 서랍이 `position: fixed`
-   * 라 본문 폭이 안 줄어들어(styles.css 의 ≤800 블록) 본문 오른쪽 끝이 785 인데
-   * 서랍은 424 부터 덮는다. 서랍이 열려 있으면 서랍 왼쪽까지가 한계다 —
-   * 이 한 줄이 1440(흐름 안)과 800(fixed) 두 구조를 함께 덮는다.
-   *
-   * ⚠️ 넘치면 오른쪽 맞춤으로 뒤집는다. 왼쪽 정렬은 첫째·둘째 카드에만 성립한다.
-   *
-   * ⚠️⚠️ 세로도 뒤집는다. 아래 공간이 모자라면 카드 위로 연다 —
-   * `positionModelPicker` 가 하는 것과 같다. 처음에 좌우 clamp 만 가져왔더니
-   * 800 에서 카드가 화면 아래쪽일 때 시트가 117.4px 넘쳐 **마지막 모델을 고를 수 없었다.**
-   * `showModal()` 이 바깥 스크롤을 막아 스크롤로도 못 본다. 함정 (24).
-   *
-   * ⚠️⚠️ 뒤집기만으로는 모자란다. 위도 아래도 안 들어가는 자리가 있다 —
-   * 실측에서 위 공간이 **1.7px** 모자라 안 뒤집혔고, 그대로 아래에 두어 149.4px 넘쳤다.
-   * 그래서 좌우와 **같은 규칙**을 세로에도 쓴다: 뒤집어 본 뒤 화면 안으로 clamp 한다.
-   * ⚠️ 그때 시트가 카드를 가릴 수 있다. 「고를 수 없는 모델이 생기는 것」보다 낫다고 봤다.
-   * ⚠️ clamp 가 늘 성립하는 것은 CSS 의 `max-height: min(60vh, 480px)` 덕이다 —
-   * 시트가 화면보다 작아야 어디로든 넣을 수 있다. 뒤집기·clamp·상한 셋이 짝이다.
-   */
-  let sheetAnchor: HTMLElement | undefined;
-  const placeSheet = (button?: HTMLElement): void => {
-    const anchor = button ?? sheetAnchor;
-    if (!anchor) return;
-    sheetAnchor = anchor;
-    const margin = 8;
-    const card = anchor.closest(".deck-tool") ?? anchor;
-    const cardRect = card.getBoundingClientRect();
-    const body = root.querySelector(".deck__body");
-    const openDrawer = root.querySelector(".deck__drawer:not([hidden])");
-    const bodyRect = body?.getBoundingClientRect();
-    const left = bodyRect ? bodyRect.left + margin : margin;
-    const right = Math.min(
-      bodyRect ? bodyRect.right : window.innerWidth,
-      openDrawer ? openDrawer.getBoundingClientRect().left : Number.POSITIVE_INFINITY,
-    ) - margin;
-    const { width, height } = sheet.getBoundingClientRect();
-    sheet.style.left = `${Math.max(left, Math.min(cardRect.left, right - width))}px`;
-    const openUpward = window.innerHeight - cardRect.bottom < height + margin
-      && cardRect.top > height + margin;
-    const top = openUpward ? cardRect.top - margin - height : cardRect.bottom + margin;
-    const bottomLimit = window.innerHeight - height - margin;
-    sheet.style.top = `${Math.max(margin, Math.min(top, bottomLimit))}px`;
-  };
-
-  /**
-   * ⚠️ 그린 뒤에 자리를 다시 잡는다. 본문 높이가 바뀌면 뒤집기 판단이 달라지기 때문이다.
-   * 그리는 자리마다 부르지 않고 여기서 한 번 — 계기가 하나 더 늘어도 저절로 덮인다
-   * (`render()` 가 `closePostDialog` 를 한 곳에서 부르는 것과 같은 자리다).
-   *
-   * ⚠️ `openSheet` 가 `showModal()` 직후에 부르는 `placeSheet` 는 본문이 비었을 때의
-   * 높이로 잰다. 그 값은 여기서 덮인다.
-   */
-  const renderSheetBody = (): void => {
-    drawSheetBody();
-    placeSheet();
-  };
-
-  /**
-   * 지금 본문이 무엇을 그려야 하는지를 한 문자열로 적는다. 이것이 같으면 다시 그리지 않는다.
-   *
-   * ⚠️ `ready` 를 반드시 담아야 한다. 서버 목록이 0개일 때 「불러오는 중」과
-   * 「쓸 수 있는 모델이 없습니다」가 **둘 다 빈 목록**이라, 목록만 보면 구분되지 않는다.
-   * `loading` · `late` · `empty` 를 다른 글자로 둔 것이 그 자리다.
-   *
-   * ⚠️ 순서를 보존한다. `sort()` 하지 않는다 — 서버가 준 차례가 곧 화면 차례다.
-   * ⚠️ `id` 도 담는다. 라벨이 `MODEL_LABELS[id] ?? provider` 라 같은 모델 이름이라도
-   * 제공자가 다르면 다르게 보인다.
-   *
-   * ⚠️ `keyed` 도 담는다. 서버 목록과 키 목록이 **우연히 같은 집합**일 수 있는데,
-   * 그때 목록만 보면 구분되지 않는다 — `ready` 와 같은 성질의 자리다.
-   * ⚠️ 지금은 `keyed` 로 그리는 것이 갈리지 않는다. 키 입력칸이 붙는 커밋에서 갈리며,
-   * 그때 넣으면 「목록이 같으면 안 다시 그린다」가 **조용히 틀린다.** 미리 넣는다.
-   *
-   * ⚠️ 고른 값은 담지 않는다. 그것만 바뀌면 다시 그리지 않고 `syncSheetChecks` 가 ✓ 만 옮긴다.
-   *
-   * 문자열 길이는 51개일 때 1000자 안팎이고 시트를 열 때 한 번 만든다. 잴 값어치가 없다.
-   */
-  const sheetBodyKey = (): string => {
-    if (!sheetSlot) return "shortform";
-    if (!options?.ready) return sheetLate ? "late" : "loading";
-    const keyed = options.keyed[sheetSlot];
-    const list = options[sheetSlot];
-    if (list.length === 0) return `empty:${sheetSlot}:${keyed}`;
-    return `list:${sheetSlot}:${keyed}:${list.map((item) => `${item.id}|${item.model}`).join(",")}`;
-  };
-  let drawnKey: string | undefined;
-
-  /** ✓ 만 옮긴다. 항목 요소는 그대로 두므로 포커스도 스크롤도 안 잃는다. */
-  const syncSheetChecks = (): void => {
-    if (!sheetBody || !sheetSlot) return;
-    const now = storedModel(sheetSlot)?.model;
-    for (const option of sheetBody.querySelectorAll<HTMLElement>(".deck-model-sheet__option")) {
-      const on = option.dataset.model === now;
-      option.setAttribute("aria-selected", String(on));
-      const check = option.querySelector(".deck-model-sheet__check");
-      if (check) check.textContent = on ? "✓" : "";
-    }
-  };
-
-  /**
-   * 목록 아래에 붙는 키 칸. **목록이 있는 상태에만** 그린다 —
-   * ⚠️ 「불러오는 중」·「불러오지 못했습니다」에 안 그리는 것이 「목록이 오기 전에는 키를
-   * 못 넣는다」를 저절로 만든다. 그래서 8초 타이머와 겹치는 자리가 생기지 않는다.
-   *
-   * ⚠️ 키가 이미 있으면 **입력칸을 안 그린다.** 그 사람은 이미 늘어난 목록을 보고 있어
-   * 입력칸의 할 일이 끝났고, 빈 입력칸은 「키가 없구나」로 읽혀 없는 사실을 그린다.
-   * 지우는 길은 두지 않는다 — 키를 관리하는 자리는 스튜디오다.
-   */
-  const keyMarkup = (): string => {
-    if (!sheetSlot || !options) return "";
-    if (options.keyed[sheetSlot]) {
-      return `<p class="deck-model-sheet__note deck-model-sheet__key-on">내 API 키로 받은 목록입니다.
-        키는 홍보물 만들기에서 관리합니다.</p>`;
-    }
-    const busy = keyPending === sheetSlot;
-    return `
-      <form class="deck-model-sheet__key" data-sheet-key-form>
-        <label class="field">
-          <span>내 API 키 <small>(넣으면 쓸 수 있는 모델이 늘어납니다)</small></span>
-          <input type="password" autocomplete="off" spellcheck="false"
-            placeholder="발급받은 API 키 붙여넣기" data-sheet-key ${busy ? "disabled" : ""} />
-        </label>
-        <button class="deck-model-sheet__key-go" type="submit" ${busy ? "disabled" : ""}>확인</button>
-        <p class="deck-model-sheet__note" role="status" data-sheet-key-status>${
-          busy ? "확인하고 있습니다…" : ""}</p>
-      </form>`;
-  };
-
-  /**
-   * 다시 그린 입력칸에 치던 값을 되돌려 놓는다. 56절이 서랍 검색칸에서 한 것과 같다 —
-   * ⚠️ 다만 커서 자리는 되살리지 않는다. 시트가 닫혔다 열린 뒤라 포커스가 이미 없다.
-   * ⚠️ 다시 안 그린 경우에는 `<input>` 자체가 살아남아 값도 그대로다(④-1). 여기가 필요한 것은
-   * 다시 그린 경우뿐이라 `innerHTML` 뒤에만 부른다.
-   */
-  const restoreTypedKey = (): void => {
-    if (!sheetBody || !sheetSlot || typedKey?.slot !== sheetSlot) return;
-    const input = sheetBody.querySelector<HTMLInputElement>("[data-sheet-key]");
-    if (input) input.value = typedKey.value;
-  };
-
-  const drawSheetBody = (): void => {
-    if (!sheetBody) return;
-    // ⚠️ 그릴 것이 같으면 손대지 않는다. `innerHTML` 대입은 자식을 전부 새로 만들어
-    //    친 글자 · 포커스 · 커서 · IME 조합 · 스크롤 위치를 모두 버린다 —
-    //    56절이 서랍 검색칸에서 겪은 것과 같은 자리다. 시트에 입력칸이 들어올 자리를 미리 연다.
-    const key = sheetBodyKey();
-    if (key === drawnKey) { syncSheetChecks(); return; }
-    drawnKey = key;
-    // ⚠️ 친 키를 버리는 자리는 여기 하나다. 계기가 「성공했을 때」가 아니라
-    //    **「되살릴 곳이 없어지는 순간」**이라 여기가 맞다 — 키가 들어오면 입력칸이
-    //    사라지고, 그러면 값을 되돌려 놓을 데가 없다. 성공해서 다시 연 경우 · 화면 밖에서
-    //    성공해 방송이 다시 그린 경우 · 스튜디오에서 키를 넣어 keyed 가 튄 경우
-    //    **셋이 전부 이 한 자리로 모인다.**
-    if (sheetSlot && options?.keyed[sheetSlot] && typedKey?.slot === sheetSlot) forgetTypedKey();
-    if (!sheetSlot) {
-      // 숏폼. 고를 것이 없다는 사실과 왜 없는지를 그 자리에서 말한다 —
-      // 시트를 안 열면 「눌러도 아무 일이 없는 자리」가 된다(51절).
-      sheetBody.innerHTML = `<p class="deck-model-sheet__note">고를 수 있는 모델이 없습니다 —
-        Shotstack 은 렌더링 서비스이고 MP4 는 출력 형식입니다.</p>`;
-      return;
-    }
-    if (!options?.ready) {
-      sheetBody.innerHTML = sheetLate
-        ? `<p class="deck-model-sheet__note">모델 목록을 불러오지 못했습니다.</p>
-           <button class="deck-model-sheet__retry" type="button" data-action="sheet-retry">다시 시도</button>`
-        : `<p class="deck-model-sheet__note">불러오는 중…</p>`;
-      return;
-    }
-    const list = options[sheetSlot];
-    if (list.length === 0) {
-      sheetBody.innerHTML = `<p class="deck-model-sheet__note">서버에 쓸 수 있는 모델이 없습니다.</p>${keyMarkup()}`;
-      restoreTypedKey();
-      return;
-    }
-    const now = storedModel(sheetSlot)?.model;
-    const rows = list.map((item) => {
-      const on = item.model === now;
-      return `
-        <button class="deck-model-sheet__option" type="button" role="option" aria-selected="${on}"
-          data-model-id="${escapeHtml(item.id)}" data-model="${escapeHtml(item.model)}">
-          <span class="deck-model-sheet__name">${escapeHtml(MODEL_LABELS[item.id] ?? item.provider)} · ${escapeHtml(item.model)}</span>
-          <span class="deck-model-sheet__check" aria-hidden="true">${on ? "✓" : ""}</span>
-        </button>`;
-    }).join("");
-    // ⚠️ 서버가 모델마다 설명을 주지 않는다(타입에도 응답에도 없다 — 57절 조사).
-    //    한 줄 설명을 프론트 상수표로 지어내지 않는다. 이름만 보인다.
-    sheetBody.innerHTML = `<div class="deck-model-sheet__list" role="listbox">${rows}</div>${
-      list.length === 1
-        ? `<p class="deck-model-sheet__note">지금 서버가 주는 모델이 이것뿐입니다.</p>`
-        : ""}${keyMarkup()}`;
-    restoreTypedKey();
-  };
-
-  const clearSheetTimer = (): void => {
-    if (sheetTimer !== undefined) window.clearTimeout(sheetTimer);
-    sheetTimer = undefined;
-  };
-
-  /**
-   * 비우고 물어보고 그린다. 동기라 스튜디오가 이미 목록을 가졌으면 돌아왔을 때 채워져 있다.
-   *
-   * ⚠️ 비우는 것이 핵심이다. 안 비우면 스튜디오가 답을 못 줘도 **옛 목록이 그대로 보이고**
-   * 「불러오는 중」도 8초 제한도 영영 안 돈다 — 캐시를 없앤 목적이 무너진다.
-   *
-   * ⚠️ 비워도 깜빡이지 않는다. 비우는 줄과 요청 사이에 그리는 코드가 없고,
-   * 브라우저는 이 함수가 끝나기 전에 페인트하지 않는다. 실측으로 확인했다.
-   */
-  const askOptions = (): void => {
-    clearSheetTimer();
-    options = undefined;
-    window.dispatchEvent(new CustomEvent("promhub:model-options-request"));
-    renderSheetBody();
-    // ⚠️ 함수로 읽는다. 바로 위에서 undefined 로 비운 것을 동기 응답이 채우는데,
-    //    타입 검사기는 그 사이 변화를 못 보고 never 로 좁힌다.
-    if (!currentOptions()?.ready) {
-      sheetTimer = window.setTimeout(() => { sheetLate = true; renderSheetBody(); }, SHEET_WAIT_MS);
-    }
-  };
-
-  /**
-   * ⚠️ 마운트 때 한 번만 단다. 시트를 열 때 달면 여닫을 때마다 쌓여
-   * 한 번 고를 때 여러 번 반응한다.
-   *
-   * ⚠️⚠️ 방송이 오는 길이 넷인데 시트에 미치는 결과가 다르다. 실측으로 확인했다.
-   *
-   *   ㉠ 요청에 대한 즉답 — `storeModel` 을 안 탄다. 시트가 열린 채 그려진다.
-   *   ㉡ 목록 도착(`applyStudioConfig`) — ⚠️ **아래 다시 그리기가 안 닿는다.**
-   *      같은 함수 안 `showServerCardOptions()` → `selectServerCardOption()` 이
-   *      **무조건** `storeModel` 을 불러 `promhub:model-changed` 가 먼저 나가고,
-   *      그것을 이 화면이 받아 `render()` → `closeSheet()` 로 시트를 닫는다.
-   *      ⚠️ 어느 한쪽이 만든 것이 아니다 — 무조건 저장은 content-studio 의 기존 동작이고
-   *      `render()` → `closeSheet()` 는 시트 껍데기 커밋의 것이다. 둘이 만나 나는 결과다.
-   *      사용자에게는 「시트를 다시 열면 목록이 보인다」로 끝난다.
-   *   ㉢ 실패(`.catch`) — `showServer*Options` 를 안 부르므로 `storeModel` 을 안 탄다.
-   *      시트가 열린 채 「서버에 쓸 수 있는 모델이 없습니다」로 바뀐다. **이 길 때문에 아래가 필요하다.**
-   *   ㉣ 키 조회 성공 — ⚠️ **작업 홈에 있으면 ㉡과 같다**(먼저 나간 `model-changed` 가 닫는다).
-   *      화면을 떠나 시트가 남았을 때만 닿는다. 그 자리가 실제로 있어 스튜디오가 방송한다 —
-   *      실측에서 스튜디오는 55개인데 시트는 1개를 계속 보여줬다.
-   */
-  window.addEventListener("promhub:model-options", (event) => {
-    options = (event as CustomEvent<ModelOptions>).detail;
-    if (!sheet.open) return;
-    // 8초가 지나 「불러오지 못했습니다」가 떠 있어도 답이 오면 그것을 보여준다 —
-    // 그것은 최종 판정이 아니라 그 시점의 상태였다.
-    sheetLate = false;
-    clearSheetTimer();
-    renderSheetBody();
-  });
-
-  const openSheet = (button: HTMLElement): void => {
-    const card = button.closest(".deck-tool");
-    const label = card?.querySelector(".deck-tool__label")?.textContent ?? "";
-    const title = sheet.querySelector(".deck-model-sheet__title");
-    if (title) title.textContent = `${label.replace(/\s*만들기$/, "")} 모델`;
-    sheetSlot = button.closest<HTMLElement>(".deck-tool")
-      ?.querySelector<HTMLElement>(".deck-tool__go")?.dataset.modelSlot as "copy" | "cardNews" | undefined;
-    sheetLate = false;
-    button.setAttribute("aria-expanded", "true");
-    sheet.showModal();
-    placeSheet(button);
-    // ⚠️ 여는 순서가 중요하다. showModal() 뒤에 물어봐야 응답 리스너의 `sheet.open`
-    //    검사가 통과한다.
-    askOptions();
-  };
-
-  /**
-   * 열림 표시를 내린다. ⚠️ **지금 열려 있는 시트의 것만 남긴다** — 카드 A 를 닫고
-   * 곧바로 카드 B 를 열면 A 의 표시가 밀린 `close` 를 기다리는 동안 켜진 채라
-   * 둘이 동시에 true 가 된다. 아래 가드가 그 `close` 를 되돌려 보내므로 여기서 함께 내린다.
-   */
-  const dropExpanded = (): void => {
-    for (const button of root.querySelectorAll<HTMLElement>('.deck-tool__model[aria-expanded="true"]')) {
-      if (sheet.open && button === sheetAnchor) continue;
-      button.setAttribute("aria-expanded", "false");
-    }
-  };
-
-  // ⚠️ 열림 표시를 내리는 자리는 여기 하나다. ✕ · ESC · 바깥 누르기 · render() 가
-  //    전부 sheet.close() 로 모이므로 어느 길로 닫아도 어긋나지 않는다 — 55절 함정.
-  sheet.addEventListener("close", () => {
-    dropExpanded();
-    /*
-     * ⚠️⚠️ 밀린 `close` 다 — 그 사이 시트가 다시 열렸다. 아래 뒷정리를 그대로 하면
-     * **열려 있는 시트의 상태를 지운다.** `sheetSlot` 이 없어져 화면에는 목록이 멀쩡히
-     * 보이는데 눌러도 아무 일이 안 나는 시트가 된다(실측: `model-changed` 0회 · 저장값 그대로).
-     *
-     * ⚠️ `<dialog>` 의 `close` 이벤트는 **275~381ms 뒤에** 온다(전환을 꺼도 그렇다).
-     * `close()` 는 `open` 을 즉시 false 로 만들지만 이벤트는 큐에 남고, 그 전에
-     * `showModal()` 을 하면 **이미 열린 dialog 위에서** 발화한다. 실측으로 확인했다.
-     * 사람 손으로도 300ms 안에 두 번 누르면 닿는다.
-     *
-     * ⚠️⚠️ **왜 「닫힐 때까지 기다렸다 여는」 길로 안 가는가 — 「제대로 기다리게 고치자」로
-     * 읽지 말 것.** 두 가지가 걸린다.
-     *   ㉠ 지연이 275~381ms 로 흔들린다. 기다리면 키 확인에 성공한 시트가 그만큼
-     *      늦게 뜬다 — 누른 사람에게는 그 시간이 「아무 일도 안 났다」로 보인다.
-     *   ㉡ `promhub:model-key-result` 와 이 `close` 중 무엇이 먼저 오는지가 **타이밍에
-     *      달린다.** 순서에 기대는 코드는 재지 않으면 맞는지 알 수 없다.
-     * 그래서 순서를 **보장하지 않고 밀린 것을 알아본다.** 상태 기계가 아니라 한 줄이다.
-     *
-     * ⚠️ 건너뛴 뒷정리는 `openSheet` 가 전부 다시 세운다 — `sheetSlot` · `sheetLate` ·
-     * 열림 표시(같은 버튼), 그리고 `askOptions()` 첫 줄의 `clearSheetTimer()`.
-     * **`openSheet` 가 못 세우는 것은 「다른 카드에 남은 열림 표시」 하나뿐이고**,
-     * 그것은 위 `dropExpanded()` 가 가드 **앞에서** 처리한다.
-     * ⚠️ 친 키는 여기서 안 지운다 — 시트가 닫혀도 남아야 하는 값이다.
-     */
-    if (sheet.open) return;
-    // ⚠️ 타이머 정리도 여기 하나다. sheet.close() 는 ✕ · 바깥 누르기 · ESC ·
-    //    render() 안 closeSheet() 어느 길로 불려도 close 이벤트를 낸다.
-    clearSheetTimer();
-    sheetSlot = undefined;
-    sheetLate = false;
-    // 답을 기다리던 것도 여기서 끝난다. 답이 와도 적을 곳이 없다(아래 key-result).
-    keyPending = undefined;
-  });
-
-  // 친 글자를 기억한다. 시트가 닫혔다 열려도 남아야 한다 — 계기 다섯 중 셋이
-  // 타이핑 중에 날 수 있다(폭 800 경계는 기기 회전이다).
-  sheet.addEventListener("input", (event) => {
-    const target = event.target;
-    if (!sheetSlot || !(target instanceof HTMLInputElement) || !target.matches("[data-sheet-key]")) return;
-    typedKey = { slot: sheetSlot, value: target.value };
-  });
-
-  /**
-   * 「확인」. ⚠️ `preventDefault()` 가 없으면 암시적 제출이 페이지를 넘긴다.
-   *
-   * ⚠️ **`method="dialog"` 를 쓰지 않는다.** 그러면 제출이 곧 닫기가 되어 키가 틀렸을 때
-   * 시트가 사라진다. 이 저장소가 회원탈퇴 창에서 같은 문제로 이미 한 번 버린 길이다
-   * (`cc89ab1` · main.ts 의 「틀렸을 때 창을 닫아 버리면 처음부터 다시 열어야 하므로」).
-   *
-   * ⚠️ 조회는 스튜디오가 한다. 여기서 직접 부르면 43절 (0)의 「성공했을 때만 저장」과
-   * 52절 (4)의 무효화가 두 벌이 되고, 스튜디오는 키가 들어온 줄 몰라 화면이 갈린다.
-   * ⚠️ 키가 이벤트에 실린다. 같은 출처 스크립트는 이미 localStorage 를 읽을 수 있으므로
-   * 새로 열리는 구멍은 없다.
-   */
-  sheet.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (!sheetSlot || keyPending) return;
-    const input = sheetBody?.querySelector<HTMLInputElement>("[data-sheet-key]");
-    const apiKey = input?.value.trim() ?? "";
-    const status = sheetBody?.querySelector("[data-sheet-key-status]");
-    // ⚠️ 빈 값을 보내지 않는다. 스튜디오의 빈 값 경로는 서버 목록으로 되돌리며
-    //    무조건 storeModel 을 불러 시트를 닫는다 — 누른 사람이 바란 일이 아니다.
-    if (!apiKey) {
-      if (status) status.textContent = "API 키를 입력해 주세요.";
-      return;
-    }
-    keyPending = sheetSlot;
-    if (input) input.disabled = true;
-    const go = sheetBody?.querySelector<HTMLButtonElement>(".deck-model-sheet__key-go");
-    if (go) go.disabled = true;
-    if (status) status.textContent = "확인하고 있습니다…";
-    window.dispatchEvent(new CustomEvent("promhub:model-key-submit", { detail: { slot: sheetSlot, apiKey } }));
-  });
-
-  /**
-   * 조회 결과. ⚠️ 성공이면 **시트를 다시 연다** — 「확인」을 눌렀는데 화면이 사라지면 안 된다.
-   * 닫은 것은 `render()` 의 `closeSheet()` 이고 거기에는 조건을 붙이지 않는다. 닫힌 **뒤에** 연다.
-   *
-   * ⚠️ 실패인데 시트가 닫혀 있으면 **버린다.** 이 글은 「지금 열린 시트에 적는 것」이라
-   * 적을 곳이 없다. 시트를 닫은 계기 둘(`auth-changed`·`navigate` 이탈)은 친 키까지 지우고,
-   * 나머지 셋은 친 키가 남아 다시 열면 입력칸에 그대로 있다.
-   * ⚠️ 남는 것 — 「눌렀는데 아무 일도 안 일어난 것처럼 보인다」. 미결에 적었다.
-   */
-  window.addEventListener("promhub:model-key-result", (event) => {
-    const { slot, ok, message } = (event as CustomEvent<{ slot?: unknown; ok?: unknown; message?: unknown }>).detail ?? {};
-    if (slot !== keyPending) return;
-    keyPending = undefined;
-    if (ok) {
-      const button = root.querySelector<HTMLElement>(`.deck-tool__go[data-model-slot="${slot}"]`)
-        ?.closest(".deck-tool")?.querySelector<HTMLElement>(".deck-tool__model");
-      // 이미 열려 있으면(화면 밖이라 render() 가 안 돈 경우) 방송이 이미 갈아 끼웠다.
-      if (!sheet.open && button) openSheet(button);
-      return;
-    }
-    const status = sheetBody?.querySelector("[data-sheet-key-status]");
-    if (!sheet.open || !status) return;
-    status.textContent = typeof message === "string" && message ? message : "모델을 확인하지 못했습니다.";
-    const input = sheetBody?.querySelector<HTMLInputElement>("[data-sheet-key]");
-    if (input) input.disabled = false;
-    const go = sheetBody?.querySelector<HTMLButtonElement>(".deck-model-sheet__key-go");
-    if (go) go.disabled = false;
-  });
-
-  // ✕ 와 바깥 누르기. ⚠️ matches 다, closest 가 아니다 — closest 로 하면 시트 안을
-  // 눌러도 닫힌다(post-dialog.ts 가 같은 이유로 matches 를 쓴다).
-  sheet.addEventListener("click", (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLElement)) return;
-    if (target === sheet || target.closest('[data-action="sheet-close"]')) { sheet.close(); return; }
-    if (target.closest('[data-action="sheet-retry"]')) { sheetLate = false; askOptions(); return; }
-    const option = target.closest<HTMLElement>(".deck-model-sheet__option");
-    const id = option?.dataset.modelId;
-    const model = option?.dataset.model;
-    if (!sheetSlot || !id || !model) return;
-    // ⚠️ 시트를 여기서 닫지 않는다. storeModel 이 promhub:model-changed 를 쏘고
-    //    그것을 이 화면이 받아 render() 하며, render() 첫머리가 closeSheet() 를 부른다.
-    //    직접 닫기까지 넣으면 두 경로가 되어 「어느 쪽이 닫았나」가 흐려진다.
-    // ⚠️ **어느 목록에서 골랐는지를 그대로 적는다.** 전에는 "server" 를 박아 넣었는데,
-    //    키 목록에서 고른 것을 그렇게 저장하면 규칙 ③(scope 가 다르면 적용 안 함)이
-    //    걸려 스튜디오 <select> 가 안 따라온다 — 실측에서 key·zimage 가 server·flux 로
-    //    덮이고 두 화면이 갈렸다.
-    // ⚠️ options 를 믿어도 되는 것은 keyed 가 상태 키에 있어서다. keyed 가 바뀌면
-    //    반드시 다시 그려지므로 그려진 목록과 options 가 어긋날 수 없다.
-    // ⚠️ 슬롯과 직전 값을 **먼저** 지역 변수에 담는다. 아래 storeModel 이 동기로
-    //    render() 를 부르고, 그 뒤 `close` 이벤트가 `sheetSlot` 을 지운다.
-    const slot = sheetSlot;
-    const before = loadStoredModel(slot);
-    storeModel(slot, { scope: options?.keyed[slot] ? "key" : "server", provider: id, model });
-    // ⚠️ **여기서 띄운다. `promhub:model-changed` 를 듣지 않는다.**
-    //    그 이벤트는 「값이 바뀌었다」이지 「사람이 바꿨다」가 아니다 —
-    //    `applyStudioConfig` → `selectServerCardOption` 이 **무조건** 저장하므로
-    //    앱을 켜기만 해도 나가고, 그러면 시작하자마자 토스트가 뜬다(58절 (6) 과 같은 원인).
-    //    스튜디오에서 바꿀 때도 안 띄운다 — 그쪽은 `<select>` 가 화면에 있어 눈에 보인다.
-    // ⚠️ 되돌리기도 storeModel 을 부르지만 이 자리를 안 지나므로 토스트가 다시 안 뜬다.
-    // ⚠️ **이미 고른 것을 다시 고르면 안 띄운다.** 바뀐 것이 없는데 「바꿨습니다」는
-    //    거짓이고(④-3 의 「빈 입력칸은 「키가 없구나」로 읽힌다」와 같은 자리),
-    //    되돌려도 달라지는 것이 없어 단추가 **「눌러도 아무 일이 없는 자리」**가 된다(51절).
-    //    ⚠️ storeModel 은 그대로 부른다 — 안 부르면 model-changed 가 안 나가 시트가 안 닫힌다.
-    if (before?.model !== model) showToast(`모델을 ${model} 로 바꿨습니다`, { slot, before });
-  });
-
-  /**
-   * 마지막으로 화면에 그려 둔 값. 무엇이 달라졌는지 알아야 바뀐 쪽만 다시 그릴 수 있다.
-   * 첫 render 는 전부 다르므로 통째로 그려진다.
-   */
   let shown: {
     state: DeckState; periodDays: number; metric: LeaderboardMetric;
     staleDismissedKey: string | null; drawerOpen: boolean;
@@ -1491,7 +794,6 @@ export function mountDeck(root: HTMLElement): void {
     if (shown.state !== state || shown.periodDays !== periodDays || shown.metric !== metric
       || shown.staleDismissedKey !== staleDismissedKey) {
       closePostDialog(root);
-      closeSheet();
     }
 
     // 서랍을 다시 그리면 입력칸도 새 요소가 된다. 엔터를 누른 칸에 커서를 되돌려 놓는다 —
@@ -1530,7 +832,7 @@ export function mountDeck(root: HTMLElement): void {
       && shown.drawerRegion === drawerRegion
       && shown.drawerKeyword === drawerKeyword;
     const bodyHtml = `${headMarkup(periodDays, state, drawerOpen)}${
-      state.kind === "ready" && staleKey(state.data) !== staleDismissedKey ? staleMarkup(state.data) : ""}${summaryMarkup(state, metric)}${chartMarkup(state, metric)}${toolsMarkup()}${topMarkup(state)}`;
+      state.kind === "ready" && staleKey(state.data) !== staleDismissedKey ? staleMarkup(state.data) : ""}${summaryMarkup(state, metric)}${chartMarkup(state, metric)}${topMarkup(state)}`;
     const drawerHtml = drawerMarkup(drawer, selected, drawerRegion, drawerKeyword);
 
     /**
@@ -1716,17 +1018,7 @@ export function mountDeck(root: HTMLElement): void {
   window.addEventListener("promhub:navigate", (event) => {
     const { screen } = (event as CustomEvent<{ screen?: unknown }>).detail ?? {};
     if (screen !== "deck") {
-      // ⚠️ 떠날 때도 닫는다. 시트는 `root` 밖 top layer 라 화면을 숨겨도 안 사라진다 —
-      //    실측에서 화면이 studio 인데 모델 시트가 그 위에 그대로 떠 있었다.
-      //    `render()` 는 여기서 안 돌므로(아래 screen 검사) 「다시 그리면 사라진다」가 안 통한다.
-      //    ⚠️ 앱의 네이티브 헤더는 웹뷰 위에 있어 시트가 열린 채로도 눌린다. 닿는 길이다.
-      // ⚠️ 친 키도 지운다. 다른 화면으로 갔으면 되살릴 이유가 없다.
-      // ⚠️ 토스트도 닫는다 — 시트와 같은 이유다(top layer 는 아니지만 `document.body` 라
-      //    화면을 숨겨도 안 사라진다). 남으면 딴 화면에 「모델을 바꿨습니다」가 떠 있다.
-      closeSheet();
-      forgetTypedKey();
-      hideToast();
-      // ⚠️ 서랍도 닫는다. 안 닫으면 열어 둔 채 딴 화면에 갔다 돌아왔을 때
+      // ⚠️ 서랍을 닫는다. 안 닫으면 열어 둔 채 딴 화면에 갔다 돌아왔을 때
       //    누르지도 않았는데 사진첩이 펼쳐진 채로 맞이한다 — 「왜 저절로 뜨지」가 된다.
       if (drawerOpen) {
         drawerOpen = false;
@@ -1740,24 +1032,13 @@ export function mountDeck(root: HTMLElement): void {
   // 로그인·로그아웃으로 계정 카드와 성과 데이터가 함께 달라진다.
   // ⚠️ deck 에 있을 때만이다. 로그아웃은 홈으로 물러나므로 조건 없이 부르면
   // deck 에 있지도 않은데 두 번째 401 이 난다.
-  // ⚠️ 친 키를 반드시 지운다. **여기가 「남의 키가 남는다」가 실제로 되는 자리다** —
-  //    로그아웃하고 다른 사람이 같은 브라우저에 앉는다. 시트는 loadIfOnDeck → render() 가 닫는다.
-  //    ⚠️ 토스트도 닫는다 — 앞 사람의 「모델을 바꿨습니다」를 뒷사람이 볼 이유가 없다.
   window.addEventListener("promhub:auth-changed", () => {
-    forgetTypedKey();
-    hideToast();
-    // ⚠️ 서랍 필터도 지운다. 앞 사람이 고른 지자체·검색어가 남으면 뒷사람이
+    // ⚠️ 서랍 필터를 지운다. 앞 사람이 고른 지자체·검색어가 남으면 뒷사람이
     //    자기 지역인 줄 알고 남의 지역 사진을 담는다 — 사진첩과 같은 이유다.
     drawerRegion = ALL_REGIONS;
     drawerKeyword = "";
     selected = [];
     queueMicrotask(loadIfOnDeck);
-  });
-
-  // 스튜디오에서 모델을 바꾸면 AI 카드 부제가 따라온다 — 38절 「모델 이름 연동」.
-  // 다시 불러오지 않는다. 부제는 localStorage 에서 읽으므로 그리기만 하면 된다.
-  window.addEventListener("promhub:model-changed", () => {
-    if (document.documentElement.dataset.screen === "deck") render();
   });
 
   /**
@@ -1977,24 +1258,6 @@ export function mountDeck(root: HTMLElement): void {
 
     // AI 카드는 스튜디오로 보낸다. ⚠️ 픽커는 800 에서 top 1681 · 520 에서 2021 이라
     // 첫 화면에 없다 — 어느 자리로 갈지 함께 실어 스튜디오가 스크롤하게 한다. 52절.
-    // ⚠️ 「같은 버튼 다시 눌러 닫기」 분기를 두지 않는다 — 죽은 코드다.
-    //    showModal() 이 열리면 backdrop 이 화면 전체를 덮어 이 핸들러까지 오지 않는다
-    //    (실측: 버튼 한가운데의 elementFromPoint 가 .deck-model-sheet 를 맞힌다).
-    //    같은 자리를 다시 누르면 backdrop 이 받아 「바깥 누르기」로 닫힌다 —
-    //    보이는 결과는 같고, 닫는 길은 셋이다(✕ · 바깥 누르기 · ESC).
-    const modelButton = target.closest<HTMLElement>(".deck-tool__model");
-    if (modelButton) {
-      openSheet(modelButton);
-      return;
-    }
-
-    const tool = target.closest<HTMLElement>(".deck-tool__go[data-model-slot]");
-    if (tool) {
-      window.dispatchEvent(new CustomEvent("promhub:studio-model-slot", {
-        detail: { slot: tool.dataset.modelSlot },
-      }));
-    }
-
     // 51절에서 「눌러도 아무 일이 없는 자리」로 확인된 곳이다. 성과 화면과 같은
     // 다이얼로그를 이 자리에서 띄운다 — 화면을 옮기지 않는다. 성과로 보내는 일은
     // 「표 전체 보기」가 이미 맡고 있어, 여기서 또 보내면 두 단추가 같은 일을 한다.
@@ -2052,12 +1315,6 @@ export function mountDeck(root: HTMLElement): void {
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     if (document.documentElement.dataset.screen !== "deck") return;
-    // ⚠️ 덮고 있는 쪽부터 걷는다 — rail.ts 의 계정 메뉴 → 레일 순서와 같다.
-    //    시트는 <dialog> 라 브라우저가 먼저 닫고 이 핸들러까지 안 온다.
-    //    그래도 두는 이유는 일부 WebView 가 기본 ESC 를 안 주기 때문이다
-    //    (post-dialog.ts:103 이 같은 이유로 수동 보완을 넣었다).
-    //    브라우저가 이미 닫았으면 sheet.open 이 false 라 서랍으로 넘어간다.
-    if (sheet.open) { sheet.close(); return; }
     if (!drawerOpen) return;
     drawerOpen = false;
     applyDrawer();

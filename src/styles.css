@@ -1684,7 +1684,9 @@ html.native-shell .shortform-panel .edit-block {
 /* 읽는 본문의 상한 — 한글 45자.  한글 한 글자 폭은 font-size x 0.864 이므로 39em 이다.
    ch 는 영문 '0' 의 폭이라 한글에 맞지 않는다 (44ch 가 한글로는 30자였다).
    메타 정보(작성자·날짜·상태 표시)는 한 줄로 훑는 것이라 대상이 아니다. */
-.settings-card__desc { max-width: 39em; margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; word-break: keep-all; }
+/* 39em 은 이 글자 크기(12px)로 468px 이라 카드 안쪽 1294px 에서 826px 이 비었다(실측).
+   재는 단위를 글자 크기에서 떼어 px 로 못 박는다. 1000px 은 한 줄 80자 남짧이다. */
+.settings-card__desc { max-width: 1000px; margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; word-break: keep-all; }
 
 .settings-card__cta {
   justify-self: start;
@@ -1740,80 +1742,12 @@ html.native-shell .shortform-panel .edit-block {
 /* 부모 .my-page-tab 의 비율(1.714)을 물려받으면 10px 에서 17.14px 이 되어 격자를
    벗어난다. `normal` 이 빠진 것이 아니라 물려받은 값이 어긋난 자리다 —
    .field > span small 과 같은 상황이다. 결정문 34절. */
-.my-page-tab__count {
-  margin-left: 4px;
-  border-radius: 999px;
-  padding: 1px 7px;
-  background: var(--surface-soft);
-  /* --faint 는 이 면 위에서 4.38 로 작은 글자 기준(4.5)에 못 미친다. --muted 는 4.83. */
-  color: var(--muted);
-  font-size: var(--text-eyebrow-size);
-  line-height: var(--text-eyebrow-leading);
-}
-.my-page-tab[data-active="true"] .my-page-tab__count { background: var(--accent-tint); color: var(--accent-strong); }
 
 /* 내 게시물 목록. 썸네일 · 내용 · 자세히 보기 세 칸으로 고정한다. */
-.my-post-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.my-post {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  background: var(--paper);
-}
-.my-post__thumb { width: 56px; height: 56px; border-radius: var(--radius-sm); background: var(--surface-soft); object-fit: cover; }
-.my-post__thumb--empty { display: block; }
-.my-post__body { display: grid; gap: 3px; min-width: 0; }
 /* 알약이지만 글리프 예외가 아니다. 판별 기준은 상자가 아니라 내용이고
    「배포됨」·「초안」은 읽는 글자다(2절 예외 (1)). 999px 배지의 선례도 전부
    역할 행간을 쓴다 — .edit-block__action · .deck-drawer__chip. */
-.my-post__state {
-  justify-self: start;
-  border-radius: 999px;
-  padding: 1px 8px;
-  background: var(--surface-soft);
-  /* 위 .my-page-tab__count 와 같은 이유 — 이 면 위에서 --faint 는 4.38 이다. */
-  color: var(--muted);
-  font-size: var(--text-eyebrow-size);
-  line-height: var(--text-eyebrow-leading);
-  font-weight: 600;
-}
-.my-post__state[data-deployed="true"] { background: var(--accent-tint); color: var(--accent-strong); }
-.my-post__title {
-  margin: 0;
-  overflow: hidden;
-  color: var(--ink);
-  font-size: var(--text-body-size);
-  line-height: var(--text-body-leading);
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.my-post__meta { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
-.my-post__actions { display: flex; align-items: center; gap: 8px; }
-.my-post__open {
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  padding: 7px 14px;
-  background: var(--paper);
-  color: var(--muted);
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-leading);
-  white-space: nowrap;
-  transition: border-color var(--duration-sm) ease, color var(--duration-sm) ease;
-}
-@media (hover: hover) {
-  .my-post__open:hover { border-color: var(--accent); color: var(--accent-strong); }
-}
 /* 좁은 화면에서는 버튼을 아래로 내린다. 나란히 두면 제목이 거의 남지 않는다. */
-@media (max-width: 520px) {
-  .my-post { grid-template-columns: 48px minmax(0, 1fr); }
-  .my-post__thumb { width: 48px; height: 48px; }
-  .my-post__actions { grid-column: 1 / -1; }
-}
 
 /* 관심 버튼. 모달 아래에 홀로 놓인다. */
 .post-dialog__actions { display: flex; justify-content: flex-end; }
@@ -2001,6 +1935,66 @@ html.native-shell .shortform-panel .edit-block {
 }
 .my-page-status[data-kind="success"] { background: var(--accent-tint); color: var(--accent-strong); }
 .my-page-status[data-kind="error"] { background: var(--danger-tint); color: var(--danger); }
+/* ── 마이페이지 「AI 키」 탭 ──────────────────────────
+   ⚠️ 상태 줄은 언제나 한 줄이다. 맡기거나 지웠을 때 결과를 여기에 갈아 끼울 뿐 줄을
+      더하지 않는다 — 예전에는 아래에 한 줄이 더 붙어 누르고 나면 카드가 길어졌다. */
+/* ⚠️ `--mono` 를 쓰지 않는다. JetBrains Mono 에 한글이 없어 **한 자씩 대체 글꼴로 떨어지며**
+   자간이 벌어진다 — 같은 문장이 213px → 283px 로 33% 늘어났다(실측).
+   이 줄은 「맡긴 키 없음 — 서버 기본 키로 만듭니다」처럼 한글 문장이 대부분이라 본문 글꼴이 맞다.
+   (--mono 가 어울리는 자리는 영문·숫자만 있는 라벨이다.) */
+.my-page-key__state { min-height: 1.5em; margin: 0; color: var(--faint); font-size: var(--text-eyebrow-size); line-height: 1.5; word-break: keep-all; }
+.my-page-key__state[data-kind="saved"] { color: var(--accent-strong); }
+.my-page-key__state[data-kind="success"] { color: var(--accent-strong); }
+.my-page-key__state[data-kind="error"] { color: var(--danger); }
+/* 좁아지면 줄을 바꿈다 — 글칸이 최소 200px 은 되어야 키 끝자리가 보인다. */
+.my-page-key__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.my-page-key__input {
+  flex: 1 1 200px;
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  outline: 0;
+  padding: 10px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-body-size);
+  transition: border-color var(--duration-sm) ease, box-shadow var(--duration-sm) ease;
+}
+.my-page-key__input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-halo); }
+.my-page-key__save,
+.my-page-key__forget {
+  flex: none;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  font-weight: 600;
+  transition: filter var(--duration-md) ease, border-color var(--duration-sm) ease;
+}
+.my-page-key__save { border: 1px solid var(--accent); background: var(--accent); color: var(--paper); }
+/* 맡긴 키로 쓸 모델. 키를 맡긴 자리에만 나오므로 늘 있는 칸이 아니다. */
+.my-page-key__models { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--faint); font-size: var(--text-caption-size); }
+.my-page-key__models[data-loading="true"] { font-size: var(--text-eyebrow-size); }
+.my-page-key__models select {
+  min-width: 0;
+  max-width: 320px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-caption-size);
+}
+/* 지우기는 되돌릴 수 없다 — 맡긴 키는 다시 볼 수 없으므로 새로 발급받아야 한다. */
+.my-page-key__forget { border: 1px solid var(--danger); background: var(--paper); color: var(--danger); }
+/* 성과 화면의 계정 줄을 다이얼로그 밖에서 그릴 때 주는 위쪽 간격. */
+.my-page-social .leaderboard-connect__list { margin-top: 12px; }
+@media (hover: hover) {
+  .my-page-key__input:hover { border-color: var(--accent-soft); }
+  .my-page-key__save:hover { filter: brightness(1.08); }
+  .my-page-key__forget:hover { background: var(--danger-tint); }
+}
+
 .my-page-card--danger { border-color: var(--danger); }
 .my-page-danger {
   justify-self: start;
@@ -5537,8 +5531,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 
 .leaderboard-period { display: flex; align-items: center; gap: 8px; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 .leaderboard-period select,
-.leaderboard-refresh,
-.leaderboard-accounts__manage {
+.leaderboard-refresh {
   min-height: 40px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
@@ -5553,12 +5546,10 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 }
 @media (hover: hover) {
   .leaderboard-period select:hover,
-  .leaderboard-refresh:hover,
-  .leaderboard-accounts__manage:hover { border-color: var(--accent-soft); background: var(--accent-tint); }
+  .leaderboard-refresh:hover { border-color: var(--accent-soft); background: var(--accent-tint); }
 }
 .leaderboard-period select:focus-visible,
-.leaderboard-refresh:focus-visible,
-.leaderboard-accounts__manage:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.leaderboard-refresh:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .leaderboard-demo {
   display: flex;
@@ -5577,24 +5568,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-demo[data-source="live"] { border-color: var(--tone-mint-mark); background: var(--tone-mint-bg); }
 .leaderboard-demo[data-source="live"] .leaderboard-demo__mark { background: var(--tone-mint-mark); }
 
-.leaderboard-accounts {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  padding: var(--card-pad-sm);
-  background: var(--surface);
-}
-.leaderboard-accounts__list { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; min-width: 0; }
-.leaderboard-account { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.leaderboard-account[data-connected="false"] { opacity: 0.45; }
 /* 계정명과 상태를 한 덩어리로 붙인다. 4격자 대상이 아니다. */
-.leaderboard-account__copy { display: grid; gap: 2px; min-width: 0; }
-.leaderboard-account__name { font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 700; }
-.leaderboard-account__state { max-width: 130px; overflow: hidden; color: var(--faint); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); text-overflow: ellipsis; white-space: nowrap; }
 .leaderboard-platform__mark {
   display: grid;
   place-items: center;
@@ -5848,7 +5822,6 @@ a.leaderboard-post-dialog__platform:focus-visible { outline: 2px solid var(--acc
 .deck :focus-visible,
 .deck__rail :focus-visible,
 .deck-topbar :focus-visible,
-.deck-model-sheet :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ⚠️⚠️ 안쪽에 그리는 예외 여섯 — **자르는 조상에 여유가 없는 자리**다.
    실측한 여유(가장 좁은 쪽, 배율 175% 기준 CSS px):
@@ -5863,13 +5836,10 @@ a.leaderboard-post-dialog__platform:focus-visible { outline: 2px solid var(--acc
    안쪽으로 그리면 잘릴 것이 없다. 저장소 선례를 따른다 —
    `.my-page-tab`(:1273) · `.app-tabbar__item`(:1842) · `.account-menu__item`(:3157)이
    같은 이유로 −2px 다. */
-.deck-tool__go:focus-visible,
-.deck-tool__model:focus-visible,
+/* ⚠️ 모델 시트와 AI 도구 카드를 걷으면서 세 선택자가 이 묶음에서 빠졌다.
+   남은 둘은 그대로 −2px 이 필요하다. */
 .deck-drawer__thumb:focus-visible,
-.deck-topbar__menu:focus-visible,
-/* ⚠️ 시트 본문은 **안에 있는 것 전부**를 묶는다. 목록이 스크롤되면 어느 항목이든
-   위·아래 여유가 0 이 되기 때문이다 — 옵션만 적었더니 키 입력칸이 남았다(실측). */
-.deck-model-sheet__body :focus-visible { outline-offset: -2px; }
+.deck-topbar__menu:focus-visible { outline-offset: -2px; }
 
 /* ⚠️⚠️ **다섯 화면에서 상단바를 숨기던 규칙을 걷었다**(104절).
    예전에는 레일이 상단 헤더 노릇을 해서 둘을 함께 두면 같은 메뉴가 두 번 보였다.
@@ -5964,16 +5934,6 @@ html[data-screen="gallery"] .deck__rail { display: flex; }
    그러지 않으면 「카드뉴스 만들기」(88px)가 더 많이 잘린다. 800 폭과 같은 규격이다.
    ⚠️ min-width 로 감싼 이유: :has 는 특정도가 높아 아래 @media 규칙을 이긴다.
       520 에서 서랍을 열어도 카드는 441 로 넓으니 이 규격이 가면 안 된다. */
-@media (min-width: 801px) {
-  .deck[data-drawer="open"] .deck-tool__go {
-    gap: 8px;
-    padding: var(--card-pad-sm) 4px var(--card-pad-sm) 12px;
-  }
-  .deck[data-drawer="open"] .deck-tool__mark { width: 32px; height: 32px; }
-  .deck[data-drawer="open"] .deck-tool__model { width: 56px; }
-  .deck[data-drawer="open"] .deck-tool__value { display: none; }
-  .deck[data-drawer="open"] .deck-tool__short { display: inline; }
-}
 
 /* 361 = 시안 원문 320(안쪽) + 좌우 padding 20×2 + 경계선 1.
    시안은 자리표시자(320)와 절대배치 패널(361)이 41px 어긋나 있었다.
@@ -6597,11 +6557,11 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
    요소의 시작값」을 주어 기존 전환 3종(280ms)으로 같은 곡선이 나온다. keyframes 를
    새로 만들지 않은 이유다 — 5단계가 애니메이션을 3종으로 정리했다. 46절 ⑤.
    미지원 브라우저에서는 페이드 없이 그냥 나타난다 — 기능은 죽지 않는다. */
-.deck-summary__card, .deck-chart, .deck-tool, .deck-top__card, .deck-stale {
+.deck-summary__card, .deck-chart, .deck-top__card, .deck-stale {
   transition: opacity var(--duration-lg) ease, background-color var(--duration-sm), border-color var(--duration-sm);
 }
 @starting-style {
-  .deck-summary__card, .deck-chart, .deck-tool, .deck-top__card, .deck-stale { opacity: 0; }
+  .deck-summary__card, .deck-chart, .deck-top__card, .deck-stale { opacity: 0; }
 }
 
 /* ── 본문 — 부분 동기화 실패 ─────────────────────────────────
@@ -6862,79 +6822,21 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 }
 
 /* ── 본문 — AI 도구 카드 ──────────────────────────────────── */
-.deck-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 /* 카드는 좌우 두 칸이다 — 왼쪽 「만들기」, 오른쪽 「모델」. 시안 1c(2턴 D안).
    ⚠️ 카드 자체는 이제 버튼이 아니다. 여백은 안쪽 두 칸이 나눠 갖는다 —
    그래야 두 누름 영역이 카드 높이 전체(75px)를 쓴다. */
-.deck-tool {
-  display: flex;
-  align-items: stretch;
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--line-card);
-  border-radius: var(--radius-lg);
-  background: var(--paper);
-  box-shadow: 0 1px 3px var(--card-shadow-soft);
-  transition: background-color var(--duration-sm), border-color var(--duration-sm);
-}
-.deck-tool__go {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 1;
-  min-width: 0;
-  padding: var(--card-pad-sm) 12px var(--card-pad-sm) var(--card-pad-sm);
-  border: 0;
-  background: none;
-  text-align: left;
-  transition: background-color var(--duration-sm);
-}
 /* ⚠️ border 가 아니라 폭 1px 요소다 — 배율 175% 에서 border: 1px 은 0.571429px 로
    스냅되지만 width 는 정확하다(함정 23). 시안도 <div style="width:1px"> 이다. */
-.deck-tool__divider { flex: none; align-self: center; width: 1px; height: 44px; background: var(--line-card); }
 /* ⚠️ 아직 아무 일도 안 한다 — disabled 다. 눌리는데 아무 일이 없으면
    51절의 「눌러도 아무 일이 없는 자리」가 된다. 모델 선택은 다음 커밋이다. */
 /* 132 는 지금 기본 모델명 「gemini-3.6-flash ⌄」(122.3)를 온전히 담는 최소값이다.
    더 넓히면 1440 글자칸이 좁아져 웹폰트가 늦게 뜰 때 제목이 잘리고,
    더 좁히면 기본 모델명부터 잘린다. 좁은 규격은 값 대신 「모델」이라 56 이면 된다. */
-.deck-tool__model {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 132px;
-  /* ⚠️ 0 을 못 박는다. <button> 의 브라우저 기본 여백(좌우 6px)이 남으면 알약이
-     쓸 수 있는 폭이 132 → 120 이 되어 「gemini-3.6-flash」(122.3)가 잘린다. */
-  padding: 0;
-  border: 0;
-  background: none;
-  transition: background-color var(--duration-sm);
-}
 /* ⚠️ 긴 이름이 실제로 온다 — 「gemini-3-flash-image-preview ⌄」가 194.3 으로 132 를 넘는다.
    막지 않으면 알약이 칸을 밀어내 카드 높이가 다시 깨진다. 전체 이름은 title 에 남긴다. */
-.deck-tool__pill {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  height: 32px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--accent-tint);
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: var(--text-eyebrow-size);
-  font-weight: 600;
-  line-height: 1;
-}
-.deck-tool__value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 좁은 규격에서만 값 대신 「모델」이 선다 — 56px 칸에 이름이 안 들어간다. */
-.deck-tool__short { display: none; }
-.deck-tool__caret { flex: none; font-size: 10px; }
 /* 시트가 열려 있는 동안 어느 카드의 것인지 보인다 — 시안. 상태는 aria-expanded 하나로
    읽는다. 별도 boolean 을 두면 ✕·ESC·바깥 누르기로 닫았을 때 어긋난다(55절 함정). */
-.deck-tool__model[aria-expanded="true"] { background: var(--accent-tint); }
-.deck-tool__model[aria-expanded="true"] .deck-tool__pill { background: var(--accent); color: var(--paper); }
 
 /* 모델 시트. 카드에 붙어 아래로 열린다 — 자리는 deck.ts 의 placeSheet 가 잡는다.
    ⚠️ 팝오버지 모달이 아니라 뒤를 어둡게 하지 않는다. 520 만 어둡게 한다(아래).
@@ -6951,22 +6853,6 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
    스크롤이 내려간 상태에서 안 보인다 — 시안이 그 둘을 이미 버렸다.
    ⚠️ 알림 전반은 `.app-notice` 가 맡는다. 이것은 **되돌릴 수 있는 동작 전용**이다 —
    `.app-notice` 는 <p> 라 단추를 담을 수 없고 18곳이 쓰고 있다. 결정문 60절. */
-.deck-toast {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  position: fixed;
-  z-index: 30;
-  left: 24px;
-  bottom: 24px;
-  width: 376px;
-  max-width: calc(100vw - 48px);
-  padding: 12px 16px;
-  border-radius: var(--radius-md);
-  background: var(--ink);
-  color: var(--paper);
-}
-.deck-toast[hidden] { display: none; }
 
 /* ⚠️⚠️ 시안이 「왼쪽 24」로 그린 그림에는 **레일이 없었다.** 그대로 두면 레일(폭 273)을
    249px 덮어 계정 카드가 통째로 가려진다(실측). ⚠️ z 로 덮지 않는다 — 레일도 z 30 이라
@@ -6975,71 +6861,15 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
    본문 왼쪽에 맞추는 것이 시안을 어기는 것이 아니라 지키는 것이다.
    ⚠️ 800 이하는 이 규칙이 없다 — 그쪽 레일은 드로어라 자리를 안 차지하므로 본문 왼쪽이
    곧 화면 왼쪽이고, 열렸을 때는 레일(z 40)이 토스트를 덮는 것이 드로어의 정상 동작이다. */
-@media (min-width: 801px) {
-  /* ⚠️ 레일을 걷어 본문 왼쪽이 곧 화면 왼쪽이 됐다(104절). 예전에는
-     `calc(var(--deck-rail-width) + 24px)` 로 레일을 피했다. */
-  html[data-screen="deck"] .deck-toast { left: 24px; }
-}
 /* ⚠️ 줄 높이를 토큰으로 못 박는다. 상속에 맡기면 높이가 44 가 아니라 38.3 이 된다(실측). */
-.deck-toast__text,
-.deck-toast__undo {
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-leading);
-}
-.deck-toast__undo {
-  flex: none;
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--paper);
-  font-weight: 600;
-  text-decoration: underline;
-}
-.deck-toast__undo[hidden] { display: none; }
-.deck-toast__undo:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
 
 /* ⚠️ 앱에는 화면 아래에 탭바가 있다(z 1000 · 60px + safe-area). 시안의 「아래 24」를
    그대로 두면 토스트가 **탭바 뒤로 숨는다**(실측: 탭바 840~900, 토스트 837.7~876).
    ⚠️ z 를 올려 덮지 않는다 — 탭바는 이동 수단이라 4초 동안 막으면 안 된다.
    ⚠️ 브라우저에서는 탭바가 display: none 이라 이 결함이 안 드러난다. 함정 (26) 과 같은 성격. */
-html.native-shell .deck-toast {
-  bottom: calc(var(--app-tabbar-height) + env(safe-area-inset-bottom) + 24px);
-}
 
-.deck-model-sheet {
-  display: flex;
-  flex-direction: column;
-  position: fixed;
-  width: 288px;
-  max-width: calc(100vw - 32px);
-  max-height: min(60vh, 480px);
-  margin: 0;
-  padding: 16px;
-  border: 1px solid var(--line-card);
-  border-radius: var(--radius-lg);
-  background: var(--paper);
-  box-shadow: 0 16px 40px var(--card-shadow-soft);
-}
 /* ⚠️ 위 display 가 브라우저 기본값(dialog:not([open]) { display: none })을 덮는다.
    그대로 두면 닫힌 시트가 화면 왼쪽 아래에 빈 상자로 남아 어느 화면에서든 보인다. */
-.deck-model-sheet:not([open]) { display: none; }
-.deck-model-sheet::backdrop { background: transparent; }
-.deck-model-sheet__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.deck-model-sheet__title { margin: 0; font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); }
-.deck-model-sheet__close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--surface-soft);
-  color: var(--ink);
-}
 /* ⚠️ 스크롤은 시트가 아니라 본문에 건다. 시트에 걸면 끝까지 내렸을 때 머리가 함께 밀려
    ✕ 가 화면 밖으로 나간다(실측: 머리 top −1349.4). 본문에 걸면 머리가 제자리에 남는다.
    `min-height: 0` 이 있어야 flex 자식이 내용만큼 부풀지 않고 줄어든다. */
@@ -7049,87 +6879,15 @@ html.native-shell .deck-toast {
    ⚠️ 목록 항목의 포커스 테두리도 outline-offset: 0 이라 같이 잘리던 자리다.
    ⚠️ 같은 크기의 음수 바깥여백이 짝이다. 이것이 없으면 목록이 3px 안으로 밀린다 —
    넣고 재니 항목 폭 254.857 · 왼쪽 692.286 이 소수점까지 그대로였다. */
-.deck-model-sheet__body { flex: 1; min-height: 0; margin-top: 12px; margin-inline: -3px; padding-inline: 3px; overflow-y: auto; }
-.deck-model-sheet__list { display: flex; flex-direction: column; gap: 4px; }
-.deck-model-sheet__option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--ink);
-  text-align: left;
-  transition: background-color var(--duration-sm);
-}
-.deck-model-sheet__option[aria-selected="true"] { background: var(--accent-tint); }
-.deck-model-sheet__name { overflow: hidden; font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); overflow-wrap: anywhere; }
-.deck-model-sheet__check { flex: none; color: var(--accent-strong); font-weight: 700; }
-.deck-model-sheet__note { margin: 0; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
-.deck-model-sheet__list + .deck-model-sheet__note { margin-top: 8px; }
-.deck-model-sheet__retry,
-.deck-model-sheet__key-go {
-  min-height: 44px;
-  margin-top: 8px;
-  padding: 0 16px;
-  border: 1px solid var(--line-card);
-  border-radius: var(--radius-md);
-  background: var(--paper);
-  color: var(--accent-strong);
-  font-size: var(--text-caption-size);
-  font-weight: 600;
-}
-.deck-model-sheet__key-go { align-self: flex-start; }
-.deck-model-sheet__key-go:disabled { color: var(--faint); }
 /* 목록과 키 칸을 줄 하나로 가른다. 목록 끝이 어디인지가 안 보이면 입력칸이 목록의
    일부처럼 읽힌다. ⚠️ 폼 안쪽 간격은 .field 가 이미 8px 로 잡는다 — 겹쳐 주지 않는다. */
-.deck-model-sheet__key {
-  display: flex;
-  flex-direction: column;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line-card);
-}
-.deck-model-sheet__key-on { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-card); }
 /* 글리프 예외 — 결정문 2절 예외 (1). 40px 상자 한가운데 놓인 표식이라 행간을 1로 못 박는다.
    1단계에서 "3단계로 넘긴다"고 적어 둔 세 자리가 여기다. */
 /* 카드가 <button> 인데 눌린다는 신호가 표식과 글자뿐이었다 — 시안이 준 어포던스다.
    이름 줄 옆(오른쪽 끝)이라 카드가 안 자란다. 50절. */
-.deck-tool__cta {
-  flex: none;
-  margin-left: auto;
-  color: var(--accent-strong);
-  font-size: var(--text-caption-size);
-  font-weight: 700;
-  line-height: var(--text-caption-leading);
-  white-space: nowrap;
-}
-.deck-tool__mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  font-family: var(--mono);
-  font-size: var(--text-caption-size);
-  font-weight: 600;
-  line-height: 1;
-}
-.deck-tool__mark[data-tone="violet"] { background: var(--tone-violet-bg); color: var(--tone-violet-icon); }
-.deck-tool__mark[data-tone="pink"] { background: var(--sns-instagram-tint); color: var(--sns-instagram); }
-.deck-tool__mark[data-tone="mint"] { background: var(--tone-mint-bg); color: var(--tone-mint-mark); }
-.deck-tool__copy { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 /* ⚠️ nowrap 이 카드 높이를 폭과 무관하게 못 박는다. 이것이 없으면 「카드뉴스 만들기」가
    글자칸 88px 미만에서 두 줄이 되어 카드가 75.1 → 99.1 로 자란다(800 서랍 열림에서 실제로 그랬다).
    좁은 폭에서는 대신 잘리므로 title 로 전체 이름을 남긴다 — .shortform-pick__name 과 같은 방식. */
-.deck-tool__label { overflow: hidden; font-size: var(--text-body-size); font-weight: 600; line-height: var(--text-body-leading); text-overflow: ellipsis; white-space: nowrap; }
-.deck-tool__note { overflow: hidden; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── 본문 — TOP 3 ─────────────────────────────────────────── */
 .deck-top {
@@ -7433,12 +7191,6 @@ html.native-shell .deck-toast {
   .deck-rail__link:hover { background: var(--surface-soft); color: var(--accent); }
   .deck-top__card:hover { background: var(--surface-soft); border-color: var(--accent-soft); }
   /* 누른 칸만 물든다 — 어느 쪽을 눌렀는지 보이게. 테두리는 카드 것이라 카드가 받는다. */
-  .deck-tool:has(.deck-tool__go:hover),
-  .deck-tool:has(.deck-tool__model:not(:disabled):hover) { border-color: var(--accent-soft); }
-  .deck-tool__go:hover,
-  .deck-tool__model:not(:disabled):hover { background: var(--surface-soft); }
-  .deck-model-sheet__option:hover,
-  .deck-model-sheet__retry:hover { background: var(--surface-soft); }
   .deck-top__more:hover { color: var(--accent-strong); }
   .deck-top__notice-action:hover,
   .deck-drawer__notice-action:hover,
@@ -7489,8 +7241,6 @@ html.native-shell .deck-toast {
   .deck-rail__link:hover,
   .deck-rail__account:hover,
   .deck-summary__card:hover,
-  .deck-tool__go:hover,
-  .deck-tool__model:hover,
   .deck-top__card:hover,
   .deck-drawer__thumb:hover,
   .leaderboard-summary__card:hover { transition-duration: 0s; }
@@ -7538,14 +7288,14 @@ html.native-shell .deck-toast {
   .deck-rail__link, .deck-rail__account, .deck-summary__card,
   .deck-head__period, .deck-head__drawer-open, .deck-chart__tab,
   .deck-block-error__retry, .deck-chart__notice-action, .deck-stale__retry, .deck-stale__dismiss,
-  .deck-tool, .deck-top__card, .deck-top__more, .deck-top__notice-action { transition: none; }
+  .deck-top__card, .deck-top__more, .deck-top__notice-action { transition: none; }
   .deck-drawer__thumb, .deck-drawer__chip, .deck-drawer__close,
   .deck-drawer__search, .deck-drawer__submit, .deck-drawer__notice-action { transition: none; }
   /* 서랍 여닫기 — 미끄러짐과 본문 padding 을 끈다. 서랍 안 요소는 위 줄이 이미 끈다. */
   .deck__drawer, .deck__body { transition: none; }
   .deck-drawer__thumb--loading { animation: none; opacity: 0.75; }
   /* 도착 페이드도 끈다 — @starting-style 이 준 시작값이 그대로 최종값이 된다. */
-  .deck-summary__card, .deck-chart, .deck-tool, .deck-top__card, .deck-stale { transition: none; }
+  .deck-summary__card, .deck-chart, .deck-top__card, .deck-stale { transition: none; }
   /* 탭 전환 페이드도 끈다 — 숨김이 풀리자마자 최종 상태(opacity: 1)로 바로 놓는다. */
   .screen { transition: none; }
   .leaderboard-skeleton span { animation: none; }
@@ -7602,15 +7352,6 @@ html.native-shell .deck-toast {
    아래 @media (max-width: 800px) 는 안쪽이 745 여서 이 임계(706)에 안 걸린다.
    셋을 하나로 묶으려면 세 조건의 합집합을 만들어야 하는데 그것이 곧 「본문이 좁은가」이고,
    그 판정은 여기 하나뿐이다. 값이 바뀌면 셋을 함께 고칠 것. */
-@container (max-width: 706px) {
-  .deck-tool__go { gap: 8px; padding: var(--card-pad-sm) 4px var(--card-pad-sm) 12px; }
-  .deck-tool__mark { width: 32px; height: 32px; }
-  .deck-tool__model { width: 56px; }
-  .deck-tool__value { display: none; }
-  .deck-tool__short { display: inline; }
-}
-@container (max-width: 451px) { .deck-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@container (max-width: 295px) { .deck-tools { grid-template-columns: minmax(0, 1fr); } }
 @container (max-width: 531px) { .deck-top__row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (max-width: 362px) { .deck-top__row { grid-template-columns: minmax(0, 1fr); } }
 
@@ -7952,11 +7693,6 @@ html.native-shell .deck-toast {
 
   /* AI 카드가 237.7 로 좁다. 표식 40→32 · 안쪽 여백 16/12→12/4 · gap 12→8 로
      글자칸을 21px 번다. 그래도 「카드뉴스 만들기」(88px)는 잘린다 — title 로 전체 이름을 남겼다. */
-  .deck-tool__go { gap: 8px; padding: var(--card-pad-sm) 4px var(--card-pad-sm) 12px; }
-  .deck-tool__mark { width: 32px; height: 32px; }
-  .deck-tool__model { width: 56px; }
-  .deck-tool__value { display: none; }
-  .deck-tool__short { display: inline; }
 
   /* ⚠️ 머리 띠의 음수 margin 은 본문 padding 과 짝이다. 1440 값(-32/-40)을 그대로
      두면 띠가 본문보다 넓어져 화면 밖으로 나간다 — 800 에서 오른쪽 5.1px 이었다.
@@ -8131,8 +7867,6 @@ html.native-shell .deck-toast {
   .leaderboard { padding-top: 38px; }
   .leaderboard-head { align-items: flex-start; flex-direction: column; gap: 20px; }
   .leaderboard-head__actions { width: 100%; justify-content: flex-end; }
-  .leaderboard-accounts { align-items: stretch; flex-direction: column; }
-  .leaderboard-accounts__manage { align-self: flex-end; }
   .leaderboard-summary { grid-template-columns: minmax(0, 1fr); }
   .leaderboard-summary__card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
   .leaderboard-summary__head { display: contents; }
@@ -8155,41 +7889,16 @@ html.native-shell .deck-toast {
   .deck-head { align-items: flex-start; flex-direction: column; gap: 16px; margin: -16px -16px 0; padding: 24px 16px; }
   html[data-screen="deck"] .deck-topbar { padding: 0 16px; }
   .deck-summary { grid-template-columns: minmax(0, 1fr); }
-  .deck-tools { grid-template-columns: minmax(0, 1fr); }
   /* 1열이라 카드가 441~473 으로 도로 넓다 — 800 의 좁은 규격을 되돌린다.
      이 폭에서는 제목 셋이 다 한 줄로 들어간다. */
-  .deck-tool__go { gap: 12px; padding: var(--card-pad-sm) 12px var(--card-pad-sm) var(--card-pad-sm); }
-  .deck-tool__mark { width: 40px; height: 40px; }
-  .deck-tool__model { width: 132px; }
-  .deck-tool__value { display: block; }
-  .deck-tool__short { display: none; }
 
   /* 좁은 폭에서는 카드에 붙이지 않고 화면 아래에서 올라온다 — 시안.
      .post-dialog 가 같은 폭에서 <dialog> 를 전체화면으로 바꾸는 것과 같은 방식이다.
      ⚠️ 여기서는 뒤를 어둡게 한다. 화면을 덮는 면이라 팝오버가 아니다.
      ⚠️ !important 는 placeSheet 가 넣는 인라인 좌표를 덮기 위한 것이다 —
         이 폭에서는 카드에 붙지 않으므로 그 좌표가 뜻이 없다. */
-  .deck-model-sheet {
-    top: auto !important;
-    right: 0;
-    bottom: 0;
-    left: 0 !important;
-    width: 100%;
-    max-width: none;
-    /* ⚠️ 넓은 폭의 min(60vh, 480px) 과 값이 다르다. 여기는 화면 아래에 붙는 바텀시트라
-       `bottom: 0` 때문에 화면을 넘칠 수가 없다(실측 넘침 0). 상한의 목적이 「넘침 방지」가
-       아니라 「화면을 얼마나 덮을지」이고, 카드에 안 붙으므로 480 상한의 근거가 없다.
-       ⚠️ 실제로는 폰 높이에서 60vh 가 480 보다 작아 두 값이 같아지는 일이 흔하다
-       (375×667 → 400px). 큰 화면에서만 갈린다. */
-    max-height: 60vh;
-    border-width: 1px 0 0;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  }
-  .deck-model-sheet::backdrop { background: var(--dialog-scrim); }
-  .deck-model-sheet__close { width: 44px; height: 44px; }
 
   /* 시안 6절 — 같은 자리(아래 24 · 좌우 24)에 폭 472. 좌우를 다 잡으면 폭이 따라온다. */
-  .deck-toast { right: 24px; width: auto; }
 
   /* 1열이라 첫 장도 폭이 같다 — 800 의 「첫 장만 크게」가 성립하지 않는다.
      셋을 25/32 로 통일한다(시안 6절). 스파크라인도 96 으로 되돌린다. */
@@ -8407,9 +8116,6 @@ html.native-shell .deck-toast {
   .leaderboard-period select { flex: 1; min-width: 0; }
   .leaderboard-refresh { flex: none; }
   .leaderboard-demo { align-items: flex-start; }
-  .leaderboard-accounts__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  .leaderboard-account__state { max-width: 100px; }
-  .leaderboard-accounts__manage { width: 100%; }
   .leaderboard-summary__card { padding: var(--card-pad-sm); }
   .leaderboard-summary__value { font-size: 28px; line-height: var(--text-display-sm-leading); }
   .leaderboard-summary__note { max-width: 120px; }
