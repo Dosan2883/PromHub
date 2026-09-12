@@ -264,6 +264,15 @@ application.innerHTML = `
     <button class="app-menu__link" type="button" data-screen="gallery">관광 데이터</button>
   </nav>
   <div id="app-rail-root"></div>
+  <!--
+    본문 슬롯. 상단바 아래에서 화면이 갈아 끼워지는 자리다(103절).
+    좌우 여백을 주지 않는다(100절 (2)) — 창 폭 = 칸 폭이어야 @media 가 보는 값과
+    화면이 실제로 쓰는 칸이 같다. 스타일과 그 까닭은 styles.css 의 #app-screen-slot 에 있다.
+    여기에 기준점을 옮기는 속성(transform 계열 등)을 걸지 마라 — 안쪽 fixed 가 뷰포트를
+    떠난다(102절). verify-fixed-containing-block.ts 가 이 id 를 이 마크업에서 읽어 간다.
+    레일(app-rail-root)과 탭바(app-tabbar)는 밖에 둔다 — 둘 다 fixed 이고 셸에 속한다.
+  -->
+  <div id="app-screen-slot">
   <div class="screen" id="deck-screen" tabindex="-1" hidden>
     <div id="deck-root"></div>
   </div>
@@ -299,6 +308,7 @@ application.innerHTML = `
   </div>
   <div class="screen" id="login-screen" tabindex="-1" hidden>
     <div id="auth-root"></div>
+  </div>
   </div>
   <nav class="app-tabbar" aria-label="주요 기능">${APP_TAB_ITEMS.map(tabBarItem).join("")}
   </nav>`;
@@ -603,7 +613,25 @@ const toggleAppMenu = (position?: { left?: unknown; top?: unknown }): void => {
   }
 };
 
+/**
+ * 홈에서 어디까지 내려가 있었는지. **홈만 기억한다.**
+ *
+ * ⚠️ 왜 홈만인가 — 홈이 압도적으로 길다. 1440×900 에서 홈 `docH` 는 **뷰포트 6.5개**이고,
+ *    홈에서 누를 수 있는 것 **26개 중 24개가 첫 화면 밖**이다. 가장 깊은 화면 전환 고리는
+ *    **4235px(5번째 화면)의 「자세히 →」**(성과행)다. 맨 위로 돌려보내면 거기까지
+ *    **4.7화면을 다시 내려가야 한다**(103절 실측).
+ * ⚠️ 도구 화면은 1.2~2.7화면이라 기억할 값이 작고, 오히려 「새 화면인데 중간부터 보임」이
+ *    어색하다. 그래서 도구 화면으로 들어갈 때는 늘 맨 위다.
+ * ⚠️ 새로고침하면 잃는다 — 일부러 그렇다. 저장소에 해시 라우팅이 0건이라
+ *    「돌아온 것」과 「새로 연 것」을 가릴 방법이 없고, 새로 연 쪽을 기본으로 둔다.
+ */
+let homeScrollY = 0;
+
 const showScreen = (screen: Screen, moveFocus = true): void => {
+  // ⚠️ `hidden` 을 바꾸기 **전에** 읽는다. 숨긴 뒤에는 문서가 짧아져 스크롤 값이 날아간다.
+  const leavingHome = document.documentElement.dataset.screen === "home" && screen !== "home";
+  if (leavingHome) homeScrollY = window.scrollY;
+
   for (const name of Object.keys(screens) as Screen[]) {
     screens[name].hidden = name !== screen;
   }
@@ -625,7 +653,20 @@ const showScreen = (screen: Screen, moveFocus = true): void => {
   closeNavGroups();
   document.documentElement.dataset.screen = screen;
   document.title = SCREEN_TITLES[screen];
-  window.scrollTo({ top: 0, behavior: "auto" });
+  /**
+   * ⚠️⚠️ `behavior` 는 **`"instant"`** 여야 한다. `"auto"` 는 「즉시」가 아니라
+   *    **「CSS 를 따른다」**는 뜻이고, 이 저장소는 `html { scroll-behavior: smooth }`
+   *    다(`styles.css:325`). 그래서 `"auto"` 로 두면 화면이 바뀐 뒤에도 스크롤이
+   *    **주르륵 흘러간다.**
+   * ⚠️ 흘러가는 동안 문서 높이가 출렁여서 **자리를 놓친다** — 떠나는 화면이
+   *    `transition: display allow-discrete` 로 280ms 더 남아 둘이 겹치기 때문이다.
+   *    실측: 성과 → 홈 에서 `docH` 가 6569 → 7922 → 5841 로 움직였고,
+   *    그 사이에 잘려 4235 를 부탁했는데 **4070** 에 섰다(103절).
+   * ⚠️ 이것은 이번에 **만든** 문제가 아니라 **드러낸** 것이다 — 원래 `"auto"` 였고
+   *    도구 화면은 짧아 눈에 안 띄었다.
+   */
+  window.scrollTo({ top: screen === "home" ? homeScrollY : 0, behavior: "instant" });
+  // ⚠️ `preventScroll` 가 꼭 있어야 한다. 없으면 포커스가 화면 머리로 끌고 가 방금 맞춘 자리를 지운다.
   if (moveFocus) screens[screen].focus({ preventScroll: true });
 };
 

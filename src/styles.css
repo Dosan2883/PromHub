@@ -2235,6 +2235,24 @@ html.native-shell .shortform-panel .edit-block {
 .post-dialog__tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .post-dialog__tag { border-radius: 999px; padding: 5px 11px; background: var(--accent-tint); color: var(--accent-strong); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); font-weight: 600; }
 
+/* ⚠️⚠️ **본문 슬롯** — 상단바 아래에서 화면이 갈아 끼워지는 자리다(103절).
+
+   ⚠️ **좌우 여백 0 을 못 박는다**(100절 (2)). 기본값이 이미 0 이지만 **적어 둔다** —
+      「안 적혀 있으니 넣어도 되겠지」가 되는 것을 막으려는 것이다. 위아래는 자유다.
+      여백을 주면 `@media` 는 **창**을 보고 격자는 **칸**을 봐서 둘이 갈라진다.
+      실측으로 다섯 화면 × 일곱 폭 **35 조합이 슬롯 밖과 한 글자도 안 달랐다**(103절).
+
+   ⚠️⚠️ **여기에 기준점을 옮기는 속성을 걸지 마라** — `transform`·`rotate`·`scale`·
+      `translate`·`filter`·`backdrop-filter`·`perspective`·`contain: layout|paint|content|strict`·
+      `content-visibility: auto|hidden`, 그리고 그 이름이 든 `will-change`.
+      안쪽 `position: fixed` 가 뷰포트를 떠난다(실측: 서랍이 화면 밖 **434.5px** — 102절).
+      `verify-fixed-containing-block.ts` 가 막는다.
+   ⚠️ **`container-type` 은 괜찮다**(재서 확인했다). ④ 에서 폭을 옮길 때 쓸 수 있다.
+
+   ⚠️ 자리에 뜻이 있다 — **폭을 보는 `@media` 블록보다 앞**이라야 그쪽이 이 값을 덮을 수
+      있다(함정 40). 아래 `.screen` 과 한 묶음으로 둔다. */
+#app-screen-slot { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+
 /* 탭(내비) 전환 — 이전 화면은 [hidden] 이 즉시 걸려 사라지지만, 새 화면은
    숨김이 풀리는 순간 비쳐 들어온다. opacity 만 쓴다 — transform·filter 는
    .screen 에 새 containing block 을 만들어 안의 position: fixed 요소
@@ -5938,7 +5956,8 @@ html[data-screen="gallery"] #gallery-screen { margin-left: var(--deck-rail-width
    800 폭에서 이미 쓰는 규칙이다. 50절.
    ⚠️ 사진첩 버튼은 빼지 않는다. 시안은 「중복 제거」라 하지만 머리 오른쪽이 40 줄어
       자리가 움직이고, 서랍을 닫으면 다시 나타나며 또 움직인다.
-   ⚠️ 열림 판정은 :has 다 — 서랍은 hidden 속성으로만 갈린다. 이미 쓰는 방식이다. */
+   ⚠️ **열림 판정은 더 이상 `:has` 가 아니다** — 101절에서 `[data-drawer]` 로 바꿨다.
+      바로 아래 주석이 그 까닭이다. (이 줄은 그때 낡았다 — 103절에서 바로잡았다.) */
 /* ⚠️⚠️ **`:has(.deck__drawer:not([hidden]))` 에서 `[data-drawer="open"]` 으로 바꿨다**(101절).
    예전 것은 **서랍이 `.deck` 안에 있어야만** 맞았다 — 서랍을 화면 밖으로 옮기면
    아래 일곱 규칙이 **한꺼번에 조용히 끊긴다.** 표시는 `deck.ts` 의 `markDrawer` 가 붙인다.
