@@ -12,6 +12,17 @@ export type Post = {
   deployment?: {
     channels: string[];
     publishedAt: string;
+    /**
+     * 채널별 배포 결과. **서버는 예전부터 보내고 있었는데 여기 적어 두지 않아 안 보였다.**
+     * `remoteUrl` 은 실제로 올라간 게시물 주소다 — 인스타는 permalink 를 조회해 넣고
+     * X·유튜브는 조립해 넣는다(social-publishing.ts).
+     */
+    results?: Array<{
+      channel: string;
+      platform: string;
+      status: "published" | "failed" | "manual";
+      remoteUrl?: string;
+    }>;
   };
   generation?: {
     provider: "gemini" | "openai" | "anthropic";

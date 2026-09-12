@@ -81,9 +81,19 @@ function feedGroupMarkup(item: RailItem, activeScreen: string | undefined, feedM
   // 화면 위치와 펼침 상태를 분리한다. 피드 화면이라는 이유로 강제로 열면 부모 단추를
   // 다시 눌러도 닫을 수 없다. 하위 항목 선택 뒤 계속 여는 처리는 클릭 분기에서 맡는다.
   const open = feedMenuOpen;
+  /**
+   * 펼쳐져 있으면 **하위가 활성 표시를 가져간다.**
+   *
+   * ⚠️ 피드는 하위 둘이 **같은 화면**(`feed`)이고 `feedScope` 로만 갈린다. 그래서 부모의
+   *    `onFeed` 와 하위의 활성 조건이 **동시에 참**이 되어 흰 면 두 개가 맞닿았다 —
+   *    워크스페이스는 하위가 다른 화면(`dashboard`)이라 이런 일이 없다.
+   * ⚠️ 접혀 있으면 하위가 안 보이므로 부모가 받는다. 안 그러면 피드에 있는데
+   *    레일 어디에도 표시가 없다.
+   */
+  const parentActive = onFeed && !open;
   return `
       <div class="deck-rail__group" data-group="feed" data-open="${open}">
-        <button class="deck-rail__link deck-rail__link--parent${onFeed ? " deck-rail__link--active" : ""}" type="button"
+        <button class="deck-rail__link deck-rail__link--parent${parentActive ? " deck-rail__link--active" : ""}" type="button"
           data-action="toggle-feed-menu" aria-haspopup="true" aria-expanded="${open}">
           ${item.icon}<span class="deck-rail__link-label">${escapeHtml(item.label)}</span>
           <span class="deck-rail__caret" aria-hidden="true">${CARET_ICON}</span>

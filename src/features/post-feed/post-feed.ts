@@ -164,6 +164,28 @@ function provenanceBadges(post: Post): string {
  *    40절이 말한 둘 중 「검사로 세우는 것」 쪽이다.
  * ⚠️ 여기 없는 id 가 오면 **id 를 그대로 보여준다.** 이름을 지어내지 않는다.
  */
+/**
+ * SNS 표시 이름과 두 글자 마크.
+ *
+ * ⚠️ `leaderboard-metrics.ts` 의 PLATFORM_LABELS · PLATFORM_MARKS 와 **같은 값이어야 한다.**
+ *    기능 간 직접 import 를 안 하는 규칙이라 각자 둔다(CHANNEL_LABELS 와 같은 방식).
+ * ⚠️ 채널 id 가 아니라 **플랫폼**으로 잡는다 — 「인스타그램 피드」와 「인스타그램 스토리」는
+ *    채널이 둘이지만 같은 곳이라, 배지에는 둘 다 `IG · Instagram` 으로 나가는 것이 맞다.
+ * ⚠️ 없는 플랫폼이 오면 마크를 비우고 CHANNEL_LABELS 로 물러난다. 이름을 지어내지 않는다.
+ */
+const PLATFORM_NAMES: Record<string, string> = {
+  instagram: "Instagram",
+  youtube: "YouTube",
+  facebook: "Facebook",
+  x: "X",
+};
+const PLATFORM_MARKS: Record<string, string> = {
+  instagram: "IG",
+  youtube: "YT",
+  facebook: "FB",
+  x: "X",
+};
+
 const CHANNEL_LABELS: Record<string, string> = {
   promhub: "자체 피드",
   "instagram-feed": "인스타그램 피드",
@@ -175,7 +197,6 @@ const CHANNEL_LABELS: Record<string, string> = {
   x: "X · 트위터",
 };
 
-const dateOnlyFormatter = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
 
 /**
  * 배포 상태 띠 — 상세 맨 위.
@@ -193,36 +214,61 @@ const dateOnlyFormatter = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium"
  */
 function deploymentBand(post: Post): string {
   const deployed = post.deployment;
+  /**
+   * ⚠️ **상자를 걷었다.** 테두리·바탕·점·안내 문구를 다 빼고 한 줄만 남긴다 —
+   *    배포된 글이 고리만 남기게 된 뒤로, 안 한 쪽만 상자를 쓰니 그 자리가 더 무거워 보였다.
+   * ⚠️ 안내 문구(「배포는 홍보물 만들기에서 합니다」)도 함께 뺐다. 되살리려면 이 줄에 다시 붙인다.
+   */
   if (!deployed) {
-    return `
-      <div class="post-dialog__deploy" data-deployed="false">
-        <span class="post-dialog__deploy-dot" aria-hidden="true"></span>
-        <span class="post-dialog__deploy-state">아직 배포하지 않음</span>
-        <span class="post-dialog__deploy-hint">배포는 홍보물 만들기에서 합니다</span>
-      </div>`;
+    return `<p class="post-dialog__deploy-state">아직 배포하지 않음</p>`;
   }
-  const chips = deployed.channels
-    .map((id) => `<span class="post-dialog__deploy-chip">${escapeHtml(CHANNEL_LABELS[id] ?? id)}</span>`)
-    .join("");
-  const when = deployed.publishedAt ? dateOnlyFormatter.format(new Date(deployed.publishedAt)) : "";
+  /**
+   * 실제로 올라간 게시물로 가는 고리 — **이 자리에 남는 것은 이것뿐이다.**
+   *
+   * ⚠️ 띠 자체를 걷었다. 「배포됨」·채널 이름 칩·게시 날짜·상자·보라 바탕 전부.
+   *    채널 이름은 아래 정보 표에 있고, 배포 여부는 고리가 있다는 것으로 이미 드러난다.
+   *    ⚠️ 그래서 **게시 날짜는 이 화면에서 사라진다.** 머리말의 날짜는 만든 날(createdAt)이라
+   *       다른 값이다 — 게시일을 다시 보여야 하면 정보 표에 한 줄 넣는 쪽이 맞다.
+   * ⚠️ 주소는 서버가 배포할 때 받아 둔 것이다. 화면이 id 로 조립하지 않는다 —
+   *    인스타 미디어 id 로는 공개 주소를 만들 수 없다.
+   * ⚠️ `published` 이고 **주소가 있는 것만** 건다. 자체 피드는 나갈 곳이 없어 아무것도 안 뜬다.
+   * ⚠️ 저장된 값이라도 safeMediaUrl 로 거르고 rel="noopener" 를 단다.
+   */
+  /**
+   * 하루 뒤 사라지는 채널. 주소는 남지만 **열면 없는 글**이라 걸지 않는다.
+   * ⚠️ 채널 id 로 못박는다 — 「인스타그램 스토리」와 「인스타그램 피드」는 플랫폼이 같아
+   *    플랫폼으로는 못 가린다.
+   */
+  const ephemeral = new Set(["instagram-story"]);
+  const seen = new Set<string>();
+  const links = (deployed.results ?? [])
+    .filter((result) => result.status === "published" && !ephemeral.has(result.channel))
+    /**
+     * ⚠️ **플랫폼마다 하나만 건다.** 같은 곳에 두 번 올렸으면 배지가 똑같이 둘 생기는데,
+     *    글자가 같아 무엇이 다른지 알 수 없다. 먼저 온 것(배포한 순서)을 남긴다.
+     */
+    .filter((result) => {
+      if (seen.has(result.platform)) return false;
+      seen.add(result.platform);
+      return true;
+    })
+    .map((result) => ({
+      platform: result.platform,
+      mark: PLATFORM_MARKS[result.platform] ?? "",
+      label: PLATFORM_NAMES[result.platform] ?? CHANNEL_LABELS[result.channel] ?? result.channel,
+      url: safeMediaUrl(result.remoteUrl),
+    }))
+    .filter((link): link is { platform: string; mark: string; label: string; url: string } => Boolean(link.url));
+  if (links.length === 0) return "";
   return `
-      <div class="post-dialog__deploy" data-deployed="true">
-        <span class="post-dialog__deploy-dot" aria-hidden="true"></span>
-        <span class="post-dialog__deploy-state">배포됨</span>
-        <span class="post-dialog__deploy-chips">${chips}</span>
-        ${when ? `<span class="post-dialog__deploy-when">${escapeHtml(when)} 게시</span>` : ""}
-      </div>`;
+      <p class="post-dialog__deploy-links">${links.map((link) => `
+        <a class="post-dialog__deploy-link" data-platform="${escapeHtml(link.platform)}"
+          href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer"
+          aria-label="${escapeHtml(link.label)}에 올린 게시물 새 창에서 열기"
+          >${escapeHtml(link.mark)} · ${escapeHtml(link.label)} <span aria-hidden="true">↗</span></a>`).join("")}
+      </p>`;
 }
 
-/**
- * 상세 아래 「정보」 표.
- *
- * ⚠️⚠️ **여기 오는 값은 전부 서버가 준 것이다. 지어낸 수치가 하나도 없다** —
- *    조회·좋아요·순위·재생 시간·해상도는 서버에 **없으므로** 그릴 수 없다(`facts.md` ⓐ).
- * ⚠️ **값이 없는 행은 통째로 생략한다.** 「없음」으로 채우는 것은 사진 한 줄뿐이고,
- *    그것은 「사진이 없다」가 **알려 줄 값이기 때문**이다.
- * ⚠️ 행이 하나도 없으면 표 자체를 안 그린다 — `generation` 이 없는 옛 글이 그렇다.
- */
 function infoTable(post: Post): string {
   const gen = post.generation;
   const source = post.media?.imageSource;
