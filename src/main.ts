@@ -267,6 +267,13 @@ application.innerHTML = `
       </div>
     </div>
   </header>
+  <!--
+    스크롤 보초. 상단바가 「맨 위인가」를 이것 하나로 안다(111절).
+    ⚠️ 슬롯 밖(#app 직속)에 둔다 — 화면 안에 두면 숨은 화면에서 0x0 이 되어 함정 (43) 이 된다.
+    ⚠️ 높이가 상단바와 같아야 「한 칸만큼 지나갔다」가 된다. 그래서 --app-nav-height 를 본다
+       (110절에서 :root 로 올린 까닭이다).
+  -->
+  <div id="app-nav-sentinel" aria-hidden="true"></div>
   <p class="app-notice" role="status" hidden></p>
   <nav class="app-menu" data-open="false" aria-label="더 보기">
     <div class="app-menu__auth"></div>
@@ -1033,6 +1040,36 @@ mountDeck(deckRoot);
  *    되돌리기 쉬운 쪽을 골랐다. 아무도 부르지 않으므로 번들에서 빠진다.
  *    **지울지는 팀과 정한다**(미결).
  */
+/**
+ * ⚠️⚠️ **상단바가 「맨 위인가」를 표시로 알린다**(111절).
+ *
+ * 맨 위 — 그라데이션(불투명). **상단바와 본문이 또렷이 갈린다.**
+ * 스크롤 뒤 — 반투명 + blur. **아래 내용이 비친다.**
+ *
+ * ⚠️ `IntersectionObserver` 를 쓴다 — **매 프레임 안 돈다.** 경계를 넘을 때만 부른다.
+ *    `home.ts` 의 `revealOnScroll` 과 같은 방식이고 없을 때의 폴백도 같은 꼴이다.
+ * ⚠️ 보초가 **슬롯 밖**이라 화면을 바꿔도 살아 있다 — 함정 (43) 을 안 만든다.
+ * ⚠️ 전환 지점은 **보초 높이를 막 넘는 첫 픽셀**이다(실측 1440: 68px · ≤699: 59px).
+ *    1px 만 움직여도 바뀌면 떨리고, 히어로 높이로 잡으면 화면마다 규칙이 달라진다.
+ * ⚠️ 관찰자가 없으면 **스크롤 뒤 상태로 둔다** — 맨 위 전용 그라데이션이 안 나올 뿐
+ *    지금까지 쓰던 모습이라 덜 놀랍다.
+ */
+const watchNavScroll = (): void => {
+  const sentinel = document.querySelector<HTMLElement>("#app-nav-sentinel");
+  const mark = (atTop: boolean): void => {
+    document.documentElement.dataset.navScrolled = String(!atTop);
+  };
+  if (!sentinel || !("IntersectionObserver" in window)) {
+    mark(false);
+    return;
+  }
+  // ⚠️ 보초가 조금이라도 보이면 「맨 위」다. 완전히 벗어나야 바뀐다.
+  new IntersectionObserver((entries) => {
+    for (const entry of entries) mark(entry.isIntersecting);
+  }).observe(sentinel);
+};
+
+watchNavScroll();
 mountMobileApp();
 
 renderNavActions();

@@ -2305,8 +2305,45 @@ html.native-shell .shortform-panel .edit-block {
   position: absolute;
   z-index: -1;
   inset: 0 0 -1px;
+  /* ⚠️⚠️ **맨 위 — 그라데이션(불투명)**(111절). 상단바와 본문이 또렷이 갈린다.
+     위를 밝게 아래를 진하게 두어 **아래끝이 경계선 노릇**을 한다 — 본문(#F7F6FB)과 **1.158:1** 이다.
+     단색 #F7F6FB 는 1.075, 예전 흰색 0.7 은 **1.052** 였다.
+     ⚠️ 바탕은 회색 그대로 둔다 — 흰 카드가 바탕에서 뜨는 1.075 를 지켜야 한다(93·107절).
+     ⚠️ **`backdrop-filter: none` 을 쓰지 않는다.** `none` 은 보간이 안 돼 **되돌아올 때 끊긴다**
+        (프레임으로 확인: `blur(2…)` → `none` 으로 점프). `blur(0px)` 은 양방향 모두 부드럽다.
+        비용이 남지만 상단바 하나이고, 스크롤 뒤에는 어차피 blur(10px) 이 돈다. */
+  background: linear-gradient(180deg, #fcfbfe 0%, #efedf7 100%);
+  backdrop-filter: saturate(100%) blur(0px);
+  transition: background var(--duration-md) ease, backdrop-filter var(--duration-md) ease;
+}
+
+/* ⚠️ **스크롤 뒤 — 반투명 + blur.** 아래 내용이 비친다. 예전부터 쓰던 모습 그대로다.
+   ⚠️ 표시는 `main.ts` 의 `watchNavScroll` 이 붙인다. 보초(`#app-nav-sentinel`)가 완전히
+      벗어나면 참이 된다 — 실측 전환 지점 1440: **68px** · ≤699: **59px**. */
+html[data-nav-scrolled="true"] .app-nav::before {
   background: var(--veil);
   backdrop-filter: saturate(140%) blur(10px);
+}
+
+/* ⚠️ 스크롤 보초. 상단바와 **같은 높이**라야 「한 칸만큼 지나갔다」가 된다.
+   ⚠️ 자리를 차지하면 안 되므로 절대 배치한다 — `#app` 이 `position: relative` 다.
+   ⚠️ `visibility: hidden` 이라야 읽는 기계가 건너뛴다. `display: none` 이면
+      `IntersectionObserver` 가 아예 관찰을 못 한다. */
+#app-nav-sentinel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: calc(var(--app-nav-height) + 1px);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ⚠️ 움직임을 줄이는 설정에서는 **전환만 끈다. 상태는 그대로 바뀐다** —
+   스크롤하면 색은 바뀌되 부드럽게 흐르지 않고 즉시 바뀐다.
+   ⚠️ 규칙 자리가 위 `.app-nav::before` 뒤여야 덮는다(함정 40). */
+@media (prefers-reduced-motion: reduce) {
+  .app-nav::before { transition: none; }
 }
 
 /* ⚠️ 시안 값이다(74절) — 높이 66 · 컨테이너 1240 · 좌우 44 · 로고↔메뉴 34.
