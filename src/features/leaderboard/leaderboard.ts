@@ -27,6 +27,8 @@ import {
   summaryMetricValue,
   trendChange,
 } from "./leaderboard-metrics";
+// 쪽 넘김은 사진첩(관광 데이터)과 함께 쓰는 한 벌에서 온다(40절).
+import { PAGE_WINDOW, clampPageInput, pageWindowStart, pagerMarkup } from "../pager/pager";
 import { bindPostDialog, closePostDialog, openPostDialog } from "./post-dialog";
 
 function escapeHtml(value: string): string {
@@ -248,7 +250,50 @@ function postRow(post: DeployedPostMetric): string {
           </tr>`;
 }
 
-function postsSection(posts: DeployedPostMetric[]): string {
+/** 한 쪽에 몇 건을 볼지. 사진첩·피드와 같은 성격이라 같은 눈금을 쓴다. */
+const POST_PAGE_SIZES = [10, 15, 20, 25, 30];
+
+/**
+ * 무엇으로 줄 세울지.
+ *
+ * ⚠️ 기본은 날짜다. 성과 화면은 「요즘 뭘 올렸나」를 먼저 보는 자리이고,
+ *    조회수로 세우면 1년 전 글이 맨 위에 굳어 새로 올린 것이 안 보인다.
+ */
+export type PostSort = "date" | "likes" | "views";
+const POST_SORTS: { id: PostSort; label: string }[] = [
+  { id: "date", label: "최신순" },
+  { id: "likes", label: "좋아요 높은 순" },
+  { id: "views", label: "조회수 높은 순" },
+];
+
+export type PostsView = { page: number; size: number; sort: PostSort };
+
+/** 날짜가 비거나 깨져 있어도 목록이 흐트러지지 않게 0 으로 본다. */
+function postTime(post: DeployedPostMetric): number {
+  const parsed = Date.parse(post.createdAt);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+/**
+ * ⚠️ 원본 배열을 갈지 않는다(`[...posts]`). data.posts 는 다시 그릴 때마다 쓰이는 값이라,
+ *    제자리 정렬하면 정렬을 한 번 바꾼 뒤로는 원래 순서로 못 돌아간다.
+ *
+ * ⚠️ **수가 같으면 나중에 만든 글이 위로 간다** — 세 정렬이 모두 같은 방향이다.
+ *    ⚠️ 한 번 「먼저 올린 것이 위」로 뒤집었다가 되돌린 자리다. 최신순과 방향이 반대면
+ *       같은 목록 안에서 날짜가 어떤 줄은 내려가고 어떤 줄은 올라가, 읽는 사람이
+ *       무엇으로 줄 세운 것인지 알 수 없다. **한 목록 안에서는 한 방향이다.**
+ * ⚠️ 동점 기준이 아예 없으면 같은 수끼리 순서가 그때그때 달라져, 쪽을 넘겼다 돌아오면
+ *    줄이 바뀌어 있다. 기준이 있어야 목록이 가만히 있는다.
+ */
+export function sortedPosts(posts: DeployedPostMetric[], sort: PostSort): DeployedPostMetric[] {
+  const copy = [...posts];
+  const newerFirst = (left: DeployedPostMetric, right: DeployedPostMetric): number => postTime(right) - postTime(left);
+  if (sort === "likes") return copy.sort((left, right) => right.likes - left.likes || newerFirst(left, right));
+  if (sort === "views") return copy.sort((left, right) => right.views - left.views || newerFirst(left, right));
+  return copy.sort(newerFirst);
+}
+
+function postsSection(posts: DeployedPostMetric[], view: PostsView): string {
   if (posts.length === 0) {
     return `
       <section class="leaderboard-posts" aria-labelledby="leaderboard-posts-title">
@@ -270,19 +315,41 @@ function postsSection(posts: DeployedPostMetric[]): string {
       ? `실측 ${measuredCount}건 · 아직 동기화되지 않은 글은 예시 값으로 표시합니다.`
       : "배포한 채널과 시각은 실제 기록입니다. 조회수·좋아요는 동기화 전 예시 값입니다.";
 
+  const totalPages = Math.max(1, Math.ceil(posts.length / view.size));
+  // ⚠️ 쪽 수가 줄어드는 일이 잦다 — 한 쪽에 볼 수를 늘리면 마지막 쪽이 사라진다. 매번 당겨 둔다.
+  const page = Math.min(Math.max(1, view.page), totalPages);
+  const from = (page - 1) * view.size;
+  const shown = sortedPosts(posts, view.sort).slice(from, from + view.size);
+
   return `
       <section class="leaderboard-posts" aria-labelledby="leaderboard-posts-title">
         <div class="leaderboard-section__head">
           <div><h2 id="leaderboard-posts-title">배포한 글</h2></div>
-          <span class="leaderboard-section__count">${numberFormatter.format(posts.length)}건</span>
+          <div class="leaderboard-posts__controls">
+            <label class="leaderboard-posts__control">정렬
+              <select data-posts-sort aria-label="배포한 글 정렬 기준">${POST_SORTS
+                .map((option) => `<option value="${option.id}"${option.id === view.sort ? " selected" : ""}>${escapeHtml(option.label)}</option>`)
+                .join("")}</select>
+            </label>
+            <label class="leaderboard-posts__control">쪽당
+              <select data-posts-size aria-label="한 쪽에 볼 글 수">${POST_PAGE_SIZES
+                .map((size) => `<option value="${size}"${size === view.size ? " selected" : ""}>${size}건</option>`)
+                .join("")}</select>
+            </label>
+            <span class="leaderboard-section__count">${numberFormatter.format(posts.length)}건</span>
+          </div>
         </div>
         <div class="leaderboard-posts__table-wrap">
           <table class="leaderboard-posts__table">
             <caption class="leaderboard-posts__caption">${escapeHtml(caption)}</caption>
             <thead><tr><th scope="col">홍보물</th><th scope="col">채널</th><th scope="col">조회수</th><th scope="col">좋아요</th></tr></thead>
-            <tbody>${posts.map(postRow).join("")}
+            <tbody>${shown.map(postRow).join("")}
             </tbody>
           </table>
+        </div>
+        <div class="leaderboard-posts__foot">
+          <p class="leaderboard-posts__range" role="status">${numberFormatter.format(from + 1)}~${numberFormatter.format(from + shown.length)} / ${numberFormatter.format(posts.length)}</p>
+          <nav class="pager" aria-label="배포한 글 쪽 넘기기">${pagerMarkup(page, totalPages)}</nav>
         </div>
       </section>`;
 }
@@ -315,7 +382,7 @@ function accountDialog(accounts: SocialAccount[]): string {
     </dialog>`;
 }
 
-function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: LeaderboardMetric, cumulative: boolean): void {
+function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: LeaderboardMetric, cumulative: boolean, view: PostsView): void {
   // ⚠️ 아래 innerHTML 이 열린 상세 다이얼로그를 함께 지운다. render 가 셀으로 갈려 있어
   //    세 자리에 각각 둔다 — load() 에만 넣으면 지표 변경 경로가 빠진다.
   closePostDialog(root);
@@ -367,7 +434,7 @@ function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: Leaderb
         <div class="leaderboard-chart__canvas">${chart(visibleTrends, metric, data.source, cumulative)}</div>
       </section>
 
-      ${postsSection(data.posts)}
+      ${postsSection(data.posts, view)}
     </main>`;
 }
 
@@ -403,6 +470,11 @@ export function mountLeaderboard(root: HTMLElement): void {
   let periodDays = 14;
   let metric: LeaderboardMetric = "views";
   let cumulative = false;
+  /**
+   * 배포한 글 목록의 보기 상태 — 쪽·쪽당 건수·정렬.
+   * ⚠️ 목록은 한 번에 다 받아 두므로 이 셋은 **화면에서만** 쓴다. 바꿔도 서버에 다시 안 묻는다.
+   */
+  let postsView: PostsView = { page: 1, size: POST_PAGE_SIZES[0]!, sort: "date" };
   let data: LeaderboardData | undefined;
   let controller: AbortController | undefined;
   let detailController: AbortController | undefined;
@@ -428,7 +500,7 @@ export function mountLeaderboard(root: HTMLElement): void {
       const fetched = await fetchLeaderboard(periodDays, currentController.signal);
       if (controller !== currentController || currentController.signal.aborted) return undefined;
       data = fetched;
-      renderSuccess(root, data, metric, cumulative);
+      renderSuccess(root, data, metric, cumulative, postsView);
       window.dispatchEvent(new CustomEvent("promhub:social-accounts-loaded", {
         detail: { accounts: fetched.accounts, source: "leaderboard" },
       }));
@@ -524,13 +596,75 @@ export function mountLeaderboard(root: HTMLElement): void {
     accountDialogPending = true;
   };
 
+  /**
+   * 배포한 글 구역만 다시 그린다.
+   *
+   * ⚠️⚠️ renderSuccess() 를 부르면 안 된다. 그쪽은 `root.innerHTML` 을 통째로 갈아 끼워
+   *    **열려 있던 글 상세 창이 닫히고 화면이 맨 위로 튄다.** 쪽을 넘길 때마다 그러면 못 쓴다.
+   *    바뀌는 것은 이 구역뿐이라 이 구역만 바꾼다 — deck 서랍이 같은 이유로 같은 수법을 쓴다.
+   * ⚠️ 목록이 없으면(빈 상태) 바꿀 구역도 없다.
+   */
+  const renderPosts = (): void => {
+    const section = root.querySelector<HTMLElement>(".leaderboard-posts");
+    if (!section || !data) return;
+    const holder = document.createElement("div");
+    holder.innerHTML = postsSection(data.posts, postsView);
+    const next = holder.firstElementChild;
+    if (next) section.replaceWith(next);
+  };
+
+  /** 지금 보기 기준으로 몇 쪽까지 있는지. 쪽 단추·입력칸이 모두 이 값을 본다. */
+  const postsTotalPages = (): number => Math.max(1, Math.ceil((data?.posts.length ?? 0) / postsView.size));
+
+  const goToPostsPage = (wanted: number): void => {
+    const page = Math.min(Math.max(1, wanted), postsTotalPages());
+    if (page === postsView.page) return;
+    postsView = { ...postsView, page };
+    renderPosts();
+  };
+
   root.addEventListener("change", (event) => {
     const target = event.target instanceof HTMLSelectElement ? event.target : undefined;
-    if (!target?.matches("[data-period]")) return;
+    if (!target) return;
+
+    if (target.matches("[data-posts-sort]")) {
+      const sort = target.value;
+      if (sort !== "date" && sort !== "likes" && sort !== "views") return;
+      // ⚠️ 줄 세우는 기준이 바뀌면 첫 쪽으로 돌아간다. 3쪽에 머물면 방금 고른 1위가 안 보인다.
+      postsView = { ...postsView, sort, page: 1 };
+      renderPosts();
+      return;
+    }
+
+    if (target.matches("[data-posts-size]")) {
+      const size = Number(target.value);
+      if (!POST_PAGE_SIZES.includes(size)) return;
+      postsView = { ...postsView, size, page: 1 };
+      renderPosts();
+      return;
+    }
+
+    if (!target.matches("[data-period]")) return;
     const nextPeriod = Number(target.value);
     if (!PERIOD_OPTIONS.includes(nextPeriod as typeof PERIOD_OPTIONS[number])) return;
     periodDays = nextPeriod;
     void load();
+  });
+
+  /**
+   * 쪽 번호 입력칸. ⚠️ `root` 가 아니라 **구역 안에서** 받는다고 착각하기 쉬운데,
+   * 구역은 renderPosts() 가 통째로 갈아 끼우므로 거기 단 리스너는 한 번 쓰고 사라진다.
+   * root 에 위임해 두면 몇 번을 다시 그려도 계속 산다.
+   */
+  root.addEventListener("keydown", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || !target.matches("[data-page-input]")) return;
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    const wanted = clampPageInput(target.value, postsTotalPages());
+    // 갈 곳이 같으면 칸만 지금 쪽으로 되돌린다 — 「999」가 남으면 그 쪽에 있는 줄로 읽힌다.
+    if (wanted === postsView.page) target.value = String(postsView.page);
+    else goToPostsPage(wanted);
   });
 
   // 배포 글 상세 다이얼로그의 닫는 길 셋(ESC · 배경 · ✕)은 post-dialog.ts 가 들고 있다.
@@ -549,11 +683,25 @@ export function mountLeaderboard(root: HTMLElement): void {
       return;
     }
 
+    // 쪽 단추. ⚠️ data-screen 분기보다 **뒤**에 둔다 — 그쪽이 button 을 먼저 훑는다.
+    const pageButton = target.closest<HTMLElement>("button[data-page]");
+    if (pageButton?.dataset.page) {
+      goToPostsPage(Number(pageButton.dataset.page));
+      return;
+    }
+    const jump = target.closest<HTMLElement>("button[data-page-jump]")?.dataset.pageJump;
+    if (jump) {
+      // « » 는 한 칸이 아니라 **묶음째** 건너뛴다. 1~10 을 보고 있으면 » 가 11쪽으로 간다.
+      const start = pageWindowStart(postsView.page);
+      goToPostsPage(jump === "forward" ? start + PAGE_WINDOW : start - PAGE_WINDOW);
+      return;
+    }
+
     const metricButton = target.closest<HTMLButtonElement>("[data-metric]");
     const selectedMetric = metricButton?.dataset.metric;
     if (selectedMetric === "views" || selectedMetric === "likes" || selectedMetric === "followers") {
       metric = selectedMetric;
-      if (data) renderSuccess(root, data, metric, cumulative);
+      if (data) renderSuccess(root, data, metric, cumulative, postsView);
       return;
     }
 
@@ -561,7 +709,7 @@ export function mountLeaderboard(root: HTMLElement): void {
     const selectedView = viewButton?.dataset.view;
     if (selectedView === "daily" || selectedView === "cumulative") {
       cumulative = selectedView === "cumulative";
-      if (data) renderSuccess(root, data, metric, cumulative);
+      if (data) renderSuccess(root, data, metric, cumulative, postsView);
       return;
     }
 

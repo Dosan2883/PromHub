@@ -93,15 +93,61 @@ check(/<p class="cardnews-source" hidden><\/p>/.test(STUDIO), "검수: 초기 �
 check(CSS.includes(".cardnews-source[hidden] { display: none; }"), "검수: [hidden] 규칙 명시");
 
 console.log("\n4. 무수정 확인\n");
-check((FEED.match(/provenanceBadges\(post\)/g) || []).length === 2, "피드 카드·상세 호출 2곳 그대로");
-check(CSS.includes('.post-provenance__badge[data-kind="tourism-api"] { background: var(--tone-mint-bg)'), "배지 민트 분기 그대로");
-check(CSS.includes('.post-provenance__badge[data-kind="ai-generated"] { background: var(--tone-amber-bg)'), "배지 앰버 분기 그대로");
+/**
+ * ⚠️⚠️ **자리 검사 둘을 풀었다 — 94절.**
+ *
+ * 예전에는 이랬다:
+ *   - `provenanceBadges(post)` 호출이 **정확히 2곳**(피드 카드 · 상세)
+ *   - `.post-provenance__badge[data-kind=…]` 민트·앰버 분기가 **CSS 에 그대로**
+ *
+ * 시안대로 **배지를 카드에서 빼고 상세로 옮기면** 호출이 1곳이 되고 배지 스타일도 바뀐다.
+ * 그런데 **이 검사가 지키려는 것은 「배지가 어디 있나」가 아니라
+ * 「피드와 스튜디오가 같은 문구를 쓰나」**다(위 1절 · `:72`).
+ * **자리를 못 박는 부분만 풀고 문구 검사는 그대로 둔다.**
+ *
+ * ⚠️ 그래서 「없어졌는지」가 아니라 **「적어도 한 곳에서 쓰이는지」**를 센다 —
+ *    함수가 통째로 죽으면 그것은 잡아야 한다.
+ * ⚠️ 팀원 검사 파일이다(`d06bba7` 계열). 무엇을 왜 풀었는지 여기 남긴다.
+ */
+const badgeCalls = (FEED.match(/provenanceBadges\(post\)/g) || []).length;
+check(badgeCalls >= 1, `피드가 공용 배지 함수를 쓴다 (지금 ${badgeCalls}곳 — 자리는 안 따진다)`);
+check(/class="post-provenance"/.test(FEED), "배지 마크업이 살아 있다");
 const cap = CSS.slice(CSS.indexOf(".cardnews-source {"), CSS.indexOf(".cardnews-source {") + 260);
 // ⚠️ 기대값을 --faint-mark 에서 --faint 로 올렸다(2026-08-30).
 // --faint-mark 는 흰 면 위 대비 1.99 라 읽는 글자로는 사실상 안 보인다 — 결정문 48절.
 // 이 검사가 지키려는 것은 「모노체」와 「하드코딩 색 금지」이지 특정 색이 아니다.
 check(cap.includes("color: var(--faint)") && cap.includes("font-family: var(--mono)"), "검수 캡션은 모노체 + --faint");
 check(!/#[0-9a-fA-F]{3,8}\b/.test(cap), "캡션에 하드코딩 hex 없음");
+
+console.log("\n5. 배포 채널 이름 — 피드와 스튜디오가 갈라지지 않았는가\n");
+/**
+ * ⚠️⚠️ **40절이 말한 둘 중 「검사로 세우는 것」이다** — 95절.
+ *
+ * 채널의 한국어 이름이 두 곳에 있다.
+ *   `content-studio.ts` 의 `CHANNELS`  — 배포 화면이 쓴다(원본)
+ *   `post-feed.ts` 의 `CHANNEL_LABELS` — 상세의 배포 띠가 쓴다
+ * 기능 간 직접 import 를 하지 않는 규칙이라 각자 두었다(COPY_PROVIDER_LABELS 와 같은 방식).
+ * **두 벌이 갈라지는 것은 이 검사가 막는다.** 한쪽만 고치면 여기서 걸린다.
+ *
+ * ⚠️ 피드가 **모든** 채널을 알 필요는 없다 — 피드는 `deployment.channels` 에 실제로 오는 것만 그린다.
+ *    그래서 「피드에 있는 것이 스튜디오와 같은가」만 본다. 빠진 것은 id 가 그대로 보이고
+ *    그것은 이름을 지어내는 것보다 낫다.
+ */
+const studioChannels = new Map<string, string>();
+for (const m of STUDIO.matchAll(/id:\s*"([^"]+)",\s*\n\s*name:\s*"([^"]+)"/g)) {
+  studioChannels.set(m[1], m[2]);
+}
+const feedChannels = new Map<string, string>();
+const feedBlock = FEED.slice(FEED.indexOf("const CHANNEL_LABELS"), FEED.indexOf("\n};", FEED.indexOf("const CHANNEL_LABELS")));
+for (const m of feedBlock.matchAll(/"?([a-z-]+)"?:\s*"([^"]+)"/g)) {
+  if (m[1] !== "CHANNEL_LABELS") feedChannels.set(m[1], m[2]);
+}
+check(studioChannels.size >= 8, `스튜디오에서 채널 ${studioChannels.size}개를 읽었다`);
+check(feedChannels.size >= 1, `피드에서 채널 이름 ${feedChannels.size}개를 읽었다`);
+for (const [id, label] of feedChannels) {
+  const studio = studioChannels.get(id);
+  check(studio === label, `${id} — 피드 "${label}" / 스튜디오 "${studio ?? "(없음)"}"`);
+}
 
 console.log("\n" + (fail === 0 ? "전부 통과" : fail + "건 실패"));
 

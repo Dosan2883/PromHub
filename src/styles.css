@@ -47,6 +47,9 @@
   --card-shadow: rgba(45, 35, 90, 0.35);
   --card-shadow-soft: rgba(45, 35, 90, 0.28);
   --dialog-scrim: rgba(37, 32, 74, 0.55);
+  /* 사진 위에 겹치는 표시(숏폼 · N장)의 바탕. 92절 색 대응에서 **짝이 없던 하나**다 —
+     다이얼로그 가림막(0.55)은 배지로 쓰기엔 묽어 글자가 안 읽힌다. 시안 값 그대로 둔다. */
+  --scrim-mark: rgba(20, 16, 32, 0.78);
   --toolbar-veil: rgba(37, 32, 74, 0.94);
   --accent-halo: rgba(122, 63, 242, 0.14);
   --surface-soft: rgba(246, 243, 252, 0.6);
@@ -349,7 +352,8 @@ img, video { max-width: 100%; }
 .studio-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding-bottom: 20px; }
 .studio-head__id { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px; min-width: 0; }
 .studio-head__title { margin: 0; font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); font-weight: 700; letter-spacing: -0.01em; }
-.studio-head__topic { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
+/* ⚠️ `.studio-head__topic` 을 걷었다 — 제목 옆에 붙던 「… 사진으로 홍보물 만들기」 줄이다.
+   바로 아래 01 칸이 같은 사진과 주제를 이미 보여 주어 두 벌이었다. 되살리려면 규칙째로 다시. */
 
 /* 4단계 스텝. 홈 워크플로와 같은 번호 + 점선 언어를 쓴다. */
 .studio-steps {
@@ -748,7 +752,14 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
 .studio-models__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
 .studio-models__title { margin: 6px 0 0; color: var(--ink); font-size: var(--text-title-sm-size); line-height: var(--text-title-sm-leading); }
 .studio-models__hint { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); text-align: right; }
-.studio-models__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+/* ⚠️⚠️ **`repeat(3, …)` 이 아니라 `auto-fit` 이다.** 셋으로 못박으면 칸이 **얼마든지 좁아진다** —
+   실측 810px(레일 273 + 본문): 격자 폭 368 ÷ 3 = **칸마다 112px**. 그 안의 모델 패널이
+   112px 이 되어 버튼 줄이 **200px 넘쳐 옆 카드 위로 삐져나왔다**(「모델 변경」 114px · 「맡긴 키 지우기」 183px 초과).
+   ⚠️ 아래 .model-picker__row 의 줄바꿈은 **그 다음 방어선**이다. 칸 자체가 안 좁아지는 것이 먼저다.
+   ⚠️ 240 = 패널 안 「모델 다시 불러오기」(119) 가 한 줄로 들어가고도 남는 폭.
+      모자라면 칸 수가 3 → 2 → 1 로 줄 뿐, 칸 폭은 그 아래로 안 내려간다.
+   ⚠️ ≤800 의 1단 규칙(:7626)은 그대로 둔다 — 모바일은 폭이 남아도 한 줄로 쌓는 쪽이 맞다. */
+.studio-models__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .studio-models__item { display: grid; align-self: start; gap: 8px; min-width: 0; }
 .studio-models__card { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--card-pad-sm); background: var(--surface-soft); }
 /* ⚠️ --muted 다. 이 라벨은 .studio-models__card 의 --surface-soft(α0.6) 면 위라
@@ -802,6 +813,22 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
 
 .draft-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .draft-panel[hidden] { display: none; }
+/* 근거 없이 쓴 글이라는 표시.
+   ⚠️ 빨강(--danger)이 아니라 호박색이다. 고장이 아니라 **확인이 필요한 상태**다 —
+      빨강으로 두면 만들기가 실패한 줄 알고, 매번 뜨면 그 색이 무뎌져 진짜 오류를 가린다.
+   ⚠️ 왼쪽 굵은 선은 상태 문구(.studio-status 계열)와 같은 결이다. */
+.draft-unverified {
+  margin: 0;
+  border-left: 3px solid var(--tone-amber-icon);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--tone-amber-bg);
+  color: var(--tone-amber-ink);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  word-break: keep-all;
+}
+.draft-unverified[hidden] { display: none; }
 .draft-panel .draft-title { font-size: var(--text-body-size); font-weight: 700; }
 
 .draft-panel details { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-soft); }
@@ -846,7 +873,10 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
 .model-picker__current { color: var(--ink); }
 .model-picker__body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 14px; }
 .model-picker__body .field { min-width: 0; }
-.model-picker__row { display: flex; align-items: flex-end; gap: 8px; }
+/* ⚠️ `flex-wrap: wrap` — 한 줄에 안 들어가면 **넘치는 대신 아랫줄로 내린다.**
+   예전에는 안 접혀서, 칸이 좁아지면 버튼들이 패널 밖으로 그대로 밀려 나가 옆 카드를 덮었다.
+   넓을 때는 예전과 한 줄로 같다(실측 662px 패널: 네 개가 478px 라 한 줄). */
+.model-picker__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .model-picker__row .field { flex: 1 1 200px; min-width: 0; }
 .model-picker__check {
   border: 1px solid var(--line-strong);
@@ -859,7 +889,10 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
   line-height: var(--text-caption-leading);
   font-weight: 700;
   cursor: pointer;
-  white-space: nowrap;
+  /* ⚠️ `white-space: nowrap` 을 뗐다 — **마지막 방어선**이다.
+     nowrap 이면 버튼의 최소 폭이 「글자 전체 길이」로 굳어, 상자가 그보다 좁아도 안 줄고
+     그대로 밖으로 삐져나간다. 떼면 최소 폭이 「가장 긴 낱말」이 되어 안에서 두 줄로 접힌다.
+     ⚠️ 평소에는 아무 차이가 없다 — 자리가 넉넉하면 애초에 안 접힌다. */
   transition: border-color var(--duration-sm) ease, color var(--duration-sm) ease;
 }
 @media (hover: hover) {
@@ -925,24 +958,31 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
 }
 .model-picker__stored[hidden] { display: none; }
 
-/* 맡긴 키 지우기. 되돌릴 수 없으니 「모델 확인」보다 뒤로 물러나 보여야 한다 —
-   .app-nav__withdraw 와 같은 결로 테두리 없는 작은 글자 링크로 둔다. */
+/* 맡긴 키 지우기.
+   ⚠️ 밑줄 친 작은 글자 링크였다. 옆의 「모델 확인」·「키 저장」이 단추라 혼자만 글자였고,
+      누를 수 있는 것으로 안 보였다. 같은 줄에 선 셋은 같은 모양이어야 한다.
+   ⚠️⚠️ **모양은 같게 하되 색으로 물린다.** 되돌릴 수 없는 자리라 옆 둘과 똑같이 보이면
+      실수로 눌린다 — 평소에는 회색 글자, 커서를 올려야 빨강이 드러난다.
+   ⚠️ nowrap 을 안 건다. 패널이 좁아지면 접혀야 한다(.model-picker__check 와 같은 이유). */
 .model-picker__forget {
-  border: 0;
-  padding: 4px 2px;
-  background: transparent;
-  color: var(--faint);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 9px 14px;
+  background: var(--paper);
+  color: var(--muted);
   font: inherit;
-  font-size: var(--text-eyebrow-size);
-  line-height: var(--text-eyebrow-leading);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  white-space: nowrap;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  font-weight: 700;
   cursor: pointer;
+  transition: border-color var(--duration-sm) ease, color var(--duration-sm) ease, background var(--duration-sm) ease;
 }
 @media (hover: hover) {
-  .model-picker__forget:hover { color: var(--danger); }
+  .model-picker__forget:hover { border-color: var(--danger); background: var(--danger-tint); color: var(--danger); }
 }
+.model-picker__forget:focus-visible { outline: 2px solid var(--danger); outline-offset: 1px; }
+/* 맡겨 둔 키 목록 안에서는 한 줄에 끼는 작은 단추다 — 같은 크기면 줄 높이를 밀어낸다. */
+.stored-keys__item .model-picker__forget { padding: 5px 10px; font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 .model-picker__forget[hidden] { display: none; }
 .media-actions .model-picker { flex-basis: 100%; order: -1; }
 
@@ -1410,7 +1450,12 @@ html.native-shell .shortform-panel .edit-block {
   .refresh-button:hover, .pagination button:hover:not(:disabled), .post-card__open:hover { border-color: var(--accent); color: var(--accent); }
 }
 
-.post-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding-top: 24px; }
+/* ⚠️⚠️ **피드의 폭 경계는 1200 · 700 이다**(97절 · 커밋 ⑥). 아래 두 미디어 쿼리가 짝이다.
+   ⚠️ **레일 경계(800)는 안 건드렸다.** 레일 규칙은 deck·studio·feed·dashboard·gallery
+      **다섯 화면을 한 덩어리로** 다루고(`styles.css` 위쪽), 옮기면 67절이 재고 멈춘
+      화면들이 함께 움직인다. **격자만 고친다.**
+   ⚠️ 그래서 **801 에서 레일이 273 을 먹는 것은 그대로다** — 아래 「안 없앤 것」 참조. */
+.post-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-top: 24px; }
 /* 내 피드 ↔ 전체 피드 전환을 포함해, 목록을 다시 그릴 때마다(검색·쪽 넘김·갈래 전환)
    .feed-results.innerHTML 이 통째로 새 노드를 심는다 — .post-list 는 그때마다 진짜
    새로 생기는 엘리먼트라 애니메이션이 매번 다시 탄다(deck-drawer-in과 같은 방식). */
@@ -1420,10 +1465,48 @@ html.native-shell .shortform-panel .edit-block {
 @keyframes post-list-in { from { opacity: 0; } to { opacity: 1; } }
 #post-feed-root > .loading, #shortform-root > .loading, #photos-root > .loading { color: var(--muted); font-size: var(--text-caption-size); }
 
-/* 숏폼/사진첩 탭(글 탭과 같은 데이터를 모드만 바꿔 보여줌)은 텍스트 없이 촘촘한 그리드로 본다. */
-.post-list[data-mode] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.post-card--compact { gap: 8px; padding: 8px; }
+/* 숏폼/사진첩 탭(글 탭과 같은 데이터를 모드만 바꿔 보여줌)은 텍스트 없이 촘촘한 그리드로 본다.
+   ⚠️ gap 8 → 12 · 안쪽 여백 8 → 9 — 시안 3a·3b(93절 커밋 ②).
+      8 은 카드끼리 붙어 **격자가 한 덩어리**로 보였다. 테두리를 주면서 함께 벌린다. */
+.post-list[data-mode] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+/* ── 피드 격자의 폭 경계 — 1200 · 700 (97절 · 커밋 ⑥) ───────────────
+   ⚠️⚠️ **`[data-mode]` 를 함께 적는 이유가 있다.** `.post-list[data-mode]`(위 줄)는
+   특정도가 **(0,2,0)** 이고 미디어 쿼리는 특정도를 **안 올린다.** 그래서 여기 `.post-list`
+   한 겹으로만 적으면 **숏폼·사진첩에는 안 먹는다.**
+   ⚠️⚠️ **실제로 그런 상태였다** — 옛 규칙(`≤800` 2열 · `≤520` 1열)이 compact 에는
+   **한 번도 적용된 적이 없고** 숏폼·사진첩은 **400px 에서도 3열**이었다(실측 카드 **112px**).
+   **함정 (51) 이 이 파일에서 두 번째다.**
+
+   ⚠️ 목적은 「뜀을 없앤다」가 아니다 — 아래 「안 없앤 것」 참조. */
+@media (max-width: 1199px) {
+  .post-list,
+  .post-list[data-mode] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 699px) {
+  .post-list,
+  .post-list[data-mode] { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ⚠️ compact 는 `.post-card` 의 테두리·반경을 그대로 물려받는다 — 시안 3a·3b 가 요구한
+   「테두리를 준다」는 이 상속으로 이미 된다. 여기서는 여백만 줄인다.
+
+   ⚠️⚠️ **클래스를 둘 겹쳐 쓴다(`.post-card.post-card--compact`). 이유가 있다** — 93절 커밋 ②.
+   `.post-card--compact`(이 줄)와 `.post-card`(아래)는 **특정도가 같고**(0,1,0)
+   `.post-card` 가 **뒤에 오므로 이긴다**. 그래서 여기 `padding` 을 한 겹으로 적으면
+   **선언은 있는데 적용은 안 된다.**
+   ⚠️⚠️ **실제로 그런 상태였다** — 예전 `padding: 8px` 은 **한 번도 먹은 적이 없고**
+   compact 카드는 줄곧 `--card-pad`(20px)로 그려졌다(실측).
+   우리 `facts.md:161` 이 그것을 「8px」로 적었고 시안 `README:168` 이 「8 → 9」로 물려받았다.
+   **선언을 읽고 적으면 이렇게 된다 — 계산값을 재야 한다.**
+   ⚠️ 그래서 이번 변화는 「8 → 9」가 아니라 **「20 → 9」**다. */
+.post-card.post-card--compact { gap: 8px; padding: 9px; }
 .post-card--compact .post-card__title { max-width: 39em; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
+
+/* ⚠️ 제목이 한 줄이어도 **두 줄 자리를 잡아 둔다** — 시안 3a·3b.
+   제목 길이에 따라 카드 높이가 달라져 격자가 들쭉날쭉했다.
+   값을 박지 않고 토큰에서 만든다(12 × 1.667 × 2 = 40) — 글자 크기가 바뀌면 함께 움직인다. */
+.post-card--compact .post-card__title { min-height: calc(var(--text-caption-size) * var(--text-caption-leading) * 2); }
 
 .post-card {
   display: flex;
@@ -1434,8 +1517,16 @@ html.native-shell .shortform-panel .edit-block {
   border-radius: var(--radius-md);
   padding: var(--card-pad);
   background: var(--paper);
+  /* ⚠️⚠️ **쉴 때 그림자는 남긴다** — 한 번 빼 보고 되돌렸다(93절 커밋 ②).
+     시안 1c 는 테두리만으로 카드를 가르지만, 그것은 **바탕이 회색(#F7F6FB)**일 때 이야기다.
+     우리 바탕은 순백이고(`styles.css:6`) 92절 (1) 에서 **안 바꾸기로 했다** —
+     바꾸면 12개 화면이 전부 움직인다.
+     ⚠️ 흰 바탕에 흰 카드면 **가르는 것이 1px `--line`(흰색과 차이 18) 하나뿐**이라
+        실제로 보니 카드가 흐릿했다. **시안의 셋(회색 바탕 · 흰 면 · 옅은 테두리)은 한 벌이고
+        그중 하나만 가져오면 안 된다.**
+     ⚠️ 뺄 조건 — **바탕을 회색으로 바꾸는 커밋에서 함께** 뺀다. 그때까지는 둘이 같이 간다. */
   box-shadow: 0 1px 3px var(--card-shadow-soft);
-  transition: border-color var(--duration-md) ease;
+  transition: border-color var(--duration-sm) ease;
 }
 
 .post-card__title { max-width: 39em; margin: 0; font-size: var(--text-body-size); line-height: var(--text-body-leading); font-weight: 700; letter-spacing: -0.02em; word-break: keep-all; }
@@ -1444,11 +1535,67 @@ html.native-shell .shortform-panel .edit-block {
 /* 자세히 보기와 관심을 한 줄에 둔다. 카드 아래에 붙이는 일은 이 줄이 맡는다(예전에는 __open이 맡았다). */
 .post-card__actions { display: flex; align-items: center; gap: 8px; margin-top: auto; }
 .post-card__open { align-self: flex-start; padding: 7px 13px; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+
+/* ⚠️⚠️ **시안을 여기서 안 따랐다** — 93절 커밋 ②.
+   시안 `README:101` 은 카드 호버에 `box-shadow: 0 14px 30px -22px rgba(76,40,190,.55)` 를 준다.
+   그런데 **결정문 6-2 규칙 2 가 「그림자를 새로 만들지 않는다」**이고,
+   `design-decisions.md:36` 이 **피드를 도구 화면으로 명시**한다(홈만 예외다).
+   ⚠️ 바꾸는 것은 **색뿐**이다 — 6-2 규칙 3.
+   ⚠️ 뒤집으려면 이 한 줄에 box-shadow 를 더하면 되지만, **그러면 6-2 가 피드에서만 깨진다.**
+      규칙을 고칠 것인지 이 화면만 예외로 둘 것인지를 **먼저 정해야 한다.** */
 @media (hover: hover) {
   .post-card:hover { border-color: var(--accent-soft); }
 }
 
-/* 이미지와 제목만 상세를 여는 영역. 본문은 텍스트 선택을 위해 클릭 대상에서 뺀다. */
+/* ⚠️⚠️ **카드 전체가 클릭 대상이 됐다**(94절 · 시안 `README:212`).
+   예전에는 사진·제목·「자세히 보기」 셋이 각각 `data-post-id` 를 달고 같은 일을 했다.
+   지금은 `.post-card` 자신이 `data-post-id` + `role="button"` + `tabindex="0"` 이다.
+   ⚠️ 위임은 `closest("[data-post-id]")` 라 **JS 는 한 줄도 안 고쳤다.**
+
+   ⚠️⚠️ **`pointer-events: none` 이 여기 꼭 있어야 한다 — 함정 (16).**
+   클릭 리스너가 `event.target instanceof HTMLElement` 로 거르는데, 카드 안쪽 요소가
+   클릭 대상이 되면 `closest` 가 카드를 못 찾는 것이 아니라 **가드에서 먼저 걸러진다.**
+   `<img>` 는 HTMLElement 라 괜찮지만 **SVG 를 넣는 순간 죽는다.** 미리 막아 둔다.
+   ⚠️ 본문 `<p>` 만 빼 둔다 — 글자를 고를 수 있어야 한다.
+      ⚠️⚠️ **`pointer-events` 만으로는 부족하다** — 본문이 클릭 대상이 되면 `closest` 가
+      카드를 찾아 모달이 열린다(실측: 끌어도 열렸고 고른 글자가 사라졌다).
+      **고른 글자가 있으면 안 여는 처리가 `post-feed.ts` 클릭 위임에 함께 있다.** */
+.post-card[role="button"] { cursor: pointer; }
+.post-card[role="button"] > .post-card__media,
+.post-card[role="button"] > .post-card__title,
+.post-card[role="button"] > .post-card__meta,
+.post-card[role="button"] > .post-card__foot { pointer-events: none; }
+.post-card[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 썸네일 상자 — 사진 위에 겹치는 표시(숏폼 · N장)를 담는다. */
+.post-card__media { position: relative; display: block; }
+.post-card__flag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  border-radius: var(--radius-sm);
+  padding: 2px 7px;
+  background: var(--scrim-mark);
+  color: var(--paper);
+  font-size: var(--text-eyebrow-size);
+  line-height: 1.6;
+  font-weight: 700;
+}
+/* 둘 다 붙을 수 있다 — 숏폼이면서 컷이 여럿인 글이 있다. 배타가 아니다. */
+.post-card__flag[data-flag="video"] { right: auto; left: 8px; }
+
+/* ⚠️ 제작자 칩 자리. 값이 없으면 칩을 안 그리지만 **자리는 남긴다** —
+   안 그러면 46건 중 25건에서 카드 높이가 달라져 격자가 들쭉날쭉해진다(facts.md ⓑ). */
+/* ⚠️ `min-height` 는 **실제 칩이 차지하는 높이와 같아야** 자리를 잡는 뜻이 산다.
+   시안은 22 라 적었지만(칩 20 기준) 우리 칩은 `.post-dialog__region` 과 한 벌이라 더 크다 —
+   실측 28(칩 24 + padding-top 4). 22 로 두면 칩 있는 카드와 없는 카드가 6px 어긋난다. */
+.post-card__foot { display: flex; margin-top: auto; padding-top: 4px; min-height: 28px; }
+/* ⚠️ `.post-card__region` 자체는 여기서 안 정의한다 — `.post-dialog__region` 과 **한 벌로**
+   이미 정의돼 있다(아래 「제작자·소속 칩」 블록). 두 벌로 두면 한쪽만 고쳐진다(40절).
+   ⚠️ 긴 이름이 칸을 넘지 않게 하는 것만 여기서 더한다 — 칩 자리가 카드 폭에 매이기 때문이다. */
+.post-card__foot .post-card__region { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* compact 는 예전 그대로 — 사진과 제목이 각각 클릭 대상이다. */
 .post-card__image[data-post-id], .post-card__title[data-post-id] { cursor: pointer; }
 .post-card__title[data-post-id] { transition: color var(--duration-sm) ease; }
 @media (hover: hover) {
@@ -1655,6 +1802,122 @@ html.native-shell .shortform-panel .edit-block {
 
 /* 관심 버튼. 모달 아래에 홀로 놓인다. */
 .post-dialog__actions { display: flex; justify-content: flex-end; }
+
+/* ── 상세: 배포 상태 띠 · 정보 표 (95절 · 커밋 ④) ─────────────────
+   ⚠️ 피드와 **마이페이지가 같은 모달을 쓴다**(post-feed.ts:282-283). 여기 바꾸면 양쪽이 바뀐다. */
+.post-dialog__deploy {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  background: var(--surface-soft);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+}
+.post-dialog__deploy[data-deployed="true"] { border-color: var(--accent-soft); background: var(--accent-tint); }
+.post-dialog__deploy-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--faint-mark); }
+.post-dialog__deploy[data-deployed="true"] .post-dialog__deploy-dot { background: var(--accent); }
+.post-dialog__deploy-state { font-weight: 700; color: var(--dim); }
+.post-dialog__deploy[data-deployed="true"] .post-dialog__deploy-state { color: var(--accent-strong); }
+.post-dialog__deploy-hint { color: var(--muted); }
+.post-dialog__deploy-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.post-dialog__deploy-chip {
+  border-radius: var(--radius-sm);
+  padding: 1px 7px;
+  background: var(--paper);
+  color: var(--accent-strong);
+  font-size: var(--text-eyebrow-size);
+  line-height: 1.7;
+  font-weight: 700;
+}
+/* 게시 날짜는 오른쪽 끝으로 민다. 칩이 여러 줄이 되어도 같은 줄 끝에 남는다. */
+.post-dialog__deploy-when { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.post-dialog__info {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  background: var(--surface-soft);
+}
+/* ⚠️ 라벨 칸을 고정한다 — 값이 길어도 라벨이 밀리지 않아야 눈이 세로로 훑어진다. */
+.post-dialog__info-list {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 10px 14px;
+  margin: 0;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+}
+.post-dialog__info-list dt { color: var(--muted); }
+.post-dialog__info-list dd { margin: 0; color: var(--dim); overflow-wrap: anywhere; }
+.post-dialog__script { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.post-dialog__script summary {
+  cursor: pointer;
+  color: var(--accent-strong);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-leading);
+  font-weight: 600;
+}
+.post-dialog__script p {
+  margin: 8px 0 0;
+  color: var(--dim);
+  font-size: var(--text-caption-size);
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+/* ── 미디어: 영상과 사진이 둘 다 있을 때 나란히 (96절 · 커밋 ⑤) ── */
+.post-dialog__media[data-both="true"] { display: grid; grid-template-columns: minmax(0, 216px) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 520px) {
+  /* 216 + 14 + 캐러셀 최소폭이 안 들어간다. 세로로 쌓되 영상이 먼저다. */
+  .post-dialog__media[data-both="true"] { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ── 조건 때문에 0건 (시안 4b·4c) ─────────────────────────────
+   ⚠️ 헤더·조건·검색은 살아 있고 **목록 자리만** 이것으로 바뀐다. */
+.feed-none { grid-column: 1 / -1; display: grid; justify-items: center; gap: 6px; padding: 52px 16px; text-align: center; }
+.feed-none__title { margin: 0; color: var(--ink); font-size: var(--text-body-size); line-height: var(--text-body-leading); font-weight: 700; word-break: keep-all; }
+.feed-none__hint { margin: 0; max-width: 39em; color: var(--muted); font-size: var(--text-caption-size); line-height: 1.65; word-break: keep-all; }
+
+/* ── 요청 실패 (시안 4e) ───────────────────────────────────── */
+.feed-error {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  border: 1px solid var(--danger-tint);
+  border-radius: var(--radius-md);
+  padding: 40px 16px;
+  background: var(--danger-tint);
+  text-align: center;
+}
+.feed-error__title { margin: 0; color: var(--danger); font-size: var(--text-body-size); line-height: var(--text-body-leading); font-weight: 700; }
+.feed-error__message { margin: 0 0 4px; max-width: 39em; color: var(--dim); font-size: var(--text-caption-size); line-height: 1.65; word-break: keep-all; }
+
+/* ── 불러오는 중 (시안 4a) ─────────────────────────────────────
+   ⚠️ 스켈레톤은 `.post-list` 안에 들어가므로 **열 수를 세는 코드가 없다**(함정 (43)).
+   ⚠️ `prefers-reduced-motion` 에서는 흐르지 않는다 — 아래 6-3 규칙. */
+.post-skeleton { gap: 8px; pointer-events: none; }
+.post-skeleton__media,
+.post-skeleton__bar {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(100deg, var(--line) 30%, var(--surface-soft) 50%, var(--line) 70%);
+  background-size: 220% 100%;
+  animation: feed-shimmer 1.4s linear infinite;
+}
+.post-skeleton__media { width: 100%; aspect-ratio: 1 / 1; }
+.post-skeleton__bar { height: 12px; }
+.post-skeleton__bar[data-w="full"] { width: 100%; }
+.post-skeleton__bar[data-w="wide"] { width: 82%; }
+.post-skeleton__bar[data-w="mid"] { width: 64%; }
+.post-skeleton__bar[data-w="narrow"] { width: 38%; }
+@keyframes feed-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .post-skeleton__media, .post-skeleton__bar { animation: none; background: var(--line); }
+}
 
 /* 비밀번호 변경 창. 확인 창 껍데기를 그대로 쓰고 입력이 들어갈 만큼만 넓힌다. */
 /* .confirm-dialog가 이 아래에 있어 한 클래스로는 폭이 밀린다. 두 클래스로 묶어 순서와 무관하게 이긴다. */
@@ -2450,7 +2713,12 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 680px;
+  /* ⚠️⚠️ `height` 가 아니라 `min-height` 다. 못박으면 **글이 늘어도 상자가 안 늘어서**
+     가운데 정렬된 내용이 아래로 삐져나가고, 바닥에 절대 배치된 .home-hero__foot(표시기)과
+     **겹친다** — 실측 400px 폭에서 14px 겹쳤다(단추가 세로로 쌓여 묶음이 52 → 134 로 커진다).
+     자리가 남을 때는 예전과 **한 픽셀도 다르지 않다.** 모자랄 때만 늘어난다.
+     ⚠️ 사진·덮개는 전부 `inset: 0` 이라 늘어난 높이를 그대로 따라온다. */
+  min-height: 680px;
   overflow: hidden;
   background: var(--home-ink);
   color: var(--paper);
@@ -2554,14 +2822,22 @@ html:not([data-screen="home"]):not([data-screen="feed"]):not([data-screen="studi
 
 /* 태블릿 700~1023 — H1 46 · 히어로 460px. 모바일은 아래 ≤699 블록에서 이어 받는다. */
 @media (max-width: 1023px) {
-  .home-hero { height: 460px; }
+  .home-hero { min-height: 460px; }
   .home-hero__title { font-size: var(--text-home-h1-md-size); line-height: var(--text-home-h1-md-leading); }
   .home-hero__actions { width: 100%; }
   .home-hero__cta { flex: 1; }
 
 }
 @media (max-width: 699px) {
-  .home-hero { height: 420px; }
+  /* ⚠️ 아래 여백 56 = 표시기 바닥 여백 32 + 점 높이 8 + 숨 돌릴 자리 16.
+     .home-hero__foot 은 `position: absolute; bottom: 32` 라 **흐름에서 빠져 있어**,
+     가운데 정렬이 그 자리를 모르고 글을 그 위까지 채운다. 여백으로 그 띠를 미리 비워 둔다.
+     ⚠️ box-sizing 이 border-box 라 이 여백은 위 min-height 안에 든다 —
+        자리가 남으면 높이는 420 그대로이고 내용만 그만큼 위로 붙는다.
+     ⚠️ 캡션은 이 폭에서 숨으므로(:2559) 발에는 점만 남는다. 그래서 8 로 잡았다. */
+  /* ⚠️ 위 24 는 **넘칠 때만** 쓰인다. 자리가 남으면 내용이 가운데로 모여 여백이 안 보이고,
+     모자라 상자가 늘어난 순간에만 제목이 머리띠에 붙는 것을 막는다. */
+  .home-hero { min-height: 420px; padding-top: 24px; padding-bottom: 56px; }
   .home-hero__title { font-size: var(--text-home-h1-sm-size); line-height: var(--text-home-h1-sm-leading); }
   .home-hero__actions { flex-direction: column; width: 100%; max-width: 340px; }
   .home-hero__cta { flex: none; width: 100%; }
@@ -4011,8 +4287,8 @@ html[data-screen="login"] .app-nav { display: none; }
 }
 
 /* 쪽 넘기기. 《 》는 열 쪽씩 건너뛰고, 칸에 번호를 쳐서 바로 갈 수도 있다. */
-.gallery-pager { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.gallery-pager__page, .gallery-pager__jump {
+.pager { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.pager__page, .pager__jump {
   min-width: 34px;
   height: 34px;
   border: 1px solid var(--line-strong);
@@ -4024,21 +4300,21 @@ html[data-screen="login"] .app-nav { display: none; }
   line-height: 1;
   transition: border-color var(--duration-sm) ease, background var(--duration-sm) ease, color var(--duration-sm) ease;
 }
-.gallery-pager__jump { color: var(--accent-strong); font-weight: 600; }
+.pager__jump { color: var(--accent-strong); font-weight: 600; }
 /* 지금 보고 있는 쪽. 테두리만으로는 어느 쪽인지 훑어서 안 보인다. */
-.gallery-pager__page[data-active="true"] {
+.pager__page[data-active="true"] {
   border-color: var(--accent);
   background: var(--accent-tint);
   color: var(--accent-strong);
   font-weight: 700;
 }
-.gallery-pager__page:disabled, .gallery-pager__jump:disabled { border-color: var(--line); color: var(--faint); }
+.pager__page:disabled, .pager__jump:disabled { border-color: var(--line); color: var(--faint); }
 @media (hover: hover) {
-  .gallery-pager__page:not(:disabled):not([data-active="true"]):hover,
-  .gallery-pager__jump:not(:disabled):hover { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
+  .pager__page:not(:disabled):not([data-active="true"]):hover,
+  .pager__jump:not(:disabled):hover { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-strong); }
 }
-.gallery-pager__jump-to { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; }
-.gallery-pager__input {
+.pager__jump-to { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; }
+.pager__input {
   width: 56px;
   height: 34px;
   border: 1px solid var(--line-strong);
@@ -4052,8 +4328,8 @@ html[data-screen="login"] .app-nav { display: none; }
   text-align: center;
   transition: border-color var(--duration-sm) ease, box-shadow var(--duration-sm) ease;
 }
-.gallery-pager__input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-halo); }
-.gallery-pager__total { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
+.pager__input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-halo); }
+.pager__total { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
 .gallery__foot[hidden] { display: none; }
 .gallery__progress { white-space: nowrap; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.1em; }
 .gallery__progress[data-error="true"] { color: var(--danger); font-family: inherit; font-size: var(--text-caption-size); line-height: var(--text-caption-leading); letter-spacing: normal; }
@@ -5368,6 +5644,24 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 
 .leaderboard-posts { margin-top: 20px; padding: var(--card-pad); }
 .leaderboard-section__count { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
+/* 정렬·쪽당 고르기와 건수. ⚠️ 좁아지면 줄바꿈한다 — 머리 오른쪽에 셋이 나란히 서므로
+   안 접으면 제목을 밀어내고 표 폭까지 넘친다(모델 패널이 같은 이유로 깨졌던 자리다). */
+.leaderboard-posts__controls { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px 12px; min-width: 0; }
+.leaderboard-posts__control { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); white-space: nowrap; }
+.leaderboard-posts__control select {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-caption-size);
+}
+.leaderboard-posts__control select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* 쪽 넘김 줄. 왼쪽에 「몇 번째를 보고 있나」, 오른쪽에 쪽 단추. */
+.leaderboard-posts__foot { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.leaderboard-posts__range { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
+.leaderboard-posts__foot .pager { justify-content: flex-end; }
 .leaderboard-posts__table-wrap { overflow-x: auto; margin-top: 16px; }
 .leaderboard-posts__table { width: 100%; border-collapse: collapse; }
 
@@ -5424,6 +5718,19 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-post-dialog__platform[data-platform="youtube"] { background: var(--sns-youtube-tint); color: var(--sns-youtube); }
 .leaderboard-post-dialog__platform[data-platform="facebook"] { background: var(--sns-facebook-tint); color: var(--sns-facebook); }
 .leaderboard-post-dialog__platform[data-platform="x"] { background: var(--sns-x-tint); color: var(--sns-x); }
+/* 실제 게시물로 가는 배지. ⚠️ 같은 줄에 고리인 것과 아닌 것이 섞이므로 **누를 수 있음이 보여야 한다** —
+   배포에 성공한 채널에만 주소가 있고, 실패·수동 업로드 채널은 그대로 글자로 남는다. */
+a.leaderboard-post-dialog__platform {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  transition: filter var(--duration-sm) ease, box-shadow var(--duration-sm) ease;
+}
+@media (hover: hover) {
+  a.leaderboard-post-dialog__platform:hover { filter: brightness(0.94); text-decoration: underline; text-underline-offset: 2px; }
+}
+a.leaderboard-post-dialog__platform:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .leaderboard-post-dialog__metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .leaderboard-post-dialog__metrics > span { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; border: 1px solid var(--line); border-radius: var(--radius-md); padding: 13px 16px; }
 .leaderboard-post-dialog__metrics small { color: var(--faint); font-size: var(--text-eyebrow-size); }
@@ -7660,7 +7967,6 @@ html.native-shell .deck-toast {
   .studio-body { flex-direction: column; }
   .brief-form { flex: 0 0 auto; border-right: 0; border-bottom: 1px solid var(--line); }
   .publish-group__grid { grid-template-columns: minmax(0, 1fr); }
-  .post-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :root { --gutter: 28px; --rail: 40px; }
   /* ⚠️ 상단바 규칙은 이 블록에서 뺐다 — 74절.
      상단바는 홈 계열이라 700 · 1024 를 쓴다(67절 · AGENTS 반응형 표). 아래 두 블록이 맡는다.
@@ -7866,7 +8172,9 @@ html.native-shell .deck-toast {
   .card-editor__actions { align-items: stretch; flex-direction: column-reverse; }
   .card-editor__cancel, .card-editor__save { width: 100%; }
   .post-feed, .notice, #post-feed-root > .loading, #shortform-root > .loading, #photos-root > .loading { padding-top: calc(26px + env(safe-area-inset-top)); padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
-  .post-list { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  /* ⚠️ 1열 전환은 **699** 로 올라갔다 — 위 `.post-list` 머리말 참조(97절).
+     여기서는 gap 만 좁힌다. */
+  .post-list { gap: 16px; }
   .feed-empty__slots { gap: 8px; }
   .post-dialog { width: 100%; height: var(--mobile-viewport-height, 100dvh); max-height: none; margin: 0; border-radius: 0; }
   .post-dialog__body { min-height: 100%; padding: calc(28px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }

@@ -57,6 +57,8 @@ export type DeployedPostMetric = {
   platforms: SocialPlatform[];
   views: number;
   likes: number;
+  /** 실제로 올라간 게시물 주소. 배포에 성공한 채널만 들어온다. */
+  links?: Array<{ platform: SocialPlatform; url: string }>;
   /**
    * 이 조회수·좋아요가 어디서 왔는지. "estimated" 는 metricFor() 가 글 id 를 해시해
    * 지어낸 값이고, 실제 SNS 지표가 아니다. 화면은 이 값을 보고 "예시" 표시를 붙인다 —

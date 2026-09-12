@@ -5,6 +5,21 @@ export type CardNewsProvider = "pollinations" | "openai" | "gemini";
 export type ContentBrief = {
   topic: string;
   audience: string;
+  /**
+   * 담당자의 지자체("전남광주통합특별시 광산구"). 사진 없이 주제만 적었을 때
+   * **그 이름을 어느 지역에서 찾을지** 가리는 데만 쓴다 — 없으면 안 찾는다.
+   * ⚠️ 이름만으로 찾으면 엉뚱한 곳이 걸린다. 실측: 「무등산」 → 강남의 같은 이름 고깃집.
+   */
+  region?: string;
+  /**
+   * 담당자가 직접 적어 넣은 사실.
+   *
+   * ⚠️ 관광정보 DB 에 없는 곳을 다룰 **유일한 길**이다 — 「신창동유적지」처럼 이름이
+   *    안 잡히는 장소가 실제로 있고, 그때는 AI 에게 줄 근거가 이것뿐이다.
+   * ⚠️ 바깥에서 온 글이 아니라 **사람이 쓴 글**이지만, 그 안의 지시문은 따르지 않게
+   *    못 박는다(placeOverviews 와 같은 취급).
+   */
+  knownFacts?: string;
   /** 관광공사가 쓴 공식 설명. 서버가 채운다 — 화면이 보내는 값이 아니다. */
   placeOverviews?: Array<{ title: string; overview: string }>;
   tone: string;
@@ -19,6 +34,19 @@ export type ContentBrief = {
   };
 };
 
+/**
+ * 문구를 만들 때 **근거가 있었는지**. 모델이 준 값이 아니라 서버가 아는 사실이다.
+ * 화면은 이걸 보고 「확인된 정보가 없으니 사실 확인이 필요하다」를 담당자에게 알린다.
+ */
+export type CopyGrounding = {
+  /** 관광공사 공식 설명을 찾은 이름 */
+  grounded: string[];
+  /** 못 찾은 이름 — 이게 비어 있지 않으면 지어냈을 수 있다 */
+  missing: string[];
+  /** 담당자가 사실을 직접 적어 넣었는가 */
+  knownFacts: boolean;
+};
+
 export type GeneratedCopy = {
   title: string;
   content: string;
@@ -29,6 +57,7 @@ export type GeneratedCopy = {
   shortFormScript: string;
   provider: CopyProvider;
   model: string;
+  grounding?: CopyGrounding;
 };
 
 export type GeneratedPostDetails = {

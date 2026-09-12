@@ -1,5 +1,5 @@
 import { PLATFORM_LABELS, PLATFORM_MARKS, formatDate, fullDateFormatter, numberFormatter } from "./leaderboard-metrics";
-import type { DeployedPostMetric } from "./types";
+import type { DeployedPostMetric, SocialPlatform } from "./types";
 
 /**
  * 배포한 글 상세 다이얼로그.
@@ -41,10 +41,30 @@ export function openPostDialog(root: HTMLElement, post: DeployedPostMetric): voi
   root.querySelector<HTMLDialogElement>(".leaderboard-post-dialog")?.remove();
   const imageUrl = safeMediaUrl(post.imageUrl);
   const videoUrl = safeMediaUrl(post.videoUrl);
-  const platformBadges = post.platforms.map((platform) => `
-        <span class="leaderboard-post-dialog__platform" data-platform="${platform}">
-          ${PLATFORM_MARKS[platform]} · ${escapeHtml(PLATFORM_LABELS[platform])}
-        </span>`).join("");
+  /**
+   * 실제로 올라간 게시물로 가는 고리.
+   *
+   * ⚠️ 주소는 **서버가 배포할 때 받아 둔 것**이다(인스타는 permalink 조회, X·유튜브는 조립).
+   *    화면이 id 로 주소를 만들지 않는다 — 인스타 미디어 id 로는 공개 주소를 만들 수 없다.
+   * ⚠️ safeMediaUrl 로 한 번 거른다. 저장된 값이라도 화면이 그대로 믿고 href 에 넣지 않는다
+   *    (javascript: 같은 것이 들어오면 누르는 순간 실행된다).
+   * ⚠️ target="_blank" 에는 rel="noopener" 를 함께 단다 — 없으면 열린 쪽이 이 창을 조종할 수 있다.
+   */
+  const remoteLinks = (post.links ?? [])
+    .map((link) => ({ platform: link.platform, url: safeMediaUrl(link.url) }))
+    .filter((link): link is { platform: SocialPlatform; url: string } => Boolean(link.url));
+  const platformBadges = post.platforms.map((platform) => {
+    const link = remoteLinks.find((item) => item.platform === platform);
+    const label = `${PLATFORM_MARKS[platform]} · ${escapeHtml(PLATFORM_LABELS[platform])}`;
+    // 주소가 있으면 배지 자체를 고리로 만든다 — 누를 곳을 따로 늘리지 않는다.
+    return link
+      ? `
+        <a class="leaderboard-post-dialog__platform" data-platform="${platform}"
+          href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer"
+          aria-label="${escapeHtml(PLATFORM_LABELS[platform])}에 올린 게시물 새 창에서 열기">${label} <span aria-hidden="true">↗</span></a>`
+      : `
+        <span class="leaderboard-post-dialog__platform" data-platform="${platform}">${label}</span>`;
+  }).join("");
   const dialog = document.createElement("dialog");
   dialog.className = "leaderboard-post-dialog";
   dialog.innerHTML = `

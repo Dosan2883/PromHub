@@ -81,9 +81,14 @@ function isContentBrief(value: unknown): value is ContentBrief {
     && isSizedString(sourcePhoto.location, 300)
     && isSizedString(sourcePhoto.provider, 300)
   );
+  const hasValidRegion = candidate.region === undefined || isSizedString(candidate.region, 160);
+  // ⚠️ 담당자가 적어 넣는 사실. 프롬프트에 그대로 실려 가므로 길이를 막아 둔다.
+  const hasValidKnownFacts = candidate.knownFacts === undefined || isSizedString(candidate.knownFacts, 2_000);
   return isSizedString(candidate.topic, 2_000)
     && [candidate.audience, candidate.tone, candidate.goal]
       .every((field) => isSizedString(field, 300))
+    && hasValidRegion
+    && hasValidKnownFacts
     && hasValidSourcePhoto;
 }
 
@@ -216,6 +221,9 @@ async function keepRenderedVideo(renderId: string, url: string): Promise<string 
 /** 설명을 찾아볼 장소 수. 장소마다 바깥 API 를 두 번 부르므로 늘어날수록 문구가 늦게 나온다. */
 const MAX_OVERVIEW_PLACES = 3;
 
+/** 설명 조회에 줄 시간. 넘기면 근거 없이 간다 — 문구 만들기를 붙잡아 두지 않는다. */
+const OVERVIEW_BUDGET_MS = 6_000;
+
 /**
  * 담은 장소의 공식 설명을 모은다.
  * 실패해도 조용히 넘긴다 — 키가 없거나 그 장소가 관광정보에 없을 수 있고,
@@ -223,12 +231,33 @@ const MAX_OVERVIEW_PLACES = 3;
  */
 async function placeOverviews(brief: ContentBrief): Promise<Array<{ title: string; overview: string }>> {
   const photo = brief.sourcePhoto;
-  if (!photo) return [];
   const seen = new Map<string, { title: string; location: string }>();
-  for (const place of [{ title: photo.title, location: photo.location }, ...(photo.others ?? [])]) {
-    if (place.title && !seen.has(place.title)) seen.set(place.title, place);
+  if (photo) {
+    for (const place of [{ title: photo.title, location: photo.location }, ...(photo.others ?? [])]) {
+      if (place.title && !seen.has(place.title)) seen.set(place.title, place);
+    }
+  } else {
+    /**
+     * ⚠️⚠️ **사진 없이 주제만 적은 길이 그동안 비어 있었다.**
+     * 여기서 곧장 `[]` 를 돌려주는 바람에, 손으로 친 주제는 근거가 **하나도 없이** AI 에게 갔다.
+     * 그러면 AI 는 기억으로 채운다 — 「신창동유적지」를 적었더니 사실과 다른 글이 나온 자리다.
+     * 사진을 담은 길에만 공식 설명이 붙어 있었으니, 정작 더 위험한 쪽이 무방비였다.
+     *
+     * ⚠️⚠️ **지역을 모르면 아예 안 찾는다.** 이름만으로 찾으면 엉뚱한 곳이 걸리고,
+     *    그러면 AI 는 「공식 설명」이라는 딱지가 붙은 **남의 동네 이야기**를 사실로 받아쓴다.
+     *    지금보다 나쁘다. 실측: 「무등산」으로 찾으면 **강남의 같은 이름 고깃집**이 1순위로 나온다.
+     *    ⚠️ 담당자의 지자체를 넘기면 matchingPlace 가 주소로 거른다 — 두 토막 이상인데 한 토막도
+     *       안 맞으면 아예 못 찾은 것으로 친다. 다른 지역 장소는 걸리는 대신 **버려진다.**
+     * ⚠️ 장소가 아니면(「여름 밤바다 축제」) 못 찾고, 그때는 copy-schema 가
+     *    「확인된 설명이 없다」고 못 박아 조심스럽게 쓰게 한다.
+     */
+    const topic = brief.topic.trim();
+    const region = brief.region?.trim();
+    if (topic && region) seen.set(topic, { title: topic, location: region });
   }
-  const found = await Promise.all([...seen.values()].slice(0, MAX_OVERVIEW_PLACES).map(async (place) => {
+  if (seen.size === 0) return [];
+
+  const lookups = Promise.all([...seen.values()].slice(0, MAX_OVERVIEW_PLACES).map(async (place) => {
     try {
       const detail = await fetchTourismPlace({ title: place.title, location: place.location });
       return detail?.overview ? { title: place.title, overview: detail.overview } : undefined;
@@ -236,7 +265,39 @@ async function placeOverviews(brief: ContentBrief): Promise<Array<{ title: strin
       return undefined;
     }
   }));
-  return found.filter((item): item is { title: string; overview: string } => item !== undefined);
+  /**
+   * ⚠️ 오래 기다리지 않는다. 설명은 **있으면 좋은 것**이지 없으면 못 만드는 것이 아니다.
+   * 관광정보 API 는 실제로 며칠씩 응답이 없던 적이 있는데(연결은 되는데 0바이트),
+   * 그때 이 조회가 끝나기를 기다리면 **문구 만들기 자체가 30초 넘게 멈춘다.**
+   * 이제 주제만 적어도 이 길을 지나므로, 늦으면 근거 없이 가되 화면은 안 멈추게 한다.
+   */
+  // ⚠️ 두 약속의 원소 타입을 같게 적는다. 다르면 Promise.race 가 합집합 배열이 되어
+  //    아래 `item is` 좁히기가 안 먹는다(tsconfig.server 에서만 잡히는 자리다).
+  type Overview = { title: string; overview: string };
+  const timeout = new Promise<(Overview | undefined)[]>((resolve) => {
+    setTimeout(() => resolve([]), OVERVIEW_BUDGET_MS);
+  });
+  const found = await Promise.race([lookups, timeout]);
+  return found.filter((item): item is Overview => item !== undefined);
+}
+
+/**
+ * 무엇에 근거를 댔고 무엇을 못 댔는지.
+ *
+ * ⚠️ copy-schema 의 placeOverviewPromptLines 와 **같은 규칙으로 센다.** 둘이 어긋나면
+ *    AI 에게는 「설명이 없다」고 해 놓고 화면에는 「확인됨」이라 뜨는 일이 생긴다.
+ */
+function copyGrounding(brief: ContentBrief): { grounded: string[]; missing: string[]; knownFacts: boolean } {
+  const photo = brief.sourcePhoto;
+  const asked = photo
+    ? [...new Set([photo.title, ...(photo.others ?? []).map((item) => item.title)])].filter(Boolean)
+    : [brief.topic.trim()].filter(Boolean);
+  const found = (brief.placeOverviews ?? []).filter((place) => place.overview.trim());
+  return {
+    grounded: found.map((place) => place.title),
+    missing: asked.filter((title) => !found.some((place) => place.title === title)),
+    knownFacts: Boolean(brief.knownFacts?.trim()),
+  };
 }
 
 export async function handleContentStudioRoute(
@@ -438,6 +499,8 @@ export async function handleContentStudioRoute(
         tone: input.tone,
         goal: input.goal,
         provider,
+        ...(input.region ? { region: input.region } : {}),
+        ...(input.knownFacts ? { knownFacts: input.knownFacts } : {}),
         ...(input.sourcePhoto ? { sourcePhoto: input.sourcePhoto } : {}),
       };
       // 담은 장소의 공식 설명을 함께 넘긴다. 없으면 AI 가 그 지역 일반론을 사실인 양 쓴다.
@@ -454,7 +517,13 @@ export async function handleContentStudioRoute(
         : provider === "anthropic"
           ? await generateCopyWithAnthropic(brief, apiKey, model)
           : await generateCopyWithGemini(brief, apiKey, model);
-      dependencies.sendJson(response, 200, generated);
+      /**
+       * ⚠️ **근거가 있었는지를 화면에도 알린다.** 지금까지는 「확인된 설명이 없다」를
+       *    AI 에게만 말하고 담당자는 몰랐다. 지자체 계정으로 나가는 글이라,
+       *    지어냈을 수 있다는 사실은 사람이 알아야 한다.
+       * ⚠️ 모델이 준 값이 아니라 **서버가 아는 사실**이다 — 모델에게 물으면 또 지어낸다.
+       */
+      dependencies.sendJson(response, 200, { ...generated, grounding: copyGrounding(brief) });
       return true;
     }
 
