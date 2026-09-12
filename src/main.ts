@@ -41,6 +41,11 @@ type NavItem = {
   children?: Array<{
     label: string;
     screen: Screen;
+    /**
+     * ⚠️ 하위 둘이 **같은 화면**일 때 그 둘을 가르는 값(피드의 「내 것 / 전체」).
+     *    ⚠️ 이것이 있으면 `data-screen` 만으로는 활성을 못 가른다 — 아래 `navGroupOf` 참조.
+     */
+    feedScope?: "mine" | "all";
     icon?: NavIconName;
     /** 펼칠 때마다 지표 아이콘을 다시 뽑는 자리(성과). icon 과 함께 쓰지 않는다. */
     randomIcon?: true;
@@ -57,14 +62,21 @@ const NAV_ITEMS: NavItem[] = [
   },
   { label: "홍보물 만들기", screen: "studio", icon: "studio" },
   /**
-   * ⚠️ 하위(「내 피드」·「전체 피드」)를 걷었다 — 99절·104절.
+   * ⚠️⚠️ **하위를 되살렸다**(108절). 104절에서 한 번 걷었던 것이다.
    *
-   * 「내 것 목록」이 이미 둘이다(마이페이지 「내 게시물」 · 성과 「배포한 글」).
-   * 피드의 「내 피드」는 **셋째이고 중복**이었다. 94절이 두 축을 곱하게 만든 것을
-   * 이제 **축 자체를 없앤다** — 근거가 바뀐 것이 아니라 더 나은 답을 찾은 것이다.
-   * ⚠️ 덤으로 V18(둘이 동시에 활성)이 **문제 자체로** 사라진다.
+   * 99절은 「내 것 목록이 이미 둘이라 셋째는 중복」이라고 보고 축을 없앴다.
+   * **팀이 쓰면서 「내 피드가 보이는 부분을 따로 했으면 좋겠다 — 스크롤 내리는 것이
+   * 불편할 것 같다」고 했다.** 중복이냐 아니냐가 아니라 **찾는 비용**이 근거다.
+   * ⚠️ **레일은 안 되살린다.** 되돌린 것은 갈래뿐이고 하위는 **상단바**에 둔다.
+   * ⚠️ V18(부모와 하위가 동시 활성)이 다시 열린다 — `navGroupOf` 가 막는다.
    */
-  { label: "피드", screen: "feed", icon: "feed", tablet: true },
+  {
+    label: "피드", screen: "feed", icon: "feed", tablet: true,
+    children: [
+      { label: "내 피드", screen: "feed", feedScope: "mine", icon: "feed-mine" },
+      { label: "전체 피드", screen: "feed", feedScope: "all", icon: "feed-all" },
+    ],
+  },
   { label: "관광 데이터", screen: "gallery", icon: "gallery" },
 ];
 
@@ -213,7 +225,7 @@ function navItem(item: NavItem): string {
           <div class="app-nav__panel" inert>
             <div class="app-nav__panel-inner" role="menu">${item.children.map((child) => `
               <button class="app-nav__link app-nav__panel-item" type="button" role="menuitem"
-                data-screen="${escapeHtml(child.screen)}">${panelIcon(child)}<span>${escapeHtml(child.label)}</span></button>`).join("")}
+                data-screen="${escapeHtml(child.screen)}"${child.feedScope ? ` data-feed-scope="${child.feedScope}"` : ""}>${panelIcon(child)}<span>${escapeHtml(child.label)}</span></button>`).join("")}
             </div>
           </div>
         </div>`;
@@ -519,11 +531,18 @@ const applyNavGroups = (): void => {
   }
 };
 
+/**
+ * ⚠️ 여닫으면 **활성 표시도 따라가야 한다** — 하위가 보일 때는 부모가 양보하기 때문이다
+ *    (`syncNavActive` ㉡). 안 부르면 패널을 닫았는데 상단바에 아무 표시가 없다.
+ * ⚠️ `syncNavActive` 는 아래에 선언돼 있다. 함수 선언이 아니라 `const` 라 **부를 때는 이미 있다**
+ *    (여닫기는 사용자 입력으로만 일어난다).
+ */
 const closeNavGroups = (): void => {
   if (openNavGroup === undefined) return;
   openNavGroup = undefined;
   openNavBy = undefined;
   applyNavGroups();
+  syncNavActive(document.documentElement.dataset.screen as Screen);
 };
 
 /**
@@ -547,6 +566,7 @@ const openNavGroupBy = (key: string, by: "hover" | "click"): void => {
   openNavGroup = key;
   openNavBy = by;
   applyNavGroups();
+  syncNavActive(document.documentElement.dataset.screen as Screen);
 };
 
 /** 드롭다운은 웹 상단 슬롯에만 있다. 앱 드로어는 항목을 그대로 늘어놓아 여닫을 것이 없다. */
@@ -625,6 +645,45 @@ const toggleAppMenu = (position?: { left?: unknown; top?: unknown }): void => {
  */
 let homeScrollY = 0;
 
+/**
+ * ⚠️⚠️ **하위가 있는 그룹의 이름.** ③(리더보드 합치기)이 정해지면 **이 한 줄만 갈아 끼운다.**
+ *
+ * 회의에서 「워크스페이스를 리더보드로 바꾸고 성과를 그 안으로」가 논의 중이다. 그러면
+ * 피드 하위가 **다른 그룹 밑으로** 갈 수 있다. 그때 `navGroupOf` 만 바꾸면 되게 이름을 뺀다 —
+ * `NAV_ITEMS` 의 한 블록을 옮기고 여기 한 줄을 고치는 것이 전부다(108절).
+ */
+const SCOPED_GROUP = "feed";
+
+/**
+ * 상단바 활성 표시.
+ *
+ * ⚠️⚠️ **`data-screen` 만으로는 못 가른다.** 「내 피드」와 「전체 피드」는 **같은 화면**이라
+ *    셋(부모 + 하위 둘)이 한꺼번에 켜진다 — 그것이 **V18** 이다.
+ * ⚠️ 부모와 하위가 **세로로 1px 간격**이라 흰 면 두 개가 맞닿는다(실측). 레일에서
+ *    `6317c8b` 가 같은 것을 `parentActive` 로 갈랐다. **상단바도 같은 상황이다.**
+ *
+ * 규칙 둘:
+ *   ㉠ **하위끼리** — `data-feed-scope` 가 지금 갈래와 같은 것만 켠다.
+ *   ㉡ **부모** — 하위가 **보일 때**(패널이 열림) 부모는 끈다. 접혀 있으면 부모가 받는다.
+ *      ⚠️ 안 그러면 피드에 있는데 상단바 어디에도 표시가 없다.
+ */
+let navScope: "mine" | "all" = "all";
+
+const syncNavActive = (screen: Screen): void => {
+  for (const link of navLinks) {
+    const group = link.closest<HTMLElement>(".app-nav__group");
+    const scoped = group?.dataset.navGroup === SCOPED_GROUP;
+    const onScreen = link.dataset.screen === screen;
+    const isChild = Boolean(link.dataset.feedScope);
+    let isCurrent = onScreen;
+    if (scoped && isChild) isCurrent = onScreen && link.dataset.feedScope === navScope;
+    else if (scoped && onScreen) isCurrent = group?.dataset.open !== "true";
+    link.classList.toggle("app-nav__link--active", isCurrent);
+    if (isCurrent) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+};
+
 const showScreen = (screen: Screen, moveFocus = true): void => {
   // ⚠️ `hidden` 을 바꾸기 **전에** 읽는다. 숨긴 뒤에는 문서가 짧아져 스크롤 값이 날아간다.
   const leavingHome = document.documentElement.dataset.screen === "home" && screen !== "home";
@@ -633,12 +692,7 @@ const showScreen = (screen: Screen, moveFocus = true): void => {
   for (const name of Object.keys(screens) as Screen[]) {
     screens[name].hidden = name !== screen;
   }
-  for (const link of navLinks) {
-    const isCurrent = link.dataset.screen === screen;
-    link.classList.toggle("app-nav__link--active", isCurrent);
-    if (isCurrent) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  }
+  syncNavActive(screen);
   for (const item of tabBarItems) {
     const isCurrent = item.dataset.screen === screen;
     item.classList.toggle("app-tabbar__item--active", isCurrent);
@@ -913,6 +967,17 @@ application.addEventListener("click", (event) => {
 
   const screen = trigger.dataset.screen;
   if (isScreen(screen)) {
+    // 피드 하위(내 피드 · 전체 피드)는 **갈래를 먼저 알린다.** 화면은 같고 갈래만 다르다.
+    const scope = trigger.dataset.feedScope;
+    if (scope === "mine" && !getCurrentUser()) {
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "login" } }));
+      showNotice("내 피드는 로그인한 뒤 볼 수 있습니다.");
+      return;
+    }
+    if (scope === "mine" || scope === "all") {
+      navScope = scope;
+      window.dispatchEvent(new CustomEvent("promhub:feed-scope-selected", { detail: { scope } }));
+    }
     window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));
     return;
   }
