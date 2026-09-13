@@ -126,3 +126,31 @@ export type PostImageSource = {
   title?: string;
   location?: string;
 };
+
+/**
+ * 검토 단계에서 브라우저에 보관하는 작업 사본.
+ * API 키는 절대 담지 않는다. 게시물 저장 형식과도 분리해 임시저장본이 피드에 노출되지 않게 한다.
+ */
+export type StudioDraftSnapshot = {
+  version: 1;
+  savedAt: number;
+  brief: ContentBrief;
+  draft: GeneratedCopy;
+  editor: {
+    title: string;
+    content: string;
+    cardNewsPrompt: string;
+    shortFormScript: string;
+    tags: string[];
+  };
+  author: string;
+  factSource: string;
+  selectedPhotos: StudioPhotoSelection[];
+  cuts: Array<{ url: string; source: PostImageSource }>;
+  imageUrl?: string;
+  shotstackImageUrl?: string;
+  imageSource?: PostImageSource;
+  video?: RenderStatus;
+  videoPicks?: number[];
+  imageCount: number;
+};

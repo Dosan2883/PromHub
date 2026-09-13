@@ -27,6 +27,7 @@ import {
 import { dropKeyScopedModel, loadStoredModel, pickStoredModel, storeModel } from "../model-catalog/model-store";
 import type { ModelSlot, StoredModel } from "../model-catalog/types";
 import { videoReadiness } from "./video-readiness";
+import { loadStudioDraft, removeStudioDraft, saveStudioDraft } from "./content-studio-draft-store";
 import type {
   CardNewsProvider,
   ContentBrief,
@@ -36,6 +37,7 @@ import type {
   ProviderStatus,
   RenderStatus,
   StudioConfig,
+  StudioDraftSnapshot,
   StudioPhotoSelection,
 } from "./types";
 
@@ -1042,13 +1044,13 @@ export function mountContentStudio(root: HTMLElement): void {
             <video class="generated-video" controls hidden></video>
           </div>
           <p class="media-status" hidden role="status"></p>
-          <!-- ⚠️ 여기서는 **아무것도 서버에 안 보낸다.** 다음 화면에서 배포를 눌러야 저장된다 —
-               검수 단계에서 저장하면 배포하지 않고 나간 초안이 피드에 그대로 쌓였다. -->
-          <!-- ⚠️ 여기서는 **아무것도 서버에 안 보낸다.** 다음 화면에서 배포를 눌러야 저장된다 —
-               검수 단계에서 저장하면 배포하지 않고 나간 초안이 피드에 그대로 쌓였다. -->
           <div class="studio-save">
-            <p class="studio-save__note">아직 저장되지 않았습니다. 다음 화면에서 채널을 고르고 배포하면 그때 피드에 등록됩니다.</p>
+            <div class="studio-save__copy">
+              <p class="studio-save__note">임시저장본은 이 브라우저의 내 계정에만 보관되며 피드에는 공개되지 않습니다.</p>
+              <p class="studio-save__status" role="status" aria-live="polite" hidden></p>
+            </div>
             <div class="studio-save__actions">
+              <button class="studio-save__draft" type="button" data-action="save-draft" disabled>임시저장</button>
               <button class="save-action" type="button" data-action="save" disabled>배포 단계로 넘어가기</button>
             </div>
           </div>
@@ -1209,6 +1211,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const submitButton = form?.querySelector<HTMLButtonElement>('button[type="submit"]') ?? null;
   const formStatus = root.querySelector<HTMLElement>(".studio-status");
   const topicInput = root.querySelector<HTMLTextAreaElement>('[name="topic"]');
+  const authorInput = root.querySelector<HTMLInputElement>('[name="author"]');
   const apiKeyInput = root.querySelector<HTMLInputElement>("[data-api-key-input]");
   const providerLabel = root.querySelector<HTMLElement>("[data-provider-label]");
   const checkModelsButton = root.querySelector<HTMLButtonElement>("[data-check-models]");
@@ -1254,6 +1257,8 @@ export function mountContentStudio(root: HTMLElement): void {
   const videoKeyStatus = root.querySelector<HTMLElement>("[data-video-key-status]");
   const videoButton = root.querySelector<HTMLButtonElement>('[data-action="video"]');
   const saveButton = root.querySelector<HTMLButtonElement>('[data-action="save"]');
+  const draftSaveButton = root.querySelector<HTMLButtonElement>('[data-action="save-draft"]');
+  const draftSaveStatus = root.querySelector<HTMLElement>(".studio-save__status");
   const tagList = root.querySelector<HTMLElement>(".draft-tags__list");
   const tagAdd = root.querySelector<HTMLButtonElement>(".draft-tags__add");
   const tagInput = root.querySelector<HTMLInputElement>(".draft-tags__input");
@@ -1301,7 +1306,7 @@ export function mountContentStudio(root: HTMLElement): void {
     || !shortformPanel || !completePanel || !completeNote || !completeThumbs
     || !aiSettingsToggle || !aiSettingsSlot || !studioModels || !cardStepNote || !shortFormStepNote
     || !cardnewsStatus || !cardnewsSource || !publishStatus
-    || !apiKeyInput || !providerLabel || !checkModelsButton || !modelSelect || !modelSelectWrap || !modelStatus
+    || !authorInput || !apiKeyInput || !providerLabel || !checkModelsButton || !modelSelect || !modelSelectWrap || !modelStatus
     || !briefPhoto || !briefPhotoImage || !briefPhotoTitle || !briefPhotoMeta || !draftPanel || !draftUnverified || !knownFactsField || !knownFactsInput
     || !knownFactsCount || !factSourceField || !factSourceInput || !factSourceNote
     || !emptyPanel || !outputLabel || !outputCount || !titleInput
@@ -1309,7 +1314,7 @@ export function mountContentStudio(root: HTMLElement): void {
     || !imageButton || !imageCount || !cardApiKeyInput || !cardProviderLabel
     || !checkCardModelsButton || !cardModelSelect || !cardModelSelectWrap || !cardModelStatus
     || !videoProviderSelect || !videoApiKeyInput || !videoKeyStatus
-    || !videoButton || !saveButton || !tagList || !tagAdd
+    || !videoButton || !saveButton || !draftSaveButton || !draftSaveStatus || !tagList || !tagAdd
     || !tagInput || !renderPanel || !renderElapsed || !renderStages || !stepsList
     || !promptInput || !scriptInput || !cutGrid || !cardEditorRoot
     || !publishPanel || !publishCopy || !publishSource
@@ -1339,6 +1344,8 @@ export function mountContentStudio(root: HTMLElement): void {
   let studioConfigReady: Promise<void> = Promise.resolve();
   let busy: BusyKind = "";
   let saved = false;
+  /** 현재 화면의 소유자. 로그아웃 뒤 다른 계정이 앞사람 임시저장본을 보지 않게 구분한다. */
+  let activeOwnerId = getCurrentUser()?.id;
   /** 저장 뒤 배포 기록을 같은 게시물에 연결하기 위한 서버 식별자. */
   let savedPostId: string | undefined;
   /** 편집 가능한 해시태그. 초안 생성 시 AI 원본으로 초기화하고 저장 시 이 값을 보낸다. */
@@ -2127,6 +2134,7 @@ export function mountContentStudio(root: HTMLElement): void {
     completePanel.hidden = !published;
     renderPanel.hidden = busy !== "video";
     saveButton.disabled = !draft || busy === "video";
+    draftSaveButton.disabled = !draft || Boolean(busy);
     /**
      * 「확실한 정보」 칸은 **사진이 없을 때만** 보인다.
      * 사진에는 제목과 촬영지가 붙어 있어 서버가 그것으로 장소를 찾는다 — 손으로 적을 일이 없다.
@@ -3309,6 +3317,9 @@ export function mountContentStudio(root: HTMLElement): void {
       });
     savedPostId = savedPost.id;
     saved = true;
+    if (activeOwnerId) removeStudioDraft(activeOwnerId);
+    draftSaveStatus.hidden = true;
+    draftSaveStatus.textContent = "";
     // 피드와 마이페이지가 이 신호로 목록을 다시 받는다 — 글이 **실제로 생긴 뒤**에 쏜다.
     window.dispatchEvent(new CustomEvent("promhub:post-saved"));
     return savedPost.id;
@@ -3331,7 +3342,53 @@ export function mountContentStudio(root: HTMLElement): void {
     publishPanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
   });
 
-  const resetStudio = (): void => {
+  /**
+   * 검토 중인 결과를 게시물과 분리해 브라우저에 보관한다.
+   * API 키와 캔버스 픽셀은 담지 않고, 복원에 필요한 텍스트와 안전하게 다시 읽을 수 있는 URL만 둔다.
+   */
+  draftSaveButton.addEventListener("click", () => {
+    const ownerId = getCurrentUser()?.id;
+    if (!ownerId) {
+      setStatus(draftSaveStatus, "로그인한 제작 계정에서만 임시저장할 수 있습니다.", "error");
+      return;
+    }
+    if (!brief || !draft) return;
+    restoreIfEmpty(promptInput, draft.cardNewsPromptKo);
+    restoreIfEmpty(scriptInput, draft.shortFormScript);
+    const snapshot: StudioDraftSnapshot = {
+      version: 1,
+      savedAt: Date.now(),
+      brief,
+      draft,
+      editor: {
+        title: titleInput.value.trim() || draft.title,
+        content: contentInput.value.trim() || draft.content,
+        cardNewsPrompt: promptInput.value.trim() || draft.cardNewsPromptKo,
+        shortFormScript: scriptInput.value.trim() || draft.shortFormScript,
+        tags: [...tags],
+      },
+      author: fieldValue(new FormData(form), "author"),
+      factSource: factSourceInput.value.trim(),
+      selectedPhotos: [...selectedPhotos],
+      cuts: cuts.map((cut) => ({ ...cut, source: { ...cut.source } })),
+      ...(imageUrl ? { imageUrl } : {}),
+      ...(shotstackImageUrl ? { shotstackImageUrl } : {}),
+      ...(imageSource ? { imageSource: { ...imageSource } } : {}),
+      ...(video ? { video: { ...video } } : {}),
+      ...(videoPicks ? { videoPicks: [...videoPicks] } : {}),
+      imageCount: Number(imageCount.value),
+    };
+    if (!saveStudioDraft(ownerId, snapshot)) {
+      setStatus(draftSaveStatus, "브라우저 저장 공간을 사용할 수 없어 임시저장하지 못했습니다.", "error");
+      return;
+    }
+    activeOwnerId = ownerId;
+    const savedTime = new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit" }).format(snapshot.savedAt);
+    setStatus(draftSaveStatus, `${savedTime}에 임시저장했습니다. 새로고침해도 이 작업을 다시 불러옵니다.`, "success");
+  });
+
+  const resetStudio = (clearStoredDraft = true): void => {
+    if (clearStoredDraft && activeOwnerId) removeStudioDraft(activeOwnerId);
     cardEditor.close();
     brief = undefined;
     draft = undefined;
@@ -3352,10 +3409,23 @@ export function mountContentStudio(root: HTMLElement): void {
     publishResults.clear();
     phase = "empty";
     form.reset();
+    // 직접 입력을 골랐을 때 옮겼던 name·required도 초기값으로 되돌린다.
+    for (const field of ["audience", "tone", "goal"]) {
+      const select = root.querySelector<HTMLSelectElement>(`[data-choice="${field}"]`);
+      const custom = root.querySelector<HTMLInputElement>(`[data-custom="${field}"]`);
+      if (!select || !custom) continue;
+      select.name = field;
+      custom.name = "";
+      custom.required = false;
+      custom.hidden = true;
+      custom.value = "";
+    }
     titleInput.value = "";
     contentInput.value = "";
     promptInput.value = "";
     scriptInput.value = "";
+    draftSaveStatus.hidden = true;
+    draftSaveStatus.textContent = "";
     clearNotice(promptInput);
     clearNotice(scriptInput);
     showUnverifiedNotice(undefined);
@@ -3395,6 +3465,10 @@ export function mountContentStudio(root: HTMLElement): void {
     const { screen } = (event as CustomEvent<{ screen?: unknown }>).detail ?? {};
     if (screen !== "studio") cardEditor.close();
     if (screen === "studio" && saved) resetStudio();
+    if (screen === "studio" && !draft) {
+      const ownerId = getCurrentUser()?.id;
+      if (ownerId) restoreDraftForOwner(ownerId);
+    }
   });
 
   /** 담은 곳 이름을 주제로 삼는다. 같은 곳을 여러 장 담는 일이 흔해 이름이 겹치면 한 번만 적는다. */
@@ -3451,6 +3525,93 @@ export function mountContentStudio(root: HTMLElement): void {
     // 상한까지 찼으면 더 담을 데가 없다. 눌러서 다녀와도 하나도 못 담으니 아예 감춘다.
     if (briefPhotoMore) briefPhotoMore.hidden = total >= MAX_STUDIO_PHOTOS;
     briefPhoto.hidden = false;
+  };
+
+  /** 목록에 없는 직접 입력값까지 원래 폼 구조로 되돌린다. */
+  const restoreBriefChoice = (field: "audience" | "tone" | "goal", value: string): void => {
+    const select = root.querySelector<HTMLSelectElement>(`[data-choice="${field}"]`);
+    const custom = root.querySelector<HTMLInputElement>(`[data-custom="${field}"]`);
+    if (!select || !custom) return;
+    const listed = Array.from(select.options).some((option) => option.value === value && option.value !== "");
+    select.value = listed ? value : "";
+    select.name = listed ? field : "";
+    custom.value = listed ? "" : value;
+    custom.name = listed ? "" : field;
+    custom.required = !listed;
+    custom.hidden = listed;
+  };
+
+  /** 저장된 URL을 현재 화면의 허용 규칙으로 다시 거른 뒤 검토 화면을 복원한다. */
+  const restoreDraftForOwner = (ownerId: string): boolean => {
+    const stored = loadStudioDraft(ownerId);
+    if (!stored) return false;
+
+    activeOwnerId = ownerId;
+    brief = stored.brief;
+    draft = stored.draft;
+    selectedPhotos = stored.selectedPhotos.flatMap((photo) => {
+      const safeUrl = safeMediaUrl(photo.imageUrl);
+      return safeUrl ? [{ ...photo, imageUrl: safeUrl }] : [];
+    });
+    cuts = stored.cuts.flatMap((cut) => {
+      const safeUrl = safeMediaUrl(cut.url);
+      return safeUrl ? [{ ...cut, url: safeUrl, source: { ...cut.source } }] : [];
+    });
+    imageUrl = safeMediaUrl(stored.imageUrl);
+    shotstackImageUrl = safeMediaUrl(stored.shotstackImageUrl);
+    imageSource = stored.imageSource ? { ...stored.imageSource } : cuts[0]?.source;
+    const videoUrl = safeMediaUrl(stored.video?.url);
+    video = stored.video ? { ...stored.video, ...(videoUrl ? { url: videoUrl } : { url: undefined }) } : undefined;
+    videoPicks = stored.videoPicks?.filter((index) => index < cuts.length);
+    tags = [...stored.editor.tags];
+    phase = "review";
+    saved = false;
+    savedPostId = undefined;
+    published = false;
+    publishResults.clear();
+
+    topicInput.value = stored.brief.topic;
+    knownFactsInput.value = stored.brief.knownFacts ?? "";
+    factSourceInput.value = stored.factSource;
+    authorInput.value = stored.author || "PromHub AI";
+    restoreBriefChoice("audience", stored.brief.audience);
+    restoreBriefChoice("tone", stored.brief.tone);
+    restoreBriefChoice("goal", stored.brief.goal);
+    titleInput.value = stored.editor.title;
+    contentInput.value = stored.editor.content;
+    promptInput.value = stored.editor.cardNewsPrompt;
+    scriptInput.value = stored.editor.shortFormScript;
+    imageCount.value = String(stored.imageCount);
+    clearNotice(promptInput);
+    clearNotice(scriptInput);
+
+    renderTags();
+    renderCuts();
+    renderSelectedPhotos();
+    showUnverifiedNotice(stored.draft.grounding);
+    mediaPreview.hidden = cuts.length === 0;
+    imageButton.textContent = cuts.some((cut) => cut.source.kind === "ai-generated")
+      ? "카드뉴스 다시 만들기"
+      : selectedPhotos.length > 0 ? "AI 카드뉴스 추가" : "카드뉴스 만들기";
+    if (cuts.length > 0) {
+      setStatus(cardnewsStatus, `임시저장한 카드뉴스 ${cuts.length}장을 불러왔습니다.`, "success");
+    } else {
+      cardnewsStatus.hidden = true;
+    }
+    if (videoUrl) {
+      videoElement.src = videoUrl;
+      videoElement.hidden = false;
+    } else {
+      videoElement.removeAttribute("src");
+      videoElement.hidden = true;
+    }
+    videoButton.disabled = !shotstackImageUrl || (!videoApiKeyInput.value.trim() && !serverVideoReady);
+    const savedTime = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })
+      .format(stored.savedAt);
+    setStatus(draftSaveStatus, `${savedTime} 임시저장본을 불러왔습니다.`, "success");
+    setStatus(formStatus, "임시저장한 작업을 복원했습니다. 내용을 이어서 검토할 수 있습니다.", "success");
+    syncState();
+    return true;
   };
 
   /**
@@ -3820,6 +3981,16 @@ export function mountContentStudio(root: HTMLElement): void {
     if (target.checked) selected.add(id);
     else selected.delete(id);
     renderPublish();
+  });
+
+  // 로그인 계정이 바뀌면 현재 화면의 작업을 치우되, 그 계정의 임시저장본 자체는 보존한다.
+  // 새 계정에는 그 계정 키로 저장된 작업만 복원해 공용 PC에서 앞사람 내용이 보이지 않게 한다.
+  window.addEventListener("promhub:auth-changed", () => {
+    const nextOwnerId = getCurrentUser()?.id;
+    if (nextOwnerId === activeOwnerId) return;
+    if (draft || phase !== "empty") resetStudio(false);
+    activeOwnerId = nextOwnerId;
+    if (nextOwnerId) restoreDraftForOwner(nextOwnerId);
   });
 
   syncState();
