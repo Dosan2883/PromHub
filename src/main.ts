@@ -11,6 +11,8 @@ import { mountGallery } from "./features/gallery/gallery";
 import { mountHome } from "./features/home/home";
 import { mountLanding } from "./features/landing/landing";
 import { mountLeaderboard } from "./features/leaderboard/leaderboard";
+// 상단바의 SNS 채널 수가 쓰는 타입. 값은 성과 화면이 이벤트로 넘겨준다(112절).
+import type { SocialAccount } from "./features/leaderboard/types";
 import { mountMobileApp } from "./features/mobile-app/mobile-app";
 import { mountPostFeed } from "./features/post-feed/post-feed";
 import { mountSettings } from "./features/settings/settings";
@@ -262,6 +264,16 @@ application.innerHTML = `
         <div class="app-nav__links-inner">${NAV_ITEMS.map(navItem).join("")}
         </div>
       </nav>
+      <!--
+        SNS 연결 채널 수. 레일을 걷으면서(104절) 사라진 「SNS 연결 · N / M 채널」을
+        상단바로 옮긴 것이다(112절).
+        ⚠️ .app-nav__actions 앞에 둔다 — 그쪽이 margin-left: auto 로 끝까지 밀리므로
+           이 자리가 메뉴와 계정 칩 사이의 빈 곳(1440 에서 384px)이 된다.
+        ⚠️ 버튼이 아니라 span 이다. 눌러도 아무 일이 없는 자리를 만들지 않으려면
+           버튼처럼 보이지 않는 것이 먼저다(51절). 갈 곳은 상단바 메뉴에 이미 있다.
+        ⚠️ 값은 watchSocialCount 가 채운다. 처음에는 비어 있으므로 hidden 이다.
+      -->
+      <span class="app-nav__sns" hidden></span>
       <div class="app-nav__actions">
         <span class="app-nav__auth"></span>
       </div>
@@ -1031,6 +1043,78 @@ mountDeck(deckRoot);
  *    **지울지는 팀과 정한다**(미결).
  */
 /**
+ * ⚠️⚠️ **상단바에 SNS 연결 채널 수를 띄운다**(112절).
+ *
+ * 레일에 있던 「SNS 연결 · N / M 채널」이 레일을 걷으면서(104절) 함께 사라졌다.
+ * 팀이 다시 보고 싶다고 해서 **상단바로 옮긴다.**
+ *
+ * ⚠️⚠️ **아무것도 안 부른다. 듣기만 한다.** 계정만 주는 서버 자리가 없어 그 값은
+ *    성과가 받는 묶음 안에 들어 있는데, **홈도 같은 묶음을 이미 받고 있었다**
+ *    (`home.ts` 의 `fetchLeaderboard(days)`). 그것을 안 쓰고 또 부르는 것이 40절 자리다.
+ *    ⇒ 홈·성과·마이페이지가 받을 때 `promhub:social-accounts-loaded` 를 쏘고,
+ *      여기는 **그것만 줍는다. 호출이 0건 는다.**
+ *
+ * ⚠️ 「받아 달라」고 부탁하는 길(`promhub:social-accounts-request`)도 있지만 **안 쓴다.**
+ *    둘 다 두면 부팅 순서에 따라 호출이 0건일 때도 1건일 때도 생겨 **재현이 안 된다.**
+ *    안전해 보이는 쪽이 오히려 나쁘다.
+ * ⚠️ 그래서 값이 안 오면 **칩이 안 뜬다.** 조용히 틀린 값이 뜨는 것보다 낫다 — 새 경로가
+ *    생겨 홈·성과·마이페이지를 어디도 안 지나면 여기가 빈다. 그때 이 주석을 보라.
+ *
+ * ⚠️ 「4」를 박지 않는다 — **받은 배열 길이**를 쓴다. 서버(`leaderboard-routes.ts` 의
+ *    `PLATFORMS`)가 채널을 늘리면 저절로 따라간다.
+ * ⚠️ 0개도 숨기지 않는다 — `0 / 4` 가 「연결하라」는 신호다.
+ * ⚠️ 실패하면 **조용히 숨긴다.** 상단바는 오류를 띄우는 자리가 아니다.
+ */
+const watchSocialCount = (): void => {
+  const slot = document.querySelector<HTMLElement>(".app-nav__sns");
+  if (!slot) return;
+
+  const clear = (): void => {
+    slot.hidden = true;
+    slot.textContent = "";
+    slot.removeAttribute("title");
+    slot.removeAttribute("aria-label");
+  };
+
+  const draw = (accounts: SocialAccount[]): void => {
+    if (!getCurrentUser()) { clear(); return; }
+    const connected = accounts.filter((account) => account.connected).length;
+    // ⚠️⚠️ **「SNS」를 뗄 수 없다.** 숫자 둘만 두었더니 화면에서 **쪽 번호로 읽혔다**(눈으로 확인).
+    //    히어로 오른쪽 아래에 슬라이드 점이 있어 더 그랬다.
+    // ⚠️ 처음에 「글자만」으로 정한 근거는 **「좁으니 가장 짧아야 한다」였고 그것이 틀렸다** —
+    //    좁은 폭(≤1023)에서는 어차피 숨긴다. 보이는 폭에는 384px 이 빈다(112절, 함정 (22)).
+    slot.textContent = `SNS ${connected} / ${accounts.length}`;
+    // 오래 머무는 손과 읽는 기계에는 전문을 준다.
+    // ⚠️ title 은 **마우스에만 나온다.** 화면에 보이는 글자가 스스로 말해야 하는 까닭이다.
+    const full = `SNS 연결 ${connected} / ${accounts.length} 채널`;
+    slot.title = full;
+    slot.setAttribute("aria-label", full);
+    slot.hidden = false;
+  };
+
+  window.addEventListener("promhub:social-accounts-loaded", (event) => {
+    const accounts = (event as CustomEvent<{ accounts?: SocialAccount[] }>).detail?.accounts;
+    if (!Array.isArray(accounts) || accounts.length === 0) return;
+    draw(accounts);
+  });
+  window.addEventListener("promhub:social-accounts-failed", clear);
+  // ⚠️ 연결·해제가 나면 성과가 다시 받아 알린다. 여기서는 낡은 값을 지우고 기다린다 —
+  //    부탁하지 않으므로 호출이 안 는다.
+  window.addEventListener("promhub:social-accounts-changed", clear);
+  /**
+   * 로그아웃하면 숨긴다.
+   *
+   * ⚠️⚠️ **재로그인만으로는 다시 안 뜬다 — 새로고침해야 뜬다**(실측, 112절).
+   *    홈은 `started` 가드로 **한 세션에 한 번만** 부르기 때문이다(`home.ts:1109`,
+   *    `1718da5` 부터 그랬다). 그래서 재로그인 뒤에는 알려 주는 쪽이 없다.
+   * ⚠️ **여기서 부탁해 메우지 않는다.** 길이 둘이면 부팅 순서에 따라 호출이 0건일 때도
+   *    1건일 때도 생겨 재현이 안 된다(112절 (2)). 홈의 문제는 홈에서 고친다.
+   * ⚠️ 같은 가드 탓에 **성과판도 낡은 값이 그대로 남는다.** 칩만의 일이 아니다.
+   */
+  window.addEventListener("promhub:auth-changed", () => { if (!getCurrentUser()) clear(); });
+};
+
+/**
  * ⚠️⚠️ **상단바가 「맨 위인가」를 표시로 알린다**(111절).
  *
  * 맨 위 — 그라데이션(불투명). **상단바와 본문이 또렷이 갈린다.**
@@ -1060,6 +1144,7 @@ const watchNavScroll = (): void => {
 };
 
 watchNavScroll();
+watchSocialCount();
 mountMobileApp();
 
 renderNavActions();

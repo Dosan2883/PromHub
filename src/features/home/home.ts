@@ -1071,6 +1071,19 @@ function startPerformance(root: HTMLElement): void {
         body.innerHTML = performanceBody(data);
         syncScrollHint();
         loaded = true;
+        /**
+         * ⚠️⚠️ **이미 받은 계정 목록을 알린다**(112절). 상단바의 SNS 채널 수가 이것을 쓴다.
+         *
+         * 계정만 주는 서버 자리가 없어 그 값은 이 묶음 안에 들어 있다. 상단바가 따로 부르면
+         * **같은 것을 두 번 받는다** — 40절 자리다. 여기 한 줄이면 호출이 안 는다.
+         * ⚠️ `accounts` 는 **기간과 무관하다** — 서버가 `PLATFORMS`·연결 상태만 보고 만든다
+         *    (`leaderboard-routes.ts:382`, 그 블록에 `days` 흔적이 0). 홈은 30일, 성과는 14일을
+         *    부르는데 두 응답의 `accounts` 가 같은 까닭이다.
+         * ⚠️ 듣는 넷 중 아무도 이 이벤트를 되쏘지 않는다(전수 확인) — 메아리가 안 생긴다.
+         */
+        window.dispatchEvent(new CustomEvent("promhub:social-accounts-loaded", {
+          detail: { accounts: data.accounts, source: "home" },
+        }));
       })
       .catch(() => {
         if (controller.signal.aborted) return;
