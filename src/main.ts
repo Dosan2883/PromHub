@@ -390,7 +390,6 @@ const screens: Record<Screen, HTMLElement> = {
 const navLinks = Array.from(document.querySelectorAll<HTMLElement>(".app-nav__link"));
 const tabBarItems = Array.from(document.querySelectorAll<HTMLElement>(".app-tabbar__item"));
 let pendingAuthenticatedScreen: "dashboard" | undefined;
-const SOCIAL_ACCOUNT_RETURN_SCREEN_KEY = "promhub:social-account-return-screen";
 
 /**
  * 잠금 표시를 붙일 곳. 웹 상단 메뉴와 앱 드로어 둘 다다. 같은 기능이
@@ -787,15 +786,6 @@ window.addEventListener("promhub:manage-social-accounts", (event) => {
   showNotice("SNS 계정을 연결하려면 먼저 로그인해 주세요.");
 });
 
-window.addEventListener("promhub:social-oauth-starting", (event) => {
-  const { returnScreen } = (event as CustomEvent<{ returnScreen?: unknown }>).detail ?? {};
-  if (!isScreen(returnScreen)) return;
-  try {
-    window.sessionStorage.setItem(SOCIAL_ACCOUNT_RETURN_SCREEN_KEY, returnScreen);
-  } catch {
-    // 저장소를 쓸 수 없는 브라우저에서는 기존 동작대로 성과 화면으로 돌아간다.
-  }
-});
 
 window.addEventListener("promhub:auth-changed", () => {
   renderNavActions();
@@ -1080,25 +1070,27 @@ const restoredAuth = initAuthState();
 // 앱에서는 "만든 걸 확인"하는 용도가 우선이라 피드로 시작하고, 웹은 지금처럼 홈으로 시작한다.
 showScreen(isNativeShell() ? "feed" : landingScreenFor(), false);
 
-// 외부 SNS OAuth 콜백은 서버를 거쳐 이 주소로 돌아온다. 세션 복원이 끝난 뒤에만
-// 연결을 시작한 화면으로 돌아가 계정 관리창을 다시 열어야 비로그인 접근 제한과 충돌하지 않는다.
+/**
+ * 외부 SNS OAuth 콜백은 서버를 거쳐 이 주소로 돌아온다. 세션 복원이 끝난 뒤에만
+ * 움직여야 비로그인 접근 제한과 충돌하지 않는다.
+ *
+ * ⚠️⚠️ **계정 관리창(다이얼로그)을 다시 열지 않는다.** 연결·해제는 이제 마이페이지의
+ *    「SNS 연결」 탭이 맡는다 — 돌아오자마자 「내 정보」 탭 위에 창이 겹쳐 뜨면
+ *    방금 연결한 것이 어디에 반영됐는지 안 보인다(실측).
+ *    **그 탭으로 데려간다.** 다이얼로그는 작업 홈의 「SNS 계정 연결」 단추가 아직 쓴다.
+ * ⚠️ 연결을 시작한 화면(returnScreen)은 더 보지 않는다 — 어디서 시작했든 결과를
+ *    확인할 곳은 그 탭 하나다. 저장해 둔 값은 지우기만 한다.
+ */
 void restoredAuth.then(() => {
   const parameters = new URLSearchParams(window.location.search);
   const socialResult = parameters.get("social");
   if (socialResult !== "connected" && socialResult !== "error") return;
   window.history.replaceState({}, "", `${window.location.pathname}${window.location.hash}`);
-  let returnScreen: Screen = "dashboard";
-  try {
-    const storedScreen = window.sessionStorage.getItem(SOCIAL_ACCOUNT_RETURN_SCREEN_KEY);
-    if (isScreen(storedScreen)) returnScreen = storedScreen;
-    window.sessionStorage.removeItem(SOCIAL_ACCOUNT_RETURN_SCREEN_KEY);
-  } catch {
-    // 저장소를 쓸 수 없으면 기존 기본값인 성과 화면을 쓴다.
-  }
   if (getCurrentUser()?.role === "creator") {
-    window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: returnScreen } }));
+    window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "my-page" } }));
+    // ⚠️ 화면이 붙은 뒤에 탭을 고른다. 같은 틱에 보내면 마이페이지가 아직 안 그려져 있다.
     queueMicrotask(() => {
-      window.dispatchEvent(new CustomEvent("promhub:manage-social-accounts"));
+      window.dispatchEvent(new CustomEvent("promhub:my-page-tab", { detail: { tab: "social" } }));
     });
   }
   queueMicrotask(() => showNotice(

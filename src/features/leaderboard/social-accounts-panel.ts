@@ -57,8 +57,9 @@ export function socialAccountsMarkup(accounts: SocialAccount[]): string {
 /**
  * 연결·해제 누름 처리를 `root` 에 건다.
  *
- * ⚠️ 연결은 **이 페이지를 떠난다** — SNS 의 동의 화면으로 이동한다. 그래서 돌아올 화면을
- *    `promhub:social-oauth-starting` 으로 알려 둔다(main.ts 가 받아 둔다).
+ * ⚠️ 연결은 **이 페이지를 떠난다** — SNS 의 동의 화면으로 이동한다. 떠나기 전에
+ *    `promhub:social-oauth-starting` 을 알려 `auth.ts` 가 세션을 붙잡아 두게 한다.
+ *    돌아오는 자리는 마이페이지의 「SNS 연결」 탭으로 못 박혀 있다(main.ts).
  * ⚠️ 해제는 떠나지 않으므로 `onChanged` 로 부르는 쪽이 다시 그리게 한다.
  * ⚠️ 주소는 https 만 받는다. 서버가 준 값이라도 그대로 이동하지 않는다.
  */
@@ -81,9 +82,13 @@ export function bindSocialAccountActions(root: HTMLElement, onChanged: () => voi
         }
         const authorizationUrl = new URL(await beginSocialConnection(platform));
         if (authorizationUrl.protocol !== "https:") throw new Error("SNS 인증 주소가 안전하지 않습니다.");
-        window.dispatchEvent(new CustomEvent("promhub:social-oauth-starting", {
-          detail: { returnScreen: document.documentElement.dataset.screen },
-        }));
+        /**
+         * ⚠️ `auth.ts` 가 이 신호로 세션을 붙잡아 둔다(markSocialOAuthReturnPending).
+         *    떠났다 돌아오는 사이에 로그아웃되면 안 되기 때문이다.
+         * ⚠️ 예전에는 「돌아갈 화면」을 실어 보냈는데 **읽는 곳이 없어졌다** —
+         *    돌아오면 어디서 시작했든 마이페이지의 「SNS 연결」 탭으로 간다(main.ts).
+         */
+        window.dispatchEvent(new CustomEvent("promhub:social-oauth-starting"));
         window.location.assign(authorizationUrl.href);
       } catch (error) {
         window.dispatchEvent(new CustomEvent("promhub:notice", {

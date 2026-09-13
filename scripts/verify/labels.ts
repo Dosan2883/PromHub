@@ -279,6 +279,16 @@ check(/loadKeys\(true\);/.test(MYPAGE), "마이페이지는 듣고 나서 다시
 check(/addEventListener\("promhub:social-accounts-changed"/.test(MYPAGE), "마이페이지가 SNS 변경을 듣는다");
 check(/loadSocial\(true\);/.test(MYPAGE), "듣고 나서 계정을 다시 받아 온다");
 check(/dispatchEvent\(new CustomEvent\("promhub:social-accounts-changed"\)\)/.test(PANEL), "연결·해제가 그 변경을 알린다");
+/**
+ * ⚠️ SNS 로그인에서 돌아오면 **마이페이지의 그 탭**으로 간다. 예전에는 성과 화면의
+ *    계정 관리창을 다시 열었는데, 연결·해제가 마이페이지로 옮겨 온 뒤로는
+ *    「내 정보」 탭 위에 창이 겹쳐 떠 방금 연결한 것이 어디 반영됐는지 안 보였다(실측).
+ */
+const MAIN = fs.readFileSync("src/main.ts", "utf8");
+check(/screen: "my-page"/.test(MAIN) && /promhub:my-page-tab/.test(MAIN), "OAuth 가 돌아오면 마이페이지로 보낸다");
+check(/tab: "social"/.test(MAIN), "그 중에서도 「SNS 연결」 탭으로 보낸다");
+check(!/social-oauth[\s\S]{0,400}manage-social-accounts/.test(MAIN), "돌아올 때 계정 관리창을 다시 열지 않는다");
+check(/addEventListener\("promhub:my-page-tab"/.test(MYPAGE), "마이페이지가 그 요청을 받는다");
 check(/data = undefined;/.test(LEADERBOARD), "성과가 그 신호에 캐시를 버린다");
 
 console.log("\n" + (fail === 0 ? "전부 통과" : fail + "건 실패"));

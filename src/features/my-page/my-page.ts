@@ -671,6 +671,22 @@ export function mountMyPage(root: HTMLElement): void {
    * ⚠️ 값이 이미 같으면 아무것도 안 한다 — **이것이 고리를 끊는 자리다.** 이 화면에서
    *    고르면 `storeModel` 이 같은 신호를 쏘고 그것을 여기서 다시 받는다(스튜디오도 같은 가드를 쓴다).
    */
+  /**
+   * 바깥에서 「이 탭을 열어 달라」고 할 때. 지금은 SNS OAuth 가 돌아올 때 쓴다(main.ts).
+   *
+   * ⚠️ 돌아온 사람은 **방금 연결한 결과를 보러** 온 것이라 「내 정보」가 아니라 그 탭이어야 한다.
+   * ⚠️ 계정 목록을 다시 받는다(force) — 방금 연결한 것이 목록에 들어와야 한다.
+   */
+  window.addEventListener("promhub:my-page-tab", (event) => {
+    const next = (event as CustomEvent<{ tab?: unknown }>).detail?.tab;
+    if (typeof next !== "string" || !isTab(next)) return;
+    tab = next;
+    if (tab === "keys") keys.status = {};
+    render();
+    if (tab === "keys") loadKeys(true);
+    if (tab === "social") loadSocial(true);
+  });
+
   window.addEventListener("promhub:model-changed", (event) => {
     const { slot } = (event as CustomEvent<{ slot?: unknown }>).detail ?? {};
     if (slot !== "copy" && slot !== "cardNews") return;
