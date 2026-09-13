@@ -1106,7 +1106,19 @@ function startPerformance(root: HTMLElement): void {
   let started = false;
   window.addEventListener("promhub:auth-changed", (event) => {
     const { user } = (event as CustomEvent<HomeAuthDetail>).detail ?? {};
-    if (started || user?.role !== "creator") return;
+    if (user?.role !== "creator") {
+      // 홈은 마운트된 채 숨었다 다시 보인다. 로그아웃 때 요청·완료 표시·본문을 함께
+      // 비워야 다음 로그인 전까지 앞 계정의 성과가 DOM에 남지 않는다.
+      pending?.abort();
+      pending = undefined;
+      started = false;
+      loaded = false;
+      range.textContent = "";
+      body.innerHTML = '<p class="home-perf__status" role="status">로그인하면 최신 성과를 불러옵니다.</p>';
+      syncScrollHint();
+      return;
+    }
+    if (started) return;
     started = true;
     paintPeriods();
     load();
@@ -1116,7 +1128,9 @@ function startPerformance(root: HTMLElement): void {
     queueMicrotask(() => {
       if (!onHome()) { pending?.abort(); pending = undefined; return; }
       // 떠나면서 끊긴 채로 돌아오면 비어 있다 — 다시 받는다.
-      if (started && !loaded) load();
+      // 로그인 신호가 먼저 요청을 시작하고 곧바로 홈 이동 신호가 오는 경로에서는
+      // pending이 있다. 그 요청을 끊고 똑같이 한 번 더 받지 않는다.
+      if (started && !loaded && !pending) load();
     });
   });
 }
