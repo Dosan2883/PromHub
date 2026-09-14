@@ -122,6 +122,17 @@ export function generateImages(
   });
 }
 
+/** 완성된 MP4를 게시·임시저장에 계속 쓸 수 있는 서버 미디어 주소로 바꾼다. */
+export async function uploadShortForm(file: File): Promise<{ url: string }> {
+  const response = await fetch("/api/content-studio/short-form-upload", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Accept": "application/json", "Content-Type": "video/mp4" },
+    body: file,
+  });
+  return readJsonResponse<{ url: string }>(response, "숏폼 파일을 업로드하지 못했습니다.");
+}
+
 /**
  * images를 함께 보내면 서버가 그 사진들을 렌더 쪽에 직접 올린다.
  * 렌더 서버가 우리 주소로 찾아올 필요가 없어져, 밖에서 닿지 않는 개발 환경에서도 그대로 동작한다.
@@ -153,7 +164,6 @@ export function saveGeneratedPost(input: {
     model: string;
     topic: string;
     cardNewsPrompt: string;
-    shortFormScript: string;
     hashtags: string[];
     sourcePhoto?: ContentBrief["sourcePhoto"];
   };

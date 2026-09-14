@@ -29,7 +29,6 @@ export type Post = {
     model: string;
     topic: string;
     cardNewsPrompt: string;
-    shortFormScript: string;
     hashtags: string[];
     /**
      * 만들 때 고른 관광 사진.

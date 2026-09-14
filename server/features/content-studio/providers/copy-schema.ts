@@ -1,5 +1,4 @@
 import type { ContentBrief, GeneratedCopy } from "../types.js";
-import { videoSeconds } from "./shotstack-timeline.js";
 
 export const COPY_PROMPT_LINES = [
   // 누가 쓰는 글인지 먼저 말한다. 이 말이 없으면 광고 대행사 말투가 나온다 —
@@ -193,7 +192,7 @@ export function briefPromptLines(brief: ContentBrief): string[] {
     `이 글은 '${brief.audience}'이(가) 읽습니다.`,
     /**
      * ⚠️ 독자 축만 주면 어디를 홍보하든 걷기로 간다. 광주 신창동 유적(사적)에
-     * 「혼자만의 산책」·「조용히 길을 걸으며」·「역사 산책!」이 제목·본문·대본·장면에 한꺼번에 나왔다.
+     * 「혼자만의 산책」·「조용히 길을 걸으며」·「역사 산책!」이 제목·본문·장면에 한꺼번에 나왔다.
      * 아래 축 여섯 중 넷이 걷기인데다 독자가 '혼자'면 「함께 간 사람과 할 일」까지 지워져,
      * 고를 수 있는 것이 걷기밖에 안 남는 것이 원인이었다.
      *
@@ -218,10 +217,8 @@ export function briefPromptLines(brief: ContentBrief): string[] {
     "본문에는 이 장소에서만 보거나 알 수 있는 것을 두 가지 이상 이름을 대어 쓰세요. "
       + "'조용한', '고즈넉한', '여유로운' 같은 분위기말로 그 자리를 대신 채우지 마세요.",
     "독자가 달라지면 글도 알아볼 수 있을 만큼 달라져야 합니다.",
-    // ⚠️ 「이 글」이 무엇인지 안 정하면 본문에만 걸린다. 대본과 그림까지 이름을 대어 묶는다.
-    `말투는 '${brief.tone}'로 본문(content)과 숏폼 대본(shortFormScript) 모두에서 일관되게 유지하세요.`,
-    `이 홍보물의 목표는 '${brief.goal}'입니다. 본문의 마지막 문장이 그 목표로 이어지게 하고, `
-      + "숏폼 대본도 같은 독자에게 같은 목표로 말하는 글로 쓰세요.",
+    `말투는 '${brief.tone}'로 본문(content) 전체에서 일관되게 유지하세요.`,
+    `이 홍보물의 목표는 '${brief.goal}'입니다. 본문의 마지막 문장이 그 목표로 이어지게 하세요.`,
   ];
 
   // ⚠️ 「사투리」라고만 하면 어느 지역인지 정해지지 않아 아무 사투리나 나온다 —
@@ -237,23 +234,6 @@ export function briefPromptLines(brief: ContentBrief): string[] {
     }
   }
   return lines;
-}
-
-/**
- * 대본 길이는 영상 길이를 따라간다.
- * 사진 장수에 따라 영상이 15초에서 25초까지 달라지는데 대본이 15초로 박혀 있으면,
- * 다섯 장짜리 영상에서 10초 동안 아무 말도 하지 않는다.
- *
- * 초당 읽는 양은 한국어 내레이션 기준으로 잡았다. 글자 수까지 함께 알려야
- * 「25초 분량」이라는 말만으로 길이를 맞추지 않는다.
- */
-const NARRATION_CHARS_PER_SECOND = 5;
-
-export function shortFormPromptLine(brief: ContentBrief): string {
-  const photos = brief.sourcePhoto ? 1 + (brief.sourcePhoto.others?.length ?? 0) : 1;
-  const seconds = videoSeconds(photos);
-  const chars = seconds * NARRATION_CHARS_PER_SECOND;
-  return `shortFormScript는 ${seconds}초 분량의 한국어 내레이션 대본으로, 공백 포함 ${chars}자 안팎으로 작성하세요.`;
 }
 
 export function sourcePhotoPromptLines(brief: ContentBrief): string[] {
@@ -288,7 +268,7 @@ export function sourcePhotoPromptLines(brief: ContentBrief): string[] {
 export function isGeneratedCopyPayload(value: unknown): value is Omit<GeneratedCopy, "provider" | "model"> {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
-  return [candidate.title, candidate.content, candidate.cardNewsPrompt, candidate.cardNewsPromptKo, candidate.shortFormScript]
+  return [candidate.title, candidate.content, candidate.cardNewsPrompt, candidate.cardNewsPromptKo]
     .every((field) => typeof field === "string" && field.trim().length > 0)
     && Array.isArray(candidate.hashtags)
     && candidate.hashtags.every((tag) => typeof tag === "string");

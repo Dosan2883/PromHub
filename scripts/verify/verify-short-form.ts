@@ -1,84 +1,49 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MAX_IMAGES, MINIMUM_SECONDS, SECONDS_PER_IMAGE, imageSlots, videoSeconds } from "../../server/features/content-studio/providers/shotstack-timeline.ts";
-import { videoReadiness } from "../../src/features/content-studio/video-readiness.ts";
+import { isMp4Video, MAXIMUM_SHORT_FORM_UPLOAD_BYTES } from "../../server/features/content-studio/short-form-upload.ts";
 
-/**
- * 사진 여러 장이 빈틈없이 이어지는지 본다.
- * 틈이 생기면 그 사이에 배경색만 보이고, 겹치면 앞 사진이 잘려 나간다.
- */
-for (let count = 1; count <= 5; count += 1) {
-  const slots = imageSlots(count);
-  assert.equal(slots.length, count);
-  assert.equal(slots[0].start, 0, `${count}장: 첫 장이 0초에서 시작해야 한다`);
-  for (let index = 1; index < slots.length; index += 1) {
-    assert.equal(
-      slots[index].start,
-      slots[index - 1].start + slots[index - 1].length,
-      `${count}장: ${index + 1}번째 사진이 앞 장과 맞닿아야 한다`,
-    );
-  }
-  const total = slots[slots.length - 1].start + slots[slots.length - 1].length;
-  assert.equal(total, Math.max(MINIMUM_SECONDS, SECONDS_PER_IMAGE * count), `${count}장: 총 길이`);
-}
-
-/**
- * 화면은 「몇 초짜리가 됩니다」를 미리 알려주는데, 그 계산을 서버와 따로 갖고 있다.
- * 한쪽만 바뀌면 안내와 실제 영상이 어긋나므로 같은 값인지 확인한다.
- * 화면 파일은 브라우저 것이라 불러올 수 없어 글자로 읽는다.
- */
 const studio = readFileSync(new URL("../../src/features/content-studio/content-studio.ts", import.meta.url), "utf8");
-const numberOf = (source: string, name: string): number => {
-  const found = source.match(new RegExp(`${name} = ([0-9]+);`));
-  assert.ok(found, `${name} 를 찾지 못했다`);
-  return Number(found[1]);
-};
+const myPage = readFileSync(new URL("../../src/features/my-page/my-page.ts", import.meta.url), "utf8");
+const postFeed = readFileSync(new URL("../../src/features/post-feed/post-feed.ts", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../../src/styles.css", import.meta.url), "utf8");
+const copyProviders = ["openai", "gemini", "anthropic"]
+  .map((provider) => readFileSync(new URL(`../../server/features/content-studio/providers/${provider}-copywriter.ts`, import.meta.url), "utf8"))
+  .join("\n");
 
-assert.equal(numberOf(studio, "VIDEO_SECONDS_PER_CUT"), SECONDS_PER_IMAGE, "장당 시간이 화면과 서버가 다르다");
-assert.equal(numberOf(studio, "VIDEO_MINIMUM_SECONDS"), MINIMUM_SECONDS, "최소 길이가 화면과 서버가 다르다");
-assert.equal(
-  numberOf(studio, "MAX_VIDEO_CUTS"),
-  MAX_IMAGES,
-  "넣을 수 있는 장수가 화면과 서버가 다르다 — 화면에서 고른 것이 서버에서 튕긴다",
-);
+assert.doesNotMatch(studio, /data-action="video"/, "숏폼 만들기 버튼이 남아 있다");
+assert.doesNotMatch(studio, /data-video-provider-select/, "사용할 AI 모델에 숏폼 제공자 선택이 남아 있다");
+assert.doesNotMatch(studio, /data-slot-model-detail="shortForm"/, "사용할 AI 모델에 숏폼 카드가 남아 있다");
+assert.doesNotMatch(myPage, /slot: "shortForm"/, "마이페이지 AI 키에 숏폼 입력 자리가 남아 있다");
+assert.doesNotMatch(myPage, /shotstack/i, "마이페이지에 Shotstack 키 처리가 남아 있다");
+assert.doesNotMatch(studio, /shortFormScript|draft-script|regen-script|숏폼 대본/, "홍보물 만들기에 숏폼 대본 처리가 남아 있다");
+assert.doesNotMatch(postFeed, /shortFormScript|숏폼 대본/, "피드 상세에 숏폼 대본이 남아 있다");
+assert.doesNotMatch(copyProviders, /shortFormScript|shortFormPromptLine/, "문구 AI가 숏폼 대본을 계속 생성한다");
+assert.doesNotMatch(studio, /← 전 단계|wizard-back|publish-panel__back|back-to-review/, "별도 이전 단계 버튼이 남아 있다");
+assert.doesNotMatch(styles, /\.studio-wizard-back|\.publish-panel__back/, "제거한 이전 단계 버튼 스타일이 남아 있다");
+assert.match(studio, /data-studio-step="\$\{step\}"/, "상단 단계가 버튼으로 렌더되지 않는다");
+assert.match(studio, /activeStep = nextStep;/, "누른 단계를 현재 화면으로 바꾸지 않는다");
+assert.match(studio, /cardnewsPanel\.hidden = activeStep !== 2;/, "생성 단계를 눌렀을 때 카드뉴스 검토가 숨지 않는다");
+assert.match(studio, /shortformPanel\.hidden = activeStep !== 2;/, "생성 단계를 눌렀을 때 숏폼 검토가 숨지 않는다");
+assert.match(studio, /publishPanel\.hidden = activeStep !== 3;/, "검토 단계를 눌렀을 때 배포 내용이 숨지 않는다");
+assert.match(styles, /\.studio-steps__button\s*\{/, "단계 버튼 스타일이 없다");
+assert.match(studio, /data-action="wizard-to-cardnews"[^>]*>카드뉴스 만들기<\/button>/, "생성에서 검토로 가는 카드뉴스 만들기 버튼이 없다");
+assert.match(studio, /phase = "review";\s*activeStep = 1;/, "문구 생성 뒤 생성 단계에 머물지 않는다");
+assert.match(studio, /if \(cuts\.length === 0\) imageButton\.click\(\);/, "검토 단계로 갈 때 카드뉴스 생성을 시작하지 않는다");
+assert.match(studio, /data-action="video-upload"[^>]*>숏폼 업로드<\/button>/, "숏폼 업로드 버튼이 없다");
+assert.match(studio, /accept="video\/mp4,\.mp4"/, "파일 선택이 MP4로 제한되지 않았다");
+assert.match(studio, /await uploadShortForm\(file\)/, "고른 파일이 업로드 API로 가지 않는다");
+assert.match(studio, new RegExp(`maximumShortFormUploadBytes = ${MAXIMUM_SHORT_FORM_UPLOAD_BYTES / (1024 * 1024)} \\* 1024 \\* 1024`));
 
-/**
- * 대본 길이는 영상 길이를 따라가야 한다.
- * 사진이 늘어 영상이 길어졌는데 대본이 그대로면 뒤쪽이 말없이 흘러간다.
- */
-for (let count = 1; count <= 7; count += 1) {
-  const slots = imageSlots(Math.min(count, MAX_IMAGES));
-  const rendered = slots[slots.length - 1].start + slots[slots.length - 1].length;
-  assert.equal(videoSeconds(count), rendered, `${count}장: 대본이 잡는 길이와 실제 영상 길이가 다르다`);
-}
+const mp4 = Buffer.alloc(12);
+mp4.write("ftyp", 4, "latin1");
+assert.equal(isMp4Video(mp4), true);
+assert.equal(isMp4Video(Buffer.from("not an mp4")), false);
+assert.equal(MAXIMUM_SHORT_FORM_UPLOAD_BYTES, 64 * 1024 * 1024);
 
-/**
- * 사진을 못 불러왔을 때. 정상 경로만 눌러봐서는 열리지 않는 갈래라 여기서 지킨다.
- */
+const routes = readFileSync(new URL("../../server/features/content-studio/content-studio-routes.ts", import.meta.url), "utf8");
+assert.match(routes, /\/api\/content-studio\/short-form-upload/);
+assert.match(routes, /await dependencies\.getAuthenticatedUser\(\)/, "업로드 경로가 로그인을 확인하지 않는다");
+assert.match(routes, /contentType !== "video\/mp4"/, "업로드 경로가 Content-Type을 확인하지 않는다");
+assert.match(routes, /isMp4Video\(body\)/, "업로드 경로가 실제 MP4 헤더를 확인하지 않는다");
 
-// 하나도 못 그리면 만들지 않는다 — 출처 없는 원본이 나가는 것을 막는 자리다.
-for (const wanted of [1, 3, 5]) {
-  const decision = videoReadiness(wanted, 0);
-  assert.equal(decision.make, false, `${wanted}장을 골랐는데 하나도 못 그리면 만들면 안 된다`);
-  assert.ok(
-    !decision.make && decision.message.includes("출처를 표기하지 못해"),
-    "왜 안 만들었는지 출처 때문이라고 말해야 한다",
-  );
-}
-
-// 일부만 못 그리면 나머지로 만들고, 장수가 달라진 것을 알린다.
-const partial = videoReadiness(5, 3);
-assert.equal(partial.make, true);
-assert.ok(partial.make && partial.note.includes("고른 5장 중 2장을 불러오지 못해 3장으로"), partial.make ? partial.note : "");
-
-// 다 그려졌으면 군더더기를 붙이지 않는다.
-for (const count of [1, 3, 5]) {
-  const whole = videoReadiness(count, count);
-  assert.equal(whole.make, true);
-  assert.equal(whole.make && whole.note, "", `${count}장이 다 들어갔으면 덧붙일 말이 없다`);
-}
-
-// 고른 것이 없으면 판단할 것도 없다 — 사진 없는 초안에서 단추가 눌리는 경우다.
-assert.deepEqual(videoReadiness(0, 0), { make: true, note: "" });
-
-console.log("숏폼 사진 여러 장 · 길이 계산 · 출처 실패 처리 통과");
+console.log("숏폼 대본 제거 · 업로드 버튼 · 크기 상한 · MP4 검증 통과");

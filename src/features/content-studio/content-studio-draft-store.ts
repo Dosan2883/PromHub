@@ -78,7 +78,8 @@ function isGeneratedCopy(value: unknown): value is StudioDraftSnapshot["draft"] 
     && isStringArray(value.hashtags)
     && isText(value.cardNewsPrompt)
     && isText(value.cardNewsPromptKo)
-    && isText(value.shortFormScript)
+    // 예전 저장본의 숏폼 대본은 읽을 수만 있게 두고 새 저장 형식에서는 쓰지 않는다.
+    && isOptionalText(value.shortFormScript)
     && isCopyProvider(value.provider)
     && isText(value.model, 500)
     && (grounding === undefined || (isRecord(grounding)
@@ -106,7 +107,7 @@ function isStudioDraftSnapshot(value: unknown): value is StudioDraftSnapshot {
     && isText(value.editor.title)
     && isText(value.editor.content)
     && isText(value.editor.cardNewsPrompt)
-    && isText(value.editor.shortFormScript)
+    && isOptionalText(value.editor.shortFormScript)
     && isStringArray(value.editor.tags)
     && isText(value.author, 500)
     && isText(value.factSource, 2_000)

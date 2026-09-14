@@ -25,6 +25,7 @@ import {
 } from "./api-key-store.js";
 import { loadServerRuntimeConfig } from "../deployment/runtime-config.js";
 import { readCardNewsFont } from "./card-news-font-store.js";
+import { isMp4Video, MAXIMUM_SHORT_FORM_UPLOAD_BYTES } from "./short-form-upload.js";
 
 const runtimeConfig = loadServerRuntimeConfig();
 const allowedOrigin = runtimeConfig.allowedOrigin;
@@ -49,6 +50,7 @@ async function storedApiKey(
 
 type RouteDependencies = {
   readBody(request: IncomingMessage): Promise<unknown>;
+  readBytes(request: IncomingMessage, maximumBytes: number): Promise<Buffer>;
   sendJson(response: ServerResponse, statusCode: number, body: unknown): void;
   getAuthenticatedUser(): Promise<{ id: string; role: "creator" } | undefined>;
 };
@@ -163,7 +165,6 @@ function isVideoRequest(value: unknown): value is { title: string; script: strin
 
 /** 렌더 서비스가 만든 영상의 상한. 25초짜리가 5MB 안쪽이라 넉넉하다. */
 const maximumRenderedVideoBytes = 64 * 1024 * 1024;
-
 /**
  * 영상을 받아 올 수 있는 곳. 렌더 서비스가 알려준 주소만 받는다.
  *
@@ -396,6 +397,31 @@ export async function handleContentStudioRoute(
         return true;
       }
       dependencies.sendJson(response, 201, { url: await saveGeneratedImage(image, "image/jpeg") });
+      return true;
+    }
+
+    if (request.method === "POST" && requestUrl.pathname === "/api/content-studio/short-form-upload") {
+      const user = await dependencies.getAuthenticatedUser();
+      if (!user) {
+        dependencies.sendJson(response, 401, { message: "로그인이 필요합니다." });
+        return true;
+      }
+      const contentLength = Number(request.headers["content-length"]);
+      if (Number.isFinite(contentLength) && contentLength > MAXIMUM_SHORT_FORM_UPLOAD_BYTES) {
+        dependencies.sendJson(response, 413, { message: "숏폼 파일은 64MB까지 업로드할 수 있습니다." });
+        return true;
+      }
+      const contentType = request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase();
+      if (contentType !== "video/mp4") {
+        dependencies.sendJson(response, 415, { message: "MP4 형식의 숏폼 파일만 업로드할 수 있습니다." });
+        return true;
+      }
+      const body = await dependencies.readBytes(request, MAXIMUM_SHORT_FORM_UPLOAD_BYTES);
+      if (!isMp4Video(body)) {
+        dependencies.sendJson(response, 400, { message: "올바른 MP4 숏폼 파일이 아닙니다." });
+        return true;
+      }
+      dependencies.sendJson(response, 201, { url: await saveGeneratedVideo(body) });
       return true;
     }
 

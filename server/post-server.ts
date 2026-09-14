@@ -46,17 +46,22 @@ export class PayloadTooLargeError extends Error {}
  * content-length는 보내는 쪽이 정하는 값이라 믿을 수 없다.
  * chunked로 보내면 헤더 자체가 없으므로, 받으면서 세어 상한을 넘기면 끊는다.
  */
-async function readRequestBody(request: IncomingMessage): Promise<unknown> {
+async function readRequestBytes(request: IncomingMessage, maximumBytes = maximumRequestBodyBytes): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request) {
     size += chunk.length;
     // 여기서 소켓을 끊으면 413을 실어 보낼 길이 사라진다. 읽기만 멈추고 응답은 평소대로 쓴다.
-    if (size > maximumRequestBodyBytes) throw new PayloadTooLargeError("요청 본문이 너무 큽니다.");
+    if (size > maximumBytes) throw new PayloadTooLargeError("요청 본문이 너무 큽니다.");
     chunks.push(Buffer.from(chunk));
   }
-  if (chunks.length === 0) return {};
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  return Buffer.concat(chunks);
+}
+
+async function readRequestBody(request: IncomingMessage): Promise<unknown> {
+  const body = await readRequestBytes(request);
+  if (body.byteLength === 0) return {};
+  return JSON.parse(body.toString("utf8"));
 }
 
 function isCreatePostInput(value: unknown): value is CreatePostInput {
@@ -131,6 +136,7 @@ const server = createServer(async (request, response) => {
 
     const handledByContentStudio = await handleContentStudioRoute(request, response, requestUrl, {
       readBody: readRequestBody,
+      readBytes: readRequestBytes,
       sendJson,
       getAuthenticatedUser: async () => getAuthenticatedUser(
         request,

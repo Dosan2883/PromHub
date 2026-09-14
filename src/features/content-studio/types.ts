@@ -60,7 +60,6 @@ export type GeneratedCopy = {
   cardNewsPrompt: string;
   /** 같은 장면을 한국어로 옮긴 것. 화면에 보이고 고치는 값이다 — 그림 AI 에는 영어를 보낸다. */
   cardNewsPromptKo: string;
-  shortFormScript: string;
   provider: CopyProvider;
   model: string;
   /** 서버가 근거를 댔는지. 화면이 이걸 보고 사실 확인 안내를 띄운다. */
@@ -140,7 +139,6 @@ export type StudioDraftSnapshot = {
     title: string;
     content: string;
     cardNewsPrompt: string;
-    shortFormScript: string;
     tags: string[];
   };
   author: string;

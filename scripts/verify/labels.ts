@@ -208,13 +208,13 @@ const STUDIO_TABLE = (name: string): Map<string, string> => {
   for (const m of block.matchAll(/^\s+([a-zA-Z]+):\s*"([^"]+)",/gm)) out.set(m[1], m[2]);
   return out;
 };
-/** my-page 의 `providers: { … }` 를 자리 차례대로 읽는다(copy · cardNews · shortForm). */
+/** my-page 의 `providers: { … }` 를 자리 차례대로 읽는다(copy · cardNews). */
 const myPageProviders = [...MYPAGE.matchAll(/providers:\s*\{([^}]*)\}/g)].map((m) => {
   const out = new Map<string, string>();
   for (const p of m[1].matchAll(/([a-zA-Z]+):\s*"([^"]+)"/g)) out.set(p[1], p[2]);
   return out;
 });
-check(myPageProviders.length === 3, `마이페이지에서 자리 ${myPageProviders.length}개를 읽었다 (문구·카드뉴스·숏폼)`);
+check(myPageProviders.length === 2, `마이페이지에서 자리 ${myPageProviders.length}개를 읽었다 (문구·카드뉴스)`);
 for (const [at, name] of [[0, "PROVIDER_LABELS"], [1, "CARD_PROVIDER_LABELS"]] as const) {
   const studio = STUDIO_TABLE(name);
   const mine = myPageProviders[at] ?? new Map();
@@ -224,9 +224,11 @@ for (const [at, name] of [[0, "PROVIDER_LABELS"], [1, "CARD_PROVIDER_LABELS"]] a
     check(mine.get(id) === label, `  ${id} — 스튜디오 "${label}" / 마이페이지 "${mine.get(id) ?? "(없음)"}"`);
   }
 }
-// 숏폼은 스튜디오가 표가 아니라 <option> 하나라 그것과 맞춘다.
-check(/<option value="shotstack">Shotstack<\/option>/.test(STUDIO), "스튜디오 숏폼 제공자는 Shotstack 하나");
-check(myPageProviders[2]?.get("shotstack") === "Shotstack", "마이페이지 숏폼도 Shotstack");
+// 숏폼은 파일 업로드 흐름으로 바뀌었으므로 스튜디오의 AI 모델 선택 대상이 아니다.
+check(!STUDIO.includes("data-video-provider-select"), "스튜디오 AI 모델 선택에서 숏폼 제공자를 제거했다");
+check(!STUDIO.includes('data-slot-model-detail="shortForm"'), "사용할 AI 모델에서 숏폼 카드를 제거했다");
+check(!MYPAGE.includes('slot: "shortForm"'), "마이페이지 AI 키에서 숏폼 자리를 제거했다");
+check(!MYPAGE.includes("shotstack"), "마이페이지에서 Shotstack 키 처리를 제거했다");
 
 console.log("\n9. 키를 바꿨을 때 스튜디오가 다시 읽는가\n");
 /**

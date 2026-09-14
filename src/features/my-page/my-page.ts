@@ -11,7 +11,6 @@ import {
   fetchStoredApiKeys,
   lookupModels,
   storeApiKeyOnServer,
-  type StoredApiKeySlot,
   type StoredApiKeySummary,
 } from "../content-studio/content-studio-api";
 /** SNS 계정 줄과 연결·해제 처리는 성과 화면과 한 벌을 나눠 쓴다(40절). */
@@ -45,12 +44,12 @@ function tabs(): { id: Tab; label: string }[] {
 /**
  * 자리마다 맡길 수 있는 AI 제공자.
  *
- * ⚠️⚠️ `content-studio.ts` 의 `PROVIDER_LABELS`(문구) · `CARD_PROVIDER_LABELS`(카드뉴스) ·
- *    숏폼 `<option value="shotstack">` 과 **같은 값이어야 한다.** 두 화면이 같은 자리에
- *    키를 맡기므로, 한쪽에만 제공자가 있으면 거기서 맡긴 키를 다른 쪽이 이름도 못 붙인다.
+ * ⚠️⚠️ `content-studio.ts` 의 `PROVIDER_LABELS`(문구) · `CARD_PROVIDER_LABELS`(카드뉴스)와
+ *    **같은 값이어야 한다.** 두 화면이 같은 자리에 키를 맡기므로, 한쪽에만 제공자가 있으면
+ *    거기서 맡긴 키를 다른 쪽이 이름도 못 붙인다.
  *    ⚠️ 갈라지는 것은 `scripts/verify/labels.ts` 8절이 막는다 — 40절의 「검사로 세우는 것」.
  */
-const KEY_SLOTS: { slot: StoredApiKeySlot; label: string; note: string; providers: Record<string, string> }[] = [
+const KEY_SLOTS: { slot: ModelSlot; label: string; note: string; providers: Record<string, string> }[] = [
   {
     slot: "copy",
     label: "문구",
@@ -62,12 +61,6 @@ const KEY_SLOTS: { slot: StoredApiKeySlot; label: string; note: string; provider
     label: "카드뉴스",
     note: "카드뉴스 그림을 만듭니다. OpenAI·Gemini 키를 받습니다.",
     providers: { pollinations: "Pollinations.ai", openai: "OpenAI", gemini: "Gemini" },
-  },
-  {
-    slot: "shortForm",
-    label: "숏폼",
-    note: "숏폼 영상을 만듭니다. Shotstack 키를 받습니다.",
-    providers: { shotstack: "Shotstack" },
   },
 ];
 
@@ -278,7 +271,7 @@ type KeysState = {
   error?: string;
   keys?: StoredApiKeySummary[];
   /** 자리마다 마지막으로 알린 말. 저장·삭제 결과를 그 줄에만 남긴다. */
-  status: Partial<Record<StoredApiKeySlot, { message: string; kind: "success" | "error" }>>;
+  status: Partial<Record<ModelSlot, { message: string; kind: "success" | "error" }>>;
   /**
    * 맡긴 키로 받아 온 모델 목록.
    * ⚠️ 키가 바뀌면 버린다 — 옛 키로 받은 목록에서 고르면 만들 때 그 모델이 없다.
@@ -287,8 +280,7 @@ type KeysState = {
   modelsLoading: Partial<Record<ModelSlot, boolean>>;
 };
 
-/** 숏폼은 고를 모델이 하나뿐이라 자리가 없다(model-catalog/types.ts). */
-function isModelSlot(slot: StoredApiKeySlot): slot is ModelSlot {
+function isModelSlot(slot: string | undefined): slot is ModelSlot {
   return slot === "copy" || slot === "cardNews";
 }
 
@@ -305,12 +297,11 @@ function isModelSlot(slot: StoredApiKeySlot): slot is ModelSlot {
  *
  * ⚠️ **키를 맡긴 자리에만** 보인다. 키가 없으면 서버 기본 모델로 만들고, 그 목록은
  *    이 화면이 받아 올 길이 없다(서버 키는 내 것이 아니다).
- * ⚠️ 숏폼은 고를 것이 하나뿐이라 자리가 없다.
  * ⚠️ 고르면 바로 저장한다 — 홍보물 만들기의 고르개와 같은 방식이고, 저장은 공용 모듈이
  *    맡아 `promhub:model-changed` 까지 내보낸다. 그래서 저쪽 화면도 따라온다.
  */
-function modelRow(slot: StoredApiKeySlot, saved: StoredApiKeySummary | undefined, state: KeysState): string {
-  if (!saved || !isModelSlot(slot)) return "";
+function modelRow(slot: ModelSlot, saved: StoredApiKeySummary | undefined, state: KeysState): string {
+  if (!saved) return "";
   if (state.modelsLoading[slot]) {
     return '<p class="my-page-key__models" data-loading="true">모델을 확인하고 있습니다…</p>';
   }
@@ -557,8 +548,8 @@ export function mountMyPage(root: HTMLElement): void {
       return;
     }
 
-    const saveSlot = target.closest<HTMLElement>("[data-key-save]")?.dataset.keySave as StoredApiKeySlot | undefined;
-    if (saveSlot) {
+    const saveSlot = target.closest<HTMLElement>("[data-key-save]")?.dataset.keySave;
+    if (isModelSlot(saveSlot)) {
       const input = root.querySelector<HTMLInputElement>(`[data-key-input="${saveSlot}"]`);
       const apiKey = input?.value.trim() ?? "";
       if (!apiKey) {
@@ -573,19 +564,15 @@ export function mountMyPage(root: HTMLElement): void {
          * ⚠️ **제공자를 고르게 하지 않는다 — 키를 보고 가린다**(홍보물 만들기와 같은 방식).
          *    서버가 키 앞머리로 판별하고(`detectCopyProvider`), 겸사겸사 그 키가 실제로
          *    되는지도 확인된다 — 안 되는 키를 맡아 두고 만들 때 처음 알게 되는 일이 없다.
-         * ⚠️ 숏폼은 `lookupModels` 가 받는 자리가 아니다(문구·카드뉴스만). 제공자가
-         *    Shotstack 하나뿐이라 가릴 것이 없으므로 그대로 맡긴다.
          */
-        const provider = saveSlot === "shortForm"
-          ? "shotstack"
-          : (await lookupModels(saveSlot, apiKey)).provider;
+        const provider = (await lookupModels(saveSlot, apiKey)).provider;
         const saved = await storeApiKeyOnServer(saveSlot, provider, apiKey);
         keys.keys = [...(keys.keys ?? []).filter((key) => key.slot !== saveSlot), saved];
         // ⚠️ 새 키로 받은 목록이어야 한다 — 옛 목록에서 고르면 만들 때 그 모델이 없다.
-        if (isModelSlot(saveSlot)) delete keys.models[saveSlot];
+        delete keys.models[saveSlot];
         keys.status[saveSlot] = { message: "맡겼습니다. 이제 이 키로 만듭니다.", kind: "success" };
         announceKeyChange();
-        if (isModelSlot(saveSlot)) loadModels(saveSlot);
+        loadModels(saveSlot);
       } catch (error) {
         keys.status[saveSlot] = { message: errorMessage(error), kind: "error" };
       }
@@ -593,14 +580,14 @@ export function mountMyPage(root: HTMLElement): void {
       return;
     }
 
-    const forgetSlot = target.closest<HTMLElement>("[data-key-forget]")?.dataset.keyForget as StoredApiKeySlot | undefined;
-    if (forgetSlot) {
+    const forgetSlot = target.closest<HTMLElement>("[data-key-forget]")?.dataset.keyForget;
+    if (isModelSlot(forgetSlot)) {
       keys.status[forgetSlot] = { message: "지우는 중입니다…", kind: "success" };
       render();
       try {
         await deleteStoredApiKey(forgetSlot);
         keys.keys = (keys.keys ?? []).filter((key) => key.slot !== forgetSlot);
-        if (isModelSlot(forgetSlot)) delete keys.models[forgetSlot];
+        delete keys.models[forgetSlot];
         keys.status[forgetSlot] = { message: "지웠습니다. 서버 기본 키로 만듭니다.", kind: "success" };
         announceKeyChange();
       } catch (error) {

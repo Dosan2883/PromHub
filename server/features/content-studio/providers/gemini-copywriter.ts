@@ -1,6 +1,6 @@
 import { ProviderError, providerErrorMessage } from "../provider-error.js";
 import type { ContentBrief, GeneratedCopy } from "../types.js";
-import { COPY_AVOID_LINES, COPY_PROMPT_LINES, briefPromptLines, placeOverviewPromptLines, isGeneratedCopyPayload, shortFormPromptLine, sourcePhotoPromptLines } from "./copy-schema.js";
+import { COPY_AVOID_LINES, COPY_PROMPT_LINES, briefPromptLines, placeOverviewPromptLines, isGeneratedCopyPayload, sourcePhotoPromptLines } from "./copy-schema.js";
 
 type GeminiResponse = {
   candidates?: Array<{
@@ -104,7 +104,6 @@ export async function generateCopyWithGemini(
     ...COPY_PROMPT_LINES,
     ...COPY_AVOID_LINES,
     ...briefPromptLines(brief),
-    shortFormPromptLine(brief),
     ...sourcePhotoPromptLines(brief),
     ...placeOverviewPromptLines(brief),
     `입력: ${JSON.stringify(brief)}`,
@@ -125,9 +124,8 @@ export async function generateCopyWithGemini(
             hashtags: { type: "ARRAY", items: { type: "STRING" } },
             cardNewsPrompt: { type: "STRING" },
             cardNewsPromptKo: { type: "STRING" },
-            shortFormScript: { type: "STRING" },
           },
-          required: ["title", "content", "hashtags", "cardNewsPrompt", "cardNewsPromptKo", "shortFormScript"],
+          required: ["title", "content", "hashtags", "cardNewsPrompt", "cardNewsPromptKo"],
         },
       },
     }),
@@ -154,7 +152,6 @@ export async function generateCopyWithGemini(
     hashtags: generated.hashtags.map((tag) => tag.trim()).filter(Boolean),
     cardNewsPrompt: generated.cardNewsPrompt.trim(),
     cardNewsPromptKo: generated.cardNewsPromptKo.trim(),
-    shortFormScript: generated.shortFormScript.trim(),
     provider: "gemini",
     model,
   };

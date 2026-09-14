@@ -54,7 +54,6 @@ export type GeneratedCopy = {
   cardNewsPrompt: string;
   /** 같은 장면을 한국어로 옮긴 것. 화면에 보이고 고치는 값이다 — 그림 AI 에는 영어를 보낸다. */
   cardNewsPromptKo: string;
-  shortFormScript: string;
   provider: CopyProvider;
   model: string;
   grounding?: CopyGrounding;
@@ -65,7 +64,8 @@ export type GeneratedPostDetails = {
   model: string;
   topic: string;
   cardNewsPrompt: string;
-  shortFormScript: string;
+  /** 예전 게시물 호환용. 새 홍보물은 완성된 숏폼 파일만 저장한다. */
+  shortFormScript?: string;
   hashtags: string[];
   sourcePhoto?: ContentBrief["sourcePhoto"];
 };
@@ -106,7 +106,7 @@ export function isGeneratedPostDetails(value: unknown): value is GeneratedPostDe
     && typeof candidate.model === "string"
     && typeof candidate.topic === "string"
     && typeof candidate.cardNewsPrompt === "string"
-    && typeof candidate.shortFormScript === "string"
+    && (candidate.shortFormScript === undefined || typeof candidate.shortFormScript === "string")
     && Array.isArray(candidate.hashtags)
     && candidate.hashtags.every((item) => typeof item === "string")
     && hasValidSourcePhoto;

@@ -309,8 +309,7 @@ function infoTable(post: Post): string {
     rows.push(["담은 사진", `${shot.title} · ${shot.location}${more}`]);
   }
 
-  const script = gen?.shortFormScript?.trim();
-  if (!rows.length && !script) return "";
+  if (!rows.length) return "";
 
   return `
       <section class="post-dialog__info" aria-label="홍보물 정보">
@@ -318,10 +317,6 @@ function infoTable(post: Post): string {
     .map(([key, value]) => `
           <dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd>`).join("")}
         </dl>
-        ${script ? `<details class="post-dialog__script">
-          <summary>숏폼 대본 펼쳐 보기</summary>
-          <p>${escapeHtml(script)}</p>
-        </details>` : ""}
       </section>`;
 }
 
