@@ -78,6 +78,22 @@ export function topPosts(posts: DeployedPostMetric[], count = 3): DeployedPostMe
   return [...posts].sort((left, right) => right.views - left.views).slice(0, count);
 }
 
+/** "만든 홍보물" 캐러셀의 정렬 갈래. */
+export type PostSortKey = "latest" | "views" | "likes";
+
+export const POST_SORT_OPTIONS: { id: PostSortKey; label: string }[] = [
+  { id: "latest", label: "최신순" },
+  { id: "views", label: "조회순" },
+  { id: "likes", label: "좋아요순" },
+];
+
+/** 자르지 않는다 — topPosts(상위 몇 건)와 달리 캐러셀은 전부를 순서만 바꿔 보여준다. */
+export function sortPosts(posts: DeployedPostMetric[], key: PostSortKey): DeployedPostMetric[] {
+  if (key === "latest") return [...posts].sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+  if (key === "likes") return [...posts].sort((left, right) => right.likes - left.likes);
+  return [...posts].sort((left, right) => right.views - left.views);
+}
+
 /** 기간을 반으로 갈라 뒤쪽이 앞쪽보다 얼마나 늘었는지. 구독자만 첫 점 대비 마지막 점이다. */
 export function trendChange(trends: SocialTrend[], metric: LeaderboardMetric): number {
   if (trends.length === 0) return 0;

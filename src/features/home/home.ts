@@ -1212,7 +1212,7 @@ export function mountHome(root: HTMLElement): void {
           <p class="home-hero__lead">한국관광공사 관광 데이터를 기반으로 축제와 관광지 홍보물을 자동으로 만듭니다. 문구부터 카드뉴스, 숏폼까지 한 번에.</p>
           <div class="home-hero__actions">
             <button class="home-hero__cta home-hero__cta--primary" type="button" data-screen="studio">홍보물 만들기</button>
-            <button class="home-hero__cta home-hero__cta--secondary" type="button" data-screen="deck">워크스페이스 열기</button>
+            <button class="home-hero__cta home-hero__cta--secondary" type="button" data-screen="deck">대시보드 열기</button>
           </div>
         </div>
         <!-- 캡션과 표시기 — photo-slides 가 채우고 hidden 을 푼다. 랜딩과 같은 구조다. -->

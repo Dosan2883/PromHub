@@ -11,6 +11,7 @@ import { fetchLiveSocialMetric } from "./social-metrics.js";
 import { syncSocialPostInsightsForUser } from "./post-insight-sync.js";
 import {
   buildPostSnapshotTrend,
+  buildSinglePostDailyViews,
   redistributeCumulativePostMetrics,
   replaceTrendMetrics,
   totalMeasuredPostMetric,
@@ -90,7 +91,7 @@ function platformsFor(post: LeaderboardPost): SocialPlatform[] {
   return platforms;
 }
 
-function metricFor(post: LeaderboardPost, snapshots: SocialPostMetricSnapshot[]): DeployedPostMetric {
+function metricFor(post: LeaderboardPost, snapshots: SocialPostMetricSnapshot[], includeDailyViews: boolean): DeployedPostMetric {
   const seed = hash(post.id);
   const platforms = platformsFor(post);
   const publishedRemoteKeys = new Set((post.deployment?.results ?? []).flatMap((result) => (
@@ -137,6 +138,11 @@ function metricFor(post: LeaderboardPost, snapshots: SocialPostMetricSnapshot[])
       .filter((result) => result.status === "published" && result.remoteUrl && isSocialPlatform(result.platform))
       .map((result) => ({ platform: result.platform as SocialPlatform, url: result.remoteUrl! })),
     metricsSource: measured.length > 0 ? "measured" : "estimated",
+    /**
+     * 상세창 미니 차트(배포 후 일별 조회수)용 — 목록 응답에는 안 붙인다. 글 하나만
+     * 보이는 자리라 계산 비용(스냅샷 훑기)을 상세를 열 때만 치른다.
+     */
+    ...(includeDailyViews ? { dailyViews: buildSinglePostDailyViews(post, snapshots) } : {}),
   };
 }
 
@@ -292,7 +298,7 @@ export async function handleLeaderboardRoute(
       return true;
     }
     const postSnapshots = await readSocialPostSnapshots(dependencies.dataDirectory, user.id);
-    dependencies.sendJson(response, 200, metricFor(post, postSnapshots));
+    dependencies.sendJson(response, 200, metricFor(post, postSnapshots, true));
     return true;
   }
 
@@ -365,7 +371,7 @@ export async function handleLeaderboardRoute(
     return [applyFollowerSnapshots(postAlignedTrend, snapshots)];
   });
   const connectedTrends = trends;
-  const postMetrics = posts.map((post) => metricFor(post, postSnapshots));
+  const postMetrics = posts.map((post) => metricFor(post, postSnapshots, false));
   const periodViews = connectedTrends.reduce((total, trend) => total + trend.points.reduce((sum, point) => sum + point.views, 0), 0);
   const totalViews = totalMeasuredPostMetric(postMetrics, "views", periodViews);
   const totalLikes = connectedTrends.reduce((total, trend) => total + trend.points.reduce((sum, point) => sum + point.likes, 0), 0);

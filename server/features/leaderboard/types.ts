@@ -65,4 +65,10 @@ export type DeployedPostMetric = {
    * 실제 지표 경로가 생겨 "measured" 를 보내기 시작하면 표시가 저절로 빠진다.
    */
   metricsSource: "estimated" | "measured";
+  /**
+   * 배포 후 일별 조회수(D+0부터) — 상세창 열 때만 붙는다(leaderboard-routes.ts
+   * metricFor 의 includeDailyViews). 실측 스냅샷이 없으면(대부분의 예시 글) 아예
+   * 없는 필드다 — 빈 배열이 아니다. "0건짜리 그래프"와 "잴 것 자체가 없다"는 다르다.
+   */
+  dailyViews?: Array<{ date: string; views: number }>;
 };

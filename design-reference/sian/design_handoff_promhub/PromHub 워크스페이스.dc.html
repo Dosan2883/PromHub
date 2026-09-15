@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<script src="./image-slot.js"></script>
+<style>
+  body { margin:0; background:#FAF9FC; font-family:Pretendard,-apple-system,sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:#5B2BD9; text-decoration:none; }
+  a:hover { color:#4318B8; text-decoration:underline; }
+  * { box-sizing:border-box; }
+  [data-carousel]::-webkit-scrollbar { display:none; }
+</style>
+</helmet>
+
+<div style="display:flex; flex-direction:column; min-height:100vh; background:#FAF9FC; color:#1A1425;">
+
+  <header style="position:sticky; top:0; z-index:40; background:#FFFFFF; border-bottom:1px solid #ECE8F6; display:flex; align-items:center; gap:22px; padding:10px 26px;">
+    <div style="display:flex; align-items:center; gap:9px; flex:0 0 auto;">
+      <div style="width:28px; height:28px; border-radius:9px; background:linear-gradient(160deg,#6D3BEA,#5B2BD9); color:#fff; display:grid; place-items:center; font-weight:800; font-size:16px;">P</div>
+      <div style="font-size:20px; font-weight:800; letter-spacing:-0.03em; color:#241C3B;">Prom<span style="color:#7A4BEE;">Hub</span></div>
+    </div>
+
+    <nav style="flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap;">
+      <div onClick="{{ goHome }}" style="{{ navHomeStyle }}" style-hover="background:#F4F1FE;">
+        <span style="width:18px; display:grid; place-items:center;"><svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="5" width="12" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"></rect><rect x="4.5" y="0.8" width="5" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"></rect></svg></span>
+        대시보드
+      </div>
+
+      <div style="position:relative;">
+        <div onClick="{{ toggleWsMenu }}" style="{{ navPerfStyle }}" style-hover="background:#F4F1FE;">
+          <span style="width:18px; display:grid; place-items:center;"><svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="5" height="5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5"></rect><rect x="8" y="1" width="5" height="5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5"></rect><rect x="1" y="8" width="5" height="5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5"></rect><rect x="8" y="8" width="5" height="5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5"></rect></svg></span>
+          대시보드
+          <span style="font-size:11px; color:#8A83A0;">⌄</span>
+        </div>
+        <sc-if value="{{ wsMenuOpen }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute; top:calc(100% + 8px); left:0; min-width:196px; background:#fff; border:1px solid #E7E1F4; border-radius:12px; box-shadow:0 14px 34px rgba(26,20,37,0.14); padding:6px; z-index:50;">
+            <div onClick="{{ goHome }}" style="{{ menuWsStyle }}" style-hover="background:#F4F1FE;">
+              <span>대시보드</span>
+              <span style="font-size:11px; color:#8A83A0; font-family:'JetBrains Mono',monospace;">홍보물</span>
+            </div>
+            <div onClick="{{ goPerf }}" style="{{ menuPerfStyle }}" style-hover="background:#F4F1FE;">
+              <span>성과</span>
+              <span style="font-size:11px; color:#8A83A0; font-family:'JetBrains Mono',monospace;">14일</span>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+      <div style="{{ navIdleStyle }}" style-hover="background:#F4F1FE;">
+        <span style="width:18px; display:grid; place-items:center;"><svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"></rect><rect x="6.3" y="4" width="1.4" height="6" fill="currentColor"></rect><rect x="4" y="6.3" width="6" height="1.4" fill="currentColor"></rect></svg></span>
+        홍보물 만들기
+      </div>
+
+      <div style="{{ navIdleStyle }}" style-hover="background:#F4F1FE;">
+        <span style="width:18px; display:grid; place-items:center;"><svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="2" width="12" height="1.6" fill="currentColor"></rect><rect x="1" y="6.2" width="9" height="1.6" fill="currentColor"></rect><rect x="1" y="10.4" width="5" height="1.6" fill="currentColor"></rect></svg></span>
+        피드
+        <span style="font-size:11px; color:#8A83A0;">⌄</span>
+      </div>
+      <div style="{{ navIdleStyle }}" style-hover="background:#F4F1FE;">
+        <span style="width:18px; display:grid; place-items:center;"><svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.6"></circle><rect x="6.3" y="1" width="1.4" height="12" fill="currentColor"></rect></svg></span>
+        관광 데이터
+      </div>
+    </nav>
+
+    <div style="flex:0 0 auto; display:flex; align-items:center; gap:12px;">
+      <div style="display:flex; align-items:center; gap:9px; border:1px solid #E4DDF8; background:#F8F6FE; border-radius:999px; padding:5px 14px 5px 5px; cursor:pointer;" style-hover="border-color:#5B2BD9;">
+        <div style="width:28px; height:28px; border-radius:999px; background:#fff; border:1px solid #DFD6F5; color:#5B2BD9; display:grid; place-items:center; font-weight:700; font-size:12.5px;">김</div>
+        <div>
+          <div style="font-size:10px; color:#655E7A; line-height:1.3;">전북특별자치도</div>
+          <div style="font-size:12.5px; font-weight:700; line-height:1.3;">전주시</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main style="flex:1; min-width:0;">
+
+    <div style="background:#F1ECFD; border-bottom:1px solid #E4DDF8; padding:18px 30px 20px 30px;">
+      <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:20px; flex-wrap:wrap; max-width:1600px;">
+        <div>
+          <div style="display:flex; align-items:center; gap:9px; margin-bottom:7px; font-family:'JetBrains Mono',monospace; font-size:11.5px; color:#6F6690;">
+            <span style="padding:3px 9px; border-radius:6px; background:#5B2BD9; color:#fff; font-weight:700;">{{ badge }}</span>
+            <span style="white-space:nowrap;">2026년 9월 13일 오후 12:10 기준 · 방금 동기화</span>
+          </div>
+          <h1 style="margin:0; font-size:32px; font-weight:800; letter-spacing:-0.03em;">{{ title }}</h1>
+        </div>
+        <div style="display:flex; align-items:center; gap:9px;">
+          <div style="width:38px; height:38px; border-radius:10px; border:1px solid #DFD6F5; background:#fff; display:grid; place-items:center; cursor:pointer; color:#5B2BD9;" style-hover="border-color:#5B2BD9;">
+            <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="26 8"></circle></svg>
+          </div>
+          <div style="position:relative;">
+            <div style="display:flex; align-items:center; gap:2px; padding:4px; border:1px solid #DFD6F5; border-radius:12px; background:#fff;">
+              <div onClick="{{ setRange7 }}" style="{{ range7Style }}" style-hover="background:#F4F1FE;">7일</div>
+              <div onClick="{{ setRange14 }}" style="{{ range14Style }}" style-hover="background:#F4F1FE;">14일</div>
+              <div onClick="{{ setRange30 }}" style="{{ range30Style }}" style-hover="background:#F4F1FE;">30일</div>
+              <div onClick="{{ openCustom }}" style="{{ rangeCustomStyle }}" style-hover="background:#F4F1FE;">직접 설정 ⌄</div>
+            </div>
+            <sc-if value="{{ customOpen }}" hint-placeholder-val="{{ false }}">
+              <div style="position:absolute; top:calc(100% + 8px); right:0; z-index:50; background:#fff; border:1px solid #E7E1F4; border-radius:12px; box-shadow:0 14px 34px rgba(26,20,37,0.16); padding:14px; min-width:258px;">
+                <div style="font-size:12px; color:#655E7A; margin-bottom:9px;">기간 직접 설정</div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <input type="date" value="{{ customFrom }}" onChange="{{ onFrom }}" style="flex:1; min-width:0; padding:8px 9px; border:1px solid #DFD6F5; border-radius:9px; font-family:'JetBrains Mono',monospace; font-size:12px; color:#241C3B; background:#fff;">
+                  <span style="color:#8A83A0;">–</span>
+                  <input type="date" value="{{ customTo }}" onChange="{{ onTo }}" style="flex:1; min-width:0; padding:8px 9px; border:1px solid #DFD6F5; border-radius:9px; font-family:'JetBrains Mono',monospace; font-size:12px; color:#241C3B; background:#fff;">
+                </div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px;">
+                  <div style="font-family:'JetBrains Mono',monospace; font-size:11.5px; color:#5B2BD9;">{{ customNote }}</div>
+                  <div onClick="{{ applyCustom }}" style="padding:7px 14px; border-radius:9px; background:#5B2BD9; color:#fff; font-size:12.5px; font-weight:700; cursor:pointer;" style-hover="background:#4A1FC0;">적용</div>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+          <div style="padding:10px 18px; border-radius:10px; background:#5B2BD9; color:#fff; font-size:13.5px; font-weight:700; cursor:pointer;" style-hover="background:#4A1FC0;">사진첩</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:22px 22px 72px 22px; max-width:1600px;">
+
+    <sc-if value="{{ showSetup }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; background:#fff; border:1px solid #DCD2F5; border-left:4px solid #5B2BD9; border-radius:14px; padding:16px 20px; margin-bottom:16px;">
+        <div style="min-width:240px;">
+          <div style="font-size:15.5px; font-weight:800; margin-bottom:4px;">채널을 연결하면 이 화면이 채워집니다</div>
+          <div style="font-size:13px; color:#6B6480; line-height:1.6;">인스타그램 · 유튜브 · 페이스북 · X 중 하나만 연결해도 다음 날부터 값이 쌓입니다. (0 / 4 연결)</div>
+        </div>
+        <div style="padding:10px 18px; border-radius:10px; background:#5B2BD9; color:#fff; font-size:13.5px; font-weight:700; cursor:pointer;" style-hover="background:#4A1FC0;">SNS 계정 연결</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(540px,1fr)); gap:20px; align-items:stretch;">
+
+        <div style="background:#fff; border:1px solid #E7E1F4; border-radius:18px; padding:30px 30px 16px 30px; min-width:0; min-height:700px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
+            <div style="display:flex; align-items:baseline; gap:9px;">
+              <div style="font-size:19px; font-weight:800; letter-spacing:-0.02em;">만든 홍보물</div>
+              <div style="font-size:12.5px; color:#6B6480; white-space:nowrap;">{{ promoCountLabel }}</div>
+            </div>
+            <div style="display:flex; gap:3px; background:#F4F2FA; padding:3px; border-radius:9px;">
+              <div onClick="{{ sortLatest }}" style="{{ sortLatestStyle }}" style-hover="background:#fff;">최신순</div>
+              <div onClick="{{ sortViews }}" style="{{ sortViewsStyle }}" style-hover="background:#fff;">조회순</div>
+              <div onClick="{{ sortLikes }}" style="{{ sortLikesStyle }}" style-hover="background:#fff;">좋아요순</div>
+            </div>
+          </div>
+
+          <sc-if value="{{ hasPromos }}" hint-placeholder-val="{{ true }}">
+            <div style="position:relative;">
+              <div data-carousel="1" style="{{ viewportStyle }}">
+                <div style="{{ trackStyle }}">
+                  <sc-if value="{{ padLeft }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ spacerStyle }}"></div>
+                  </sc-if>
+                  <sc-for list="{{ carousel }}" as="c" hint-placeholder-count="2">
+                    <div onClick="{{ c.cardClick }}" style="{{ c.cardStyle }}">
+                      <div style="{{ c.nextVeilStyle }}"></div>
+                      <div style="{{ c.nextBadgeStyle }}">{{ c.posLabel }}</div>
+                      <div style="padding:12px 12px 0 12px;">
+                        <image-slot id="{{ c.slotId }}" src="{{ c.photo }}" style="{{ c.imgStyle }}" shape="rounded" radius="10" fit="contain" placeholder="홍보물 대표 이미지"></image-slot>
+                      </div>
+                      <div style="{{ c.bodyPad }}">
+                        <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                          <span style="{{ c.kindStyle }}">{{ c.kind }}</span>
+                          <sc-if value="{{ c.showDate }}" hint-placeholder-val="{{ true }}">
+                            <span style="font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#8A83A0; white-space:nowrap;">{{ c.date }}</span>
+                          </sc-if>
+                        </div>
+                        <div style="{{ c.titleStyle }}">{{ c.title }}</div>
+                        <sc-if value="{{ c.showStats }}" hint-placeholder-val="{{ true }}">
+                          <div style="display:flex; align-items:center; gap:14px; margin-top:12px; padding-top:11px; border-top:1px solid #F0ECF9; font-size:12px; color:#3A3350;">
+                            <span><span style="color:#6B6480;">조회</span> <b style="font-family:'JetBrains Mono',monospace;">{{ c.views }}</b></span>
+                            <span><span style="color:#6B6480;">좋아요</span> <b style="font-family:'JetBrains Mono',monospace;">{{ c.likes }}</b></span>
+                          </div>
+                        </sc-if>
+                      </div>
+                    </div>
+                  </sc-for>
+                  <sc-if value="{{ showAllTile }}" hint-placeholder-val="{{ false }}">
+                    <div onClick="{{ openGallery }}" style="{{ allCardStyle }}">
+                      <div style="width:42px; height:42px; border-radius:999px; background:#F1ECFD; color:#5B2BD9; display:grid; place-items:center; font-size:19px; font-weight:700;">→</div>
+                      <div style="font-size:13.5px; font-weight:800; letter-spacing:-0.01em; line-height:1.45; white-space:nowrap;">홍보물<br>전체 보기</div>
+                    </div>
+                  </sc-if>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:center; margin-top:16px;">
+              <div style="display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; background:#FAF9FC; border:1px solid #EDE9F6;">
+                <sc-for list="{{ progressSegs }}" as="s" hint-placeholder-count="6">
+                  <div onClick="{{ s.jump }}" style="{{ s.dotStyle }}"></div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ noPromos }}" hint-placeholder-val="{{ false }}">
+            <div style="border:1px dashed #E0D9F2; border-radius:12px; background:#FCFBFE; padding:20px; text-align:center;">
+              <div style="font-size:13.5px; color:#4A4458; line-height:1.6; margin-bottom:12px;">아직 만든 홍보물이 없습니다.<br>문구 · 카드뉴스 · 숏폼 중 하나를 골라 시작하세요.</div>
+              <div style="display:inline-block; padding:10px 18px; border-radius:10px; background:#5B2BD9; color:#fff; font-size:13px; font-weight:700; cursor:pointer;" style-hover="background:#4A1FC0;">첫 홍보물 만들기</div>
+            </div>
+          </sc-if>
+        </div>
+
+
+        <sc-if value="{{ galleryOpen }}" hint-placeholder-val="{{ false }}">
+          <div style="position:fixed; inset:0; z-index:60; background:rgba(26,20,37,0.5); display:flex; align-items:center; justify-content:center; padding:28px;">
+            <div style="width:100%; max-width:980px; max-height:86vh; overflow:auto; background:#fff; border-radius:18px; box-shadow:0 24px 60px rgba(26,20,37,0.28);">
+              <div style="position:sticky; top:0; background:#fff; border-bottom:1px solid #F0ECF9; padding:18px 22px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:baseline; gap:9px;">
+                  <div style="font-size:20px; font-weight:800; letter-spacing:-0.02em;">내 홍보물</div>
+                  <div style="font-size:12.5px; color:#6B6480;">{{ promoTotal }}건 · 클릭하면 대시보드 카드에 표시됩니다</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <div style="display:flex; gap:3px; background:#F4F2FA; padding:3px; border-radius:9px;">
+                    <div onClick="{{ sortLatest }}" style="{{ sortLatestStyle }}" style-hover="background:#fff;">최신순</div>
+                    <div onClick="{{ sortViews }}" style="{{ sortViewsStyle }}" style-hover="background:#fff;">조회순</div>
+                    <div onClick="{{ sortLikes }}" style="{{ sortLikesStyle }}" style-hover="background:#fff;">좋아요순</div>
+                  </div>
+                  <div onClick="{{ closeGallery }}" style="width:34px; height:34px; border-radius:10px; border:1px solid #E4DFF0; display:grid; place-items:center; font-size:16px; color:#3A3350; cursor:pointer;" style-hover="background:#F4F1FE; border-color:#5B2BD9;">✕</div>
+                </div>
+              </div>
+
+              <div style="padding:18px 22px 24px 22px; display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px;">
+                <sc-for list="{{ promos }}" as="p" hint-placeholder-count="6">
+                  <div onClick="{{ p.select }}" style="{{ p.tileStyle }}">
+                    <div style="position:relative;">
+                      <image-slot id="{{ p.thumbId }}" src="{{ p.photo }}" style="width:100%; height:172px;" shape="rect" placeholder="이미지 드롭"></image-slot>
+                      <div style="{{ p.badgeStyle }}">{{ p.badge }}</div>
+                    </div>
+                    <div style="padding:11px 12px 13px 12px;">
+                      <div style="font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:0.08em; color:#5B2BD9;">{{ p.kind }}</div>
+                      <div style="font-size:13.5px; font-weight:700; line-height:1.45; margin-top:5px;">{{ p.title }}</div>
+                      <div style="display:flex; align-items:center; gap:12px; margin-top:8px; font-size:11.5px; color:#4A4458; font-family:'JetBrains Mono',monospace;">
+                        <span>조회 {{ p.views }}</span>
+                        <span>♥ {{ p.likes }}</span>
+                      </div>
+                      <div style="font-size:11px; color:#6B6480; margin-top:5px; font-family:'JetBrains Mono',monospace;">{{ p.date }}</div>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <div style="background:#fff; border:1px solid #E7E1F4; border-radius:18px; padding:30px 28px 16px 28px; min-width:0; min-height:700px;">
+          <div style="font-size:19px; font-weight:800; letter-spacing:-0.02em; margin-bottom:16px;">성과 요약</div>
+
+          <div style="font-size:13px; color:#6B6480;">현재 구독자 수</div>
+          <div style="display:flex; align-items:baseline; gap:9px;">
+            <div style="font-family:'JetBrains Mono',monospace; font-size:38px; font-weight:700; color:#5B2BD9; line-height:1.25;">1,284</div>
+            <div style="font-size:12px; font-weight:700; color:#1F7A5A; background:#E6F4EE; border-radius:6px; padding:3px 8px;">+62</div>
+          </div>
+          <div style="font-size:11.5px; color:#6B6480; margin-top:4px; font-family:'JetBrains Mono',monospace;">4개 채널 합계 · {{ rangeLabel }} 증감</div>
+
+          <div style="height:1px; background:#F0ECF9; margin:18px 0 14px 0;"></div>
+
+          <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:6px;">
+            <div style="font-size:14.5px; font-weight:700;">요약</div>
+            <div style="font-size:12px; color:#655E7A;">{{ rangeLabel }}</div>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:7px 0;">
+            <div style="font-size:13.5px; color:#4A4458;">조회수</div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-family:'JetBrains Mono',monospace; font-size:14.5px; font-weight:700;">42,318</span>
+              <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#1F7A5A; background:#E6F4EE; border-radius:5px; padding:2px 7px;">+18.4%</span>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:7px 0;">
+            <div style="font-size:13.5px; color:#4A4458;">좋아요</div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-family:'JetBrains Mono',monospace; font-size:14.5px; font-weight:700;">3,902</span>
+              <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#1F7A5A; background:#E6F4EE; border-radius:5px; padding:2px 7px;">+12.1%</span>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:7px 0;">
+            <div style="font-size:13.5px; color:#4A4458;">저장 · 공유</div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-family:'JetBrains Mono',monospace; font-size:14.5px; font-weight:700;">861</span>
+              <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#8A5A00; background:#FBF0DC; border-radius:5px; padding:2px 7px;">-3.5%</span>
+            </div>
+          </div>
+
+          <div style="height:1px; background:#F0ECF9; margin:14px 0;"></div>
+
+          <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px;">
+            <div style="font-size:14.5px; font-weight:700;">채널별 조회수</div>
+            <div style="font-size:12px; color:#655E7A;">{{ rangeLabel }}</div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:9px;">
+            <sc-for list="{{ chanSummary }}" as="c" hint-placeholder-count="4">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span style="{{ c.codeStyle }}">
+                  <sc-if value="{{ c.isIg }}" hint-placeholder-val="{{ false }}">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5.4"></rect><circle cx="12" cy="12" r="4.1"></circle><circle cx="17.3" cy="6.7" r="1.15" fill="#fff" stroke="none"></circle></svg>
+                  </sc-if>
+                  <sc-if value="{{ c.isYt }}" hint-placeholder-val="{{ false }}">
+                    <svg width="17" height="17" viewBox="0 0 24 24"><rect x="1.6" y="5.2" width="20.8" height="13.6" rx="4.2" fill="#fff"></rect><path d="M10 9.1 L15.6 12 L10 14.9 Z" fill="#FF0000"></path></svg>
+                  </sc-if>
+                  <sc-if value="{{ c.isFb }}" hint-placeholder-val="{{ false }}">
+                    <svg width="17" height="17" viewBox="0 0 24 24"><path d="M13.6 21.9V14.2h2.9l.5-3.4h-3.4V8.7c0-1 .3-1.7 1.7-1.7h1.8V3.9c-.3 0-1.4-.1-2.7-.1-2.7 0-4.5 1.6-4.5 4.6v2.4H6.9v3.4h3v7.7Z" fill="#fff"></path></svg>
+                  </sc-if>
+                  <sc-if value="{{ c.isX }}" hint-placeholder-val="{{ false }}">
+                    <svg width="13" height="13" viewBox="0 0 24 24"><path d="M18.2 2.5h3.5l-7.7 8.8 9 11.9h-7l-5.5-7.2-6.3 7.2H.7l8.2-9.4L.2 2.5h7.2l5.1 6.8ZM17 21.1h1.9L6.1 4.5H4.1Z" fill="#fff"></path></svg>
+                  </sc-if>
+                  <sc-if value="{{ c.isText }}" hint-placeholder-val="{{ true }}">
+                    <span>{{ c.code }}</span>
+                  </sc-if>
+                </span>
+                <span style="flex:0 0 74px; font-size:12.5px; color:#4A4458; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ c.name }}</span>
+                <div style="flex:1; min-width:0; height:7px; border-radius:4px; background:#F1EEF8; overflow:hidden;">
+                  <div style="{{ c.barStyle }}"></div>
+                </div>
+                <span style="flex:0 0 auto; font-family:'JetBrains Mono',monospace; font-size:12.5px; font-weight:700;">{{ c.views }}</span>
+                <span style="{{ c.deltaStyle }}">{{ c.delta }}</span>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="height:1px; background:#F0ECF9; margin:14px 0;"></div>
+
+          <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px;">
+            <div style="font-size:14.5px; font-weight:700;">인기 콘텐츠</div>
+            <div style="font-size:12px; color:#655E7A;">{{ rangeLabel }} · 조회수</div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:2px;">
+            <sc-for list="{{ topContents }}" as="t" hint-placeholder-count="5">
+              <div style="{{ t.rowStyle }}">
+                <div style="width:20px; font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700; color:#5B2BD9;">{{ t.rank }}</div>
+                <div style="{{ t.moveStyle }}">{{ t.move }}</div>
+                <div style="flex:1; min-width:0; display:flex; align-items:center; gap:7px;">
+                  <span style="font-size:13px; font-weight:600; line-height:1.45;">{{ t.title }}</span>
+                  <span style="{{ t.badgeStyle }}">NEW!</span>
+                </div>
+                <div style="font-family:'JetBrains Mono',monospace; font-size:12.5px; font-weight:700;">{{ t.views }}</div>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="height:1px; background:#F0ECF9; margin:16px 0 12px 0;"></div>
+          <div onClick="{{ goPerf }}" style="text-align:right; font-size:13px; font-weight:700; color:#5B2BD9; cursor:pointer;">성과 → 자세히 보기</div>
+        </div>
+
+      </div>
+
+    </sc-if>
+
+    <sc-if value="{{ isPerf }}" hint-placeholder-val="{{ false }}">
+      <div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px;">
+          <div style="background:#fff; border:1px solid #ECE8F6; border-radius:16px; padding:20px 22px; min-width:0;">
+            <div style="font-size:12.5px; color:#6B6480;">총 조회수</div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:36px; font-weight:700; color:#241C3B; margin-top:8px; letter-spacing:-0.02em;">386,204</div>
+          </div>
+          <div style="background:#fff; border:1px solid #ECE8F6; border-radius:16px; padding:20px 22px; min-width:0;">
+            <div style="font-size:12.5px; color:#6B6480;">총 좋아요</div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:36px; font-weight:700; color:#241C3B; margin-top:8px; letter-spacing:-0.02em;">27,915</div>
+          </div>
+          <div style="background:#fff; border:1px solid #ECE8F6; border-radius:16px; padding:20px 22px; min-width:0;">
+            <div style="font-size:12.5px; color:#6B6480;">총 구독자</div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:36px; font-weight:700; color:#241C3B; margin-top:8px; letter-spacing:-0.02em;">1,284</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <div style="background:#fff; border:1px solid #ECE8F6; border-radius:16px; padding:20px 22px; min-width:0;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+              <div style="font-size:17px; font-weight:800; letter-spacing:-0.02em; color:#241C3B;">날짜별 채널 추이</div>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:2px; border:1px solid #EDE9F6; background:#fff; padding:4px; border-radius:999px;">
+                  <div onClick="{{ setViews }}" style="{{ metricViewsStyle }}">조회수</div>
+                  <div onClick="{{ setLikes }}" style="{{ metricLikesStyle }}">좋아요</div>
+                  <div onClick="{{ setSubs }}" style="{{ metricSubsStyle }}">구독자</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:2px; border:1px solid #EDE9F6; background:#fff; padding:4px; border-radius:999px;">
+                  <div onClick="{{ setDaily }}" style="{{ modeDailyStyle }}">일별</div>
+                  <div onClick="{{ setCumul }}" style="{{ modeCumulStyle }}">누적</div>
+                </div>
+                <div onClick="{{ toggleOverlay }}" style="{{ overlayStyle }}" style-hover="border-color:#5B2BD9;">
+                  <span style="{{ overlayKnobStyle }}"><span style="{{ overlayDotStyle }}"></span></span>
+                  채널 겹쳐보기
+                </div>
+              </div>
+            </div>
+            <div style="display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:10px;">
+              <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                <div>
+                  <div style="display:flex; align-items:baseline; gap:10px;">
+                    <div style="font-family:'JetBrains Mono',monospace; font-size:44px; font-weight:700; color:#241C3B; line-height:1.05; letter-spacing:-0.02em;">{{ headValue }}</div>
+                    <div style="{{ headDeltaStyle }}">{{ compareLabel }} {{ headDelta }}</div>
+                  </div>
+                  <div style="font-size:12.5px; color:#6B6480; margin-top:6px;">{{ headSub }}</div>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; min-height:288px;">
+              <sc-if value="{{ isBarMode }}" hint-placeholder-val="{{ true }}">
+              <div style="height:380px; display:flex; gap:10px;">
+                <div style="flex:0 0 46px; width:46px; position:relative;">
+                  <sc-for list="{{ chartGrid }}" as="g" hint-placeholder-count="5">
+                    <div style="{{ g.labelStyle }}">{{ g.label }}</div>
+                  </sc-for>
+                </div>
+                <div onMouseLeave="{{ onChartLeave }}" onMouseMove="{{ onChartMove }}" style="{{ plotStyle }}">
+                  <sc-if value="{{ hasHover }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ tipStyle }}">
+                      <div style="font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#C9BEF2; margin-bottom:6px;">{{ tipDate }}</div>
+                      <sc-for list="{{ tipRows }}" as="r" hint-placeholder-count="4">
+                        <div style="display:flex; align-items:center; gap:7px; padding:2px 0; font-size:11.5px; white-space:nowrap;">
+                          <span style="{{ r.dot }}"></span>
+                          <span style="flex:1;">{{ r.name }}</span>
+                          <b style="font-family:'JetBrains Mono',monospace;">{{ r.value }}</b>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ hasHover }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ hoverBandStyle }}"></div>
+                  </sc-if>
+                  <sc-for list="{{ chartGrid }}" as="g" hint-placeholder-count="5">
+                    <div style="{{ g.lineStyle }}"></div>
+                  </sc-for>
+                  <sc-for list="{{ chartBars }}" as="b" hint-placeholder-count="14">
+                    <div style="{{ b.colStyle }}">
+                      <div style="{{ b.s0 }}"></div>
+                      <div style="{{ b.s1 }}"></div>
+                      <div style="{{ b.s2 }}"></div>
+                      <div style="{{ b.s3 }}"></div>
+                    </div>
+                  </sc-for>
+                  <sc-if value="{{ hasHover }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ crosshairStyle }}"></div>
+                  </sc-if>
+                  <sc-for list="{{ axisMajor }}" as="t" hint-placeholder-count="1">
+                    <div style="{{ t.markStyle }}"></div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="position:relative; height:42px; margin-left:56px;">
+                <sc-for list="{{ axisLabels }}" as="t" hint-placeholder-count="8">
+                  <div style="{{ t.style }}">{{ t.label }}</div>
+                </sc-for>
+                <sc-for list="{{ axisMajor }}" as="t" hint-placeholder-count="1">
+                  <div style="{{ t.style }}">{{ t.label }}</div>
+                </sc-for>
+              </div>
+              </sc-if>
+              <sc-if value="{{ isLineMode }}" hint-placeholder-val="{{ false }}">
+              <div style="height:380px; display:flex; gap:10px;">
+                <div style="flex:0 0 46px; width:46px; position:relative;">
+                  <sc-for list="{{ chartGrid }}" as="g" hint-placeholder-count="5">
+                    <div style="{{ g.labelStyle }}">{{ g.label }}</div>
+                  </sc-for>
+                </div>
+                <div onMouseLeave="{{ onChartLeave }}" onMouseMove="{{ onChartMove }}" style="{{ plotStyle }}">
+                  <sc-if value="{{ hasHover }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ tipStyle }}">
+                      <div style="font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#C9BEF2; margin-bottom:6px;">{{ tipDate }}</div>
+                      <sc-for list="{{ tipRows }}" as="r" hint-placeholder-count="4">
+                        <div style="display:flex; align-items:center; gap:7px; padding:2px 0; font-size:11.5px; white-space:nowrap;">
+                          <span style="{{ r.dot }}"></span>
+                          <span style="flex:1;">{{ r.name }}</span>
+                          <b style="font-family:'JetBrains Mono',monospace;">{{ r.value }}</b>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ hasHover }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ crosshairStyle }}"></div>
+                  </sc-if>
+                  <sc-for list="{{ axisMajor }}" as="t" hint-placeholder-count="1">
+                    <div style="{{ t.markStyle }}"></div>
+                  </sc-for>
+                  <svg width="100%" height="100%" viewBox="0 0 1000 240" preserveAspectRatio="none" style="display:block; overflow:visible;">
+                    <sc-for list="{{ chartGrid }}" as="g" hint-placeholder-count="5">
+                      <line x1="0" y1="{{ g.y }}" x2="1000" y2="{{ g.y }}" stroke="#F0ECF9" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+                    </sc-for>
+                    <sc-for list="{{ chartLines }}" as="l" hint-placeholder-count="4">
+                      <polyline points="{{ l.points }}" fill="none" stroke="{{ l.color }}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></polyline>
+                    </sc-for>
+                  </svg>
+                  <sc-for list="{{ chartLines }}" as="l" hint-placeholder-count="4">
+                    <div style="{{ l.dotStyle }}"></div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="display:flex; gap:10px; margin-top:8px;">
+                <div style="flex:0 0 46px; width:46px; position:relative;">
+                  <div style="position:absolute; right:0; top:0; font-family:'JetBrains Mono',monospace; font-size:9.5px; color:#8A83A0; white-space:nowrap;">{{ miniLabel }}</div>
+                </div>
+                <div onMouseLeave="{{ onChartLeave }}" onMouseMove="{{ onChartMove }}" style="flex:1; min-width:0; position:relative; height:62px; border-bottom:1px solid #EDE9F6; overflow:hidden;">
+                  <sc-for list="{{ miniBars }}" as="b" hint-placeholder-count="14">
+                    <div style="{{ b.style }}"></div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="position:relative; height:42px; margin-left:56px;">
+                <sc-for list="{{ axisLabels }}" as="t" hint-placeholder-count="8">
+                  <div style="{{ t.style }}">{{ t.label }}</div>
+                </sc-for>
+                <sc-for list="{{ axisMajor }}" as="t" hint-placeholder-count="1">
+                  <div style="{{ t.style }}">{{ t.label }}</div>
+                </sc-for>
+              </div>
+              </sc-if>
+
+              <div style="display:flex; align-items:stretch; gap:10px; margin-top:18px; padding-top:18px; border-top:1px solid #F3F0FA; flex-wrap:wrap;">
+                <div onClick="{{ pickTotal }}" style="{{ totalCardStyle }}" style-hover="border-color:#C7B8F0;">
+                  <div style="font-size:11.5px; color:#655E7A; white-space:nowrap;">{{ totalCardLabel }}</div>
+                  <div style="font-family:'JetBrains Mono',monospace; font-size:19px; font-weight:700; color:#5B2BD9; margin-top:6px;">{{ totalValue }}</div>
+                </div>
+                <sc-for list="{{ miniCards }}" as="m" hint-placeholder-count="4">
+                  <div onClick="{{ m.pick }}" style="{{ m.cardStyle }}" style-hover="border-color:#C7B8F0;">
+                    <div style="display:flex; align-items:center; gap:9px;">
+                      <span style="{{ m.dot }}">
+                    <sc-if value="{{ m.isIg }}" hint-placeholder-val="{{ false }}">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5.4"></rect><circle cx="12" cy="12" r="4.1"></circle><circle cx="17.3" cy="6.7" r="1.15" fill="#fff" stroke="none"></circle></svg>
+                    </sc-if>
+                    <sc-if value="{{ m.isYt }}" hint-placeholder-val="{{ false }}">
+                      <svg width="16" height="16" viewBox="0 0 24 24"><rect x="1.6" y="5.2" width="20.8" height="13.6" rx="4.2" fill="#fff"></rect><path d="M10 9.1 L15.6 12 L10 14.9 Z" fill="#FF0000"></path></svg>
+                    </sc-if>
+                    <sc-if value="{{ m.isFb }}" hint-placeholder-val="{{ false }}">
+                      <svg width="16" height="16" viewBox="0 0 24 24"><path d="M13.6 21.9V14.2h2.9l.5-3.4h-3.4V8.7c0-1 .3-1.7 1.7-1.7h1.8V3.9c-.3 0-1.4-.1-2.7-.1-2.7 0-4.5 1.6-4.5 4.6v2.4H6.9v3.4h3v7.7Z" fill="#fff"></path></svg>
+                    </sc-if>
+                    <sc-if value="{{ m.isX }}" hint-placeholder-val="{{ false }}">
+                      <svg width="12" height="12" viewBox="0 0 24 24"><path d="M18.2 2.5h3.5l-7.7 8.8 9 11.9h-7l-5.5-7.2-6.3 7.2H.7l8.2-9.4L.2 2.5h7.2l5.1 6.8ZM17 21.1h1.9L6.1 4.5H4.1Z" fill="#fff"></path></svg>
+                    </sc-if>
+                    <sc-if value="{{ m.isText }}" hint-placeholder-val="{{ true }}">
+                      <span>{{ m.code }}</span>
+                    </sc-if>
+                  </span>
+                      <span style="font-size:12px; color:#4A4458; white-space:nowrap;">{{ m.name }}</span>
+                    </div>
+                    <div style="display:flex; align-items:baseline; gap:8px; margin-top:7px;">
+                      <b style="font-family:'JetBrains Mono',monospace; font-size:17px; color:#241C3B;">{{ m.value }}</b>
+                      <span style="{{ m.deltaStyle }}">{{ m.delta }}</span>
+                    </div>
+                    <svg width="100%" height="36" viewBox="0 0 100 36" preserveAspectRatio="none" style="display:block; margin-top:8px;">
+                      <polyline points="{{ m.points }}" fill="none" stroke="{{ m.color }}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></polyline>
+                    </svg>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div style="background:#fff; border:1px solid #ECE8F6; border-radius:16px; padding:20px 22px; margin-top:12px;">
+          <div style="display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+            <div style="display:flex; align-items:baseline; gap:9px;">
+              <div style="font-size:16.5px; font-weight:800; letter-spacing:-0.02em; white-space:nowrap;">배포한 글 성과</div>
+              <div style="font-size:12.5px; color:#6B6480;">6건</div>
+            </div>
+            <div onClick="{{ openPostGallery }}" style="font-size:12.5px; font-weight:700; color:#5B2BD9; cursor:pointer;">전체 보기 →</div>
+          </div>
+          <div>
+            <div style="position:relative;">
+              <div style="display:grid; grid-template-columns:minmax(0,2.4fr) repeat(4,minmax(60px,0.8fr)); gap:12px; padding:0 4px 10px 4px; border-bottom:1px solid #F0ECF9; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.1em; color:#6B6480;">
+                <div>홍보물</div><div>채널</div><div>조회수</div><div>좋아요</div><div>배포일</div>
+              </div>
+              <sc-for list="{{ postRows }}" as="row" hint-placeholder-count="6">
+                <div style="display:grid; grid-template-columns:minmax(0,2.4fr) repeat(4,minmax(60px,0.8fr)); gap:12px; align-items:center; padding:13px 4px; border-bottom:1px solid #F7F5FC;">
+                  <div onClick="{{ row.open }}" style="display:flex; align-items:center; gap:12px; min-width:0; cursor:pointer;" style-hover="opacity:0.72;">
+                    <image-slot id="{{ row.slotId }}" src="{{ row.photo }}" style="width:56px; height:40px; flex:0 0 56px;" shape="rounded" radius="8" placeholder="썸네일"></image-slot>
+                    <div style="min-width:0;">
+                      <div style="min-width:0; font-size:13px; font-weight:600; line-height:1.45; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ row.title }}</div>
+                      <div style="margin-top:5px;"><span style="{{ row.kindStyle }}">{{ row.kindCode }}</span></div>
+                    </div>
+                  </div>
+                  <div><a href="{{ row.chUrl }}" target="_blank" rel="noopener noreferrer" style="{{ row.chStyle }}" title="{{ row.chTitle }}" style-hover="transform:scale(1.12); box-shadow:0 4px 10px rgba(26,20,37,0.22);">
+                    <sc-if value="{{ row.isIg }}" hint-placeholder-val="{{ false }}">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5.4"></rect><circle cx="12" cy="12" r="4.1"></circle><circle cx="17.3" cy="6.7" r="1.15" fill="#fff" stroke="none"></circle></svg>
+                    </sc-if>
+                    <sc-if value="{{ row.isYt }}" hint-placeholder-val="{{ false }}">
+                      <svg width="16" height="16" viewBox="0 0 24 24"><rect x="1.6" y="5.2" width="20.8" height="13.6" rx="4.2" fill="#fff"></rect><path d="M10 9.1 L15.6 12 L10 14.9 Z" fill="#FF0000"></path></svg>
+                    </sc-if>
+                    <sc-if value="{{ row.isFb }}" hint-placeholder-val="{{ false }}">
+                      <svg width="16" height="16" viewBox="0 0 24 24"><path d="M13.6 21.9V14.2h2.9l.5-3.4h-3.4V8.7c0-1 .3-1.7 1.7-1.7h1.8V3.9c-.3 0-1.4-.1-2.7-.1-2.7 0-4.5 1.6-4.5 4.6v2.4H6.9v3.4h3v7.7Z" fill="#fff"></path></svg>
+                    </sc-if>
+                    <sc-if value="{{ row.isX }}" hint-placeholder-val="{{ false }}">
+                      <svg width="12" height="12" viewBox="0 0 24 24"><path d="M18.2 2.5h3.5l-7.7 8.8 9 11.9h-7l-5.5-7.2-6.3 7.2H.7l8.2-9.4L.2 2.5h7.2l5.1 6.8ZM17 21.1h1.9L6.1 4.5H4.1Z" fill="#fff"></path></svg>
+                    </sc-if>
+                    <sc-if value="{{ row.isText }}" hint-placeholder-val="{{ true }}">
+                      <span>{{ row.chCode }}</span>
+                    </sc-if>
+                  </a></div>
+                  <div style="font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:700;">{{ row.views }}</div>
+                  <div style="font-family:'JetBrains Mono',monospace; font-size:13px; color:#3A3350;">{{ row.likes }}</div>
+                  <div style="font-family:'JetBrains Mono',monospace; font-size:11.5px; color:#6B6480;">{{ row.date }}</div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ detailOpen }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ closeDetail }}" style="position:fixed; inset:0; z-index:80; background:rgba(26,20,37,0.52); display:flex; align-items:center; justify-content:center; padding:28px;">
+        <div onClick="{{ stopClick }}" style="width:100%; max-width:940px; max-height:88vh; overflow:auto; background:#fff; border-radius:18px; box-shadow:0 24px 60px rgba(26,20,37,0.3);">
+          <div style="padding:24px 26px 0 26px; display:flex; align-items:flex-start; justify-content:space-between; gap:16px;">
+            <div style="min-width:0;">
+              <div style="font-size:24px; font-weight:800; letter-spacing:-0.025em; line-height:1.3;">{{ dTitle }}</div>
+              <div style="margin-top:8px; font-size:12px; color:#6B6480; font-family:'JetBrains Mono',monospace;">{{ dMeta }}</div>
+            </div>
+            <div onClick="{{ closeDetail }}" style="width:34px; height:34px; flex:0 0 34px; border-radius:999px; border:1px solid #E4DFF0; display:grid; place-items:center; font-size:15px; color:#4A4458; cursor:pointer;" style-hover="border-color:#5B2BD9; color:#5B2BD9;">✕</div>
+          </div>
+
+          <div style="padding:16px 26px 0 26px; display:flex; gap:8px; flex-wrap:wrap;">
+            <sc-for list="{{ dChannels }}" as="c" hint-placeholder-count="3">
+              <a href="{{ c.url }}" target="_blank" rel="noopener noreferrer" style="{{ c.style }}" title="{{ c.title }}" style-hover="border-color:#5B2BD9;">
+                <span style="{{ c.iconStyle }}">
+                  <sc-if value="{{ c.isIg }}" hint-placeholder-val="{{ false }}">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5.4"></rect><circle cx="12" cy="12" r="4.1"></circle><circle cx="17.3" cy="6.7" r="1.15" fill="#fff" stroke="none"></circle></svg>
+                  </sc-if>
+                  <sc-if value="{{ c.isYt }}" hint-placeholder-val="{{ false }}">
+                    <svg width="15" height="15" viewBox="0 0 24 24"><rect x="1.6" y="5.2" width="20.8" height="13.6" rx="4.2" fill="#fff"></rect><path d="M10 9.1 L15.6 12 L10 14.9 Z" fill="#FF0000"></path></svg>
+                  </sc-if>
+                  <sc-if value="{{ c.isFb }}" hint-placeholder-val="{{ false }}">
+                    <svg width="15" height="15" viewBox="0 0 24 24"><path d="M13.6 21.9V14.2h2.9l.5-3.4h-3.4V8.7c0-1 .3-1.7 1.7-1.7h1.8V3.9c-.3 0-1.4-.1-2.7-.1-2.7 0-4.5 1.6-4.5 4.6v2.4H6.9v3.4h3v7.7Z" fill="#fff"></path></svg>
+                  </sc-if>
+                  <sc-if value="{{ c.isX }}" hint-placeholder-val="{{ false }}">
+                    <svg width="11" height="11" viewBox="0 0 24 24"><path d="M18.2 2.5h3.5l-7.7 8.8 9 11.9h-7l-5.5-7.2-6.3 7.2H.7l8.2-9.4L.2 2.5h7.2l5.1 6.8ZM17 21.1h1.9L6.1 4.5H4.1Z" fill="#fff"></path></svg>
+                  </sc-if>
+                  <sc-if value="{{ c.isText }}" hint-placeholder-val="{{ true }}">
+                    <span>{{ c.code }}</span>
+                  </sc-if>
+                </span>
+                <span>{{ c.name }}</span>
+              </a>
+            </sc-for>
+          </div>
+
+          <div style="padding:16px 26px 0 26px; display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px;">
+            <div style="border:1px solid #ECE8F6; border-radius:12px; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+              <span style="font-size:12.5px; color:#6B6480;">조회수</span>
+              <span style="font-family:'JetBrains Mono',monospace; font-size:22px; font-weight:700;">{{ dViews }}</span>
+            </div>
+            <div style="border:1px solid #ECE8F6; border-radius:12px; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+              <span style="font-size:12.5px; color:#6B6480;">좋아요</span>
+              <span style="font-family:'JetBrains Mono',monospace; font-size:22px; font-weight:700;">{{ dLikes }}</span>
+            </div>
+          </div>
+
+          <div style="padding:18px 26px 0 26px; display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; align-items:start;">
+            <image-slot id="{{ dSlotId }}" src="{{ dPhoto }}" style="width:100%; height:520px;" shape="rounded" radius="12" fit="contain" placeholder="홍보물 대표 이미지"></image-slot>
+            <div style="border:1px solid #ECE8F6; border-radius:12px; padding:16px 18px; min-width:0;">
+              <div style="font-size:11.5px; color:#6B6480; font-family:'JetBrains Mono',monospace; margin-bottom:10px;">본문</div>
+              <div style="font-size:13px; color:#3A3350; line-height:1.85; text-wrap:pretty;">{{ dBody }}</div>
+              <div style="margin-top:16px; font-size:13px; color:#5B2BD9; line-height:1.7;">{{ dTags }}</div>
+            </div>
+          </div>
+
+          <div style="padding:18px 26px 0 26px;">
+            <div style="border:1px solid #ECE8F6; border-radius:12px; padding:16px 18px;">
+              <div style="display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+                <div style="font-size:13.5px; font-weight:700;">배포 후 조회수 추이</div>
+                <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#6B6480;">{{ dSparkNote }}</div>
+              </div>
+              <div onMouseMove="{{ dSparkMove }}" onMouseLeave="{{ dSparkLeave }}" style="position:relative; height:96px; cursor:crosshair;">
+                <svg viewBox="0 0 300 96" preserveAspectRatio="none" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none;">
+                  <line x1="0" y1="8" x2="300" y2="8" stroke="#F4F1FA" stroke-width="1"></line>
+                  <line x1="0" y1="48" x2="300" y2="48" stroke="#F4F1FA" stroke-width="1"></line>
+                  <line x1="0" y1="88" x2="300" y2="88" stroke="#EDE9F6" stroke-width="1"></line>
+                  <polygon points="{{ dSparkArea }}" fill="#F1ECFD"></polygon>
+                  <polyline points="{{ dSparkLine }}" fill="none" stroke="#5B2BD9" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></polyline>
+                </svg>
+                <div style="{{ dSparkPeakStyle }}"></div>
+                <div style="{{ dHoverLineStyle }}"></div>
+                <div style="{{ dHoverDotStyle }}"></div>
+                <div style="{{ dHoverTipStyle }}">
+                  <div style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#C9BEE8; margin-bottom:3px;">{{ dHoverDay }}</div>
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    <span style="font-size:11.5px; color:#EFE9FF;">조회수</span>
+                    <span style="font-family:'JetBrains Mono',monospace; font-size:12.5px; font-weight:700; color:#fff; margin-left:auto;">{{ dHoverVal }}</span>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-top:8px; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#6B6480;">
+                <span>{{ dSparkStart }}</span>
+                <span>최고 {{ dSparkPeak }}</span>
+                <span>{{ dSparkEnd }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="padding:18px 26px 22px 26px; text-align:center; font-family:'JetBrains Mono',monospace; font-size:11.5px; color:#6B6480;">ESC를 누르거나 바깥 영역을 눌러 닫을 수 있습니다.</div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ postGalleryOpen }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ closePostGallery }}" style="position:fixed; inset:0; z-index:65; background:rgba(26,20,37,0.52); display:flex; align-items:center; justify-content:center; padding:16px;">
+        <div onClick="{{ stopClick }}" style="width:100%; max-width:1440px; max-height:94vh; overflow:auto; background:#fff; border-radius:18px; box-shadow:0 24px 60px rgba(26,20,37,0.3);">
+          <div style="position:sticky; top:0; z-index:2; background:#fff; border-bottom:1px solid #F0ECF9; padding:18px 22px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:baseline; gap:9px;">
+              <div style="font-size:20px; font-weight:800; letter-spacing:-0.02em;">배포한 글 전체</div>
+              <div style="font-size:12.5px; color:#6B6480;">{{ galleryNote }}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <div style="position:relative;">
+                <div onClick="{{ toggleFilterMenu }}" style="{{ filterBtnStyle }}" style-hover="border-color:#5B2BD9;">
+                  <svg width="13" height="13" viewBox="0 0 13 13" style="flex:0 0 13px;"><line x1="1" y1="3" x2="12" y2="3" stroke="currentColor" stroke-width="1.5"></line><line x1="3" y1="6.5" x2="10" y2="6.5" stroke="currentColor" stroke-width="1.5"></line><line x1="5" y1="10" x2="8" y2="10" stroke="currentColor" stroke-width="1.5"></line></svg>
+                  <span>{{ filterLabel }}</span>
+                  <span style="font-size:10px; opacity:0.7;">⌄</span>
+                </div>
+                <sc-if value="{{ filterMenuOpen }}" hint-placeholder-val="{{ false }}">
+                  <div style="position:absolute; z-index:5; top:calc(100% + 8px); left:0; min-width:184px; background:#fff; border:1px solid #E7E1F4; border-radius:12px; box-shadow:0 14px 34px rgba(26,20,37,0.16); padding:6px;">
+                    <div style="padding:7px 11px 5px 11px; font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:0.12em; color:#8A83A0;">채널</div>
+                    <sc-for list="{{ galleryTabs }}" as="t" hint-placeholder-count="5">
+                      <div onClick="{{ t.onClick }}" style="{{ t.menuStyle }}" style-hover="background:#F4F1FE;">
+                        <span>{{ t.label }}</span>
+                        <span style="{{ t.countStyle }}">{{ t.count }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-if>
+              </div>
+              <div style="position:relative;">
+                <div onClick="{{ toggleSortMenu }}" style="{{ sortBtnStyle }}" style-hover="border-color:#5B2BD9;">
+                  <span>{{ sortLabel }}</span>
+                  <span style="font-size:10px; opacity:0.7;">⌄</span>
+                </div>
+                <sc-if value="{{ sortMenuOpen }}" hint-placeholder-val="{{ false }}">
+                  <div style="position:absolute; z-index:5; top:calc(100% + 8px); right:0; min-width:150px; background:#fff; border:1px solid #E7E1F4; border-radius:12px; box-shadow:0 14px 34px rgba(26,20,37,0.16); padding:6px;">
+                    <sc-for list="{{ sortOptions }}" as="s" hint-placeholder-count="3">
+                      <div onClick="{{ s.onClick }}" style="{{ s.style }}" style-hover="background:#F4F1FE;">{{ s.label }}</div>
+                    </sc-for>
+                  </div>
+                </sc-if>
+              </div>
+              <div style="display:flex; align-items:center; gap:7px; padding:7px 12px; border:1px solid #E4DFF0; border-radius:999px; background:#fff;" style-hover="border-color:#5B2BD9;">
+                <svg width="13" height="13" viewBox="0 0 13 13" style="flex:0 0 13px;"><circle cx="5.4" cy="5.4" r="4.1" fill="none" stroke="#6B6480" stroke-width="1.5"></circle><line x1="8.5" y1="8.5" x2="12" y2="12" stroke="#6B6480" stroke-width="1.5"></line></svg>
+                <input type="text" value="{{ searchValue }}" onChange="{{ onSearch }}" placeholder="제목 · 내용 검색" style="border:0; outline:none; width:150px; font-family:Pretendard,sans-serif; font-size:12.5px; color:#1A1425; background:transparent;" />
+                <div onClick="{{ clearSearch }}" style="{{ clearSearchStyle }}">✕</div>
+              </div>
+              <div onClick="{{ closePostGallery }}" style="width:32px; height:32px; flex:0 0 32px; border-radius:999px; border:1px solid #E4DFF0; display:grid; place-items:center; font-size:14px; color:#4A4458; cursor:pointer;" style-hover="border-color:#5B2BD9; color:#5B2BD9;">✕</div>
+            </div>
+          </div>
+
+          <div style="padding:18px 22px 8px 22px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:5px; background:#EDE9F6; border:1px solid #E7E1F4; border-radius:12px; overflow:hidden; padding:4px;">
+              <sc-for list="{{ galleryTiles }}" as="g" hint-placeholder-count="6">
+                <div onClick="{{ g.open }}" style="position:relative; aspect-ratio:3/4; background:#fff; overflow:hidden; cursor:pointer;" style-hover="opacity:0.93;">
+                  <image-slot id="{{ g.tileId }}" src="{{ g.photo }}" style="width:100%; height:100%;" shape="rect" fit="contain" placeholder="사진"></image-slot>
+                  <div style="position:absolute; top:8px; right:8px; display:flex; align-items:center; gap:5px; pointer-events:none;">
+                    <span style="{{ g.chBadge }}">
+                      <sc-if value="{{ g.isIg }}" hint-placeholder-val="{{ false }}">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5.4"></rect><circle cx="12" cy="12" r="4.1"></circle><circle cx="17.3" cy="6.7" r="1.15" fill="#fff" stroke="none"></circle></svg>
+                      </sc-if>
+                      <sc-if value="{{ g.isYt }}" hint-placeholder-val="{{ false }}">
+                        <svg width="15" height="15" viewBox="0 0 24 24"><rect x="1.6" y="5.2" width="20.8" height="13.6" rx="4.2" fill="#fff"></rect><path d="M10 9.1 L15.6 12 L10 14.9 Z" fill="#FF0000"></path></svg>
+                      </sc-if>
+                      <sc-if value="{{ g.isFb }}" hint-placeholder-val="{{ false }}">
+                        <svg width="15" height="15" viewBox="0 0 24 24"><path d="M13.6 21.9V14.2h2.9l.5-3.4h-3.4V8.7c0-1 .3-1.7 1.7-1.7h1.8V3.9c-.3 0-1.4-.1-2.7-.1-2.7 0-4.5 1.6-4.5 4.6v2.4H6.9v3.4h3v7.7Z" fill="#fff"></path></svg>
+                      </sc-if>
+                      <sc-if value="{{ g.isX }}" hint-placeholder-val="{{ false }}">
+                        <svg width="11" height="11" viewBox="0 0 24 24"><path d="M18.2 2.5h3.5l-7.7 8.8 9 11.9h-7l-5.5-7.2-6.3 7.2H.7l8.2-9.4L.2 2.5h7.2l5.1 6.8ZM17 21.1h1.9L6.1 4.5H4.1Z" fill="#fff"></path></svg>
+                      </sc-if>
+                      <sc-if value="{{ g.isText }}" hint-placeholder-val="{{ true }}">
+                        <span>{{ g.chCode }}</span>
+                      </sc-if>
+                    </span>
+                    <span style="{{ g.kindBadge }}">{{ g.kindCode }}</span>
+                  </div>
+                  <div style="position:absolute; left:0; right:0; bottom:0; padding:30px 10px 9px 10px; background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0.74) 60%); pointer-events:none;">
+                    <div style="font-size:12px; font-weight:700; color:#fff; line-height:1.4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-shadow:0 1px 3px rgba(0,0,0,0.5);">{{ g.title }}</div>
+                    <div style="display:flex; align-items:center; gap:10px; margin-top:5px; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#fff;">
+                      <span>조회 {{ g.views }}</span>
+                      <span>♥ {{ g.likes }}</span>
+                      <span style="margin-left:auto; color:rgba(255,255,255,0.82);">{{ g.date }}</span>
+                    </div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+            <sc-if value="{{ galleryEmpty }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:44px 20px; text-align:center;">
+                <div style="font-size:15px; font-weight:800; margin-bottom:8px;">검색 결과가 없습니다</div>
+                <div style="font-size:13px; color:#6B6480;">{{ searchEmptyNote }}</div>
+              </div>
+            </sc-if>
+          </div>
+
+          <div style="padding:12px 22px 22px 22px; text-align:center; font-family:'JetBrains Mono',monospace; font-size:11.5px; color:#6B6480;">ESC를 누르거나 바깥 영역을 눌러 닫을 수 있습니다.</div>
+        </div>
+      </div>
+    </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;screen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;성과&quot;,&quot;대시보드&quot;],&quot;default&quot;:&quot;대시보드&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;화면&quot;},&quot;showSetupBanner&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;화면&quot;},&quot;hasPromos&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;화면&quot;}}">
+class Component extends DCLogic {
+  state = { screen: null, sort: "최신순" };
+
+  get screen() { return this.state.screen || this.props.screen || "성과"; }
+
+  nav(active) {
+    return "display:flex; align-items:center; gap:7px; padding:9px 12px 8px 12px; font-size:13.5px; white-space:nowrap; cursor:pointer; border-radius:8px;"
+      + (active
+        ? " color:#1A1425; font-weight:700; box-shadow:inset 0 -2px 0 #5B2BD9;"
+        : " color:#4A4458; font-weight:500;");
+  }
+
+  rangeTab(active) {
+    return "padding:7px 12px; border-radius:8px; font-size:12.5px; white-space:nowrap; cursor:pointer;"
+      + (active ? " background:#5B2BD9; color:#fff; font-weight:700;" : " color:#4A4458; font-weight:500;");
+  }
+
+  menuItem(active) {
+    return "display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 11px; border-radius:9px; font-size:13.5px; white-space:nowrap; cursor:pointer;"
+      + (active ? " background:#F4F1FE; color:#5B2BD9; font-weight:700;" : " color:#3A3350; font-weight:500;");
+  }
+
+  chip(kind) {
+    const base = "font-size:11px; font-weight:700; padding:2px 8px; border-radius:5px;";
+    if (kind === "done") return base + " color:#1F7A5A; background:#E6F4EE;";
+    if (kind === "wait") return base + " color:#8A5A00; background:#FBF0DC;";
+    return base + " color:#4A4458; background:#F1EEF8;";
+  }
+
+  btn(primary) {
+    return "padding:8px 13px; border-radius:9px; font-size:12.5px; font-weight:700; cursor:pointer;"
+      + (primary ? " background:#5B2BD9; color:#fff;" : " background:#1A1425; color:#fff;");
+  }
+
+  tab(active) {
+    return "padding:6px 12px; border-radius:7px; font-size:12.5px; cursor:pointer;"
+      + (active ? " background:#1A1425; color:#fff; font-weight:700;" : " color:#4A4458;");
+  }
+
+  pill(active) {
+    return "padding:7px 15px; border-radius:999px; font-size:12.5px; white-space:nowrap; flex:0 0 auto; cursor:pointer;"
+      + (active ? " background:#241C3B; color:#fff; font-weight:700;" : " color:#6B6480;");
+  }
+
+  static ITEMS = [
+    { kind: "숏폼", title: "전주 한옥마을, 해 질 무렵이 가장 예쁩니다", date: "2026. 9. 5. 오후 6:12", views: 8090, likes: 412,
+      body: "기와지붕 사이로 노을이 번지는 전주 한옥마을. 낮의 인파가 빠진 저녁 시간, 골목마다 켜지는 처마등을 따라 걸어보세요. 전동성당 앞 야간 조명과 함께라면 사진 한 장으로도 충분한 하루가 됩니다...." },
+    { kind: "카드뉴스", title: "전주 비빔밥, 어디서 먹어야 할까", date: "2026. 9. 4. 오후 1:30", views: 6120, likes: 508,
+      body: "놋그릇에 담겨 나오는 전주식 비빔밥부터 육회를 올린 한 상까지. 현지에서 줄이 긴 다섯 곳을 가격대와 대기 시간으로 정리했습니다." },
+    { kind: "문구", title: "덕진공원 연꽃 야간 개장 안내", date: "2026. 9. 2. 오전 10:05", views: 4380, likes: 221,
+      body: "연꽃이 가장 활짝 열리는 시간과 야간 조명 운영 일정, 주차 정보를 한 번에 담은 안내 문구입니다." },
+    { kind: "숏폼", title: "전주천 아침 산책 코스 3분 요약", date: "2026. 8. 29. 오전 7:48", views: 3975, likes: 301,
+      body: "물안개가 걷히는 시간에 맞춘 산책 코스. 다리 세 개를 건너는 동안 만나는 포토 스팟을 순서대로 보여줍니다." },
+    { kind: "카드뉴스", title: "오목대에서 보는 전주 야경 포인트", date: "2026. 8. 25. 오후 8:20", views: 2840, likes: 164,
+      body: "오목대 전망대에서 한옥마을 전체가 한 프레임에 담기는 각도와, 삼각대 없이 찍는 노출 설정을 정리했습니다." },
+    { kind: "문구", title: "전주 남부시장 야시장 주말 일정", date: "2026. 8. 21. 오후 5:02", views: 1790, likes: 98,
+      body: "청년몰과 야시장이 함께 열리는 금·토 운영 시간, 대표 메뉴와 혼잡 시간대를 짧게 안내합니다." }
+  ];
+
+  static CHANNELS = [
+    { code: "IG", name: "인스타그램", color: "#D6336C", brand: "#C13584", ph: 0.6, amp: 0.34, trend: 0.004, base: { "조회수": 1180, "좋아요": 108, "구독자": 14 } },
+    { code: "YT", name: "유튜브", color: "#D92B1F", brand: "#CC0000", ph: 2.1, amp: 0.26, trend: 0.011, base: { "조회수": 890, "좋아요": 82, "구독자": 9 } },
+    { code: "FB", name: "페이스북", color: "#1877F2", brand: "#1877F2", ph: 4.0, amp: 0.19, trend: -0.006, base: { "조회수": 520, "좋아요": 46, "구독자": 5 } },
+    { code: "X", name: "X", color: "#241C3B", brand: "#141414", ph: 5.3, amp: 0.42, trend: -0.014, base: { "조회수": 330, "좋아요": 28, "구독자": 3 } }
+  ];
+
+  static POSTS = [
+    { kindCode: "숏폼", photo: "photos/p0.png", title: "전주 한옥마을, 해 질 무렵이 가장 예쁩니다", channel: "인스타그램", views: 8090, likes: 412, date: "09.05" },
+    { kindCode: "뉴스카드", photo: "photos/p1.png", title: "전주 비빔밥, 어디서 먹어야 할까", channel: "인스타그램", views: 6120, likes: 508, date: "09.04" },
+    { kindCode: "숏폼", photo: "photos/p3.png", title: "전주천 아침 산책 코스 3분 요약", channel: "유튜브", views: 3975, likes: 301, date: "08.29" },
+    { kindCode: "뉴스카드", photo: "photos/p4.png", title: "오목대에서 보는 전주 야경 포인트", channel: "인스타그램", views: 2840, likes: 164, date: "08.25" },
+    { kindCode: "숏폼", photo: "photos/p2.png", title: "덕진공원 연꽃 야간 개장, 3분 영상", channel: "유튜브", views: 2310, likes: 143, date: "09.02" },
+    { kindCode: "뉴스카드", photo: "photos/p5.png", title: "남부시장 야시장 주말 일정 카드", channel: "페이스북", views: 1790, likes: 98, date: "08.21" }
+  ];
+
+  waveAt(ago) {
+    const k = -ago;
+    return 0.95 + 0.34 * Math.sin(k * 1.07 + 0.6) + 0.19 * Math.sin(k * 0.41) + 0.08 * Math.sin(k * 2.3);
+  }
+
+  v = { span: 14, end: 0, panVel: 0, zoomVel: 0, anchor: 1, yMax: null, yTarget: null, hoverAgo: null, drag: null };
+
+  static MAX_AGO = 1180;
+
+  dateAt(ago) {
+    const d = new Date(2026, 8, 13);
+    d.setDate(d.getDate() - Math.round(ago));
+    return d;
+  }
+  md(ago) { const d = this.dateAt(ago); return (d.getMonth() + 1) + "/" + d.getDate(); }
+  mdFull(ago) { const d = this.dateAt(ago); return (d.getMonth() + 1) + "월 " + d.getDate() + "일"; }
+  bucketFor(span) { return span <= 22 ? 1 : span <= 60 ? 2 : span <= 190 ? 7 : span <= 560 ? 30 : 90; }
+
+  unitName(bucket) {
+    return bucket === 1 ? "일" : bucket === 2 ? "2일" : bucket === 7 ? "주" : bucket === 30 ? "월" : "분기";
+  }
+
+  axisTicks(cols, bucket) {
+    if (!cols.length) return { minor: [], major: [] };
+    let stride = 1;
+    const w = cols[0].wFrac;
+    const steps = [1, 2, 3, 5, 7, 10, 14, 20, 30, 45];
+    for (const s of steps) { stride = s; if (w * s >= 0.14) break; }
+    const minor = [], major = [];
+    cols.forEach((c, i) => {
+      const dEnd = this.dateAt(c.ago0);
+      const dStart = this.dateAt(c.ago0 + bucket - 1);
+      const crossMonth = dStart.getMonth() !== dEnd.getMonth() || bucket === 1 && dEnd.getDate() === 1;
+      const crossYear = dStart.getFullYear() !== dEnd.getFullYear() || bucket === 1 && dEnd.getMonth() === 0 && dEnd.getDate() === 1;
+      if (crossYear) {
+        major.push({ label: dEnd.getFullYear() + "", xFrac: c.xFrac, weight: 800, color: "#241C3B" });
+      } else if (crossMonth && bucket <= 7) {
+        major.push({ label: (dEnd.getMonth() + 1) + "월", xFrac: c.xFrac, weight: 700, color: "#5B2BD9" });
+      }
+      if (i % stride !== 0) return;
+      let label;
+      if (bucket === 1 || bucket === 2) label = dEnd.getDate() + "";
+      else if (bucket === 7) label = String(dEnd.getMonth() + 1).padStart(2, "0") + "." + String(dEnd.getDate()).padStart(2, "0");
+      else if (bucket === 30) label = (dEnd.getMonth() + 1) + "월";
+      else label = (Math.floor(dEnd.getMonth() / 3) + 1) + "Q";
+      minor.push({ label, xFrac: c.xFrac, opacity: w * stride < 0.11 ? 0.55 : 1 });
+    });
+    return { minor, major };
+  }
+
+  clampView() {
+    const v = this.v;
+    v.span = Math.max(5, Math.min(900, v.span));
+    v.end = Math.max(0, Math.min(Component.MAX_AGO - v.span, v.end));
+  }
+
+  startLoop() {
+    if (this._raf) return;
+    this._last = performance.now();
+    const step = (t) => {
+      const dt = Math.min(0.048, Math.max(0.001, (t - this._last) / 1000));
+      this._last = t;
+      const v = this.v;
+      let moving = false;
+      if (Math.abs(v.zoomVel) > 0.02) {
+        const f = Math.max(0, Math.min(1, (v.anchor - 0.028) / 0.944));
+        const agoAt = v.end + v.span * (1 - f);
+        const ns = Math.max(5, Math.min(900, v.span * Math.exp(v.zoomVel * dt)));
+        v.span = ns;
+        v.end = agoAt - ns * (1 - f);
+        this.clampView();
+        v.zoomVel *= Math.pow(0.004, dt);
+        if (Math.abs(v.zoomVel) <= 0.02) v.zoomVel = 0;
+        moving = true;
+      }
+      if (!v.drag && Math.abs(v.panVel) > 0.05) {
+        v.end += v.panVel * dt;
+        this.clampView();
+        v.panVel *= Math.pow(0.008, dt);
+        if (Math.abs(v.panVel) <= 0.05) v.panVel = 0;
+        moving = true;
+      }
+      if (v.promoT != null && v.promoT < 1) {
+        v.promoT = Math.min(1, v.promoT + dt / 0.26);
+        moving = true;
+      }
+      if (v.yTarget) {
+        if (v.yMax == null) v.yMax = v.yTarget;
+        else {
+          const k = 1 - Math.pow(0.0008, dt);
+          const ny = v.yMax + (v.yTarget - v.yMax) * k;
+          if (Math.abs(ny - v.yMax) / v.yTarget > 0.0005) { v.yMax = ny; moving = true; }
+          else v.yMax = v.yTarget;
+        }
+      }
+      this.forceUpdate();
+      this._raf = (moving || v.drag) ? requestAnimationFrame(step) : null;
+    };
+    this._raf = requestAnimationFrame(step);
+  }
+
+  componentWillUnmount() { if (this._raf) cancelAnimationFrame(this._raf); }
+
+  carouselRef = React.createRef();
+
+  sortedItems() {
+    const key = this.state.sort || "최신순";
+    const list = Component.ITEMS.map((it, i) => ({ ...it, idx: i }));
+    if (key === "조회순") list.sort((a, b) => b.views - a.views);
+    else if (key === "좋아요순") list.sort((a, b) => b.likes - a.likes);
+    return list.slice(0, 5);
+  }
+
+  playSlide(dir) {
+    this.v.slide = dir * 30;
+    if (this._slideT) clearTimeout(this._slideT);
+    this._slideT = setTimeout(() => { this.v.slide = 0; this.forceUpdate(); }, 20);
+  }
+
+  step(dir) {
+    const list = this.sortedItems();
+    const cur = Math.max(0, list.findIndex((it) => it.idx === (this.state.sel ?? 0)));
+    const p = Math.max(0, Math.min(list.length - 1, cur + dir));
+    if (p === cur) return;
+    this.playSlide(dir);
+    this.setState({ sel: list[p].idx });
+  }
+
+  jumpPromo(pos) {
+    const list = this.sortedItems();
+    const p = Math.max(0, Math.min(list.length - 1, pos));
+    const cur = Math.max(0, list.findIndex((it) => it.idx === (this.state.sel ?? 0)));
+    if (p === cur) return;
+    this.playSlide(p > cur ? 1 : -1);
+    this.setState({ sel: list[p].idx });
+  }
+
+  goPromo(pos, items) {
+    const p = Math.max(0, Math.min(items.length - 1, pos));
+    if (items[p].idx === (this.state.sel ?? 0)) return;
+    this.setState({ sel: items[p].idx });
+  }
+
+  static ACC = {
+    IG: { "조회수": 156000, "좋아요": 11280, "구독자": 519 },
+    YT: { "조회수": 117700, "좋아요": 8500, "구독자": 391 },
+    FB: { "조회수": 68800, "좋아요": 4970, "구독자": 228 },
+    X: { "조회수": 43704, "좋아요": 3165, "구독자": 146 }
+  };
+
+  accAt(chan, ago, metric) {
+    if (chan.parts) return chan.parts.reduce((s, p) => s + this.accAt(p, ago, metric), 0);
+    let v = Component.ACC[chan.code][metric];
+    for (let a = 0; a < ago; a++) v -= this.valueFor(chan, a, metric);
+    return Math.max(0, v);
+  }
+
+  waveFor(chan, ago) {
+    const k = -ago;
+    const w = 0.95 + chan.amp * Math.sin(k * 1.07 + chan.ph)
+      + 0.15 * Math.sin(k * 0.41 + chan.ph * 0.7) + 0.07 * Math.sin(k * 2.3 + chan.ph)
+      + chan.trend * (k / 4);
+    const burst = 4.2 * Math.exp(-Math.pow((ago - 6) / 1.15, 2))
+      + 1.1 * Math.exp(-Math.pow((ago - 4) / 2.2, 2));
+    return Math.max(0.08, w + burst);
+  }
+
+  valueFor(chan, ago, metric) {
+    if (chan.parts) return chan.parts.reduce((s, p) => s + Math.round(p.base[metric] * this.waveFor(p, ago)), 0);
+    return Math.round(chan.base[metric] * this.waveFor(chan, ago));
+  }
+
+  totalChannel(metric) {
+    const base = {};
+    ["조회수", "좋아요", "구독자"].forEach((m) => {
+      base[m] = Component.CHANNELS.reduce((s, c) => s + c.base[m], 0);
+    });
+    return { code: "ALL", name: "전체 합계", color: "#5B2BD9", brand: "#5B2BD9", ph: 0.6, amp: 0.3, trend: 0, base, parts: Component.CHANNELS };
+  }
+
+  activeChannels(metric) {
+    const c = this.state.ch;
+    if (this.state.overlay) return Component.CHANNELS;
+    if (c) return Component.CHANNELS.filter((x) => x.code === c);
+    return [this.totalChannel(metric)];
+  }
+
+  windowSeries(chans, metric, end, span) {
+    const d0 = Math.round(end), n = Math.max(1, Math.round(span));
+    const vals = [];
+    for (let i = n - 1; i >= 0; i--) {
+      vals.push(chans.reduce((s, c) => s + this.valueFor(c, d0 + i, metric), 0));
+    }
+    const sum = (a) => a.reduce((s, x) => s + x, 0);
+    const total = sum(vals);
+    let prev = 0;
+    for (let i = 0; i < n; i++) {
+      prev += chans.reduce((s, c) => s + this.valueFor(c, d0 + n + i, metric), 0);
+    }
+    const delta = prev ? ((total - prev) / prev) * 100 : null;
+    return { vals, total, prev, delta, last: vals[vals.length - 1] };
+  }
+
+  miniFor(chan, metric, end, span, mode) {
+    const s = this.windowSeries([chan], metric, end, span);
+    let pts = s.vals, value = s.total, delta = s.delta;
+    if (mode === "누적") {
+      const d0 = Math.round(end), n = Math.max(1, Math.round(span));
+      pts = [];
+      for (let i = n - 1; i >= 0; i--) pts.push(this.accAt(chan, d0 + i, metric));
+      value = pts[pts.length - 1];
+      const startV = this.accAt(chan, d0 + n, metric);
+      delta = startV ? ((value - startV) / startV) * 100 : null;
+    }
+    const max = Math.max(...pts) * 1.08, min = Math.min(...pts) * 0.92;
+    const rng = Math.max(1, max - min);
+    const n = pts.length;
+    return {
+      points: pts.map((v, i) => ((n < 2 ? 50 : (i / (n - 1)) * 100)).toFixed(2) + "," + (34 - ((v - min) / rng) * 30).toFixed(2)).join(" "),
+      last: pts[pts.length - 1], total: value, delta: delta == null ? 0 : delta
+    };
+  }
+
+  buildView(metric, mode) {
+    const chans = this.activeChannels(metric);
+    const v = this.v;
+    const span = v.span, end = v.end;
+    const bucket = this.bucketFor(span);
+    const k0 = Math.max(0, Math.floor(end / bucket));
+    const k1 = Math.ceil((end + span) / bucket);
+    const cols = [];
+    for (let k = k1; k >= k0; k--) {
+      const ago0 = k * bucket;
+      const vals = chans.map((c) => {
+        let s = 0;
+        for (let j = 0; j < bucket; j++) s += this.valueFor(c, ago0 + j, metric);
+        return s;
+      });
+      const center = ago0 + (bucket - 1) / 2;
+      cols.push({
+        ago0, center, vals,
+        xFrac: 0.028 + ((end + span - center) / span) * 0.944,
+        wFrac: (bucket / span) * 0.944,
+        date: bucket === 1 ? this.mdFull(ago0) : this.md(ago0 + bucket - 1) + " – " + this.md(ago0),
+        label: this.md(ago0)
+      });
+    }
+    if (mode === "누적") {
+      cols.forEach((c) => {
+        c.cum = chans.map((ch) => this.accAt(ch, c.ago0, metric));
+      });
+    }
+    const shown = cols.filter((c) => c.xFrac > -0.01 && c.xFrac < 1.01);
+    const pool = shown.length ? shown : cols;
+    if (mode === "누적") {
+      const all = pool.flatMap((c) => c.cum);
+      const hi = Math.max(...all), lo = Math.min(...all);
+      const pad = Math.max(1, (hi - lo) * 0.25);
+      return { cols, shown, bucket, span, end, chans, yTarget: hi + pad, yFloor: Math.max(0, lo - pad) };
+    }
+    const peak = Math.max(...pool.map((c) => Math.max(...c.vals)));
+    return { cols, shown, bucket, span, end, chans, yTarget: peak * 1.14, yFloor: 0 };
+  }
+
+  waveArr(days, offset) {
+    const off = offset || 0;
+    return Array.from({ length: days }, (_, i) => this.waveAt(off + days - 1 - i));
+  }
+
+  dayLabels(days, offset) {
+    const end = new Date(2026, 8, 13);
+    end.setDate(end.getDate() - (offset || 0));
+    return Array.from({ length: days }, (_, i) => {
+      const d = new Date(end);
+      d.setDate(end.getDate() - (days - 1 - i));
+      return { m: d.getMonth() + 1, d: d.getDate() };
+    });
+  }
+
+  buildLines(metric, mode, days, offset) {
+    const W = 720, H = 240, padL = 6, padR = 6;
+    const wave = this.waveArr(days, offset);
+    const raw = Component.CHANNELS.map((c) => wave.map((w) => Math.round(c.base[metric] * w)));
+    const series = raw.map((row) =>
+      mode === "누적" ? row.map((v, i) => row.slice(0, i + 1).reduce((s, x) => s + x, 0)) : row
+    );
+    const max = Math.max(...series.flat()) * 1.12;
+    const x = (i) => padL + (i * (W - padL - padR)) / (days - 1);
+    const y = (v) => H - (v / max) * H;
+    const nf = (n) => Math.round(n).toLocaleString("en-US");
+    return {
+      w: W, h: H, values: series,
+      lines: Component.CHANNELS.map((c, ci) => ({
+        name: c.name, color: c.color,
+        points: series[ci].map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join(" "),
+        lastCx: x(days - 1).toFixed(1), lastCy: y(series[ci][days - 1]).toFixed(1)
+      })),
+      grid: [0, 0.25, 0.5, 0.75, 1].map((t) => ({
+        y: (H * t).toFixed(1), label: nf(max * (1 - t))
+      })),
+      xLabels: this.dayLabels(days, offset).map((t, i) => ({
+        label: days > 40 ? (i % 7 === 0 ? t.m + "/" + t.d : "")
+          : days > 16 ? (i % 3 === 0 ? t.m + "/" + t.d : "") : t.m + "/" + t.d
+      }))
+    };
+  }
+
+  buildBars(metric, days, offset) {
+    const wave = this.waveArr(days, offset);
+    const labels = this.dayLabels(days, offset);
+    const perDay = wave.map((w) => Component.CHANNELS.map((c) => Math.round(c.base[metric] * w)));
+    const bucket = days > 70 ? 7 : days > 40 ? 4 : days > 22 ? 2 : 1;
+    const cols = [];
+    for (let i = 0; i < days; i += bucket) {
+      const chunk = perDay.slice(i, i + bucket);
+      const vals = Component.CHANNELS.map((c, ci) => chunk.reduce((s, day) => s + day[ci], 0));
+      const a = labels[i], b = labels[Math.min(days - 1, i + bucket - 1)];
+      cols.push({
+        vals,
+        date: bucket === 1 ? a.m + "월 " + a.d + "일" : a.m + "/" + a.d + " – " + b.m + "/" + b.d,
+        label: a.m + "/" + a.d
+      });
+    }
+    const max = Math.max(...cols.flatMap((c) => c.vals)) * 1.1;
+    const gap = cols.length > 40 ? 1 : cols.length > 24 ? 3 : 7;
+    const inner = cols.length > 30 ? 0 : 1.5;
+    const bars = cols.map((col, i) => {
+      const bar = { gapStyle: "flex:1; min-width:0; height:100%; display:flex; align-items:flex-end; gap:" + inner + "px;" };
+      col.vals.forEach((v, ci) => {
+        bar["s" + ci] = "flex:1; min-width:0; height:" + ((v / max) * 100).toFixed(2)
+          + "%; min-height:2px; border-radius:2px 2px 0 0; background:" + Component.CHANNELS[ci].color + ";";
+      });
+      return bar;
+    });
+    return {
+      bars, cols, gap, bucket,
+      labels: cols.map((c, i) => ({
+        label: cols.length > 24 ? (i % 3 === 0 ? c.label : "") : cols.length > 14 ? (i % 2 === 0 ? c.label : "") : c.label
+      })),
+      grid: [0, 0.25, 0.5, 0.75, 1].map((t) => ({
+        y: (240 * t).toFixed(1), label: Math.round(max * (1 - t)).toLocaleString("en-US")
+      }))
+    };
+  }
+
+  viewToggle(active) {
+    return "padding:6px 11px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; border:1px solid "
+      + (active ? "#5B2BD9; background:#F4F1FE; color:#5B2BD9;" : "#E4DFF0; background:#fff; color:#4A4458;");
+  }
+
+  galTab(active) {
+    return "font-size:13.5px; padding-bottom:3px; cursor:pointer; white-space:nowrap;"
+      + (active ? " color:#1A1425; font-weight:800; box-shadow:inset 0 -2px 0 #5B2BD9;" : " color:#6B6480; font-weight:500;");
+  }
+
+  galSort(active) {
+    return "font-size:12px; padding:5px 10px; border-radius:7px; cursor:pointer;"
+      + (active ? " background:#1A1425; color:#fff; font-weight:700;" : " color:#4A4458;");
+  }
+
+  chBrand(code, fallback) {
+    if (code === "IG") return "radial-gradient(circle at 22% 88%, #FDC468 0%, #E1306C 46%, #A93EBB 72%, #4C5FD7 100%)";
+    if (code === "YT") return "#FF0000";
+    if (code === "FB") return "linear-gradient(180deg,#2AA4F4 0%,#0A6CDB 100%)";
+    if (code === "X") return "#0F1419";
+    return fallback;
+  }
+
+  chUrl(code) {
+    const h = "jeonju_official";
+    if (code === "IG") return "https://www.instagram.com/" + h + "/";
+    if (code === "YT") return "https://www.youtube.com/@" + h + "/videos";
+    if (code === "FB") return "https://www.facebook.com/" + h;
+    if (code === "X") return "https://x.com/" + h;
+    return "#";
+  }
+
+  chFlags(code) {
+    return {
+      isIg: code === "IG", isYt: code === "YT", isFb: code === "FB", isX: code === "X",
+      isText: !["IG", "YT", "FB", "X"].includes(code)
+    };
+  }
+
+  galleryVals(nf) {
+    const view = this.state.postView || "사진첩";
+    const filter = this.state.postFilter || "전체";
+    const gsort = this.state.postSort || "최신순";
+    const tabs = ["전체", "인스타그램", "유튜브", "페이스북", "X"];
+
+    const q = (this.state.postQuery || "").trim().toLowerCase();
+    let list = Component.POSTS.map((p, i) => ({ ...p, i }));
+    if (filter !== "전체") list = list.filter((p) => p.channel === filter);
+    const bodyOf = (title) => {
+      const key = title.slice(0, 8);
+      const hit = Component.ITEMS.find((it) => it.title.includes(key) || title.includes(it.title.slice(0, 8)));
+      return hit ? hit.body : "";
+    };
+    if (q) list = list.filter((p) =>
+      (p.title + " " + bodyOf(p.title) + " " + p.kindCode + " " + p.channel).toLowerCase().includes(q)
+    );
+    if (gsort === "조회순") list.sort((a, b) => b.views - a.views);
+    else if (gsort === "좋아요순") list.sort((a, b) => b.likes - a.likes);
+    else list.sort((a, b) => (a.date < b.date ? 1 : -1));
+
+    const ch = (name) => Component.CHANNELS.find((c) => c.name === name) || Component.CHANNELS[0];
+
+    return {
+      isGridView: view === "사진첩",
+      isListView: view === "목록",
+      viewGridStyle: this.viewToggle(view === "사진첩"),
+      viewListStyle: this.viewToggle(view === "목록"),
+      setGrid: () => this.setState({ postView: "사진첩" }),
+      setList: () => this.setState({ postView: "목록" }),
+      filterLabel: filter === "전체" ? "필터: 전체 채널" : "필터: " + filter,
+      filterMenuOpen: !!this.state.filterMenu,
+      toggleFilterMenu: () => this.setState({ filterMenu: !this.state.filterMenu }),
+      filterBtnStyle: "display:flex; align-items:center; gap:7px; padding:7px 13px; border-radius:999px; cursor:pointer; font-size:12.5px; font-weight:700; white-space:nowrap; border:1px solid "
+        + (filter === "전체" ? "#E4DFF0; background:#fff; color:#4A4458;" : "#5B2BD9; background:#F4F1FE; color:#5B2BD9;"),
+      galleryTabs: tabs.map((t) => {
+        const count = t === "전체"
+          ? Component.POSTS.length
+          : Component.POSTS.filter((p) => p.channel === t).length;
+        return {
+          label: t, count, style: this.galTab(filter === t),
+          menuStyle: "display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 11px; border-radius:9px; font-size:13.5px; cursor:pointer; white-space:nowrap;"
+            + (filter === t ? " background:#F4F1FE; color:#5B2BD9; font-weight:700;" : " color:#3A3350; font-weight:500;"),
+          countStyle: "font-family:'JetBrains Mono',monospace; font-size:11px; color:" + (filter === t ? "#5B2BD9" : "#6B6480") + ";",
+          onClick: () => this.setState({ postFilter: t, filterMenu: false, sortMenu: false })
+        };
+      }),
+      sortLabel: "정렬: " + gsort,
+      sortMenuOpen: !!this.state.sortMenu,
+      toggleSortMenu: () => this.setState({ sortMenu: !this.state.sortMenu }),
+      sortBtnStyle: "display:flex; align-items:center; gap:7px; padding:7px 13px; border-radius:999px; cursor:pointer; font-size:12.5px; font-weight:700; white-space:nowrap; border:1px solid #E4DFF0; background:#fff; color:#4A4458;",
+      sortOptions: ["최신순", "조회순", "좋아요순"].map((s) => ({
+        label: s,
+        style: "padding:9px 11px; border-radius:9px; font-size:13.5px; cursor:pointer; white-space:nowrap;"
+          + (gsort === s ? " background:#F4F1FE; color:#5B2BD9; font-weight:700;" : " color:#3A3350; font-weight:500;"),
+        onClick: () => this.setState({ postSort: s, sortMenu: false })
+      })),
+      galLatestStyle: this.galSort(gsort === "최신순"),
+      galViewsStyle: this.galSort(gsort === "조회순"),
+      galLikesStyle: this.galSort(gsort === "좋아요순"),
+      galSortLatest: () => this.setState({ postSort: "최신순" }),
+      galSortViews: () => this.setState({ postSort: "조회순" }),
+      galSortLikes: () => this.setState({ postSort: "좋아요순" }),
+      galleryNote: list.length + "건 · " + filter + " · " + gsort + (q ? ' · "' + q + '" 검색' : ""),
+      galleryEmpty: list.length === 0,
+      searchValue: this.state.postQuery || "",
+      searchEmptyNote: q ? '"' + q + '"와 일치하는 제목·내용이 없습니다' : "조건에 맞는 글이 없습니다",
+      onSearch: (e) => this.setState({ postQuery: e.target.value }),
+      clearSearch: () => this.setState({ postQuery: "" }),
+      clearSearchStyle: "flex:0 0 auto; font-size:11px; color:#6B6480; cursor:pointer;" + (q ? "" : " display:none;"),
+      postGalleryOpen: !!this.state.postGallery,
+      openPostGallery: () => this.setState({ postGallery: true }),
+      closePostGallery: () => this.setState({ postGallery: false, filterMenu: false, sortMenu: false }),
+      postCountLabel: list.length === Component.POSTS.length
+        ? Component.POSTS.length + "건"
+        : list.length + " / " + Component.POSTS.length + "건",
+      postRows: Component.POSTS.map((p, i) => ({ ...p, i })).map((p) => ({
+        kindCode: p.kindCode, title: p.title, channel: p.channel,
+        photo: p.photo, slotId: "post-" + p.i,
+        views: nf(p.views), likes: nf(p.likes), date: p.date,
+        kindStyle: "font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:700; letter-spacing:0.04em; padding:3px 7px; border-radius:5px; white-space:nowrap; "
+          + (p.kindCode === "숏폼" ? "color:#5B2BD9; background:#F1ECFD;" : "color:#1F6F8A; background:#E8F3F7;"),
+        chCode: ch(p.channel).code,
+        ...this.chFlags(ch(p.channel).code),
+        open: () => {
+          const key = p.title.slice(0, 8);
+          let di = Component.ITEMS.findIndex((it) => it.title.includes(key) || p.title.includes(it.title.slice(0, 8)));
+          if (di < 0) di = 0;
+          this.setState({ detail: di });
+        },
+        chTitle: p.channel + "에서 이 글 열기 (새 탭)",
+        chUrl: this.chUrl(ch(p.channel).code),
+        chStyle: "width:24px; height:24px; border-radius:7px; display:grid; place-items:center; cursor:pointer; text-decoration:none; transition:transform .16s ease, box-shadow .16s ease; font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:700; color:#fff; background:"
+          + this.chBrand(ch(p.channel).code, ch(p.channel).brand) + ";"
+      })),
+      galleryTiles: list.map((p) => ({
+        slotId: "post-" + p.i, tileId: "tile-" + p.i, photo: p.photo, title: p.title,
+        views: nf(p.views), likes: nf(p.likes), date: p.date,
+        kindCode: p.kindCode,
+        chCode: ch(p.channel).code,
+        open: () => {
+          const key = p.title.slice(0, 8);
+          let di = Component.ITEMS.findIndex((it) => it.title.includes(key) || p.title.includes(it.title.slice(0, 8)));
+          if (di < 0) di = 0;
+          this.setState({ detail: di });
+        },
+        ...this.chFlags(ch(p.channel).code),
+        chBadge: "width:22px; height:22px; border-radius:6px; display:grid; place-items:center; font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:700; color:#fff; background:"
+          + this.chBrand(ch(p.channel).code, ch(p.channel).brand) + ";",
+        kindBadge: "font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:700; color:#241C3B; padding:3px 6px; border-radius:5px; background:rgba(255,255,255,0.9);"
+      }))
+    };
+  }
+
+  sparkVals(nf, it, seed) {
+    const n = 14;
+    const total = it.views || 1000;
+    const peakDay = 3 + (seed % 3);
+    const vals = [];
+    for (let d = 0; d < n; d++) {
+      const burst = Math.exp(-Math.pow((d - peakDay) / 1.35, 2));
+      const tail = Math.exp(-d / 7) * 0.32;
+      const wob = 0.055 * Math.sin((d + seed) * 1.7);
+      vals.push(Math.max(0.02, burst + tail + wob));
+    }
+    const sum = vals.reduce((a, b) => a + b, 0);
+    const daily = vals.map((v) => (v / sum) * total);
+    const max = Math.max(...daily);
+    const x = (i) => (i / (n - 1)) * 300;
+    const y = (v) => 88 - (v / max) * 80;
+    const pts = daily.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1));
+    const peakIdx = daily.indexOf(max);
+    return {
+      dSparkLine: pts.join(" "),
+      dSparkArea: "0,88 " + pts.join(" ") + " 300,88",
+      dSparkNote: "배포 후 " + n + "일 · 일별",
+      dSparkStart: "D+0",
+      dSparkEnd: "D+" + (n - 1),
+      dSparkPeak: nf(Math.round(max)) + " (D+" + peakIdx + ")",
+      dSparkPeakStyle: "position:absolute; width:9px; height:9px; border-radius:999px; background:#fff; border:2.6px solid #5B2BD9; box-sizing:border-box; pointer-events:none; left:"
+        + ((peakIdx / (n - 1)) * 100).toFixed(2) + "%; top:" + ((y(max) / 96) * 100).toFixed(2) + "%; transform:translate(-50%,-50%);",
+      dSparkMove: (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        const f = Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(1, r.width)));
+        this.setState({ sparkHover: Math.round(f * (n - 1)) });
+      },
+      dSparkLeave: () => this.setState({ sparkHover: null }),
+      ...(() => {
+        const hi = this.state.sparkHover;
+        const on = hi !== null && hi !== undefined && hi >= 0 && hi < n;
+        if (!on) return {
+          dHoverLineStyle: "display:none;", dHoverDotStyle: "display:none;",
+          dHoverTipStyle: "display:none;", dHoverDay: "", dHoverVal: ""
+        };
+        const lx = (hi / (n - 1)) * 100;
+        const ty = (y(daily[hi]) / 96) * 100;
+        return {
+          dHoverLineStyle: "position:absolute; top:0; bottom:8px; width:1px; background:#C9B8F0; pointer-events:none; left:" + lx.toFixed(2) + "%;",
+          dHoverDotStyle: "position:absolute; width:9px; height:9px; border-radius:999px; background:#5B2BD9; border:2px solid #fff; box-sizing:border-box; pointer-events:none; left:"
+            + lx.toFixed(2) + "%; top:" + ty.toFixed(2) + "%; transform:translate(-50%,-50%);",
+          dHoverTipStyle: "position:absolute; z-index:3; pointer-events:none; background:#241C3B; border-radius:9px; padding:8px 11px; min-width:118px; box-shadow:0 8px 20px rgba(26,20,37,0.28); top:2px; left:"
+            + lx.toFixed(2) + "%; transform:translateX(" + (lx > 62 ? "-104%" : "4%") + ");",
+          dHoverDay: "D+" + hi,
+          dHoverVal: nf(Math.round(daily[hi]))
+        };
+      })()
+    };
+  }
+
+  detailVals(nf) {
+    const di = this.state.detail;
+    const open = di !== null && di !== undefined;
+    const it = Component.ITEMS[open ? di : 0];
+    const posts = Component.POSTS.filter((p) => p.title.includes(it.title.slice(0, 8)));
+    const chans = posts.length
+      ? [...new Set(posts.map((p) => p.channel))]
+      : ["인스타그램", "페이스북"];
+    const chip = (name) => {
+      const c = Component.CHANNELS.find((x) => x.name === name) || Component.CHANNELS[0];
+      return {
+        code: c.code, name,
+        url: this.chUrl(c.code),
+        title: name + "에서 열기 (새 탭)",
+        ...this.chFlags(c.code),
+        style: "display:inline-flex; align-items:center; gap:8px; text-decoration:none; font-size:12.5px; font-weight:700; padding:5px 13px 5px 6px; border-radius:999px; color:#3A3350; background:#fff; border:1px solid #E7E1F4;",
+        iconStyle: "width:22px; height:22px; flex:0 0 22px; border-radius:6px; display:grid; place-items:center; font-family:'JetBrains Mono',monospace; font-size:9px; font-weight:700; color:#fff; background:"
+          + this.chBrand(c.code, c.brand) + ";"
+      };
+    };
+    return {
+      detailOpen: open,
+      closeDetail: () => this.setState({ detail: null, sparkHover: null }),
+      stopClick: (e) => e.stopPropagation(),
+      dTitle: it.title,
+      dMeta: "강동하 · " + it.date + " · " + it.kind,
+      dChannels: chans.map(chip),
+      dViews: nf(it.views),
+      dLikes: nf(it.likes),
+      dBody: it.body,
+      dTags: "#전주여행 #" + it.kind + " #전북특별자치도",
+      dPhoto: "photos/p" + (open ? di : 0) + ".png",
+      dSlotId: "detail-" + (open ? di : 0),
+      ...this.sparkVals(nf, it, open ? di : 0)
+    };
+  }
+
+  componentDidMount() {
+    this._esc = (e) => {
+      if (e.key !== "Escape") return;
+      if (this.state.detail !== null && this.state.detail !== undefined) this.setState({ detail: null });
+      else if (this.state.postGallery) this.setState({ postGallery: false });
+      else if (this.state.gallery) this.setState({ gallery: false });
+    };
+    window.addEventListener("keydown", this._esc);
+  }
+
+  componentWillUnmount() {
+    if (this._esc) window.removeEventListener("keydown", this._esc);
+  }
+
+  applySort(key) {
+    const items = Component.ITEMS.map((it, i) => ({ ...it, idx: i }));
+    if (key === "조회순") items.sort((a, b) => b.views - a.views);
+    else if (key === "좋아요순") items.sort((a, b) => b.likes - a.likes);
+    this.setState({ sort: key, sel: items[0].idx });
+  }
+
+  renderVals() {
+    const isPerf = this.screen === "성과";
+    const metric = this.state.metric || "조회수";
+    const mode = this.state.mode || "일별";
+    const nf = (n) => n.toLocaleString("en-US");
+    const range = this.state.range ?? 14;
+    const cFrom = this.state.customFrom || "2026-09-01";
+    const cTo = this.state.customTo || "2026-09-13";
+    const customDays = Math.min(90, Math.max(2,
+      Math.round((new Date(cTo) - new Date(cFrom)) / 86400000) + 1 || 13));
+    const V = this.v;
+    const view = this.buildView(metric, mode);
+    V.yTarget = view.yTarget;
+    const sig = [metric, mode, this.state.ch || "ALL", !!this.state.overlay, view.bucket, Math.round(this.v.span), Math.round(this.v.end)].join("|");
+    if (V.sig !== sig) { V.sig = sig; V.yMax = view.yTarget; }
+    if (V.yMax == null) V.yMax = view.yTarget;
+    const yMax = V.yMax || view.yTarget;
+    const yMin = view.yFloor || 0;
+    const yTo = (val) => Math.max(0, Math.min(100, ((val - yMin) / Math.max(1, yMax - yMin)) * 100));
+    const span = V.span, end = V.end;
+    const days = Math.round(span);
+    const atToday = end < 0.6;
+    const rangeLabel = atToday ? "최근 " + days + "일" : this.md(end + span - 1) + " – " + this.md(end);
+    const hoverAgo = V.hoverAgo;
+    const hoverCol = hoverAgo == null ? null
+      : view.cols.reduce((best, c) => (best == null || Math.abs(c.center - hoverAgo) < Math.abs(best.center - hoverAgo) ? c : best), null);
+    const ticks = this.axisTicks(view.shown, view.bucket);
+    const headSeries = this.windowSeries(
+      (this.state.overlay || !this.state.ch) ? Component.CHANNELS : view.chans, metric, end, span);
+    const headChans = (this.state.overlay || !this.state.ch) ? [this.totalChannel(metric)] : view.chans;
+    const headDelta = mode === "누적"
+      ? (() => {
+          const nowV = this.accAt(headChans[0], Math.round(end), metric);
+          const startV = this.accAt(headChans[0], Math.round(end + span), metric);
+          return startV ? ((nowV - startV) / startV) * 100 : null;
+        })()
+      : headSeries.delta;
+    const totalSeries = this.windowSeries(Component.CHANNELS, metric, end, span);
+    const startInertia = () => this.startLoop();
+    const sortKey = this.state.sort || "최신순";
+    const allItems = Component.ITEMS.map((it, i) => ({ ...it, idx: i }));
+    if (sortKey === "조회순") allItems.sort((a, b) => b.views - a.views);
+    else if (sortKey === "좋아요순") allItems.sort((a, b) => b.likes - a.likes);
+    const items = allItems.slice(0, 5);
+    const sel = this.state.sel ?? 0;
+    const selItem = Component.ITEMS[sel] || Component.ITEMS[0];
+    const atAll = false;
+    const selPos = Math.max(0, items.findIndex((it) => it.idx === sel));
+    const effPos = selPos;
+    this._carPos = selPos;
+    const promoT = 1;
+    const dragP = this.v.dragP || 0;
+    const slide = this.v.slide || 0;
+
+    const promos = items.map((it) => {
+      const active = it.idx === sel;
+      return {
+        kind: it.kind, title: it.title, date: it.date,
+        views: nf(it.views), likes: nf(it.likes),
+        slotId: "hero-" + it.idx,
+        thumbId: "thumb-" + it.idx,
+        photo: "photos/p" + it.idx + ".png",
+        heroWrapStyle: "position:absolute; inset:0;" + (active ? "" : " display:none;"),
+        tileStyle: "border-radius:13px; overflow:hidden; cursor:pointer; background:#fff; border:"
+          + (active ? "2px solid #5B2BD9; box-shadow:0 10px 24px rgba(91,43,217,0.16);" : "1px solid #EDE9F6;"),
+        badge: active ? "표시 중" : "선택",
+        badgeStyle: "position:absolute; top:9px; right:9px; padding:4px 9px; border-radius:999px; font-size:10.5px; font-weight:700; pointer-events:none;"
+          + (active ? " background:#5B2BD9; color:#fff;" : " background:rgba(255,255,255,0.92); color:#3A3350;"),
+        segStyle: "flex:1; height:3px; border-radius:2px; background:" + (active ? "#fff" : "rgba(255,255,255,0.35)") + ";",
+        select: () => this.setState({ sel: it.idx, gallery: false })
+      };
+    });
+    const hasPromos = this.props.hasPromos ?? true;
+    const sort = this.state.sort || "최신순";
+    const notes = { "최신순": "최근 만든 순", "조회순": "조회수 많은 순", "좋아요순": "좋아요 많은 순" };
+    return {
+      hasPromos,
+      noPromos: !hasPromos,
+      promoCountLabel: hasPromos ? sortKey + " " + (selPos + 1) + "/" + items.length : "0건",
+      promos,
+      promoTotal: items.length,
+      chanSummary: [
+        { code: "IG", name: "인스타그램", views: 18420, delta: "+21%", up: true },
+        { code: "YT", name: "유튜브", views: 13260, delta: "+14%", up: true },
+        { code: "FB", name: "페이스북", views: 7380, delta: "+4%", up: true },
+        { code: "X", name: "X", views: 3258, delta: "-6%", up: false }
+      ].map((c) => {
+        const brand = (Component.CHANNELS.find((x) => x.code === c.code) || {}).brand || "#5B2BD9";
+        const isIg = c.code === "IG";
+        const isYt = c.code === "YT";
+        const isFb = c.code === "FB";
+        const isX = c.code === "X";
+        return {
+          code: c.code, name: c.name, views: nf(c.views), delta: c.delta,
+          isIg, isYt, isFb, isX, isText: !isIg && !isYt && !isFb && !isX,
+          codeStyle: "flex:0 0 26px; height:22px; border-radius:6px; display:grid; place-items:center; font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:700; color:#fff; background:"
+            + (isIg ? "radial-gradient(circle at 22% 88%, #FDC468 0%, #E1306C 46%, #A93EBB 72%, #4C5FD7 100%)"
+              : isYt ? "#FF0000"
+              : isFb ? "linear-gradient(180deg,#2AA4F4 0%,#0A6CDB 100%)"
+              : isX ? "#0F1419" : brand) + ";",
+          barStyle: "height:100%; border-radius:4px; width:" + Math.round((c.views / 18420) * 100) + "%; background:" + brand + ";",
+          deltaStyle: "flex:0 0 auto; font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; color:" + (c.up ? "#1F7A5A" : "#C0442A") + ";"
+        };
+      }),
+      topContents: [
+        { title: "전주 한옥마을, 해 질 무렵이 가장 예쁩니다", views: 8090, isNew: false, prev: 2 },
+        { title: "전주 비빔밥, 어디서 먹어야 할까", views: 6120, isNew: false, prev: 1 },
+        { title: "덕진공원 연꽃 야간 개장 안내", views: 4380, isNew: true, prev: null },
+        { title: "전주천 아침 산책 코스 3분 요약", views: 3975, isNew: false, prev: 4 },
+        { title: "오목대에서 보는 전주 야경 포인트", views: 2840, isNew: true, prev: null }
+      ].map((t, i, arr) => ({
+        rank: i + 1, title: t.title, views: nf(t.views),
+        move: t.prev == null ? "" : (t.prev - (i + 1) > 0 ? "▲ " + (t.prev - (i + 1))
+          : t.prev - (i + 1) < 0 ? "▼ " + ((i + 1) - t.prev) : "–"),
+        moveStyle: t.prev == null
+          ? "display:none;"
+          : "flex:0 0 auto; font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; white-space:nowrap; color:"
+            + (t.prev - (i + 1) > 0 ? "#1F7A5A" : t.prev - (i + 1) < 0 ? "#C0442A" : "#8A83A0") + ";",
+        rowStyle: "display:flex; align-items:center; gap:10px; padding:9px 0;"
+          + (i < arr.length - 1 ? " border-bottom:1px solid #F7F5FC;" : ""),
+        badgeStyle: t.isNew
+          ? "flex:0 0 auto; font-family:'JetBrains Mono',monospace; font-size:9px; font-weight:700; letter-spacing:0.06em; padding:2px 6px; border-radius:4px; background:#FFE9E2; color:#C0442A; white-space:nowrap;"
+          : "display:none;"
+      })),
+      top3: items.slice(0, 3).map((it, r) => ({
+        rank: r + 1, kind: it.kind, title: it.title, date: it.date,
+        views: nf(it.views), likes: nf(it.likes),
+        slotId: "top-" + it.idx, photo: "photos/p" + it.idx + ".png",
+        cardStyle: "border-radius:14px; background:#fff; overflow:hidden; cursor:pointer; box-shadow:0 2px 10px rgba(26,20,37,0.05); border:"
+          + (r === 0 ? "1.5px solid #C7B8F0;" : "1px solid #E7E1F4;"),
+        rankStyle: "position:absolute; top:20px; left:20px; padding:4px 9px; border-radius:999px; font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; pointer-events:none; background:"
+          + (r === 0 ? "#5B2BD9; color:#fff;" : "rgba(255,255,255,0.92); color:#3A3350;"),
+        kindStyle: "font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:700; padding:3px 7px; border-radius:5px; color:#5B2BD9; background:#F1ECFD;",
+        select: () => this.setState({ sel: it.idx })
+      })),
+      selTitle: selItem.title,
+      selMeta: "강동하 · " + selItem.date,
+      selBody: selItem.body,
+      selViews: nf(selItem.views),
+      selLikes: nf(selItem.likes),
+      selKind: selItem.kind,
+      selAgo: ["22시간", "1일", "3일", "1주", "2주", "3주"][sel] || "22시간",
+      cubeFaces: [
+        { role: "front", i: selPos, deg: 0 },
+        { role: "next", i: Math.min(items.length - 1, selPos + 1), deg: 90 },
+        { role: "prev", i: Math.max(0, selPos - 1), deg: -90 }
+      ].filter((f) => f.role === "front").map((f) => {
+        const it = items[f.i];
+        return {
+          kind: it.kind, title: it.title, date: it.date,
+          views: nf(it.views), likes: nf(it.likes),
+          slotId: "hero-" + it.idx, photo: "photos/p" + it.idx + ".png",
+          kindStyle: "font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:700; padding:3px 7px; border-radius:5px; white-space:nowrap; flex:0 0 auto; color:#5B2BD9; background:#F1ECFD;",
+          faceStyle: "position:relative; width:100%; border-radius:14px; overflow:hidden; background:#fff; border:1px solid #E7E1F4; box-shadow:0 4px 16px rgba(26,20,37,0.07);",
+          shadeStyle: "position:absolute; inset:0; pointer-events:none; background:rgba(20,14,34,"
+            + (Math.abs(dragP) * 0.18).toFixed(3) + ");"
+        };
+      }),
+      stageStyle: "position:relative; width:100%; flex:1 1 auto; min-width:0; cursor:pointer; user-select:none; touch-action:pan-y;",
+      cubeStyle: "position:relative; transform:translateX(" + (dragP * 9).toFixed(2) + "%);",
+      cubeDown: (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        this._cube = { x: e.clientX, y: e.clientY, w: r.width, moved: 0 };
+        try {
+          if (e.pointerType && e.pointerType !== "mouse" && e.currentTarget.setPointerCapture) {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }
+        } catch (err) { /* capture is optional */ }
+      },
+      cubeMove: (e) => {
+        const d = this._cube;
+        if (!d) return;
+        const dx = e.clientX - d.x;
+        d.moved = Math.max(d.moved, Math.abs(dx));
+        const list = this.sortedItems();
+        const cur = Math.max(0, list.findIndex((it) => it.idx === (this.state.sel ?? 0)));
+        let p = Math.max(-1, Math.min(1, dx / Math.max(1, d.w)));
+        if ((p > 0 && cur === 0) || (p < 0 && cur >= list.length - 1)) p *= 0.22;
+        this.v.dragP = p;
+        this.forceUpdate();
+      },
+      cubeUp: (e) => {
+        const d = this._cube;
+        this._cube = null;
+        const p = this.v.dragP || 0;
+        this.v.dragP = 0;
+        const list = this.sortedItems();
+        const cur = Math.max(0, list.findIndex((it) => it.idx === (this.state.sel ?? 0)));
+        const last = cur >= list.length - 1;
+        if (Math.abs(p) > 0.2) {
+          if (p < 0 && last) this.setState({ gallery: true });
+          else this.step(p < 0 ? 1 : -1);
+        } else if (d && d.moved < 6) {
+          const r = e.currentTarget.getBoundingClientRect();
+          const f = (e.clientX - r.left) / Math.max(1, r.width);
+          if (f < 0.3) this.step(-1);
+          else if (last) this.setState({ gallery: true });
+          else this.step(1);
+        } else this.forceUpdate();
+      },
+      carousel: [selPos - 1, selPos, selPos + 1].filter((i) => i >= 0 && i < items.length).map((i) => {
+        const it = items[i];
+        const main = i === selPos;
+        return {
+          kind: it.kind, title: it.title, date: it.date,
+          views: nf(it.views), likes: nf(it.likes),
+          slotId: "hero-" + it.idx, photo: "photos/p" + it.idx + ".png",
+          kindStyle: "font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:700; padding:3px 7px; border-radius:5px; white-space:nowrap; flex:0 0 auto; color:#5B2BD9; background:#F1ECFD;",
+          imgStyle: "width:100%; aspect-ratio:3/4; height:auto; object-fit:contain;",
+          bodyPad: main ? "padding:18px 22px 22px 22px;" : "display:none;",
+          titleStyle: "font-size:17px; font-weight:800; letter-spacing:-0.01em; line-height:1.4; margin-top:9px; text-wrap:pretty;",
+          showStats: true,
+          showDate: main,
+          isMain: main,
+          posLabel: (i + 1) + "/" + items.length,
+          cardClick: () => {
+            if (!main) return this.jumpPromo(i);
+            this.setState({ detail: it.idx });
+          },
+          cardStyle: "position:relative; " + (main ? "flex:0 1 62%; min-width:0; z-index:2;" : "flex:0 1 18%; min-width:124px; z-index:1;") + " border-radius:14px; overflow:hidden; cursor:pointer; will-change:transform,opacity; transition:transform .3s cubic-bezier(.22,.61,.36,1), opacity .3s ease, box-shadow .3s ease; transform:translateX("
+            + (slide * (main ? 1 : 0.55)).toFixed(1) + "px); opacity:" + (slide ? (main ? 0.35 : 0.25) : (main ? 1 : 1)).toFixed(2) + "; "
+            + (main
+              ? "background:#fff; margin-top:0; border:1.5px solid #5B2BD9; box-shadow:0 14px 30px rgba(91,43,217,0.16);"
+              : "background:#FAF8FE; margin-top:0; border:1px solid #EDE9F6; box-shadow:none; filter:saturate(0.55);"),
+          posLabel: (i + 1) + "/" + items.length,
+          nextBadgeStyle: main
+            ? "display:none;"
+            : "position:absolute; top:12px; left:12px; z-index:3; display:flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; background:rgba(26,20,37,0.72); color:#fff; font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; letter-spacing:0.04em; white-space:nowrap;",
+          nextVeilStyle: main ? "display:none;" : "position:absolute; inset:0; z-index:2; pointer-events:none; background:rgba(250,248,254,0.42);",
+          select: () => this.jumpPromo(i)
+        };
+      }),
+      activeKind: selItem.kind,
+      activeDate: selItem.date,
+      activeKindStyle: "font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; padding:3px 8px; border-radius:5px; color:#5B2BD9; background:#F1ECFD;",
+      showAllTile: selPos >= items.length - 1,
+      carouselPos: (selPos + 1) + " / " + items.length,
+      allCardStyle: "flex:1 1 auto; min-width:0; min-height:340px; align-self:stretch; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:0 8px; cursor:pointer; background:transparent; border:0; text-align:center;",
+      progressSegs: items.map((it, i) => ({
+        style: "height:9px; flex:1; padding:3px 0; cursor:pointer; display:flex; align-items:center;",
+        barStyle: "height:3px; width:100%; border-radius:2px; background:" + (i === selPos ? "#5B2BD9" : "#E4DDF8") + ";",
+        dotStyle: "height:8px; border-radius:999px; cursor:pointer; transition:width .25s ease, background .25s ease; width:"
+          + (i === selPos ? "26px" : "8px") + "; background:" + (i === selPos ? "#7C3AED" : "#D9D3E8") + ";",
+        jump: () => this.jumpPromo(i)
+      })),
+      carouselRef: this.carouselRef,
+      viewportStyle: "overflow:hidden; cursor:grab; user-select:none;",
+      trackStyle: "display:flex; gap:20px; align-items:center; justify-content:center;",
+      padLeft: selPos === 0,
+      padRight: selPos >= items.length - 1,
+      spacerStyle: "flex:0 1 18%; min-width:124px;",
+      arrowPrevStyle: "position:absolute; z-index:4; top:176px; left:8px; width:34px; height:34px; border-radius:999px; background:#fff; border:1px solid #DFD6F5; box-shadow:0 4px 12px rgba(26,20,37,0.12); display:grid; place-items:center; font-size:17px; color:#3A3350; cursor:pointer;"
+        + (effPos === 0 ? " opacity:0.35; pointer-events:none;" : ""),
+      arrowNextStyle: "position:absolute; z-index:4; top:176px; right:6px; width:34px; height:34px; border-radius:999px; background:#fff; border:1px solid #DFD6F5; box-shadow:0 4px 12px rgba(26,20,37,0.12); display:grid; place-items:center; font-size:17px; color:#3A3350; cursor:pointer;"
+        + (selPos >= items.length - 1 ? " opacity:0.35; pointer-events:none;" : ""),
+      prevStory: () => this.step(-1),
+      nextStory: () => this.step(1),
+      swipeDown: (e) => { this._swipe = { x: e.clientX }; },
+      swipeMove: (e) => {
+        const s = this._swipe;
+        if (!s) return;
+        const dx = e.clientX - s.x;
+        if (Math.abs(dx) > 55) {
+          this._swipe = null;
+          this.step(dx < 0 ? 1 : -1);
+        }
+      },
+      swipeUp: () => { this._swipe = null; },
+      ...this.detailVals(nf),
+      galleryOpen: !!this.state.gallery,
+      openGallery: () => this.setState({ gallery: true }),
+      closeGallery: () => this.setState({ gallery: false }),
+      modalScrimStyle: "position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; padding:28px; background:rgba(26,20,37,"
+        + (0.5 * (1 - Math.min(1, (this.v.modalY || 0) / 320))).toFixed(3) + ");",
+      modalPanelStyle: "width:100%; max-width:980px; max-height:86vh; overflow:auto; background:#fff; border-radius:18px; box-shadow:0 24px 60px rgba(26,20,37,0.28); touch-action:pan-y; transform:translateY("
+        + Math.max(0, this.v.modalY || 0).toFixed(1) + "px) scale("
+        + (1 - Math.min(0.14, (this.v.modalY || 0) / 2300)).toFixed(4) + "); opacity:"
+        + (1 - Math.min(0.45, (this.v.modalY || 0) / 700)).toFixed(3) + ";",
+      modalDown: (e) => {
+        const sc = e.currentTarget.scrollTop || 0;
+        this._modal = { y: e.clientY, atTop: sc <= 2 };
+      },
+      modalMove: (e) => {
+        const m = this._modal;
+        if (!m || !m.atTop) return;
+        const dy = e.clientY - m.y;
+        if (dy <= 0) { if (this.v.modalY) { this.v.modalY = 0; this.forceUpdate(); } return; }
+        this.v.modalY = dy;
+        this.forceUpdate();
+      },
+      modalUp: () => {
+        const y = this.v.modalY || 0;
+        this._modal = null;
+        this.v.modalY = 0;
+        if (y > 120) this.setState({ gallery: false });
+        else this.forceUpdate();
+      },
+      sortNote: notes[sort],
+      sortLatestStyle: this.tab(sort === "최신순"),
+      sortViewsStyle: this.tab(sort === "조회순"),
+      sortLikesStyle: this.tab(sort === "좋아요순"),
+      metricViewsStyle: this.pill(metric === "조회수"),
+      metricLikesStyle: this.pill(metric === "좋아요"),
+      metricSubsStyle: this.pill(metric === "구독자"),
+      modeDailyStyle: this.pill(mode === "일별"),
+      modeCumulStyle: this.pill(mode === "누적"),
+      setViews: () => { V.yMax = null; this.setState({ metric: "조회수" }); startInertia(); },
+      setLikes: () => { V.yMax = null; this.setState({ metric: "좋아요" }); startInertia(); },
+      setSubs: () => { V.yMax = null; this.setState({ metric: "구독자" }); startInertia(); },
+      setDaily: () => { V.yMax = null; this.setState({ mode: "일별" }); startInertia(); },
+      setCumul: () => { V.yMax = null; this.setState({ mode: "누적" }); startInertia(); },
+      sortLatest: () => this.applySort("최신순"),
+      sortViews: () => this.applySort("조회순"),
+      sortLikes: () => this.applySort("좋아요순"),
+      isPerf,
+      isHome: !isPerf,
+      showSetup: (this.props.showSetupBanner ?? false) && isPerf,
+      badge: rangeLabel,
+      title: isPerf ? "전주시 채널 성과, 지금 이 상태입니다" : "전주시 채널, 지금 이 상태입니다",
+      navHomeStyle: this.nav(!isPerf),
+      navPerfStyle: this.nav(isPerf),
+      navIdleStyle: this.nav(false),
+      goHome: () => this.setState({ screen: "대시보드", wsMenu: false }),
+      goPerf: () => this.setState({ screen: "성과", wsMenu: false }),
+      wsMenuOpen: !!this.state.wsMenu,
+      toggleWsMenu: () => this.setState({ wsMenu: !this.state.wsMenu }),
+      menuWsStyle: this.menuItem(!isPerf),
+      menuPerfStyle: this.menuItem(isPerf),
+      channels: [
+        { code: "IG", name: "인스타그램" },
+        { code: "YT", name: "유튜브" },
+        { code: "FB", name: "페이스북" },
+        { code: "X", name: "X" }
+      ],
+      headMetric: metric,
+      headValue: mode === "누적"
+        ? nf(Math.round(this.accAt((this.state.overlay || !this.state.ch) ? this.totalChannel(metric) : view.chans[0], Math.round(end), metric)))
+        : nf(Math.round(headSeries.total)),
+      totalValue: mode === "누적"
+        ? nf(Math.round(this.accAt(this.totalChannel(metric), Math.round(end), metric)))
+        : nf(Math.round(totalSeries.total)),
+      headSub: (this.state.overlay ? "4개 채널" : (this.state.ch ? view.chans[0].name : "4개 채널 합계"))
+        + " · " + (mode === "누적"
+          ? "누적 총 " + metric + " (" + this.md(Math.round(end)) + " 기준)"
+          : rangeLabel + " " + metric + " 합계 · " + this.unitName(view.bucket) + " 단위"),
+      headDelta: headDelta == null ? "" : (headDelta >= 0 ? "+" : "") + headDelta.toFixed(1) + "%",
+      compareLabel: mode === "누적"
+        ? rangeLabel + " 증가"
+        : (days === 7 ? "지난주 대비" : days === 30 ? "전월 대비" : days === 14 ? "지난 2주 대비" : "이전 " + days + "일 대비"),
+      headDeltaStyle: "font-family:'JetBrains Mono',monospace; font-size:12.5px; font-weight:700; border-radius:7px; padding:4px 9px; "
+        + (headDelta == null ? "display:none;"
+          : headDelta >= 0 ? "background:#E6F4EE; color:#1F7A5A;" : "background:#FBEBE7; color:#B4462F;"),
+      overlayOn: !!this.state.overlay,
+      overlayStyle: "display:flex; align-items:center; gap:8px; padding:7px 13px 7px 10px; border-radius:999px; font-size:12.5px; font-weight:700; white-space:nowrap; cursor:pointer; border:1px solid "
+        + (this.state.overlay ? "#5B2BD9; background:#5B2BD9; color:#fff;" : "#DFD6F5; background:#fff; color:#4A4458;"),
+      overlayKnobStyle: "width:26px; height:15px; border-radius:999px; position:relative; flex:0 0 26px; background:"
+        + (this.state.overlay ? "rgba(255,255,255,0.45)" : "#E0D7F9") + ";",
+      overlayDotStyle: "position:absolute; top:2px; width:11px; height:11px; border-radius:999px; background:#fff; box-shadow:0 1px 3px rgba(26,20,37,0.25); transition:left .16s ease; left:"
+        + (this.state.overlay ? "13px" : "2px") + ";",
+      toggleOverlay: () => { this.v.yMax = null; this.setState({ overlay: !this.state.overlay }); this.startLoop(); },
+      miniCards: Component.CHANNELS.map((c) => {
+        const m = this.miniFor(c, metric, end, span, mode);
+        const active = !this.state.overlay && this.state.ch === c.code;
+        return {
+          name: c.name, code: c.code, value: nf(m.total), points: m.points, color: c.color,
+          delta: (m.delta >= 0 ? "+" : "") + m.delta.toFixed(1) + "%",
+          deltaStyle: "font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; color:"
+            + (m.delta >= 0 ? "#1F7A5A" : "#B4462F") + ";",
+          ...this.chFlags(c.code),
+          dot: "width:22px; height:22px; border-radius:6px; display:grid; place-items:center; font-family:'JetBrains Mono',monospace; font-size:9px; font-weight:700; color:#fff; background:"
+            + this.chBrand(c.code, c.brand) + ";",
+          cardStyle: "flex:1; min-width:0; padding:12px 13px; border-radius:12px; cursor:pointer; background:#fff; border:"
+            + (active ? "1.5px solid #5B2BD9; box-shadow:0 6px 16px rgba(91,43,217,0.12);" : "1px solid #EFEAF8;"),
+          pick: () => {
+            this.v.yMax = null;
+            this.setState({ overlay: false, ch: active ? null : c.code });
+            this.startLoop();
+          }
+        };
+      }),
+      totalCardLabel: mode === "누적" ? "전체 합계 · 누적 총" + metric : "전체 합계 · 기간 합",
+      totalCardStyle: "flex:0 0 auto; padding:12px 14px; border-radius:12px; cursor:pointer; background:#fff; white-space:nowrap; border:"
+        + (!this.state.overlay && !this.state.ch ? "1.5px solid #5B2BD9; box-shadow:0 6px 16px rgba(91,43,217,0.12);" : "1px solid #EFEAF8;"),
+      pickTotal: () => { this.v.yMax = null; this.setState({ overlay: false, ch: null }); this.startLoop(); },
+      legend: view.chans.map((c, ci) => {
+        const last = view.cols[view.cols.length - 1];
+        const val = last ? (mode === "누적" && last.cum ? last.cum[ci] : last.vals[ci]) : 0;
+        return {
+          name: c.name, code: c.code, value: nf(Math.round(val)),
+          dot: "width:22px; height:22px; border-radius:7px; display:grid; place-items:center; font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:700; color:#fff; background:" + c.brand + ";",
+          chipStyle: "display:flex; align-items:center; gap:8px; padding:6px 11px 6px 7px; border:1px solid #EFEAF8; border-radius:10px; background:#FDFCFF; white-space:nowrap;"
+        };
+      }),
+      isBarMode: mode === "일별" && days <= 7,
+      isLineMode: !(mode === "일별" && days <= 7),
+      plotStyle: "flex:1; min-width:0; position:relative; border-bottom:1px solid #EDE9F6; overflow:hidden;",
+      chartBars: view.shown.map((c) => {
+        const w = Math.max(0.6, c.wFrac * 100 * 0.84);
+        const col = { colStyle: "position:absolute; bottom:0; top:0; left:" + (c.xFrac * 100 - w / 2).toFixed(3)
+          + "%; width:" + w.toFixed(3) + "%; display:flex; align-items:flex-end; gap:" + (c.wFrac * 100 > 2.4 ? 1 : 0) + "px;" };
+        for (let ci = 0; ci < 4; ci++) {
+          const val = c.vals[ci];
+          col["s" + ci] = val == null ? "display:none;"
+            : "flex:1; min-width:0; height:" + Math.min(100, (val / yMax) * 100).toFixed(2)
+              + "%; min-height:2px; border-radius:2px 2px 0 0; background:" + view.chans[ci].color + ";";
+        }
+        return col;
+      }),
+      chartLines: view.chans.map((c, ci) => {
+        const valAt = (k) => (mode === "누적" ? (k.cum ? k.cum[ci] : 0) : (k.vals[ci] == null ? 0 : k.vals[ci]));
+        const pts = view.cols.filter((k) => k.xFrac > -0.3 && k.xFrac < 1.3)
+          .map((k) => (k.xFrac * 1000).toFixed(1) + "," + (240 - yTo(valAt(k)) * 2.4).toFixed(1));
+        const last = view.cols[view.cols.length - 1];
+        return {
+          name: c.name, color: c.color, points: pts.join(" "),
+          lastCx: last ? (last.xFrac * 1000).toFixed(1) : "0",
+          lastCy: last ? (240 - yTo(valAt(last)) * 2.4).toFixed(1) : "240",
+          dotStyle: "position:absolute; width:10px; height:10px; border-radius:999px; background:#fff; border:2.8px solid "
+            + c.color + "; box-sizing:border-box; pointer-events:none; left:" + (last ? (last.xFrac * 100).toFixed(3) : "0")
+            + "%; top:" + (last ? (100 - yTo(valAt(last))).toFixed(3) : "100")
+            + "%; transform:translate(-50%,-50%);"
+        };
+      }),
+      miniLabel: "일별 합계",
+      miniBars: (() => {
+        const sums = view.shown.map((c) => ({
+          x: c.xFrac, w: c.wFrac,
+          v: c.vals.reduce((a, b) => a + (b == null ? 0 : b), 0)
+        }));
+        const max = Math.max(1, ...sums.map((s) => s.v));
+        return sums.map((s) => {
+          const w = Math.max(1.2, s.w * 100 * 0.6);
+          return {
+            style: "position:absolute; bottom:0; left:" + (s.x * 100 - w / 2).toFixed(3)
+              + "%; width:" + w.toFixed(3) + "%; height:" + Math.max(3, (s.v / max) * 100).toFixed(2)
+              + "%; border-radius:2px 2px 0 0; background:#C9B8F0;"
+          };
+        });
+      })(),
+      chartGrid: [0, 0.5, 1].map((t) => ({
+        y: (240 * t).toFixed(1),
+        label: Math.round(yMin + (yMax - yMin) * (1 - t)).toLocaleString("en-US"),
+        lineStyle: "position:absolute; left:0; right:0; top:" + (t * 100).toFixed(1)
+          + "%; height:1px; background:" + (t === 1 ? "#E4DDF8" : "#F4F1FA") + ";",
+        labelStyle: "position:absolute; right:0; top:" + (t * 100).toFixed(1)
+          + "%; transform:translateY(-50%); font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#8A83A0; white-space:nowrap;"
+      })),
+      axisLabels: ticks.minor.map((t) => ({
+        label: t.label,
+        style: "position:absolute; top:6px; left:" + (t.xFrac * 100).toFixed(3)
+          + "%; transform:translateX(-50%); font-family:'JetBrains Mono',monospace; font-size:9.5px; color:#8A83A0; opacity:"
+          + t.opacity + "; transition:opacity .18s ease; white-space:nowrap; pointer-events:none;"
+      })),
+      axisMajor: ticks.major.map((t) => ({
+        label: t.label,
+        style: "position:absolute; top:22px; left:" + (t.xFrac * 100).toFixed(3)
+          + "%; transform:translateX(-50%); font-size:10.5px; font-weight:" + t.weight + "; color:" + t.color
+          + "; white-space:nowrap; pointer-events:none;",
+        markStyle: "position:absolute; top:0; bottom:0; left:" + (t.xFrac * 100).toFixed(3)
+          + "%; width:1px; background:#EAE3F8; pointer-events:none;"
+      })),
+      crosshairStyle: "position:absolute; top:0; bottom:0; left:" + (hoverCol ? (hoverCol.xFrac * 100).toFixed(3) : "0")
+        + "%; width:1px; background:#C9BEF2; pointer-events:none;",
+      hoverBandStyle: "position:absolute; top:0; bottom:0; left:" + (hoverCol ? (hoverCol.xFrac * 100 - hoverCol.wFrac * 50).toFixed(3) : "0")
+        + "%; width:" + (hoverCol ? Math.max(1.2, hoverCol.wFrac * 100).toFixed(3) : "0")
+        + "%; background:#F7F4FE; pointer-events:none;",
+      hasHover: !!hoverCol,
+      zoomHint: "스크롤로 확대·축소(커서 지점 기준), 좌우로 끌면 관성 이동 · 현재 " + this.unitName(view.bucket) + " 단위 집계",
+      rangeLabel,
+      selectedDays: days,
+      range7Style: this.rangeTab(atToday && days === 7),
+      range14Style: this.rangeTab(atToday && days === 14),
+      range30Style: this.rangeTab(atToday && days === 30),
+      rangeCustomStyle: this.rangeTab(range === "custom" && !atToday),
+      setRange7: () => { V.span = 7; V.end = 0; V.panVel = 0; V.zoomVel = 0; this.setState({ range: 7, customOpen: false }); startInertia(); },
+      setRange14: () => { V.span = 14; V.end = 0; V.panVel = 0; V.zoomVel = 0; this.setState({ range: 14, customOpen: false }); startInertia(); },
+      setRange30: () => { V.span = 30; V.end = 0; V.panVel = 0; V.zoomVel = 0; this.setState({ range: 30, customOpen: false }); startInertia(); },
+      isZoomed: !atToday || (days !== 7 && days !== 14 && days !== 30),
+      zoomLabel: days + "일 창 · " + (atToday ? "오늘까지" : Math.round(end) + "일 전까지"),
+      resetZoom: () => { V.span = 14; V.end = 0; V.panVel = 0; V.zoomVel = 0; startInertia(); },
+      zoomIn: () => { V.anchor = 1; V.zoomVel -= 1.6; startInertia(); },
+      zoomOut: () => { V.anchor = 1; V.zoomVel += 1.6; startInertia(); },
+      onChartWheel: (e) => {
+        const dy = e.deltaY;
+        if (!dy) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        V.anchor = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        V.zoomVel += (dy > 0 ? 1 : -1) * Math.min(2.4, 0.55 + Math.abs(dy) / 300);
+        V.zoomVel = Math.max(-7, Math.min(7, V.zoomVel));
+        startInertia();
+      },
+      onChartDown: (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        V.drag = { x: e.clientX, lx: e.clientX, end: V.end, w: r.width, t: performance.now() };
+        V.panVel = 0;
+        startInertia();
+      },
+      onChartMove: (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        const fRaw = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        const f = Math.max(0, Math.min(1, (fRaw - 0.028) / 0.944));
+        V.hoverAgo = V.end + V.span * (1 - f);
+        startInertia();
+      },
+      onChartUp: () => { V.drag = null; startInertia(); },
+      onChartLeave: () => { V.drag = null; V.hoverAgo = null; startInertia(); },
+      openCustom: () => this.setState({ customOpen: !this.state.customOpen, range: "custom" }),
+      customOpen: !!this.state.customOpen,
+      customFrom: cFrom,
+      customTo: cTo,
+      onFrom: (e) => this.setState({ customFrom: e.target.value, range: "custom" }),
+      onTo: (e) => this.setState({ customTo: e.target.value, range: "custom" }),
+      applyCustom: () => {
+        const endAgo = Math.max(0, Math.round((new Date(2026, 8, 13) - new Date(cTo)) / 86400000));
+        V.span = customDays; V.end = endAgo; V.panVel = 0; V.zoomVel = 0;
+        this.setState({ customOpen: false }); startInertia();
+      },
+      customNote: customDays + "일 구간",
+      tipStyle: "position:absolute; z-index:6; top:6px; left:" + (hoverCol ? Math.max(6, Math.min(94, hoverCol.xFrac * 100)).toFixed(2) : "0")
+        + "%; transform:translateX(-50%); pointer-events:none; background:#241C3B; color:#fff; border-radius:10px; padding:9px 11px; box-shadow:0 10px 24px rgba(26,20,37,0.28); min-width:132px;",
+      tipDate: hoverCol ? hoverCol.date : "",
+      tipRows: !hoverCol ? [] : view.chans.map((c, ci) => ({
+        name: c.name,
+        dot: "width:7px; height:7px; border-radius:2px; flex:0 0 auto; background:"
+          + (c.code === "X" ? "#FFFFFF" : c.color) + ";",
+        value: nf(Math.round(mode === "일별" ? hoverCol.vals[ci] : (hoverCol.cum ? hoverCol.cum[ci] : 0)))
+      })),
+      chartUnit: (mode === "누적" ? "누적 " : "일별 ") + metric + " · " + rangeLabel,
+
+      ...this.galleryVals(nf),
+
+      _unusedPostRows: Component.POSTS.map((p, i) => ({
+        photo: p.photo, slotId: "post-" + i
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

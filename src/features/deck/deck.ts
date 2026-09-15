@@ -6,15 +6,13 @@ import { fetchLeaderboard, fetchLeaderboardPost } from "../leaderboard/leaderboa
 import { bindPostDialog, closePostDialog, openPostDialog } from "../leaderboard/post-dialog";
 // 저장·무효화는 공용 모듈이 맡는다 — 스튜디오와 같은 규칙을 써야 두 벌이 안 된다.
 import {
-  METRICS,
   PERIOD_OPTIONS,
   PLATFORM_LABELS,
-  PLATFORM_MARKS,
+  POST_SORT_OPTIONS,
   changeText,
-  compactFormatter,
-  dailyTotals,
   formatDate,
   numberFormatter,
+  sortPosts,
   sumPlatform,
   summaryMetricValue,
   syncedAtText,
@@ -22,7 +20,8 @@ import {
   topPosts,
   trendChange,
 } from "../leaderboard/leaderboard-metrics";
-import type { DeployedPostMetric, LeaderboardData, LeaderboardMetric, SocialAccount, SocialTrend } from "../leaderboard/types";
+import type { PostSortKey } from "../leaderboard/leaderboard-metrics";
+import type { DeployedPostMetric, LeaderboardData, SocialAccount, SocialTrend } from "../leaderboard/types";
 
 /**
  * 로그인 후 첫 화면(홍보 계정) — 3분할 셸.
@@ -43,12 +42,6 @@ import type { DeployedPostMetric, LeaderboardData, LeaderboardMetric, SocialAcco
  * 화면 밖(main.ts가 마운트)으로 뺐다. 이 파일은 이제 본문(레일 오른쪽)만 그린다.
  */
 
-const SUMMARY_CARDS: { metric: LeaderboardMetric; label: string; note: string }[] = [
-  { metric: "views", label: "총 조회수", note: "선택 기간 합계 · 이전 기간 대비" },
-  { metric: "likes", label: "총 좋아요", note: "선택 기간 합계 · 이전 기간 대비" },
-  { metric: "followers", label: "총 구독자", note: "연결 계정 현재값 · 이전 기간 대비" },
-];
-
 /**
  * ⚠️ **AI 도구 카드 3종을 걷었다.** 「문구·카드뉴스·숏폼 만들기」는 상단바의
  * 「홍보물 만들기」와 **같은 곳으로 가는 같은 길**이었다. 작업 홈은 성과를 보는 자리이지
@@ -57,6 +50,9 @@ const SUMMARY_CARDS: { metric: LeaderboardMetric; label: string; note: string }[
 
 /** 로딩 카드 안 막대 폭. 카드마다 달라야 같은 그림 세 장으로 안 보인다. */
 const TOP_SKELETON_WIDTHS = [200, 160, 180];
+
+/** 로딩 카드 안 막대 폭 — 성과 요약 카드용. */
+const SKELETON_VALUE_WIDTHS = [160, 120];
 
 /**
  * 서랍 지역 칩. 사진첩 본 화면(gallery.ts)과 **같은 목록을 그대로 가져다 쓴다** —
@@ -112,9 +108,6 @@ const todayFormatter = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" })
  * 경계를 바꾸면 **CSS 세 곳과 여기를 함께** 고칠 것.
  */
 export const NARROW = window.matchMedia("(max-width: 800px)");
-
-/** 로딩 막대 폭. 카드마다 조금씩 달라야 같은 그림 세 장으로 안 보인다. */
-const SKELETON_VALUE_WIDTHS = [160, 120, 140];
 
 type DeckState =
   | { kind: "loading" }
@@ -215,82 +208,130 @@ function blockErrorMarkup(label: string, title: string, message: string): string
       </section>`;
 }
 
-function summaryMarkup(state: DeckState, metric: LeaderboardMetric): string {
+/**
+ * 채널별 조회수 막대. 최댓값 기준 비율이다 — 시안 「막대(최대값 기준 비율)」 그대로다.
+ * 채널이 하나뿐이면 그 채널이 곧 최댓값이라 막대가 항상 꽉 찬다. 이상하지 않다 —
+ * "다른 채널과 비교"가 아니라 "이 화면에 보이는 채널 중 상대적 크기"를 보이는 자리다.
+ */
+function channelBarsMarkup(trends: SocialTrend[]): string {
+  if (trends.length === 0) return "";
+  const rows = trends.map((trend) => ({ trend, total: sumPlatform(trend, "views") }));
+  const max = Math.max(1, ...rows.map((row) => row.total));
+  const items = rows.map(({ trend, total }) => {
+    const change = trendChange([trend], "views");
+    const width = Math.round((total / max) * 100);
+    return `
+        <div class="deck-summary-channel">
+          <span class="deck-summary-channel__mark" data-platform="${trend.platform}" aria-hidden="true"></span>
+          <span class="deck-summary-channel__name">${escapeHtml(PLATFORM_LABELS[trend.platform] ?? trend.platform)}</span>
+          <span class="deck-summary-channel__track"><span class="deck-summary-channel__fill" data-platform="${trend.platform}" style="width: ${width}%"></span></span>
+          <span class="deck-summary-channel__value">${escapeHtml(numberFormatter.format(total))}</span>
+          <span class="deck-summary-channel__change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${escapeHtml(changeText(change))}</span>
+        </div>`;
+  }).join("");
+  return `
+        <div class="deck-summary-card__block">
+          <h3 class="deck-summary-card__subtitle">채널별 조회수</h3>
+          ${items}
+        </div>`;
+}
+
+/** 인기 콘텐츠 — 캐러셀과 같은 「조회수 상위」 정의를 쓴다(topPosts, 결정문 25절). */
+function topContentMarkup(posts: DeployedPostMetric[]): string {
+  const top = topPosts(posts, 3);
+  if (top.length === 0) return "";
+  const rows = top.map((post, index) => `
+          <li class="deck-summary-top__row">
+            <span class="deck-summary-top__rank">${index + 1}</span>
+            <span class="deck-summary-top__title">${escapeHtml(post.title)}</span>
+            <span class="deck-summary-top__value">${escapeHtml(numberFormatter.format(post.views))}</span>
+          </li>`).join("");
+  return `
+        <div class="deck-summary-card__block">
+          <h3 class="deck-summary-card__subtitle">인기 콘텐츠</h3>
+          <ul class="deck-summary-top">${rows}
+          </ul>
+        </div>`;
+}
+
+/**
+ * 성과 요약 카드 — 시안 design-reference/sian/design_handoff_promhub 「성과 요약(우측 카드)」.
+ *
+ * ⚠️ 예전 3카드(총 조회수·총 좋아요·총 구독자, 눌러서 차트 지표를 바꾸던 자리) + 큰 추이
+ *    차트를 여기서 걷어냈다 — 시안은 대시보드에 큰 차트를 두지 않는다. 같은 차트는
+ *    성과 화면(leaderboard.ts)에 이미 따로 있어 기능이 없어지지 않는다(결정문 25절
+ *    "계산은 공유, 표현은 분리" — 두 화면이 같은 계산을 각자의 모양으로 그린다).
+ * ⚠️ 시안의 "저장·공유" 지표 행은 뺐다 — 서버 응답(LeaderboardSummary)에 조회수·좋아요·
+ *    구독자만 있고 저장·공유는 없다. 없는 값을 지어내 보이면 안 된다(성과 지표는
+ *    항상 실측이거나 실측이라 밝힌 추정이어야 한다).
+ */
+function summaryCardMarkup(state: DeckState): string {
   if (state.kind === "error") {
     return blockErrorMarkup("ERROR · 성과 데이터", "성과를 불러오지 못했습니다", state.message);
   }
   if (state.kind === "loading") {
-    // ⚠️ 막대 높이 28 / 36 / 20 은 실제 카드의 머리 28 · 값 36 · 설명 20 과 같다.
-    // 자리표시자가 실제보다 낮으면 값이 도착할 때 블록이 튄다 — spec 5절 「같은 높이」.
-    //
-    // ⚠️ 블록 높이를 바꾸면 이 값도 함께 바꿔야 한다. ② 와 ③ 에서 두 번 어긋났다 —
-    //    ② 가 요약 머리를 24 → 28 로 키웠고, ③ 이 TOP 제목을 17/24 → 20/28 로 올렸다.
-    //    46절 ⑤ 에 세 블록 대조표가 있다.
-    const cards = SKELETON_VALUE_WIDTHS.map((width) => `
-        <article class="deck-summary__card deck-summary__card--loading" aria-hidden="true">
+    // ⚠️ 막대 높이 28 / 38 / 20 은 실제 자리(라벨 · 구독자 값 · 목록 값)와 같다 —
+    //    자리표시자가 낮으면 값이 도착할 때 카드가 튄다. 옛 3카드 시절과 같은 규칙(46절 ⑤).
+    const rows = SKELETON_VALUE_WIDTHS.map((width) => `
+        <div class="deck-summary-list__row" aria-hidden="true">
           <span class="deck-summary__bar deck-summary__bar--head" style="width: 64px"></span>
-          <span class="deck-summary__bar deck-summary__bar--value" style="width: ${width}px"></span>
-          <span class="deck-summary__bar deck-summary__bar--note" style="width: 200px"></span>
-        </article>`).join("");
-    return `<section class="deck-summary" role="status" aria-label="성과 요약을 불러오는 중">${cards}
+          <span class="deck-summary__bar deck-summary__bar--note" style="width: ${width}px; height: 20px"></span>
+        </div>`).join("");
+    return `
+      <section class="deck-summary-card" role="status" aria-label="성과 요약을 불러오는 중" aria-hidden="true">
+        <span class="deck-summary__bar deck-summary__bar--head" style="width: 96px"></span>
+        <div class="deck-summary-card__hero">
+          <span class="deck-summary__bar deck-summary__bar--head" style="width: 120px"></span>
+          <span class="deck-summary__bar deck-summary__bar--value" style="width: 160px; height: 38px"></span>
+        </div>
+        <div class="deck-summary-list">${rows}
+        </div>
       </section>`;
   }
 
   const trends = connectedTrends(state.data);
   const stale = staleAccounts(state.data);
   const staleNames = stale.map((account: SocialAccount) => PLATFORM_LABELS[account.platform] ?? account.platform).join(" · ");
-  /**
-   * 값 오른쪽 96×32. 같은 기간 일별 합계라 카드 숫자와 같은 데이터를 그린다.
-   * 점이 하나뿐이면 선이 안 그려지므로 자리를 아예 비운다 — 빈 상자를 남기지 않는다.
-   */
-  const sparklineSvg = (list: SocialTrend[], metric: LeaderboardMetric): string => {
-    const totals = dailyTotals(list, metric);
-    if (totals.length < 2) return "";
-    const lowest = Math.min(...totals);
-    const span = Math.max(1, Math.max(...totals) - lowest);
-    // 선 굵기 2 가 잘리지 않게 위아래로 2씩 물린다.
-    const points = totals
-      .map((value, index) => `${(2 + (index / (totals.length - 1)) * 92).toFixed(1)},${(30 - ((value - lowest) / span) * 28).toFixed(1)}`)
-      .join(" ");
-    return `<svg class="deck-summary__spark" viewBox="0 0 96 32" aria-hidden="true" focusable="false"><polyline points="${points}" /></svg>`;
-  };
-  const cards = SUMMARY_CARDS.map((card) => {
-    const change = trendChange(trends, card.metric);
-    // 연결 계정이 없으면 변화율이 0이라 "변화 없음"으로 나오는데, 잴 것이 없는 것과
-    // 재 보니 그대로인 것은 다른 사실이다. 시안대로 NO DATA 로 가른다.
-    // 일부 채널이 늦었으면 증감보다 그 사실이 먼저다 — 늦은 값으로 잰 증감은 오해를 만든다.
-    const badge = stale.length > 0
-      ? '<span class="deck-summary__change" data-direction="stale">일부 지연</span>'
-      : trends.length === 0
-        ? '<span class="deck-summary__change" data-direction="none">NO DATA</span>'
-        : `<span class="deck-summary__change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${escapeHtml(changeText(change))}</span>`;
-    // ⚠️ <article> 이 아니라 <button> 이다. 눌러서 차트 지표를 바꾸는 자리라
-    //    키보드로도 닿아야 한다. 차트 탭과 같은 metric 하나를 본다.
-    const chosen = card.metric === metric;
-    // 잴 것이 없을 때는 계산 방식을 설명해 봐야 소용이 없다. 무엇을 하면 채워지는지 말한다.
-    const defaultNote = card.metric === "views" && state.data.summary.viewTotalBasis === "deployed-posts"
-      ? "동기화된 배포 글 누적 합계 · 이전 기간 대비"
-      : card.note;
-    const note = stale.length > 0
-      ? `${staleNames} 저장된 최신값 포함 · ${formatDate(state.data.generatedAt)}까지`
-      : trends.length === 0 && summaryMetricValue(state.data.summary, card.metric) === 0
-        ? "계정을 연결하면 채워집니다"
-        : defaultNote;
-    return `
-        <button class="deck-summary__card" type="button" data-metric="${card.metric}"
-          aria-pressed="${chosen}">
-          <div class="deck-summary__head">
-            <span class="deck-summary__label">${escapeHtml(card.label)}</span>
-            ${badge}
+
+  // 배지 하나를 구독자·조회수·좋아요가 같은 규칙으로 쓴다 — 지연이 증감보다 먼저,
+  // NO DATA 는 잴 것 자체가 없을 때다(옛 3카드 시절과 같은 규칙, 46절).
+  const changeBadge = (change: number): string => stale.length > 0
+    ? '<span class="deck-summary__change" data-direction="stale">지연</span>'
+    : trends.length === 0
+      ? '<span class="deck-summary__change" data-direction="none">NO DATA</span>'
+      : `<span class="deck-summary__change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${escapeHtml(changeText(change))}</span>`;
+
+  const heroNote = stale.length > 0
+    ? `${staleNames} 저장된 최신값 포함 · ${formatDate(state.data.generatedAt)}까지`
+    : trends.length === 0
+      ? "계정을 연결하면 채워집니다"
+      : "선택 기간 대비";
+
+  const listRow = (label: string, value: number, change: number): string => `
+        <div class="deck-summary-list__row">
+          <span class="deck-summary-list__label">${escapeHtml(label)}</span>
+          <span class="deck-summary-list__value">${escapeHtml(numberFormatter.format(value))}</span>
+          ${changeBadge(change)}
+        </div>`;
+
+  return `
+      <section class="deck-summary-card" aria-labelledby="deck-summary-title">
+        <h2 class="deck-summary-card__title" id="deck-summary-title">성과 요약</h2>
+        <div class="deck-summary-card__hero">
+          <span class="deck-summary-card__hero-label">현재 구독자 수</span>
+          <div class="deck-summary-card__hero-figure">
+            <strong class="deck-summary-card__hero-value">${escapeHtml(numberFormatter.format(summaryMetricValue(state.data.summary, "followers")))}</strong>
+            ${changeBadge(trendChange(trends, "followers"))}
           </div>
-          <div class="deck-summary__figure">
-            <strong class="deck-summary__value">${escapeHtml(numberFormatter.format(summaryMetricValue(state.data.summary, card.metric)))}</strong>
-            ${sparklineSvg(trends, card.metric)}
-          </div>
-          <span class="deck-summary__note">${escapeHtml(note)}</span>
-        </button>`;
-  }).join("");
-  return `<section class="deck-summary" role="group" aria-label="성과 요약 · 누르면 그래프 지표가 바뀝니다">${cards}
+          <span class="deck-summary-card__hero-note">${escapeHtml(heroNote)}</span>
+        </div>
+        <div class="deck-summary-list" role="group" aria-label="지난 ${state.data.periodDays}일 요약">
+          ${listRow("조회수", summaryMetricValue(state.data.summary, "views"), trendChange(trends, "views"))}
+          ${listRow("좋아요", summaryMetricValue(state.data.summary, "likes"), trendChange(trends, "likes"))}
+        </div>
+        ${channelBarsMarkup(trends)}
+        ${topContentMarkup(state.data.posts)}
+        <button class="deck-summary-card__more" type="button" data-screen="dashboard">성과 → 자세히 보기</button>
       </section>`;
 }
 
@@ -356,185 +397,66 @@ function connectedTrends(data: LeaderboardData): SocialTrend[] {
 }
 
 /**
- * 시안 크기(1046×160)로 그리는 꺾은선. 성과 화면의 chart()와 따로 두는 이유는
- * SVG 기하가 표현이기 때문이다 — 눈금이 조금 달라도 사용자가 읽는 숫자는
- * 요약 카드에 있어 갈라지지 않는다 (결정문 25절).
+ * ⚠️ 예전에는 여기 날짜별 채널 추이 큰 차트(chartSvg/chartMarkup, 탭·범례·커서 툴팁)가
+ *    있었다. 시안(design_handoff_promhub)이 대시보드에는 그 차트를 두지 않아 걷어냈다 —
+ *    summaryCardMarkup 의 주석 참조. 같은 차트는 성과 화면에 그대로 있다.
  */
-function chartSvg(trends: SocialTrend[], metric: LeaderboardMetric): string {
-  const width = 1046;
-  // 시안 플롯 140. CSS 의 .deck-chart__canvas 높이와 반드시 같아야 한다 —
-  // 어긋나면 viewBox 가 맞춰 줄면서 위아래에 빈 띠가 생긴다.
-  const height = 140;
-  /**
-   * ⚠️ 좁은 폭에서는 y축 라벨을 접는다(시안 6절). 왼쪽 여백도 함께 줄여야 한다 —
-   * 글자만 숨기면 56px 이 이유 없는 빈자리로 남는다.
-   *
-   * 이 값이 CSS 가 아니라 여기 있는 이유: SVG 좌표계라 미디어 쿼리가 못 건드린다.
-   * 대신 폭이 800 경계를 넘으면 mountDeck 의 리스너가 다시 그린다.
-   */
-  const narrow = NARROW.matches;
-  const padding = { top: 16, right: 16, bottom: 16, left: narrow ? 16 : 56 };
-  const plotWidth = width - padding.left - padding.right;
-  const plotHeight = height - padding.top - padding.bottom;
-  const values = trends.flatMap((trend) => trend.points.map((point) => point[metric]));
-  if (values.length === 0) return "";
 
-  const rawMin = Math.min(...values);
-  const rawMax = Math.max(...values);
-  const minimum = metric === "followers" ? Math.floor(rawMin * 0.98) : 0;
-  const maximum = Math.max(minimum + 1, Math.ceil(rawMax * 1.08));
-  const range = maximum - minimum;
-  const yFor = (value: number): number => padding.top + plotHeight - ((value - minimum) / range) * plotHeight;
-  const xFor = (index: number, count: number): number => padding.left + (count <= 1 ? 0 : (index / (count - 1)) * plotWidth);
+/* ── 만든 홍보물 캐러셀 ────────────────────────────────────────── */
+/**
+ * 시안 design-reference/sian/design_handoff_promhub — 정렬 가능한 3칸 캐러셀로 바꿨다.
+ * TOP 3(조회순 고정 3장)를 걷어내고, 정렬을 고를 수 있는 전체 목록으로 늘렸다 —
+ * "위(rank)"는 정렬 기준마다 뜻이 달라져(최신순의 1위가 "가장 잘된 글"은 아니다)
+ * 시안대로 형식 배지 + 날짜로 바꾸고, 양옆 카드에는 자리(N/전체)만 남긴다.
+ */
 
-  const grid = Array.from({ length: 4 }, (_, index) => {
-    const ratio = index / 3;
-    const y = padding.top + ratio * plotHeight;
-    const value = maximum - range * ratio;
-    const label = narrow ? "" : `<text x="${padding.left - 12}" y="${y + 4}" text-anchor="end">${escapeHtml(compactFormatter.format(value))}</text>`;
-    // 마지막 줄이 바닥이다. 시안은 격자를 --line 으로 옅게 두고 밑선만 --line-strong 으로
-    // 세운다 — 그림이 어디서 끝나는지 알리는 선이라 격자와 역할이 다르다.
-    const base = index === 3 ? ' data-base="true"' : "";
-    return `<g class="deck-chart__grid"${base}><line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" />${label}</g>`;
-  }).join("");
+/** 포스터가 없을 때(주로 썸네일 없는 숏폼)의 자리표시자. */
+const POSTER_PLACEHOLDER = '<span class="deck-top__poster-fallback" aria-hidden="true">P</span>';
 
-  const lines = trends.map((trend) => {
-    const points = trend.points.map((point, index) => `${xFor(index, trend.points.length).toFixed(1)},${yFor(point[metric]).toFixed(1)}`).join(" ");
-    const last = trend.points.at(-1);
-    const lastIndex = trend.points.length - 1;
-    return `<polyline class="deck-chart__line" data-platform="${trend.platform}" points="${points}" />`
-      + (last ? `<circle class="deck-chart__dot" data-platform="${trend.platform}" cx="${xFor(lastIndex, trend.points.length)}" cy="${yFor(last[metric])}" r="3.5" />` : "");
-  }).join("");
-
-  /**
-   * 기준선과 점을 SVG 안에 둔다 — 꺾은선과 같은 좌표계라 점이 선 위에 정확히 앉는다.
-   * HTML 로 띄우면 좁은 폭에서 viewBox 가 letterbox 되며 어긋난다.
-   *
-   * ⚠️ 미리 그려 두고 좌표만 옮긴다. 열 때마다 만들면 render() 를 부르게 되고,
-   *    그러면 마우스가 움직일 때마다 본문이 통째로 다시 그려진다 — 30절·41절.
-   * ⚠️ SVG 에는 HTML 의 hidden 이 안 먹는다. data-open 으로 여닫는다.
-   */
-  const cursor = `<g class="deck-chart__cursor" data-cursor>`
-    + `<line class="deck-chart__cursor-line" x1="0" x2="0" y1="${padding.top}" y2="${padding.top + plotHeight}" />`
-    + trends.map((trend) => `<circle class="deck-chart__cursor-dot" data-platform="${trend.platform}" cx="0" cy="0" r="4" />`).join("")
-    + `</g>`;
-
-  const label = METRICS.find((item) => item.id === metric)?.label ?? metric;
-  return `<svg class="deck-chart__svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="SNS별 일자별 ${escapeHtml(label)} 추이">${grid}${lines}${cursor}</svg>`;
+/** 이미지·영상 주소로 형식을 가른다 — 서버가 kind 를 따로 주지 않아서다. */
+function postKindLabel(post: DeployedPostMetric): string | undefined {
+  if (post.videoUrl) return "숏폼";
+  if (post.imageUrl) return "카드뉴스";
+  return undefined;
 }
 
-function chartMarkup(state: DeckState, metric: LeaderboardMetric): string {
-  const tabs = METRICS.map((item) => `
-            <button class="deck-chart__tab" type="button" data-metric="${item.id}" aria-pressed="${item.id === metric}">${escapeHtml(item.label)}</button>`).join("");
+/**
+ * 캐러셀 카드 한 장.
+ * ⚠️ 중앙(center)만 제목·형식·지표를 보여준다 — 시안 그대로다. 양옆(side)은
+ *    포스터와 위치(N/전체)만 보여 "눌러서 중앙으로 옮긴다"는 동작에 집중한다.
+ * ⚠️ data-carousel-index 는 side 카드 전용이다 — 눌렀을 때 이 절대 위치로 옮긴다.
+ *    center 카드는 이미 중앙이라 옮길 곳이 없다.
+ */
+function carouselCardMarkup(post: DeployedPostMetric, role: "center" | "side", absoluteIndex: number, total: number): string {
+  const poster = post.imageUrl
+    ? `<img class="deck-top__poster-image" src="${escapeHtml(post.imageUrl)}" alt="" loading="lazy" />`
+    : POSTER_PLACEHOLDER;
+  const posterSpan = `<span class="deck-top__poster" data-kind="${post.videoUrl ? "video" : "image"}">${poster}</span>`;
 
-  let body: string;
-  if (state.kind === "loading") {
-    // ⚠️ 실제 차트와 같은 높이라야 한다 — 그림만 두면 dates(16)와 범례(32.6)가 빠져
-    //    값이 도착할 때 블록이 72.5 자란다. 실제 구조를 그대로 두고 안을 비운다.
-    body = `
-          <div class="deck-chart__plot" aria-hidden="true">
-            <div class="deck-chart__canvas deck-chart__canvas--loading"></div>
-            <div class="deck-chart__dates"><span>&nbsp;</span></div>
-          </div>
-          <ul class="deck-chart__legend" aria-hidden="true">
-            <li class="deck-chart__legend-item"><span class="deck-top__bar" style="width: 120px; height: 20px"></span></li>
-          </ul>`;
-  } else if (state.kind === "error") {
-    body = `
-          <div class="deck-chart__notice" role="alert">
-            <p class="deck-chart__notice-label" data-kind="error">ERROR · 추이</p>
-            <p class="deck-chart__notice-text">추이를 불러오지 못했습니다</p>
-            <button class="deck-chart__notice-action" type="button" data-action="reload">다시 시도</button>
-          </div>`;
-  } else {
-    const trends = connectedTrends(state.data);
-    if (trends.length === 0) {
-      // 라벨(EMPTY STATE)이 아니라 제목으로 말한다 — 시안 5절. 무엇을 하면 되는지도 함께.
-      body = `
-          <div class="deck-chart__notice" role="status">
-            <p class="deck-chart__notice-title">아직 연결된 채널이 없습니다</p>
-            <p class="deck-chart__notice-text">인스타그램 · 유튜브 · 페이스북 · X 중 하나만 연결해도 이 자리에 추이가 그려집니다.</p>
-            <button class="deck-chart__notice-action" type="button" data-action="manage-social-accounts">SNS 계정 연결</button>
-          </div>`;
-    } else {
-      const points = trends[0]?.points ?? [];
-      const dates = points.map((point, index) => {
-        const show = index === 0 || index === points.length - 1 || index === Math.floor((points.length - 1) / 2);
-        return show ? `<span>${escapeHtml(formatDate(point.date))}</span>` : "";
-      }).join("");
-      // 채널 순서는 응답 순서를 그대로 따른다. 값 크기로 재정렬하지 않는다 —
-      // 자리가 매번 바뀌면 같은 채널을 눈으로 좇을 수 없다.
-      const legend = trends.map((trend) => `
-            <li class="deck-chart__legend-item">
-              <span class="deck-chart__legend-mark" data-platform="${trend.platform}" aria-hidden="true"></span>
-              <span class="deck-chart__legend-name">${escapeHtml(PLATFORM_LABELS[trend.platform] ?? trend.platform)}</span>
-              <span class="deck-chart__legend-value">${escapeHtml(numberFormatter.format(sumPlatform(trend, metric)))}</span>
-            </li>`).join("");
-      // 툴팁 줄은 채널 수만큼 미리 만들어 둔다. 열 때마다 만들면 render() 를 부르게 되고,
-      // 그러면 마우스가 움직일 때마다 본문이 통째로 다시 그려진다 — 30절·41절과 같은 자리.
-      const tipRows = trends.map((trend) => `
-              <li class="deck-chart__tip-row">
-                <span class="deck-chart__tip-mark" data-platform="${trend.platform}" aria-hidden="true"></span>
-                <span class="deck-chart__tip-name">${escapeHtml(PLATFORM_LABELS[trend.platform] ?? trend.platform)}</span>
-                <span class="deck-chart__tip-value" data-value>-</span>
-              </li>`).join("");
-      body = `
-          <div class="deck-chart__plot" data-plot>
-            <div class="deck-chart__canvas">${chartSvg(trends, metric)}</div>
-            <div class="deck-chart__tip" data-tip hidden role="status">
-              <p class="deck-chart__tip-date" data-date></p>
-              <ul class="deck-chart__tip-list">${tipRows}
-              </ul>
-            </div>
-            <div class="deck-chart__dates" aria-hidden="true">${dates}</div>
-          </div>
-          <ul class="deck-chart__legend">${legend}
-          </ul>`;
-    }
+  if (role === "side") {
+    return `
+          <button class="deck-top__card" type="button" data-post-id="${escapeHtml(post.id)}" data-role="side" data-carousel-index="${absoluteIndex}">
+            ${posterSpan}
+            <span class="deck-top__position">${absoluteIndex + 1}/${total}</span>
+          </button>`;
   }
 
-  return `
-      <section class="deck-chart" aria-labelledby="deck-chart-title">
-        <div class="deck-chart__head">
-          <div class="deck-chart__copy">
-            <h2 class="deck-chart__title" id="deck-chart-title">날짜별 채널 추이</h2>
-            <p class="deck-chart__hint">선 위에서 날짜별 값을 봅니다</p>
-          </div>
-          <div class="deck-chart__tabs" role="group" aria-label="그래프 지표">${tabs}
-          </div>
-        </div>${body}
-      </section>`;
-}
-
-/* ── AI 도구 · TOP 3 ─────────────────────────────────────────── */
-
-
-function topCardMarkup(post: DeployedPostMetric, rank: number): string {
-  const marks = post.platforms.map((platform) => `
-              <span class="deck-top__platform" data-platform="${platform}" title="${escapeHtml(PLATFORM_LABELS[platform])}">${escapeHtml(PLATFORM_MARKS[platform])}</span>`).join("");
+  const kind = postKindLabel(post);
   // 실측이라고 확인되지 않으면 칩을 붙인다. 서버가 "measured" 를 보내기 시작하면 저절로 빠진다.
-  //
-  // ⚠️ `=== "estimated"` 가 아니라 `!== "measured"` 다. 타입은 두 값뿐이지만
-  //    (types.ts: "estimated" | "measured") 응답이 그 타입을 지키는지는 런타임이
-  //    보장하지 않는다 — 필드가 없거나 셋 밖의 값이 오면 여기만 칩이 빠져
-  //    **지어낸 값이 실측처럼 보인다.** 실측으로 확인되지 않으면 예시라고 말하는 편이 정직하다.
-  //    성과 표(leaderboard.ts) · 상세 다이얼로그(post-dialog.ts)가 이미 그 규칙이다.
-  // ⚠️ 타입이 두 값뿐이라 tsc 는 이 줄을 되돌려도 아무것도 잡지 못한다.
+  // ⚠️ `=== "estimated"` 가 아니라 `!== "measured"` 다 — topCardMarkup 시절과 같은 이유다
+  //    (types.ts: "estimated" | "measured", 런타임이 그 타입을 보장하지 않는다).
   const chip = post.metricsSource !== "measured"
     ? '<span class="deck-top__estimated">예시</span>'
     : "";
   return `
-          <button class="deck-top__card" type="button" data-post-id="${escapeHtml(post.id)}">
+          <button class="deck-top__card" type="button" data-post-id="${escapeHtml(post.id)}" data-role="center">
+            ${posterSpan}
             <span class="deck-top__card-head">
-              <span class="deck-top__rank-group">
-                <span class="deck-top__rank">${rank}<span class="deck-top__rank-unit">위</span></span>
-                ${chip}
-              </span>
+              ${kind ? `<span class="deck-top__kind">${escapeHtml(kind)}</span>` : ""}
+              ${chip}
               <span class="deck-top__date">${escapeHtml(formatDate(post.createdAt))}</span>
             </span>
             <span class="deck-top__card-title">${escapeHtml(post.title)}</span>
-            <span class="deck-top__platforms">${marks}
-            </span>
             <span class="deck-top__metrics">
               <span class="deck-top__metric"><strong>${escapeHtml(numberFormatter.format(post.views))}</strong><small>조회수</small></span>
               <span class="deck-top__metric"><strong>${escapeHtml(numberFormatter.format(post.likes))}</strong><small>좋아요</small></span>
@@ -542,52 +464,88 @@ function topCardMarkup(post: DeployedPostMetric, rank: number): string {
           </button>`;
 }
 
-function topMarkup(state: DeckState): string {
-  const posts = state.kind === "ready" ? state.data.posts : [];
-  // ⚠️ 로딩에도 부제 자리를 남긴다. 비워 두면 800·520 에서 머리가 한 줄로 서다가
-  //    값이 도착하며 두 줄이 되어 블록이 24 자란다 — 실측으로 잡았다. 46절 ⑤.
+/**
+ * 3칸 트랙 — 왼쪽·중앙·오른쪽. 경계(맨 앞·맨 뒤)에서는 같은 폭의 빈 자리(spacer)를
+ * 넣어 중앙 정렬을 지킨다 — 시안 그대로다. posts 는 이미 정렬된 배열이라 순서를
+ * 그대로 index 로 가른다.
+ */
+function carouselTrackMarkup(posts: DeployedPostMetric[], index: number): string {
+  const total = posts.length;
+  const cells = [index - 1, index, index + 1].map((slot) => {
+    if (slot < 0 || slot >= total) return '<div class="deck-top__spacer" aria-hidden="true"></div>';
+    return carouselCardMarkup(posts[slot], slot === index ? "center" : "side", slot, total);
+  }).join("");
+  return `<div class="deck-top__track" data-track>${cells}</div>`;
+}
+
+/** 알약 컨테이너 안 도트. 하나뿐이면 옮길 곳이 없어 아예 안 그린다. */
+function carouselDotsMarkup(total: number, index: number): string {
+  if (total < 2) return "";
+  const dots = Array.from({ length: total }, (_, dotIndex) => `
+          <button class="deck-top__dot" type="button" data-dot-index="${dotIndex}" aria-current="${dotIndex === index}" aria-label="${dotIndex + 1}번째 홍보물로 이동"></button>`).join("");
+  return `
+        <div class="deck-top__dots" role="tablist" aria-label="만든 홍보물 위치">${dots}
+        </div>`;
+}
+
+function carouselSortMarkup(sort: PostSortKey): string {
+  const tabs = POST_SORT_OPTIONS.map((option) => `
+          <button class="deck-top__sort-tab" type="button" data-post-sort="${option.id}" aria-pressed="${option.id === sort}">${escapeHtml(option.label)}</button>`).join("");
+  return `
+        <div class="deck-top__sort" role="group" aria-label="만든 홍보물 정렬">${tabs}
+        </div>`;
+}
+
+function carouselMarkup(state: DeckState, sort: PostSortKey, index: number): string {
+  const posts = state.kind === "ready" ? sortPosts(state.data.posts, sort) : [];
   const count = state.kind === "ready"
-    ? `<span class="deck-top__count">${escapeHtml(numberFormatter.format(posts.length))}건 중 상위 3건</span>`
+    ? `<span class="deck-top__count">${escapeHtml(numberFormatter.format(posts.length))}건</span>`
     : '<span class="deck-top__count" aria-hidden="true">&nbsp;</span>';
 
   let body: string;
   if (state.kind === "loading") {
-    // ⚠️ 실제 카드의 칸(head · title · platforms · metrics)을 그대로 쓴다. 그래야 폭이
-    //    바뀌어 카드가 세로에서 가로로 서도 자리표시자가 따라간다 — 막대만 세로로 쌓으면
-    //    800 에서 실제(77)보다 훨씬 높아진다. 높이는 CSS 가 정한다(폭마다 달라서).
-    body = `<div class="deck-top__row" aria-hidden="true">${TOP_SKELETON_WIDTHS.map((width) => `
+    // ⚠️ 실제 카드의 칸(포스터 · head · title · metrics)을 그대로 쓴다 — TOP 3 시절과
+    //    같은 이유(46절 ⑤)로, 값이 도착할 때 블록 높이가 튀지 않게 한다.
+    body = `
+        <div class="deck-top__track" aria-hidden="true">
+          <div class="deck-top__spacer"></div>
           <div class="deck-top__card deck-top__card--loading">
+            <span class="deck-top__poster"><span class="deck-top__bar" style="width: 100%; height: 100%"></span></span>
             <span class="deck-top__card-head"><span class="deck-top__bar deck-top__bar--head" style="width: 72px"></span></span>
-            <span class="deck-top__card-title"><span class="deck-top__bar deck-top__bar--title" style="width: ${width}px"></span></span>
-            <span class="deck-top__platforms"><span class="deck-top__bar deck-top__bar--chips" style="width: 96px"></span></span>
+            <span class="deck-top__card-title"><span class="deck-top__bar deck-top__bar--title" style="width: ${TOP_SKELETON_WIDTHS[0]}px"></span></span>
             <span class="deck-top__metrics"><span class="deck-top__bar deck-top__bar--metrics" style="width: 120px"></span></span>
-          </div>`).join("")}
+          </div>
+          <div class="deck-top__spacer"></div>
         </div>`;
   } else if (state.kind === "error") {
     body = `
         <div class="deck-top__notice" role="alert" data-kind="error">
-          <p class="deck-top__notice-text">배포한 글 성과를 불러오지 못했습니다</p>
+          <p class="deck-top__notice-text">만든 홍보물을 불러오지 못했습니다</p>
           <button class="deck-top__notice-action" type="button" data-action="reload">다시 시도</button>
         </div>`;
   } else if (posts.length === 0) {
     body = `
         <div class="deck-top__notice" role="status">
-          <p class="deck-top__notice-text">아직 배포한 홍보물이 없습니다. 만들고 채널을 골라 배포하면 여기에 성과가 쌓입니다.</p>
+          <p class="deck-top__notice-text">아직 배포한 홍보물이 없습니다. 만들고 채널을 골라 배포하면 여기에 쌓입니다.</p>
           <button class="deck-top__notice-action" type="button" data-screen="studio">첫 홍보물 만들기</button>
         </div>`;
   } else {
-    body = `<div class="deck-top__row">${topPosts(posts).map((post, index) => topCardMarkup(post, index + 1)).join("")}
-        </div>`;
+    const safeIndex = Math.min(Math.max(index, 0), posts.length - 1);
+    body = `${carouselTrackMarkup(posts, safeIndex)}${carouselDotsMarkup(posts.length, safeIndex)}`;
   }
+
+  // ⚠️ 정렬 탭은 시안대로 머리(제목 옆) 오른쪽에 둔다 — 본문 첫 줄이 아니다.
+  //    정렬할 것이 있을 때(ready 이고 목록이 있을 때)만 보인다.
+  const sortTabs = state.kind === "ready" && posts.length > 0 ? carouselSortMarkup(sort) : "";
 
   return `
       <section class="deck-top" aria-labelledby="deck-top-title">
         <div class="deck-top__head">
           <div class="deck-top__copy">
-            <h2 class="deck-top__title" id="deck-top-title">배포한 글 성과</h2>
+            <h2 class="deck-top__title" id="deck-top-title">만든 홍보물</h2>
             ${count}
           </div>
-          <button class="deck-top__more" type="button" data-screen="dashboard">성과 → 표 전체 보기</button>
+          ${sortTabs}
         </div>${body}
       </section>`;
 }
@@ -696,7 +654,6 @@ function drawerMarkup(state: DrawerState, selected: Photo[], region: string, key
 
 export function mountDeck(root: HTMLElement): void {
   let periodDays: number = PERIOD_OPTIONS[1];
-  let metric: LeaderboardMetric = "views";
   let state: DeckState = { kind: "loading" };
   /**
    * 「그대로 보기」로 닫았을 때의 **늦은 채널 집합**.
@@ -720,6 +677,15 @@ export function mountDeck(root: HTMLElement): void {
   /** TOP 카드 상세. 목록을 부르는 pending 과 따로 둔다 — 서로 끊으면 안 된다. */
   let detailPending: AbortController | undefined;
 
+  /**
+   * 「만든 홍보물」 캐러셀의 정렬과 가운데 위치.
+   * ⚠️ render() 의 dirty-check(shown) 대상이 아니다 — 이 둘만 바뀔 때는 renderCarousel()이
+   *    .deck-top 만 다시 그린다. 본문 전체를 다시 그리면 드래그 중에도 요약·차트가
+   *    함께 깜빡인다(30절·41절과 같은 이유).
+   */
+  let carouselSort: PostSortKey = "views";
+  let carouselIndex = 0;
+
   // 서랍 — 열림 여부·데이터·필터·선택을 deck 안에 들고 있는다.
   // 서랍을 닫아도 선택은 남는다. 실수로 닫았을 때 다시 고르는 수고를 없앤다.
   let drawerOpen = false;
@@ -730,11 +696,11 @@ export function mountDeck(root: HTMLElement): void {
   let drawerPending: AbortController | undefined;
 
   let shown: {
-    state: DeckState; periodDays: number; metric: LeaderboardMetric;
+    state: DeckState; periodDays: number;
     staleDismissedKey: string | null; drawerOpen: boolean;
     drawer: DrawerState; selected: Photo[]; drawerRegion: string; drawerKeyword: string;
   } = {
-    state: { kind: "loading" }, periodDays: -1, metric: "views",
+    state: { kind: "loading" }, periodDays: -1,
     staleDismissedKey: " ", drawerOpen: !drawerOpen,
     drawer: { kind: "loading" }, selected: [], drawerRegion: " ", drawerKeyword: " ",
   };
@@ -791,7 +757,7 @@ export function mountDeck(root: HTMLElement): void {
     //    하나 더 늘어도 저절로 덮인다. 열린 것이 없으면 아무 일도 없다.
     // ⚠️ 본문을 갈아 끼울 때만 닫는다. 서랍만 바뀌는 render 에서도 닫으면,
     //    사진을 고를 때마다 열어 둔 상세가 함께 닫힌다.
-    if (shown.state !== state || shown.periodDays !== periodDays || shown.metric !== metric
+    if (shown.state !== state || shown.periodDays !== periodDays
       || shown.staleDismissedKey !== staleDismissedKey) {
       closePostDialog(root);
     }
@@ -820,7 +786,6 @@ export function mountDeck(root: HTMLElement): void {
      */
     const bodyDirty = shown.state !== state
       || shown.periodDays !== periodDays
-      || shown.metric !== metric
       || shown.staleDismissedKey !== staleDismissedKey;
     const drawerDirty = shown.drawer !== drawer
       || shown.selected !== selected
@@ -832,7 +797,7 @@ export function mountDeck(root: HTMLElement): void {
       && shown.drawerRegion === drawerRegion
       && shown.drawerKeyword === drawerKeyword;
     const bodyHtml = `${headMarkup(periodDays, state, drawerOpen)}${
-      state.kind === "ready" && staleKey(state.data) !== staleDismissedKey ? staleMarkup(state.data) : ""}${summaryMarkup(state, metric)}${chartMarkup(state, metric)}${topMarkup(state)}`;
+      state.kind === "ready" && staleKey(state.data) !== staleDismissedKey ? staleMarkup(state.data) : ""}<div class="deck-columns">${carouselMarkup(state, carouselSort, carouselIndex)}${summaryCardMarkup(state)}</div>`;
     const drawerHtml = drawerMarkup(drawer, selected, drawerRegion, drawerKeyword);
 
     /**
@@ -865,7 +830,7 @@ export function mountDeck(root: HTMLElement): void {
       </div>`;
     }
 
-    shown = { state, periodDays, metric, staleDismissedKey, drawerOpen, drawer, selected, drawerRegion, drawerKeyword };
+    shown = { state, periodDays, staleDismissedKey, drawerOpen, drawer, selected, drawerRegion, drawerKeyword };
 
     if (!keptField) return;
     const next = root.querySelector<HTMLInputElement>(keptField);
@@ -912,6 +877,8 @@ export function mountDeck(root: HTMLElement): void {
       const data = await fetchLeaderboard(periodDays, controller.signal);
       if (controller.signal.aborted) return;
       state = { kind: "ready", data };
+      // 새로 받은 목록의 정렬 1위가 중앙에 오게 한다 — 지난 목록의 위치는 뜻이 없다.
+      carouselIndex = 0;
     } catch (error) {
       if (controller.signal.aborted) return;
       state = { kind: "error", message: error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다." };
@@ -1041,124 +1008,55 @@ export function mountDeck(root: HTMLElement): void {
     queueMicrotask(loadIfOnDeck);
   });
 
-  /**
-   * 폭이 800 경계를 넘을 때만 다시 그린다 — 차트의 y축 여백이 SVG 좌표계 값이라
-   * 미디어 쿼리가 못 건드리기 때문이다(chartSvg 의 NARROW).
-   *
-   * ⚠️ resize 가 아니라 matchMedia 의 change 를 쓴다. resize 는 드래그 중 초당 수십 번
-   *    오지만 이것은 경계를 넘을 때 한 번만 온다 — 30절·41절의 「자주 오는 것에
-   *    render() 를 물리지 않는다」와 같은 판단이다.
-   */
-  NARROW.addEventListener("change", () => {
-    if (document.documentElement.dataset.screen === "deck") render();
-  });
-
-  /* ── 차트 커서 · 툴팁 ────────────────────────────────────────
-   * ⚠️ 여기서는 render() 를 부르지 않는다. 마우스가 움직일 때마다 본문 innerHTML 을
-   *    갈아 끼우면 초당 수십 번 DOM 이 새로 만들어진다 — 30절·41절과 같은 자리다.
-   *    미리 그려 둔 요소의 좌표와 글자만 손댄다.
-   */
-  const cursorParts = (): { svg: SVGSVGElement; group: SVGGElement; tip: HTMLElement; plot: HTMLElement } | undefined => {
-    const plot = root.querySelector<HTMLElement>("[data-plot]");
-    const svg = plot?.querySelector<SVGSVGElement>(".deck-chart__svg");
-    const group = svg?.querySelector<SVGGElement>("[data-cursor]");
-    const tip = plot?.querySelector<HTMLElement>("[data-tip]");
-    return plot && svg && group && tip ? { plot, svg, group, tip } : undefined;
-  };
-
-  const hideCursor = (): void => {
-    const parts = cursorParts();
-    if (!parts) return;
-    parts.group.removeAttribute("data-open");
-    parts.tip.hidden = true;
-  };
-
-  const moveCursor = (clientX: number): void => {
-    const parts = cursorParts();
-    if (!parts || state.kind !== "ready") return;
-    const trends = connectedTrends(state.data);
-    const lines = [...parts.svg.querySelectorAll<SVGPolylineElement>(".deck-chart__line")];
-    const first = lines[0];
-    const ctm = parts.svg.getScreenCTM();
-    if (!first || !ctm || first.points.numberOfItems === 0) return;
-
-    // ⚠️ 화면 좌표 → SVG 좌표는 getScreenCTM 으로 뒤집는다. 좁은 폭에서 viewBox 가
-    //    letterbox 되어도 행렬이 그것까지 흡수한다 — 폭을 직접 나누면 어긋난다.
-    const probe = parts.svg.createSVGPoint();
-    probe.x = clientX;
-    probe.y = 0;
-    const userX = probe.matrixTransform(ctm.inverse()).x;
-
-    let index = 0;
-    let best = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < first.points.numberOfItems; i += 1) {
-      const gap = Math.abs(first.points.getItem(i).x - userX);
-      if (gap < best) { best = gap; index = i; }
-    }
-    const anchorX = first.points.getItem(index).x;
-
-    parts.group.querySelector("line")?.setAttribute("x1", String(anchorX));
-    parts.group.querySelector("line")?.setAttribute("x2", String(anchorX));
-    lines.forEach((line, order) => {
-      const dot = parts.group.querySelectorAll<SVGCircleElement>("circle")[order];
-      const point = line.points.getItem(Math.min(index, line.points.numberOfItems - 1));
-      if (!dot || !point) return;
-      dot.setAttribute("cx", String(anchorX));
-      dot.setAttribute("cy", String(point.y));
-    });
-    parts.group.setAttribute("data-open", "true");
-
-    // 툴팁 글자. 채널 순서는 범례와 같게 고정이다 — 값 크기로 재정렬하지 않는다.
-    const date = trends[0]?.points[index]?.date;
-    const dateNode = parts.tip.querySelector<HTMLElement>("[data-date]");
-    if (dateNode && date) dateNode.textContent = formatDate(date);
-    trends.forEach((trend, order) => {
-      const value = parts.tip.querySelectorAll<HTMLElement>("[data-value]")[order];
-      const point = trend.points[Math.min(index, trend.points.length - 1)];
-      if (value && point) value.textContent = numberFormatter.format(point[metric]);
-    });
-
-    // 자리 — 기준선 x 에 가운데를 맞추되 플롯 밖으로 나가지 않게 물린다.
-    const plotRect = parts.plot.getBoundingClientRect();
-    const anchor = parts.svg.createSVGPoint();
-    anchor.x = anchorX;
-    anchor.y = 0;
-    const screenX = anchor.matrixTransform(ctm).x - plotRect.left;
-    parts.tip.hidden = false;
-    const half = parts.tip.getBoundingClientRect().width / 2;
-    const clamped = Math.min(Math.max(screenX, half), Math.max(half, plotRect.width - half));
-    parts.tip.style.left = `${clamped}px`;
-  };
-
-  const onPointer = (event: PointerEvent): void => {
-    const plot = (event.target instanceof Element ? event.target : undefined)?.closest("[data-plot]");
-    if (!plot) return;
-    // 터치는 움직임이 아니라 탭으로 연다 — 손가락은 「올려 두기」가 없다.
-    if (event.type === "pointermove" && event.pointerType === "touch") return;
-    moveCursor(event.clientX);
-  };
-  root.addEventListener("pointermove", onPointer);
-  root.addEventListener("pointerdown", onPointer);
-  // 플롯을 벗어나면 사라진다.
-  // ⚠️ 터치는 여기서 닫으면 안 된다. 손을 떼는 순간 브라우저가 pointerleave 를 쏘므로
-  //    탭으로 연 툴팁이 그 자리에서 다시 닫힌다 — 실측으로 잡았다. 터치는 아래
-  //    「플롯 밖 탭」으로만 닫는다.
-  root.addEventListener("pointerleave", (event) => {
-    if (event.pointerType === "touch") return;
-    // ⚠️ 플롯 자신을 벗어날 때만이다. closest 로 훑으면 플롯 안 자손의 leave 까지 잡는데,
-    //    커서 점(circle)이 커서를 따라다녀서 점 위를 지날 때마다 leave 가 나 툴팁이
-    //    제 손으로 닫힌다 — 실측으로 잡았다(로그에 leave circle · leave g). 46절 ④.
-    //    pointerleave 는 버블링하지 않으므로 캡처로 받되 대상을 좁힌다.
-    if ((event.target instanceof Element ? event.target : undefined)?.matches("[data-plot]")) hideCursor();
-  }, true);
-  document.addEventListener("pointerdown", (event) => {
-    const inside = (event.target instanceof Element ? event.target : undefined)?.closest("[data-plot]");
-    if (!inside) hideCursor();
-  });
-
   // 배포 글 상세 다이얼로그의 닫는 길 셋(ESC · 배경 · ✕). openPostDialog 에 넘기는 root 와
   // 반드시 같아야 한다 — 다이얼로그를 붙일 곳이자 배선을 걸 곳이라, 어긋나면 조용히 안 닫힌다.
   bindPostDialog(root);
+
+  /**
+   * 캐러셀만 다시 그린다 — render() 전체를 부르면 요약·차트까지 새 요소가 되어
+   * 정렬 탭을 누르거나 드래그를 끝낼 때마다 그쪽이 깜빡인다.
+   */
+  const renderCarousel = (): void => {
+    const section = root.querySelector(".deck-top");
+    if (section) section.outerHTML = carouselMarkup(state, carouselSort, carouselIndex);
+  };
+
+  /**
+   * 캐러셀 드래그. 시안의 "드래그로 좌우 스와이프"를 손가락 이동량 기준으로 옮긴다 —
+   * 시안의 확대·관성 물리(성과 화면 차트 몫)까지는 아니고, 놓았을 때 한 칸만 옮긴다.
+   * ⚠️ pointerId 로 가른다 — 두 손가락이 겹쳐 눌러도 처음 잡은 손가락만 따라간다.
+   */
+  let carouselDrag: { pointerId: number; startX: number } | undefined;
+
+  root.addEventListener("pointerdown", (event) => {
+    const track = (event.target instanceof Element ? event.target : undefined)?.closest<HTMLElement>("[data-track]");
+    if (!track || state.kind !== "ready" || state.data.posts.length < 2) return;
+    carouselDrag = { pointerId: event.pointerId, startX: event.clientX };
+    track.setPointerCapture(event.pointerId);
+  });
+
+  root.addEventListener("pointermove", (event) => {
+    if (!carouselDrag || event.pointerId !== carouselDrag.pointerId) return;
+    const track = root.querySelector<HTMLElement>("[data-track]");
+    if (track) track.style.transform = `translateX(${event.clientX - carouselDrag.startX}px)`;
+  });
+
+  const endCarouselDrag = (event: PointerEvent): void => {
+    if (!carouselDrag || event.pointerId !== carouselDrag.pointerId) return;
+    const delta = event.clientX - carouselDrag.startX;
+    carouselDrag = undefined;
+    const track = root.querySelector<HTMLElement>("[data-track]");
+    if (track) track.style.transform = "";
+    if (state.kind !== "ready") return;
+    const total = state.data.posts.length;
+    const SWIPE_THRESHOLD = 50;
+    if (delta > SWIPE_THRESHOLD) carouselIndex = Math.max(0, carouselIndex - 1);
+    else if (delta < -SWIPE_THRESHOLD) carouselIndex = Math.min(total - 1, carouselIndex + 1);
+    else return;
+    renderCarousel();
+  };
+  root.addEventListener("pointerup", endCarouselDrag);
+  root.addEventListener("pointercancel", endCarouselDrag);
 
   root.addEventListener("click", (event) => {
     const target = event.target instanceof HTMLElement ? event.target : undefined;
@@ -1238,21 +1136,39 @@ export function mountDeck(root: HTMLElement): void {
       return;
     }
 
-    // 탭과 요약 카드가 같은 metric 하나를 바꾼다 — 두 벌의 컨트롤, 한 상태.
-    const picker = target.closest<HTMLElement>(".deck-chart__tab[data-metric], .deck-summary__card[data-metric]");
-    if (picker) {
-      // 지표만 바꾸는 것이라 다시 불러오지 않는다 — 세 지표가 한 응답에 다 들어 있다.
-      metric = (picker.dataset.metric ?? "views") as LeaderboardMetric;
-      // ⚠️ render() 가 방금 누른 버튼을 DOM 에서 갈아 끼워 포커스가 <body> 로 날아간다.
-      //    키보드로 지표를 고른 사람이 자리를 잃는다 — 30절 (2) 와 같은 자리다.
-      //    누른 것이 무엇이었는지 적어 두고 다시 그린 뒤 같은 자리를 찾아 되돌린다.
-      const restore = picker.classList.contains("deck-summary__card")
-        ? `.deck-summary__card[data-metric="${metric}"]`
-        : `.deck-chart__tab[data-metric="${metric}"]`;
-      const hadFocus = document.activeElement === picker;
-      hideCursor();
-      render();
-      if (hadFocus) root.querySelector<HTMLElement>(restore)?.focus();
+    // 정렬을 바꾸면 목록만 다시 정렬한다 — 다시 불러오지 않는다(응답에 이미 다 있다).
+    // 새 정렬의 1위가 중앙에 오도록 위치를 0으로 되돌린다 — 시안 그대로다.
+    const sortTab = target.closest<HTMLElement>("button[data-post-sort]");
+    if (sortTab) {
+      const next = sortTab.dataset.postSort as PostSortKey;
+      if (next !== carouselSort) {
+        carouselSort = next;
+        carouselIndex = 0;
+        renderCarousel();
+      }
+      return;
+    }
+
+    const dot = target.closest<HTMLElement>("button[data-dot-index]");
+    if (dot) {
+      const next = Number(dot.dataset.dotIndex);
+      if (Number.isFinite(next) && next !== carouselIndex) {
+        carouselIndex = next;
+        renderCarousel();
+      }
+      return;
+    }
+
+    // 양옆 카드는 상세를 열지 않는다 — 눌러서 중앙으로 옮긴다. data-role 로 가른다.
+    // ⚠️ 이 분기가 아래 「AI 카드」(중앙 카드 상세 열기) 분기보다 먼저 와야 한다 —
+    //    둘 다 같은 button.deck-top__card 라 순서가 바뀌면 양옆 카드도 상세가 열린다.
+    const sideCard = target.closest<HTMLButtonElement>('button.deck-top__card[data-role="side"]');
+    if (sideCard) {
+      const next = Number(sideCard.dataset.carouselIndex);
+      if (Number.isFinite(next)) {
+        carouselIndex = next;
+        renderCarousel();
+      }
       return;
     }
 

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<style>
+  body { margin:0; background:#FFFFFF; font-family:'Pretendard', -apple-system, sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:#6E4BFF; text-decoration:none; }
+  a:hover { color:#4B2FD6; }
+  * { box-sizing:border-box; }
+  @keyframes riseIn { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+  @keyframes floatSoft { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-7px); } }
+</style>
+</helmet>
+<div style="width:100%; background:#FFFFFF; color:#14121C;">
+
+  <div style="position:sticky; top:0; z-index:20; background:rgba(255,255,255,0.9); backdrop-filter:blur(16px); border-bottom:1px solid #F0EFF6;">
+    <div style="max-width:1240px; margin:0 auto; padding:0 44px; height:66px; display:flex; align-items:center; gap:34px;">
+      <div style="display:flex; align-items:center; gap:9px; flex:0 0 auto;">
+        <div style="width:18px; height:18px; border-radius:50%; background:linear-gradient(135deg,#7C5CFF,#5AA9FF 55%,#FF7FB0);"></div>
+        <div style="font-size:16.5px; font-weight:700; letter-spacing:-0.02em;">Prom<span style="color:#7C5CFF;">Hub</span></div>
+      </div>
+      <div style="display:flex; align-items:center; gap:26px; font-size:14px; font-weight:500; flex:0 0 auto; white-space:nowrap;">
+        <a href="#home" style="color:#14121C;">홈</a>
+        <a href="#feed" style="color:#78748A;">피드</a>
+        <a href="#data" style="color:#78748A;">관광 데이터</a>
+      </div>
+      <div style="flex:1;"></div>
+      <div style="font-family:ui-monospace,Menlo,monospace; font-size:11px; color:#AFACBF; letter-spacing:0.06em; flex:0 0 auto; white-space:nowrap;">API v0.9 BETA</div>
+      <button style="flex:0 0 auto; white-space:nowrap; border:1px solid #E4E2EE; background:#FFFFFF; color:#14121C; font-family:inherit; font-size:13px; font-weight:600; padding:9px 20px; border-radius:999px; cursor:pointer; transition:all 200ms ease;" style-hover="border:1px solid #7C5CFF; color:#7C5CFF;">로그인</button>
+    </div>
+  </div>
+
+  <div style="position:relative; height:680px; overflow:hidden; background:#14121C;">
+    <sc-for list="{{ heroSlides }}" as="s" hint-placeholder-count="6">
+      <div style="position:absolute; inset:0; transition:opacity 1600ms ease, transform 7000ms ease; background: {{ s.bg }}; opacity: {{ s.opacity }}; transform: {{ s.scale }};"></div>
+    </sc-for>
+    <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(12,9,26,0.62) 0%, rgba(12,9,26,0.5) 45%, rgba(12,9,26,0.86) 100%);"></div>
+    <div style="position:absolute; inset:0; background:radial-gradient(58% 52% at 50% 44%, rgba(10,7,22,0.5), transparent 72%);"></div>
+    <div style="position:absolute; inset:0; background:linear-gradient(120deg, rgba(124,92,255,0.2), rgba(90,169,255,0.08) 48%, rgba(255,127,176,0.16));"></div>
+    <div style="position:relative; height:100%; max-width:1240px; margin:0 auto; padding:0 44px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center;">
+      <div style="display:inline-flex; align-items:center; gap:9px; padding:7px 15px 7px 11px; border-radius:999px; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.28); backdrop-filter:blur(8px);">
+        <span style="width:7px; height:7px; border-radius:50%; background:#FFFFFF;"></span>
+        <span style="font-family:ui-monospace,Menlo,monospace; font-size:11px; letter-spacing:0.12em; color:rgba(255,255,255,0.9); white-space:nowrap;">TOURISM PROMOTION SUITE</span>
+      </div>
+      <h1 style="margin:28px 0 0; font-size:64px; line-height:1.18; font-weight:800; letter-spacing:-0.045em; color:#FFFFFF; text-wrap:balance; text-shadow:0 2px 8px rgba(8,5,20,0.5), 0 8px 42px rgba(8,5,20,0.55); animation:riseIn 800ms cubic-bezier(0.22,0.7,0.2,1) both;">하나의 주제로<br />모든 채널을 채우다</h1>
+      <p style="margin:24px auto 0; max-width:500px; font-size:16px; line-height:1.8; color:rgba(255,255,255,0.94); text-shadow:0 2px 14px rgba(8,5,20,0.6); text-wrap:pretty;">한국관광공사 관광 데이터를 기반으로 축제와 관광지 홍보물을 자동으로 만듭니다. 문구부터 카드뉴스, 숏폼까지 한 번에.</p>
+      <div style="margin-top:38px; display:flex; gap:12px;">
+        <button style="border:0; background:linear-gradient(120deg,#7C5CFF,#9B6BFF); color:#FFFFFF; font-family:inherit; font-size:16px; font-weight:700; padding:17px 36px; border-radius:14px; cursor:pointer; box-shadow:0 16px 38px rgba(124,92,255,0.48); transition:all 220ms ease;" style-hover="transform:translateY(-2px); box-shadow:0 20px 46px rgba(124,92,255,0.56);">로그인하고 시작하기</button>
+        <button style="border:1px solid rgba(255,255,255,0.4); background:rgba(255,255,255,0.1); backdrop-filter:blur(8px); color:#FFFFFF; font-family:inherit; font-size:16px; font-weight:600; padding:17px 30px; border-radius:14px; cursor:pointer; transition:all 220ms ease;" style-hover="background:rgba(255,255,255,0.2); border:1px solid #FFFFFF;">저장된 홍보물 보기</button>
+      </div>
+      <div style="position:absolute; left:44px; right:44px; bottom:30px; display:flex; align-items:center; gap:16px;">
+        <div style="font-family:ui-monospace,Menlo,monospace; font-size:10.5px; letter-spacing:0.14em; color:rgba(255,255,255,0.62);">{{ heroCaption }}</div>
+        <div style="flex:1;"></div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <sc-for list="{{ heroDots }}" as="d" hint-placeholder-count="4">
+            <div onClick="{{ d.go }}" style="height:3px; border-radius:999px; cursor:pointer; transition:all 400ms ease; width: {{ d.w }}; background: {{ d.bg }};"></div>
+          </sc-for>
+        </div>
+        <div style="font-family:ui-monospace,Menlo,monospace; font-size:10.5px; color:rgba(255,255,255,0.62);">한국관광공사 API 사진 자리 (임시)</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="workflow" style="max-width:1240px; margin:0 auto; padding:120px 44px 0; scroll-margin-top:80px;">
+    <div style="max-width:620px;">
+      <div style="font-family:ui-monospace,Menlo,monospace; font-size:11.5px; letter-spacing:0.16em; color:#9C97B5;">WORKFLOW</div>
+      <h2 style="margin:16px 0 0; font-size:36px; font-weight:800; letter-spacing:-0.035em;">홍보물 제작하기</h2>
+      <p style="margin:18px 0 0; font-size:15.5px; line-height:1.8; color:#5F5B72; text-wrap:pretty;">축제나 관광지 이름만 입력하면 채널별 규격에 맞춘 문구·카드뉴스·숏폼 초안이 한 번에 완성됩니다. 검수 후 바로 배포하세요.</p>
+    </div>
+
+    <div style="margin-top:76px; display:grid; grid-template-columns:1fr 1.05fr; gap:64px; align-items:center;">
+      <div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="font-family:ui-monospace,Menlo,monospace; font-size:12px; color:#7C5CFF; letter-spacing:0.1em;">01</div>
+          <div style="flex:1; height:1px; background:linear-gradient(90deg,#DDD7F5,transparent);"></div>
+        </div>
+        <h3 style="margin:16px 0 0; font-size:27px; font-weight:800; letter-spacing:-0.03em;">주제 입력</h3>
+        <p style="margin:14px 0 0; font-size:14.5px; line-height:1.8; color:#5F5B72; max-width:420px; text-wrap:pretty;">축제명이나 관광지 이름을 입력하고, 읽는 사람과 올릴 채널, 말투와 목표까지 함께 설정하면 그에 딱 맞는 초안이 만들어집니다</p>
+      </div>
+      <div style="border:1px solid #EFEDF6; border-radius:18px; background:#FFFFFF; box-shadow:0 14px 34px rgba(30,22,70,0.05); padding:26px;">
+        <div style="font-size:12px; font-weight:600; color:#8F8BA1;">주제</div>
+        <div style="margin-top:10px; height:46px; border-radius:12px; border:1px solid #E7E5F0; background:#FCFCFE; display:flex; align-items:center; padding:0 14px; font-size:14px;">진주 남강유등축제</div>
+        <div style="margin-top:22px; display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+          <div>
+            <div style="font-size:12px; font-weight:600; color:#8F8BA1;">채널</div>
+            <div style="margin-top:9px; display:flex; flex-wrap:wrap; gap:7px;">
+              <span style="font-size:12px; font-weight:600; padding:7px 12px; border-radius:999px; background:#F1EEFF; color:#5B3BE0;">인스타그램</span>
+              <span style="font-size:12px; font-weight:600; padding:7px 12px; border-radius:999px; background:#F5F5F9; color:#78748A;">유튜브</span>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:12px; font-weight:600; color:#8F8BA1;">말투</div>
+            <div style="margin-top:9px; display:flex; flex-wrap:wrap; gap:7px;">
+              <span style="font-size:12px; font-weight:600; padding:7px 12px; border-radius:999px; background:#E8F1FF; color:#2B6BC4;">친근하게</span>
+              <span style="font-size:12px; font-weight:600; padding:7px 12px; border-radius:999px; background:#F5F5F9; color:#78748A;">정보 중심</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:80px; display:grid; grid-template-columns:repeat(3,1fr); gap:22px;">
+      <div style="border:1px solid #EFEDF6; border-radius:20px; background:#FFFFFF; padding:30px 28px 32px; display:flex; flex-direction:column; transition:all 260ms ease;" style-hover="transform:translateY(-4px); box-shadow:0 18px 40px rgba(30,22,70,0.08);">
+        <div style="width:38px; height:38px; border-radius:12px; background:#F1EEFF; display:flex; align-items:center; justify-content:center;">
+          <div style="display:flex; flex-direction:column; gap:3px;">
+            <div style="width:16px; height:2px; border-radius:2px; background:#7C5CFF;"></div>
+            <div style="width:11px; height:2px; border-radius:2px; background:#B7A5FF;"></div>
+            <div style="width:16px; height:2px; border-radius:2px; background:#7C5CFF;"></div>
+          </div>
+        </div>
+        <h4 style="margin:20px 0 0; font-size:19px; font-weight:800; line-height:1.45; letter-spacing:-0.025em;">한 번에 완성되는<br />문구와 해시태그</h4>
+        <p style="margin:12px 0 0; font-size:13.5px; line-height:1.8; color:#5F5B72; text-wrap:pretty;">축제명만 입력해도 채널 톤에 맞춘 게시글 문구와 해시태그가 자동으로 만들어집니다.</p>
+        <a href="#more-copy" style="margin-top:18px; font-size:13px; font-weight:700; color:#14121C;">더 알아보기 →</a>
+      </div>
+      <div style="border:1px solid #EFEDF6; border-radius:20px; background:#FFFFFF; padding:30px 28px 32px; display:flex; flex-direction:column; transition:all 260ms ease;" style-hover="transform:translateY(-4px); box-shadow:0 18px 40px rgba(30,22,70,0.08);">
+        <div style="width:38px; height:38px; border-radius:12px; background:#E8F1FF; display:flex; align-items:center; justify-content:center;">
+          <div style="width:19px; height:15px; border-radius:4px; border:2px solid #3E7FD8; position:relative; overflow:hidden;">
+            <div style="position:absolute; left:2px; bottom:-2px; width:9px; height:9px; border-radius:50%; background:#3E7FD8;"></div>
+          </div>
+        </div>
+        <h4 style="margin:20px 0 0; font-size:19px; font-weight:800; line-height:1.45; letter-spacing:-0.025em;">채널 규격에 맞춘<br />카드뉴스 이미지</h4>
+        <p style="margin:12px 0 0; font-size:13.5px; line-height:1.8; color:#5F5B72; text-wrap:pretty;">실제 한국관광공사 사진을 기반으로 2048×2048 정사각형 카드뉴스 이미지를 즉시 생성합니다.</p>
+        <a href="#more-image" style="margin-top:18px; font-size:13px; font-weight:700; color:#14121C;">더 알아보기 →</a>
+      </div>
+      <div style="border:1px solid #EFEDF6; border-radius:20px; background:#FFFFFF; padding:30px 28px 32px; display:flex; flex-direction:column; transition:all 260ms ease;" style-hover="transform:translateY(-4px); box-shadow:0 18px 40px rgba(30,22,70,0.08);">
+        <div style="width:38px; height:38px; border-radius:12px; background:#FFEBF3; display:flex; align-items:center; justify-content:center;">
+          <div style="width:13px; height:20px; border-radius:4px; border:2px solid #C0417B;"></div>
+        </div>
+        <h4 style="margin:20px 0 0; font-size:19px; font-weight:800; line-height:1.45; letter-spacing:-0.025em;">완성도 높은<br />9:16 숏폼 영상</h4>
+        <p style="margin:12px 0 0; font-size:13.5px; line-height:1.8; color:#5F5B72; text-wrap:pretty;">카드뉴스와 AI 대본을 이어 15초 분량의 9:16 숏폼 영상까지 자동으로 완성합니다.</p>
+        <a href="#more-video" style="margin-top:18px; font-size:13px; font-weight:700; color:#14121C;">더 알아보기 →</a>
+      </div>
+    </div>
+
+    <div style="margin-top:104px; display:grid; grid-template-columns:1.05fr 1fr; gap:64px; align-items:center;">
+      <div style="border-radius:18px; overflow:hidden; aspect-ratio:16/10; background:linear-gradient(150deg,#F3F0FF,#EAF2FF 60%,#FFF0F7); border:1px solid #EFEDF6; display:flex; align-items:flex-end; padding:16px;">
+        <span style="font-family:ui-monospace,Menlo,monospace; font-size:11px; color:#A5A1B8; letter-spacing:0.06em;">작업 화면 캡처 (임시)</span>
+      </div>
+      <div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="font-family:ui-monospace,Menlo,monospace; font-size:12px; color:#3E7FD8; letter-spacing:0.1em;">02</div>
+          <div style="flex:1; height:1px; background:linear-gradient(90deg,#D6E3F7,transparent);"></div>
+        </div>
+        <h3 style="margin:16px 0 0; font-size:27px; font-weight:800; letter-spacing:-0.03em;">생성</h3>
+        <p style="margin:14px 0 0; font-size:14.5px; line-height:1.8; color:#5F5B72; max-width:380px;">문구·카드뉴스·숏폼이 동시에 만들어집니다</p>
+      </div>
+    </div>
+
+    <div style="margin-top:96px; display:grid; grid-template-columns:1fr 1.05fr; gap:64px; align-items:center;">
+      <div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="font-family:ui-monospace,Menlo,monospace; font-size:12px; color:#C0417B; letter-spacing:0.1em;">03</div>
+          <div style="flex:1; height:1px; background:linear-gradient(90deg,#F7D9E6,transparent);"></div>
+        </div>
+        <h3 style="margin:16px 0 0; font-size:27px; font-weight:800; letter-spacing:-0.03em;">검수</h3>
+        <p style="margin:14px 0 0; font-size:14.5px; line-height:1.8; color:#5F5B72; max-width:380px;">담당자가 수정하고 승인합니다</p>
+      </div>
+      <div style="border-radius:18px; overflow:hidden; aspect-ratio:16/10; background:linear-gradient(150deg,#FFF0F7,#F3F0FF 60%,#EAF2FF); border:1px solid #EFEDF6; display:flex; align-items:flex-end; padding:16px;">
+        <span style="font-family:ui-monospace,Menlo,monospace; font-size:11px; color:#A5A1B8; letter-spacing:0.06em;">검수 화면 캡처 (임시)</span>
+      </div>
+    </div>
+
+    <div style="margin-top:96px; display:grid; grid-template-columns:1.05fr 1fr; gap:64px; align-items:center;">
+      <div style="border-radius:18px; aspect-ratio:16/10; background:linear-gradient(150deg,#F4F1FF,#FBFAFF); border:1px solid #EFEDF6; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden;">
+        <div style="width:104px; height:104px; border-radius:26px; background:#FFFFFF; box-shadow:0 16px 34px rgba(60,40,140,0.12); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#5B3BE0;">PromHub</div>
+        <sc-for list="{{ channelDots }}" as="dot" hint-placeholder-count="8">
+          <div style="position:absolute; width:52px; height:52px; border-radius:50%; background:#FFFFFF; border:1px solid #F0EEF8; box-shadow:0 6px 16px rgba(60,40,140,0.09); display:flex; align-items:center; justify-content:center; font-family:ui-monospace,Menlo,monospace; font-size:10px; font-weight:700; color:#8F8BA1; left: {{ dot.left }}; top: {{ dot.top }};">{{ dot.label }}</div>
+        </sc-for>
+        <span style="position:absolute; left:16px; bottom:14px; font-family:ui-monospace,Menlo,monospace; font-size:11px; color:#B3AECB; letter-spacing:0.06em;">채널 로고 자리 (임시)</span>
+      </div>
+      <div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="font-family:ui-monospace,Menlo,monospace; font-size:12px; color:#7C5CFF; letter-spacing:0.1em;">04</div>
+          <div style="flex:1; height:1px; background:linear-gradient(90deg,#DDD7F5,transparent);"></div>
+        </div>
+        <h3 style="margin:16px 0 0; font-size:27px; font-weight:800; letter-spacing:-0.03em;">배포</h3>
+        <p style="margin:14px 0 0; font-size:14.5px; line-height:1.8; color:#5F5B72; max-width:380px;">여러 채널로 한 번에 내보냅니다</p>
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width:1240px; margin:0 auto; padding:96px 44px 0;">
+    <h2 style="margin:0 0 28px; font-size:32px; line-height:1.125; font-weight:700; letter-spacing:-0.03em;">홍보물 둘러보기</h2>
+
+    <button onClick="{{ openFeed }}" style="position:relative; display:block; width:min(360px,90vw); aspect-ratio:9/16; margin:0 auto; overflow:hidden; border:0; border-radius:20px; padding:0; background:#25204A; cursor:pointer; text-align:left;">
+      <span style="position:absolute; z-index:2; top:14px; left:14px; right:14px; display:flex; gap:6px;">
+        <sc-for list="{{ storySegments }}" as="seg" hint-placeholder-count="2">
+          <span style="flex:1; height:3px; overflow:hidden; border-radius:999px; background:rgba(255,255,255,0.3);">
+            <span style="display:block; height:100%; background:#7A3FF2; width: {{ seg.width }}; transition: {{ seg.transition }};"></span>
+          </span>
+        </sc-for>
+      </span>
+      <img src="{{ story.image }}" alt="" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;" />
+      <span style="position:absolute; inset:0; background:linear-gradient(to top, rgba(10,14,20,0.85) 0%, rgba(10,14,20,0.2) 46%, transparent 68%);"></span>
+      <span style="position:absolute; z-index:1; left:20px; right:20px; bottom:20px; display:flex; flex-direction:column; gap:4px;">
+        <span style="color:#FFFFFF; font-weight:700; font-size:17px; letter-spacing:-0.02em;">{{ story.title }}</span>
+        <span style="color:rgba(255,255,255,0.85); font-size:10px; letter-spacing:0.04em;">{{ story.tag }}</span>
+      </span>
+    </button>
+
+    <span style="display:flex; align-items:center; justify-content:center; gap:10px; width:fit-content; margin:20px auto 0; border:1px solid #EDE9F6; border-radius:999px; padding:10px 18px;">
+      <sc-for list="{{ storyDots }}" as="d" hint-placeholder-count="2">
+        <span onClick="{{ d.go }}" style="cursor:pointer; height:8px; border-radius:999px; transition:all 250ms ease; width: {{ d.w }}; background: {{ d.bg }};"></span>
+      </sc-for>
+    </span>
+
+    <button onClick="{{ openFeed }}" style="display:block; margin:24px auto 0; border:1px solid rgba(37,32,74,0.1); border-radius:16px; padding:13px 24px; background:#FFFFFF; color:#25204A; font-family:inherit; font-size:12px; line-height:1.667; font-weight:600; white-space:nowrap; cursor:pointer; transition:border-color 200ms ease, color 200ms ease;" style-hover="border-color:#7A3FF2; color:#7A3FF2;">피드에서 모두 보기</button>
+  </div>
+
+  <div style="max-width:1240px; margin:0 auto; padding:112px 44px 0;">
+    <div style="max-width:620px;">
+      <div style="font-family:ui-monospace,Menlo,monospace; font-size:11.5px; letter-spacing:0.16em; color:#9C97B5;">ANALYTICS</div>
+      <h2 style="margin:16px 0 0; font-size:36px; font-weight:800; letter-spacing:-0.035em;">성과 대시보드</h2>
+      <p style="margin:18px 0 0; font-size:15.5px; line-height:1.8; color:#5F5B72;">SNS 전체 반응과 배포한 글의 성과를 날짜별로 비교합니다.</p>
+    </div>
+    <div style="margin-top:48px; border:1px solid #EFEDF6; border-radius:22px; background:#FFFFFF; box-shadow:0 20px 48px rgba(30,22,70,0.05); overflow:hidden;">
+      <div style="padding:20px 26px; border-bottom:1px solid #F4F3F9; display:flex; align-items:center; gap:12px;">
+        <div style="font-size:14px; font-weight:700;">온라인 마케팅 분석 대시보드</div>
+        <div style="flex:1;"></div>
+        <div style="font-family:ui-monospace,Menlo,monospace; font-size:11px; color:#AFACBF;">2026.08.01 – 2026.08.31</div>
+      </div>
+      <div style="padding:24px 26px 0; display:grid; grid-template-columns:repeat(3,1fr); gap:14px;">
+        <sc-for list="{{ budgets }}" as="b" hint-placeholder-count="3">
+          <div style="border-radius:14px; padding:16px 20px; background: {{ b.bg }};">
+            <div style="font-size:12px; font-weight:600; color:#8F8BA1;">{{ b.label }}</div>
+            <div style="margin-top:8px; font-size:21px; font-weight:800; letter-spacing:-0.03em; color: {{ b.color }};">{{ b.value }}</div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="padding:20px 26px 26px; display:grid; grid-template-columns:1.35fr 1.2fr 0.85fr; gap:18px; align-items:stretch;">
+        <div style="border:1px solid #F1F0F7; border-radius:14px; padding:20px; display:flex; flex-direction:column;">
+          <div style="font-size:12px; font-weight:700; color:#6B6780;">캠페인별 예산 / 지출 비교</div>
+          <div style="flex:1; margin-top:22px; min-height:200px; display:flex; align-items:flex-end; gap:9px;">
+            <sc-for list="{{ bars }}" as="bar" hint-placeholder-count="12">
+              <div style="flex:1; border-radius:5px 5px 0 0; height: {{ bar.h }}; background: {{ bar.bg }};"></div>
+            </sc-for>
+          </div>
+          <div style="margin-top:12px; display:flex; gap:16px; font-size:11px; color:#8F8BA1;">
+            <div style="display:flex; align-items:center; gap:6px;"><span style="width:9px; height:9px; border-radius:2px; background:#E1DEF0; display:inline-block;"></span>예산</div>
+            <div style="display:flex; align-items:center; gap:6px;"><span style="width:9px; height:9px; border-radius:2px; background:#7C5CFF; display:inline-block;"></span>지출</div>
+          </div>
+        </div>
+        <div style="border:1px solid #F1F0F7; border-radius:14px; padding:20px; display:grid; grid-template-columns:1fr 1fr; gap:18px;">
+          <sc-for list="{{ donuts }}" as="d" hint-placeholder-count="4">
+            <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+              <div style="font-size:11px; font-weight:700; color:#6B6780;">{{ d.label }}</div>
+              <div style="width:100px; height:100px; border-radius:50%; display:flex; align-items:center; justify-content:center; background: {{ d.gradient }};">
+                <div style="width:58px; height:58px; border-radius:50%; background:#FFFFFF;"></div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="border:1px solid #F1F0F7; border-radius:14px; overflow:hidden;">
+          <sc-for list="{{ kpis }}" as="kpi" hint-placeholder-count="6">
+            <div style="padding:11px 16px; border-bottom:1px solid #F4F3F9; text-align:center;">
+              <div style="font-size:11px; font-weight:600; color:#8F8BA1;">{{ kpi.label }}</div>
+              <div style="margin-top:4px; font-size:15px; font-weight:800; letter-spacing:-0.02em;">{{ kpi.value }}</div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <sc-if value="{{ showTable }}" hint-placeholder-val="{{ true }}">
+        <div style="border-top:1px solid #F4F3F9; padding:22px 26px 26px;">
+          <div style="font-size:12px; font-weight:700; color:#6B6780;">캠페인 상세</div>
+          <div style="margin-top:14px; display:grid; grid-template-columns:2fr repeat(5,1fr); font-size:12px;">
+            <sc-for list="{{ tableCells }}" as="cell" hint-placeholder-count="30">
+              <div style="padding:11px 8px; border-bottom:1px solid #F6F5FA; color: {{ cell.color }}; font-weight: {{ cell.weight }}; text-align: {{ cell.align }};">{{ cell.text }}</div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+
+  <div style="max-width:760px; margin:0 auto; padding:130px 44px 0;">
+    <h2 style="margin:0; text-align:center; font-size:38px; font-weight:800; letter-spacing:-0.04em;">FAQ</h2>
+    <div style="margin-top:48px; border-top:1px solid #EFEDF6;">
+      <sc-for list="{{ faqs }}" as="f" hint-placeholder-count="4">
+        <div style="border-bottom:1px solid #EFEDF6;">
+          <div onClick="{{ f.toggle }}" style="padding:24px 4px; display:flex; align-items:center; gap:16px; cursor:pointer;">
+            <div style="flex:1; font-size:15px; font-weight:700; letter-spacing:-0.015em;">{{ f.q }}</div>
+            <div style="font-size:13px; color:#AFACBF; transition:transform 220ms ease; transform: {{ f.caret }};">▾</div>
+          </div>
+          <sc-if value="{{ f.open }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:0 4px 26px; font-size:14px; line-height:1.85; color:#5F5B72; max-width:600px; text-wrap:pretty;">{{ f.a }}</div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="margin-top:120px; background:linear-gradient(120deg,#F3F0FF,#EAF2FF 50%,#FFF0F7); border-top:1px solid #EFEDF6;">
+    <div style="max-width:1240px; margin:0 auto; padding:44px; display:flex; align-items:center; gap:16px;">
+      <div style="display:flex; align-items:center; gap:9px;">
+        <div style="width:14px; height:14px; border-radius:50%; background:linear-gradient(135deg,#7C5CFF,#5AA9FF 55%,#FF7FB0);"></div>
+        <div style="font-size:13px; font-weight:700;">PromHub</div>
+      </div>
+      <div style="flex:1;"></div>
+      <div style="font-size:12px; color:#6B6780;">한국관광공사 오픈 API 연동</div>
+      <div style="font-family:ui-monospace,Menlo,monospace; font-size:11px; color:#AFACBF;">v0.9 BETA</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;heroIntervalSec&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:6,&quot;min&quot;:3,&quot;max&quot;:12,&quot;step&quot;:1,&quot;unit&quot;:&quot;s&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;헤드 슬라이드&quot;},&quot;showDashboardTable&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;성과 대시보드&quot;}}">
+class Component extends DCLogic {
+  state = { openFaq: 0, slide: 0, storyIndex: 0 };
+  browsePhotos = [
+    { image: 'hero-cardnews-small.jpg', title: '고창의 숨겨진 보물, 병바위', tag: '카드뉴스' },
+    { image: 'short-street.jpg', title: '해 지는 순간의 야시장', tag: '숏폼' }
+  ];
+
+  componentDidMount() {
+    const sec = this.props.heroIntervalSec ?? 6;
+    this.heroTimer = setInterval(() => this.setState(s => ({ slide: s.slide + 1 })), sec * 1000);
+    this.restartStoryTimer();
+  }
+  componentWillUnmount() { clearInterval(this.storyTimer); clearInterval(this.heroTimer); }
+
+  restartStoryTimer() {
+    clearInterval(this.storyTimer);
+    this.storyTimer = setInterval(() => this.setState(s => ({ storyIndex: (s.storyIndex + 1) % this.browsePhotos.length })), 3000);
+  }
+
+  renderVals() {
+    const heroPool = [
+      { bg: 'linear-gradient(165deg,#8FB0DC,#5E7FB0 52%,#E3CDB4)', caption: '고창 병바위 · 낮' },
+      { bg: 'linear-gradient(170deg,#2A1147,#7A2E6B 58%,#E8908A)', caption: '진주 남강유등축제 · 야경' },
+      { bg: 'linear-gradient(165deg,#BFD3B6,#7FA07A 55%,#E8DCA8)', caption: '순천만 갈대밭 · 낮' },
+      { bg: 'linear-gradient(175deg,#101828,#2E3A55 56%,#C9758F)', caption: '부산 광안리 · 노을' },
+      { bg: 'linear-gradient(165deg,#DCC6A8,#B08E6A 55%,#7A5C46)', caption: '경주 황리단길 · 낮' },
+      { bg: 'linear-gradient(175deg,#0E1F3A,#28527A 56%,#DCE9F2)', caption: '평창 대관령 · 새벽' }
+    ];
+    if (!this.heroOrder) {
+      this.heroOrder = heroPool.map((_, i) => i);
+      for (let i = this.heroOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = this.heroOrder[i]; this.heroOrder[i] = this.heroOrder[j]; this.heroOrder[j] = t;
+      }
+    }
+    const heroSrc = this.heroOrder.map(i => heroPool[i]);
+    const slide = ((this.state.slide % heroSrc.length) + heroSrc.length) % heroSrc.length;
+    const heroSlides = heroSrc.map((h, i) => ({
+      bg: h.bg,
+      opacity: i === slide ? 1 : 0,
+      scale: i === slide ? 'scale(1.06)' : 'scale(1)'
+    }));
+    const heroDots = heroSrc.map((_, i) => ({
+      w: i === slide ? '26px' : '10px',
+      bg: i === slide ? '#FFFFFF' : 'rgba(255,255,255,0.4)',
+      go: () => this.setState({ slide: i })
+    }));
+    const heroCaption = heroSrc[slide].caption;
+
+    const storyIndex = this.state.storyIndex;
+    const story = this.browsePhotos[storyIndex];
+    const storySegments = this.browsePhotos.map((_, i) => ({
+      width: i <= storyIndex ? '100%' : '0%',
+      transition: i === storyIndex ? 'width 3000ms linear' : 'none'
+    }));
+    const storyDots = this.browsePhotos.map((_, i) => ({
+      w: i === storyIndex ? '22px' : '8px',
+      bg: i === storyIndex ? '#25204A' : '#E2DBF0',
+      go: () => { this.setState({ storyIndex: i }); this.restartStoryTimer(); }
+    }));
+
+    const channels = ['IG', 'YT', 'FB', 'TT', 'X', 'IN', 'NB', 'KK'];
+    const pos = [['50%','16%'],['74%','25%'],['82%','50%'],['72%','75%'],['48%','84%'],['24%','75%'],['16%','50%'],['24%','25%']];
+    const channelDots = channels.map((c, i) => ({
+      label: c,
+      left: 'calc(' + pos[i][0] + ' - 26px)',
+      top: 'calc(' + pos[i][1] + ' - 26px)'
+    }));
+
+    const kpis = [
+      { label: '총 노출 수', value: '1,969,445' },
+      { label: '총 고객 문의 수', value: '169' },
+      { label: '총 클릭 수', value: '153,133' },
+      { label: '평균 클릭률 (CTR)', value: '7.78%' },
+      { label: '총 클릭당 비용 (CPC)', value: '₩0.44' },
+      { label: '총 광고 수익률 (ROI)', value: '2975.47%' }
+    ];
+
+    const budgets = [
+      { label: '총 예산', value: '₩248,380', color: '#191527', bg: '#F5F3FF' },
+      { label: '총 지출', value: '₩67,619', color: '#191527', bg: '#EDF4FF' },
+      { label: '지출 대비 수익', value: '₩180,761', color: '#5B3BE0', bg: '#FFF1F7' }
+    ];
+
+    const donuts = [
+      { label: '캠페인별 CPA', gradient: 'conic-gradient(#7C5CFF 0 42%, #FF7FB0 42% 68%, #5AA9FF 68% 86%, #E1DEF0 86% 100%)' },
+      { label: '캠페인별 CPC', gradient: 'conic-gradient(#5AA9FF 0 38%, #FFC4DC 38% 62%, #7C5CFF 62% 100%)' },
+      { label: '캠페인별 고객 문의 수', gradient: 'conic-gradient(#5AA9FF 0 46%, #FF7FB0 46% 74%, #B7A5FF 74% 100%)' },
+      { label: '캠페인별 노출 수', gradient: 'conic-gradient(#7C5CFF 0 44%, #5AA9FF 44% 72%, #FFC4DC 72% 100%)' }
+    ];
+
+    const barVals = [62, 48, 90, 74, 38, 55, 100, 81, 44, 67, 30, 58];
+    const bars = barVals.map((v, i) => ({
+      h: v + '%',
+      bg: i % 3 === 2 ? '#7C5CFF' : '#E1DEF0'
+    }));
+
+    const rows = [
+      ['캠페인', '노출 수', '클릭 수', 'CTR', '예산', '지출'],
+      ['소셜 미디어 광고', '850,601', '52,120', '6.13%', '₩75,000', '₩22,881'],
+      ['이메일 마케팅', '768,931', '78,528', '9.98%', '₩60,000', '₩21,802'],
+      ['인플루언서 마케팅', '598,051', '22,590', '4.38%', '₩30,000', '₩22,678'],
+      ['합계', '1,969,445', '153,133', '7.78%', '₩248,380', '₩67,619']
+    ];
+    const tableCells = [];
+    rows.forEach((r, ri) => r.forEach((text, ci) => tableCells.push({
+      text,
+      color: ri === 0 ? '#8F8BA1' : '#3A3648',
+      weight: (ri === 0 || ri === rows.length - 1) ? 700 : 500,
+      align: ci === 0 ? 'left' : 'right'
+    })));
+
+    const faqSrc = [
+      { q: 'AI 사진 편집 기능이 있나요?', a: '한국관광공사 오픈 API에서 받아온 원본 사진을 채널 규격에 맞게 자동으로 잘라내고 밝기와 색을 보정합니다. 인물이나 배경을 새로 만들어내는 생성 편집은 v1.0에서 지원 예정입니다.' },
+      { q: '만들어진 문구를 직접 수정할 수 있나요?', a: '검수 단계에서 문구, 해시태그, 카드뉴스 문안을 모두 수정할 수 있습니다. 담당자가 승인하기 전에는 어떤 채널로도 배포되지 않습니다.' },
+      { q: '어떤 채널로 바로 배포되나요?', a: '인스타그램, 유튜브, 페이스북, 틱톡을 지원하며 계정을 한 번 연결하면 이후에는 채널을 선택해 한 번에 내보낼 수 있습니다.' },
+      { q: '숏폼 영상은 얼마나 걸리나요?', a: '카드뉴스 생성 후 대본과 자막, 음성을 이어 붙여 15초 분량 영상을 평균 2분 안에 완성합니다.' }
+    ];
+    const faqs = faqSrc.map((f, i) => ({
+      q: f.q,
+      a: f.a,
+      open: this.state.openFaq === i,
+      caret: this.state.openFaq === i ? 'rotate(180deg)' : 'rotate(0deg)',
+      toggle: () => this.setState(s => ({ openFaq: s.openFaq === i ? -1 : i }))
+    }));
+
+    return {
+      heroSlides,
+      heroDots,
+      heroCaption,
+      story,
+      storySegments,
+      storyDots,
+      openFeed: () => {},
+      channelDots,
+      kpis,
+      budgets,
+      donuts,
+      bars,
+      tableCells,
+      faqs,
+      showTable: this.props.showDashboardTable ?? true
+    };
+  }
+}
+</script>
+</body>
+</html>

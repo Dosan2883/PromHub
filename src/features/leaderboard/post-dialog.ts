@@ -36,6 +36,143 @@ function safeMediaUrl(value: string | undefined): string | undefined {
   }
 }
 
+/**
+ * 배포 후 일별 조회수 미니 차트 — 시안 「홍보물 상세」하단.
+ *
+ * ⚠️ post.dailyViews 는 상세를 열 때만 서버가 붙인다(leaderboard-routes.ts). 실측
+ *    스냅샷이 없으면(대부분의 예시 글) 아예 없는 필드다 — 없는 값을 지어내지 않고
+ *    "아직 쌓인 기록이 없습니다"로 빈 상태를 보여 준다(deck.ts summaryCardMarkup 과
+ *    같은 원칙).
+ */
+function dailyViewsMarkup(dailyViews: DeployedPostMetric["dailyViews"]): string {
+  if (!dailyViews || dailyViews.length === 0) {
+    return `
+      <section class="leaderboard-post-dialog__spark" aria-label="배포 후 일별 조회수">
+        <div class="leaderboard-post-dialog__spark-head"><h3>배포 후 조회수 추이</h3></div>
+        <p class="leaderboard-post-dialog__spark-empty">아직 쌓인 일별 기록이 없습니다. SNS 계정이 연결되면 다음 날부터 하루씩 쌓입니다.</p>
+      </section>`;
+  }
+
+  const width = 300;
+  const height = 96;
+  const plotTop = 8;
+  const plotBottom = 88;
+  const plotHeight = plotBottom - plotTop;
+  const count = dailyViews.length;
+  const xFor = (index: number): number => count <= 1 ? width / 2 : (index / (count - 1)) * width;
+  const maxViews = Math.max(1, ...dailyViews.map((point) => point.views));
+  const yFor = (value: number): number => plotBottom - (value / maxViews) * plotHeight;
+
+  const linePoints = dailyViews.map((point, index) => `${xFor(index).toFixed(1)},${yFor(point.views).toFixed(1)}`).join(" ");
+  const areaPoints = `${xFor(0).toFixed(1)},${plotBottom} ${linePoints} ${xFor(count - 1).toFixed(1)},${plotBottom}`;
+
+  let peakIndex = 0;
+  dailyViews.forEach((point, index) => { if (point.views > dailyViews[peakIndex]!.views) peakIndex = index; });
+  const peak = dailyViews[peakIndex]!;
+
+  return `
+      <section class="leaderboard-post-dialog__spark" aria-label="배포 후 일별 조회수">
+        <div class="leaderboard-post-dialog__spark-head">
+          <h3>배포 후 조회수 추이</h3>
+          <span>배포 후 ${count}일 · 일별</span>
+        </div>
+        <div class="leaderboard-post-dialog__spark-plot" data-spark-plot>
+          <svg class="leaderboard-post-dialog__spark-svg" data-spark-svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img"
+            aria-label="배포 후 ${count}일간 일별 조회수 추이 · 최고 D+${peakIndex} ${numberFormatter.format(peak.views)}회">
+            <line class="leaderboard-post-dialog__spark-grid" x1="0" x2="${width}" y1="8" y2="8" />
+            <line class="leaderboard-post-dialog__spark-grid" x1="0" x2="${width}" y1="48" y2="48" />
+            <line class="leaderboard-post-dialog__spark-base" x1="0" x2="${width}" y1="${plotBottom}" y2="${plotBottom}" />
+            <polygon class="leaderboard-post-dialog__spark-area" points="${areaPoints}" />
+            <polyline class="leaderboard-post-dialog__spark-line" data-spark-line points="${linePoints}" />
+            <circle class="leaderboard-post-dialog__spark-peak" cx="${xFor(peakIndex).toFixed(1)}" cy="${yFor(peak.views).toFixed(1)}" r="4" />
+            <g class="leaderboard-post-dialog__spark-cursor" data-spark-cursor>
+              <line x1="0" x2="0" y1="${plotTop}" y2="${plotBottom}" />
+              <circle cx="0" cy="0" r="4" />
+            </g>
+          </svg>
+          <div class="leaderboard-post-dialog__spark-tip" data-spark-tip hidden role="status">
+            <p class="leaderboard-post-dialog__spark-tip-day" data-spark-tip-day></p>
+            <p class="leaderboard-post-dialog__spark-tip-value" data-spark-tip-value></p>
+          </div>
+        </div>
+        <div class="leaderboard-post-dialog__spark-axis" aria-hidden="true">
+          <span>D+0</span>
+          <span>최고 D+${peakIndex}(${numberFormatter.format(peak.views)})</span>
+          <span>D+${count - 1}</span>
+        </div>
+      </section>`;
+}
+
+/**
+ * 미니 차트 위 마우스 호버 — 세로 가이드선 + 점 + 툴팁(시안 「홍보물 상세」).
+ * ⚠️ 이 다이얼로그는 openPostDialog 가 열 때마다 새로 만든다(root.append 한 벌뿐이다).
+ *    deck.ts 의 옛 차트 커서와 달리 "다시 그릴 때 리스너가 사라진다" 걱정이 없어
+ *    요소에 직접 건다 — 다이얼로그가 닫히면 요소째 버려지므로 따로 뗄 필요도 없다.
+ */
+function bindDailyViewsHover(dialog: HTMLElement, dailyViews: DeployedPostMetric["dailyViews"]): void {
+  const plot = dialog.querySelector<HTMLElement>("[data-spark-plot]");
+  const svg = plot?.querySelector<SVGSVGElement>("[data-spark-svg]");
+  const line = svg?.querySelector<SVGPolylineElement>("[data-spark-line]");
+  const cursor = svg?.querySelector<SVGGElement>("[data-spark-cursor]");
+  const tip = plot?.querySelector<HTMLElement>("[data-spark-tip]");
+  if (!plot || !svg || !line || !cursor || !tip || !dailyViews || line.points.numberOfItems === 0) return;
+
+  const hide = (): void => {
+    cursor.removeAttribute("data-open");
+    tip.hidden = true;
+  };
+
+  const move = (clientX: number): void => {
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return;
+    const probe = svg.createSVGPoint();
+    probe.x = clientX;
+    probe.y = 0;
+    const userX = probe.matrixTransform(ctm.inverse()).x;
+
+    let index = 0;
+    let best = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < line.points.numberOfItems; i += 1) {
+      const gap = Math.abs(line.points.getItem(i).x - userX);
+      if (gap < best) { best = gap; index = i; }
+    }
+    const point = line.points.getItem(index);
+    cursor.querySelector("line")?.setAttribute("x1", String(point.x));
+    cursor.querySelector("line")?.setAttribute("x2", String(point.x));
+    cursor.querySelector("circle")?.setAttribute("cx", String(point.x));
+    cursor.querySelector("circle")?.setAttribute("cy", String(point.y));
+    cursor.setAttribute("data-open", "true");
+
+    const daily = dailyViews[index];
+    const dayLabel = tip.querySelector<HTMLElement>("[data-spark-tip-day]");
+    const valueLabel = tip.querySelector<HTMLElement>("[data-spark-tip-value]");
+    if (dayLabel) dayLabel.textContent = `D+${index}`;
+    if (valueLabel && daily) valueLabel.textContent = `${numberFormatter.format(daily.views)}회`;
+
+    // 자리 — 기준선 x 에 맞추되, 62% 를 넘으면 왼쪽으로 뒤집는다(시안).
+    const plotRect = plot.getBoundingClientRect();
+    const anchor = svg.createSVGPoint();
+    anchor.x = point.x;
+    anchor.y = 0;
+    const screenX = anchor.matrixTransform(ctm).x - plotRect.left;
+    const flip = plotRect.width > 0 && screenX / plotRect.width > 0.62;
+    tip.hidden = false;
+    tip.style.left = flip ? "" : `${screenX}px`;
+    tip.style.right = flip ? `${Math.max(0, plotRect.width - screenX)}px` : "";
+    tip.classList.toggle("leaderboard-post-dialog__spark-tip--flip", flip);
+  };
+
+  plot.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch") return;
+    move(event.clientX);
+  });
+  plot.addEventListener("pointerdown", (event) => move(event.clientX));
+  plot.addEventListener("pointerleave", (event) => {
+    if (event.pointerType === "touch") return;
+    hide();
+  });
+}
+
 /** 글 하나를 모달로 띄운다. 앞서 뜬 것이 있으면 지우고 새로 만든다. */
 export function openPostDialog(root: HTMLElement, post: DeployedPostMetric): void {
   root.querySelector<HTMLDialogElement>(".leaderboard-post-dialog")?.remove();
@@ -89,9 +226,11 @@ export function openPostDialog(root: HTMLElement, post: DeployedPostMetric): voi
           <p class="leaderboard-post-dialog__content">${escapeHtml(post.content?.trim() || "본문이 비어 있습니다.")}</p>
         </section>
       </div>
+      ${dailyViewsMarkup(post.dailyViews)}
       <p class="leaderboard-post-dialog__hint">ESC를 누르거나 바깥 영역을 눌러 닫을 수 있습니다.</p>
     </article>`;
   root.append(dialog);
+  bindDailyViewsHover(dialog, post.dailyViews);
   dialog.showModal();
 }
 

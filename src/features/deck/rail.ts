@@ -38,7 +38,7 @@ const railIcon = (name: NavIconName): string => navIcon(name, "deck-rail__icon")
  */
 const RAIL_ITEMS: RailItem[] = [
   { label: "홈", screen: "home", icon: railIcon("home") },
-  { label: "워크스페이스", screen: "deck", icon: railIcon("deck") },
+  { label: "대시보드", screen: "deck", icon: railIcon("deck") },
   { label: "홍보물 만들기", screen: "studio", icon: railIcon("studio") },
   { label: "피드", screen: "feed", icon: railIcon("feed") },
   { label: "관광 데이터", screen: "gallery", icon: railIcon("gallery") },
@@ -130,7 +130,7 @@ function workspaceGroupMarkup(
             ${item.icon}<span class="deck-rail__link-label">${escapeHtml(item.label)}</span>
           </button>
           <button class="deck-rail__caret-toggle" type="button" data-action="toggle-workspace-menu"
-            aria-haspopup="true" aria-expanded="${open}" aria-label="워크스페이스 하위 메뉴 펼치기">
+            aria-haspopup="true" aria-expanded="${open}" aria-label="대시보드 하위 메뉴 펼치기">
             <span class="deck-rail__caret" aria-hidden="true">${CARET_ICON}</span>
           </button>
         </div>

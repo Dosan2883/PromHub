@@ -121,22 +121,61 @@ function cumulativeSum(values: number[]): number[] {
   return values.map((value) => (running += value));
 }
 
-function chart(trends: SocialTrend[], metric: LeaderboardMetric, source: LeaderboardData["source"], cumulative: boolean): string {
+/**
+ * 확대(zoom) 범위 — trends[0].points 의 **포함 양끝 인덱스**다(끝 포함이라
+ * `end - start + 1` 이 곧 보이는 날짜 수다). 전체 기간을 볼 때는 {0, 마지막 인덱스}.
+ *
+ * ⚠️ 누적(cumulative) 값은 이 범위와 무관하게 **항상 전체 기간 기준**으로 먼저
+ *    계산한 뒤 이 범위로 잘라 낸다(seriesFor). 확대한 채로 마지막 며칠만 다시
+ *    누적하면 그 구간만의 합이 되어 「기간 전체 누적」이라는 뜻이 깨진다.
+ */
+export type ChartZoom = { start: number; end: number };
+
+/** 확대 범위를 항상 유효한 인덱스로 되돌린다 — 기간을 바꿔 점 수가 줄어도 안전하다. */
+export function clampZoom(zoom: ChartZoom, pointCount: number): ChartZoom {
+  const last = Math.max(0, pointCount - 1);
+  const start = Math.min(Math.max(0, zoom.start), last);
+  const end = Math.min(Math.max(start, zoom.end), last);
+  return { start, end };
+}
+
+/** 확대 없이 전체 기간을 보는 상태. load() 마다, 그리고 새 기간을 고를 때 여기로 되돌린다. */
+export function fullZoom(pointCount: number): ChartZoom {
+  return { start: 0, end: Math.max(0, pointCount - 1) };
+}
+
+/** 스크롤 한 번에 좁히거나 넓히는 배율. 1.2 — 두 번이면 눈에 띄고, 다섯 번에 절반이 된다. */
+const ZOOM_FACTOR = 1.2;
+/** 더 좁히면 막대·선이 겹쳐 읽을 수 없다 — 최소 사흘. */
+const MIN_ZOOM_SPAN = 3;
+
+function chart(
+  trends: SocialTrend[], metric: LeaderboardMetric, source: LeaderboardData["source"], cumulative: boolean, zoom: ChartZoom,
+): string {
   const width = 920;
   const height = 300;
   const padding = { top: 24, right: 22, bottom: 38, left: 62 };
   const plotWidth = width - padding.left - padding.right;
   const plotHeight = height - padding.top - padding.bottom;
   const showCumulative = cumulative && metric !== "followers";
+  const pointCount = trends[0]?.points.length ?? 0;
+  const { start, end } = clampZoom(zoom, pointCount);
+  const windowPoints = (trends[0]?.points ?? []).slice(start, end + 1);
+  const count = windowPoints.length;
+
+  // ⚠️ 전체 기간으로 먼저 누적한 뒤 확대 범위로 자른다 — 위 ChartZoom 주석 참조.
   const seriesFor = (points: SocialTrend["points"]): number[] => {
     const raw = points.map((point) => point[metric]);
-    return showCumulative ? cumulativeSum(raw) : raw;
+    const full = showCumulative ? cumulativeSum(raw) : raw;
+    return full.slice(start, end + 1);
   };
+  const seriesByTrend = trends.map((trend) => seriesFor(trend.points));
   // 채널이 둘 이상 연결됐을 때만 종합선을 그린다 — 하나뿐이면 그 채널 선과 그대로 겹친다.
   // 누적 종합은 "일별 종합을 누적한 값" = "채널별 누적을 더한 값"이라 순서를 바꿔도 같다.
-  const rawTotals = trends.length > 1 ? dailyTotals(trends, metric) : undefined;
-  const totals = rawTotals ? (showCumulative ? cumulativeSum(rawTotals) : rawTotals) : undefined;
-  const values = trends.flatMap((trend) => seriesFor(trend.points)).concat(totals ?? []);
+  const fullRawTotals = trends.length > 1 ? dailyTotals(trends, metric) : undefined;
+  const fullTotals = fullRawTotals ? (showCumulative ? cumulativeSum(fullRawTotals) : fullRawTotals) : undefined;
+  const totals = fullTotals?.slice(start, end + 1);
+  const values = seriesByTrend.flat().concat(totals ?? []);
   if (values.length === 0) {
     return '<div class="leaderboard-chart__empty" role="status">연결된 SNS 계정이 없습니다. 계정을 연결하면 추이가 표시됩니다.</div>';
   }
@@ -147,7 +186,20 @@ function chart(trends: SocialTrend[], metric: LeaderboardMetric, source: Leaderb
   const maximum = Math.max(minimum + 1, Math.ceil(rawMax * 1.08));
   const range = maximum - minimum;
   const yFor = (value: number): number => padding.top + plotHeight - ((value - minimum) / range) * plotHeight;
-  const xFor = (index: number, count: number): number => padding.left + (count <= 1 ? 0 : (index / (count - 1)) * plotWidth);
+
+  /**
+   * 7일 이하 + 일별(누적이 아닐 때) → 막대, 그 밖에는 선(시안 「날짜별 채널 추이」).
+   * ⚠️ 기준은 **fetch 한 기간**이 아니라 **지금 보이는(확대된) 날짜 수**다 — 30일을
+   *    받아 놓고 스크롤로 6일까지 좁히면 그 순간 막대로 바뀐다. 반대로 늘리면 선으로.
+   */
+  const isBarMode = !showCumulative && count > 0 && count <= 7;
+  // 막대는 날짜 "칸"(band) 기준, 선은 점 "위치" 기준이다 — 둘 다 이 함수 하나로 가른다.
+  // 그래야 눈금선·날짜 라벨·종합선이 막대·선 어느 쪽과도 같은 x 에 선다.
+  const bandWidth = count > 0 ? plotWidth / count : plotWidth;
+  const xForDate = (index: number): number => isBarMode
+    ? padding.left + (index + 0.5) * bandWidth
+    : padding.left + (count <= 1 ? 0 : (index / (count - 1)) * plotWidth);
+
   const gridRows = Array.from({ length: 5 }, (_, index) => {
     const ratio = index / 4;
     const y = padding.top + ratio * plotHeight;
@@ -155,27 +207,43 @@ function chart(trends: SocialTrend[], metric: LeaderboardMetric, source: Leaderb
     return `<g class="leaderboard-chart__grid"><line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" /><text x="${padding.left - 12}" y="${y + 4}" text-anchor="end">${escapeHtml(compactFormatter.format(value))}</text></g>`;
   }).join("");
 
-  const datePoints = trends[0]?.points ?? [];
-  const dateLabels = datePoints.map((point, index) => {
-    const show = index === 0 || index === datePoints.length - 1 || index === Math.floor((datePoints.length - 1) / 2);
-    return show ? `<text class="leaderboard-chart__date" x="${xFor(index, datePoints.length)}" y="${height - 10}" text-anchor="${index === 0 ? "start" : index === datePoints.length - 1 ? "end" : "middle"}">${escapeHtml(formatDate(point.date))}</text>` : "";
+  const dateLabels = windowPoints.map((point, index) => {
+    const show = index === 0 || index === count - 1 || index === Math.floor((count - 1) / 2);
+    return show ? `<text class="leaderboard-chart__date" x="${xForDate(index)}" y="${height - 10}" text-anchor="${index === 0 ? "start" : index === count - 1 ? "end" : "middle"}">${escapeHtml(formatDate(point.date))}</text>` : "";
   }).join("");
 
-  const lines = trends.map((trend) => {
-    const series = seriesFor(trend.points);
-    const points = series.map((value, index) => `${xFor(index, series.length).toFixed(1)},${yFor(value).toFixed(1)}`).join(" ");
-    const last = series.at(-1);
-    const lastIndex = series.length - 1;
-    return `
+  let seriesMarkup = "";
+  if (isBarMode) {
+    // 날짜 칸 안에 채널 수만큼 나란히 — 칸 64% 만 쓰고 나머지는 옆 칸과의 숨구멍이다.
+    const groupWidth = bandWidth * 0.64;
+    const barGap = 2;
+    const barWidth = trends.length > 0 ? Math.max(2, (groupWidth - barGap * (trends.length - 1)) / trends.length) : 0;
+    seriesMarkup = windowPoints.map((_point, dateIndex) => {
+      const bandLeft = padding.left + dateIndex * bandWidth + (bandWidth - groupWidth) / 2;
+      return trends.map((trend, seriesIndex) => {
+        const value = seriesByTrend[seriesIndex]?.[dateIndex] ?? 0;
+        const barX = bandLeft + seriesIndex * (barWidth + barGap);
+        const barY = yFor(value);
+        const barHeight = Math.max(0, padding.top + plotHeight - barY);
+        return `<rect class="leaderboard-chart__bar" data-platform="${trend.platform}" x="${barX.toFixed(1)}" y="${barY.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="2" />`;
+      }).join("");
+    }).join("");
+  } else {
+    seriesMarkup = trends.map((trend, seriesIndex) => {
+      const trendSeries = seriesByTrend[seriesIndex] ?? [];
+      const points = trendSeries.map((value, index) => `${xForDate(index).toFixed(1)},${yFor(value).toFixed(1)}`).join(" ");
+      const last = trendSeries.at(-1);
+      return `
             <polyline class="leaderboard-chart__line" data-platform="${trend.platform}" points="${points}" />
-            ${last !== undefined ? `<circle class="leaderboard-chart__dot" data-platform="${trend.platform}" cx="${xFor(lastIndex, series.length)}" cy="${yFor(last)}" r="4.5" />` : ""}`;
-  }).join("");
+            ${last !== undefined ? `<circle class="leaderboard-chart__dot" data-platform="${trend.platform}" cx="${xForDate(trendSeries.length - 1)}" cy="${yFor(last)}" r="4.5" />` : ""}`;
+    }).join("");
+  }
 
-  // 종합선 — 채널별 선 위에 점선으로 겹쳐 그린다. 색이 없어(data-platform 미지정)
-  // 기본값인 --ink 를 그대로 쓰고, 점선만 줘서 "이건 합계"라는 게 선 자체로 구분된다.
+  // 종합선 — 막대·선 어느 모드에서도 위에 점선으로 겹쳐 그린다. 색이 없어(data-platform
+  // 미지정) 기본값인 --ink 를 그대로 쓰고, 점선만 줘서 "이건 합계"라는 게 선 자체로 구분된다.
   const totalLine = totals ? `
-            <polyline class="leaderboard-chart__line leaderboard-chart__line--total" points="${totals.map((value, index) => `${xFor(index, totals.length).toFixed(1)},${yFor(value).toFixed(1)}`).join(" ")}" />
-            <circle class="leaderboard-chart__dot leaderboard-chart__line--total" cx="${xFor(totals.length - 1, totals.length)}" cy="${yFor(totals.at(-1) ?? 0)}" r="4.5" />` : "";
+            <polyline class="leaderboard-chart__line leaderboard-chart__line--total" points="${totals.map((value, index) => `${xForDate(index).toFixed(1)},${yFor(value).toFixed(1)}`).join(" ")}" />
+            <circle class="leaderboard-chart__dot leaderboard-chart__line--total" cx="${xForDate(totals.length - 1)}" cy="${yFor(totals.at(-1) ?? 0)}" r="4.5" />` : "";
 
   const metricLabel = METRICS.find((item) => item.id === metric)?.label ?? metric;
   // 워터마크는 SVG 안에 둔다. 화면 위쪽 안내 띠는 그래프만 잘라 캡처하면 따라오지 않는데,
@@ -195,7 +263,7 @@ function chart(trends: SocialTrend[], metric: LeaderboardMetric, source: Leaderb
     : "";
   return `
         <svg class="leaderboard-chart__svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="SNS별 일자별 ${escapeHtml(metricLabel)}${showCumulative ? " 누적" : ""} 추이${totals ? " · 전체 채널 종합 포함" : ""}${source === "demo" ? " (예시 데이터)" : ""}">
-          ${gridRows}${watermark}${dateLabels}${lines}${totalLine}
+          ${gridRows}${watermark}${dateLabels}${seriesMarkup}${totalLine}
         </svg>`;
 }
 
@@ -325,6 +393,7 @@ function postsSection(posts: DeployedPostMetric[], view: PostsView): string {
                 .join("")}</select>
             </label>
             <span class="leaderboard-section__count">${numberFormatter.format(posts.length)}건</span>
+            <button class="leaderboard-section__gallery-link" type="button" data-action="open-post-gallery">전체 보기 →</button>
           </div>
         </div>
         <div class="leaderboard-posts__table-wrap">
@@ -342,6 +411,123 @@ function postsSection(posts: DeployedPostMetric[], view: PostsView): string {
       </section>`;
 }
 
+/* ── 배포한 홍보물 모아보기 모달 ──────────────────────────────
+ * 시안 design-reference/sian/design_handoff_promhub 「모달 1: 배포한 글 전체」.
+ * ⚠️ 이름은 "사진첩"이 아니다 — gallery.ts(관광 사진첩 화면)·deck.ts(사진첩 서랍)와
+ *    이미 두 곳이 그 이름을 쓴다. 이 모달은 사진이 아니라 **배포한 글**을 모아 보는
+ *    자리라 "배포한 홍보물 모아보기"로 부른다 — "숏폼 모아보기"와 같은 이름 규칙이다.
+ * ⚠️ 필터·정렬·검색은 시안처럼 새 드롭다운 메뉴를 만들지 않고, 이 표 위 컨트롤과
+ *    같은 <select> 한 벌(.leaderboard-posts__control)을 그대로 쓴다 — 채널별 건수를
+ *    보여 주는 메뉴 항목만 못 만들 뿐, 같은 화면 안에 "고르는 방식"이 둘이 되는 쪽이
+ *    더 큰 손해다.
+ * ⚠️ 타일은 표 행과 같은 data-post-id 버튼이다 — mountLeaderboard 의 기존
+ *    `button[data-post-id]` 클릭 처리(글 상세 열기)를 그대로 탄다. 새 처리를 만들지 않는다.
+ */
+
+type PostGalleryFilter = "all" | SocialPlatform;
+
+const GALLERY_FILTERS: { id: PostGalleryFilter; label: string }[] = [
+  { id: "all", label: "전체" },
+  { id: "instagram", label: "인스타그램" },
+  { id: "youtube", label: "유튜브" },
+  { id: "facebook", label: "페이스북" },
+  { id: "x", label: "X" },
+];
+
+/** 형식 라벨 — deck.ts 의 postKindLabel 과 같은 규칙(이미지면 카드뉴스, 영상이면 숏폼)이다. */
+function postKindLabel(post: DeployedPostMetric): string | undefined {
+  if (post.videoUrl) return "숏폼";
+  if (post.imageUrl) return "카드뉴스";
+  return undefined;
+}
+
+/**
+ * 채널 필터 → 검색어 순으로 좁힌다. 검색 대상은 시안대로 제목·본문·형식·채널—
+ * 넷을 한 문자열로 이어 붙여 한 번에 훑는다(대소문자 무시, 부분 일치).
+ */
+function filterPosts(posts: DeployedPostMetric[], filter: PostGalleryFilter, query: string): DeployedPostMetric[] {
+  const byChannel = filter === "all" ? posts : posts.filter((post) => post.platforms.includes(filter));
+  const needle = query.trim().toLowerCase();
+  if (!needle) return byChannel;
+  return byChannel.filter((post) => {
+    const channels = post.platforms.map((platform) => PLATFORM_LABELS[platform]).join(" ");
+    const haystack = `${post.title} ${post.content ?? ""} ${postKindLabel(post) ?? ""} ${channels}`.toLowerCase();
+    return haystack.includes(needle);
+  });
+}
+
+function postGalleryTile(post: DeployedPostMetric): string {
+  const imageUrl = safeMediaUrl(post.imageUrl);
+  const kind = postKindLabel(post);
+  const primaryPlatform = post.platforms[0];
+  return `
+          <button class="post-gallery__tile" type="button" data-post-id="${escapeHtml(post.id)}" aria-label="${escapeHtml(post.title)} 상세 보기">
+            ${imageUrl
+              ? `<img class="post-gallery__image" src="${escapeHtml(imageUrl)}" alt="" loading="lazy" />`
+              : '<span class="post-gallery__fallback" aria-hidden="true">TXT</span>'}
+            <span class="post-gallery__badges">
+              ${primaryPlatform ? `<span class="post-gallery__platform" data-platform="${primaryPlatform}" aria-hidden="true">${PLATFORM_MARKS[primaryPlatform]}</span>` : ""}
+              ${kind ? `<span class="post-gallery__kind">${escapeHtml(kind)}</span>` : ""}
+            </span>
+            <span class="post-gallery__overlay">
+              <strong class="post-gallery__title">${escapeHtml(post.title)}</strong>
+              <span class="post-gallery__meta">${escapeHtml(numberFormatter.format(post.views))}회 · ${escapeHtml(numberFormatter.format(post.likes))}♥ · ${escapeHtml(formatDate(post.createdAt))}</span>
+            </span>
+          </button>`;
+}
+
+function postGalleryMarkup(posts: DeployedPostMetric[], filter: PostGalleryFilter, sort: PostSort, query: string): string {
+  const countFor = (id: PostGalleryFilter): number => id === "all" ? posts.length : posts.filter((post) => post.platforms.includes(id)).length;
+  const filterOptions = GALLERY_FILTERS.map((option) => `<option value="${option.id}"${option.id === filter ? " selected" : ""}>${escapeHtml(option.label)} (${countFor(option.id)})</option>`).join("");
+  const sortOptions = POST_SORTS.map((option) => `<option value="${option.id}"${option.id === sort ? " selected" : ""}>${escapeHtml(option.label)}</option>`).join("");
+
+  const filtered = filterPosts(posts, filter, query);
+  const shown = sortedPosts(filtered, sort);
+  const filterLabel = GALLERY_FILTERS.find((option) => option.id === filter)?.label ?? "전체";
+  const sortLabel = POST_SORTS.find((option) => option.id === sort)?.label ?? "";
+  const summary = `${numberFormatter.format(shown.length)}건 · ${filterLabel} · ${sortLabel}${query.trim() ? ` · "${query.trim()}" 검색` : ""}`;
+
+  const body = shown.length === 0
+    ? `
+        <div class="post-gallery__empty" role="status">
+          <strong>검색 결과가 없습니다</strong>
+          <span>다른 채널이나 검색어로 다시 찾아보세요.</span>
+        </div>`
+    : `<div class="post-gallery__grid">${shown.map(postGalleryTile).join("")}</div>`;
+
+  return `
+    <dialog class="post-gallery" aria-labelledby="post-gallery-title">
+      <div class="post-gallery__body">
+        <header class="post-gallery__head">
+          <div class="post-gallery__head-copy">
+            <h2 id="post-gallery-title">배포한 홍보물 모아보기</h2>
+            <p class="post-gallery__summary">${escapeHtml(summary)}</p>
+          </div>
+          <div class="post-gallery__controls">
+            <label class="leaderboard-posts__control">채널
+              <select data-gallery-filter aria-label="채널 필터">${filterOptions}</select>
+            </label>
+            <label class="leaderboard-posts__control">정렬
+              <select data-gallery-sort aria-label="정렬 기준">${sortOptions}</select>
+            </label>
+            <label class="post-gallery__search">
+              <span class="post-gallery__search-icon" aria-hidden="true">⌕</span>
+              <input type="search" data-gallery-query value="${escapeHtml(query)}" placeholder="제목 · 내용 검색" aria-label="배포한 홍보물 검색" />
+            </label>
+          </div>
+          <button class="post-gallery__close" type="button" data-action="close-gallery" aria-label="닫기">✕</button>
+        </header>
+        ${body}
+        <p class="post-gallery__hint">ESC를 누르거나 바깥 영역을 눌러 닫을 수 있습니다.</p>
+      </div>
+    </dialog>`;
+}
+
+/** 열린 것이 있으면 닫는다. closePostDialog 와 같은 자리, 같은 이유(다시 그리기 전에 부른다). */
+function closePostGallery(root: HTMLElement): void {
+  root.querySelector<HTMLDialogElement>(".post-gallery[open]")?.close();
+}
+
 function accountDialog(accounts: SocialAccount[]): string {
   return `
     <dialog class="leaderboard-connect">
@@ -356,12 +542,26 @@ function accountDialog(accounts: SocialAccount[]): string {
     </dialog>`;
 }
 
-function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: LeaderboardMetric, cumulative: boolean, view: PostsView): void {
+/** 연결된 계정의 추이만 센다 — deck 화면과 같은 규칙이다(결정문 25절). */
+function connectedTrends(data: LeaderboardData): SocialTrend[] {
+  const connected = new Set(data.accounts.filter((account) => account.connected).map((account) => account.platform));
+  return data.trends.filter((trend) => connected.has(trend.platform));
+}
+
+function renderSuccess(
+  root: HTMLElement, data: LeaderboardData, metric: LeaderboardMetric, cumulative: boolean, view: PostsView, zoom: ChartZoom,
+): void {
   // ⚠️ 아래 innerHTML 이 열린 상세 다이얼로그를 함께 지운다. render 가 셀으로 갈려 있어
   //    세 자리에 각각 둔다 — load() 에만 넣으면 지표 변경 경로가 빠진다.
   closePostDialog(root);
+  // ⚠️ 모아보기 모달도 같은 이유로 같은 자리에서 닫는다 — 열려 있는 동안 배경은
+  //    inert 라 탭·새로고침을 눌러 여기 올 수는 없지만, post-published 같은 전역
+  //    이벤트로 load() 가 도는 것은 막지 못한다.
+  closePostGallery(root);
   const connected = new Set(data.accounts.filter((account) => account.connected).map((account) => account.platform));
-  const visibleTrends = data.trends.filter((trend) => connected.has(trend.platform));
+  const visibleTrends = connectedTrends(data);
+  const pointCount = visibleTrends[0]?.points.length ?? 0;
+  const zoomed = clampZoom(zoom, pointCount).end - clampZoom(zoom, pointCount).start + 1 < pointCount;
   root.innerHTML = `
     <main class="leaderboard" aria-labelledby="leaderboard-title">
       <header class="leaderboard-head">
@@ -393,14 +593,16 @@ function renderSuccess(root: HTMLElement, data: LeaderboardData, metric: Leaderb
         <div class="leaderboard-chart__head">
           <div>
             <h2 id="leaderboard-chart-title">날짜별 채널 추이</h2>
+            <p class="leaderboard-chart__hint">스크롤로 확대·축소, 드래그로 이동</p>
           </div>
           <div class="leaderboard-chart__controls">
             <div class="leaderboard-chart__tabs" role="group" aria-label="그래프 지표">${metricTabs(metric)}</div>
             <div class="leaderboard-chart__tabs leaderboard-chart__tabs--view" role="group" aria-label="그래프 보기 방식">${viewTabs(metric, cumulative)}</div>
+            <button class="leaderboard-chart__zoom-reset" type="button" data-action="reset-zoom"${zoomed ? "" : " hidden"}>전체 기간 보기</button>
           </div>
         </div>
         <div class="leaderboard-legend">${legend(visibleTrends)}</div>
-        <div class="leaderboard-chart__canvas">${chart(visibleTrends, metric, data.source, cumulative)}</div>
+        <div class="leaderboard-chart__canvas">${chart(visibleTrends, metric, data.source, cumulative, zoom)}</div>
       </section>
 
       ${postsSection(data.posts, view)}
@@ -411,6 +613,7 @@ function renderLoading(root: HTMLElement): void {
   // ⚠️ 아래 innerHTML 이 열린 상세 다이얼로그를 함께 지운다. render 가 셀으로 갈려 있어
   //    세 자리에 각각 둔다 — load() 에만 넣으면 지표 변경 경로가 빠진다.
   closePostDialog(root);
+  closePostGallery(root);
   root.innerHTML = `
     <main class="leaderboard leaderboard--loading" aria-busy="true" aria-labelledby="leaderboard-loading-title">
       <h1 id="leaderboard-loading-title">성과 데이터를 모으고 있습니다</h1>
@@ -424,6 +627,7 @@ function renderError(root: HTMLElement, error: unknown): void {
   // ⚠️ 아래 innerHTML 이 열린 상세 다이얼로그를 함께 지운다. render 가 셀으로 갈려 있어
   //    세 자리에 각각 둔다 — load() 에만 넣으면 지표 변경 경로가 빠진다.
   closePostDialog(root);
+  closePostGallery(root);
   const message = error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다.";
   root.innerHTML = `
     <main class="leaderboard">
@@ -440,6 +644,13 @@ export function mountLeaderboard(root: HTMLElement): void {
   let metric: LeaderboardMetric = "views";
   let cumulative = false;
   /**
+   * 차트 확대(스크롤)·이동(드래그) 범위. deck 화면의 carouselIndex 와 같은 이유로
+   * render()(여기서는 renderSuccess) 의 대상이 아니다 — 휠 한 번마다 본문을 통째로
+   * 다시 그리면 지표 탭·표까지 다시 만들어져 깜빡이고, 스크롤도 자연스럽지 않다.
+   * renderChart() 가 `.leaderboard-chart__canvas` 만 갈아 끼운다.
+   */
+  let zoom: ChartZoom = { start: 0, end: 0 };
+  /**
    * 배포한 글 목록의 보기 상태 — 쪽·쪽당 건수·정렬.
    * ⚠️ 목록은 한 번에 다 받아 두므로 이 셋은 **화면에서만** 쓴다. 바꿔도 서버에 다시 안 묻는다.
    */
@@ -450,6 +661,20 @@ export function mountLeaderboard(root: HTMLElement): void {
   let accountDialogElement: HTMLDialogElement | undefined;
   let accountDialogPending = false;
 
+  /**
+   * 배포한 홍보물 모아보기 모달 — 열릴 때마다 처음(전체·최신순·검색어 없음)부터 본다.
+   *
+   * ⚠️ 상세 다이얼로그(post-dialog.ts)와 같은 방식을 쓴다 — **요소를 변수에 붙들지
+   *    않는다.** 그 대신 늘 `root.querySelector(".post-gallery")` 로 그때그때 찾는다.
+   *    붙들면 renderLoading/renderSuccess/renderError 의 `root.innerHTML =` 이 모달을
+   *    지운 뒤에도 변수는 죽은 노드를 가리켜, 다음 입력에서 죽은 노드를 손보려다 조용히
+   *    아무 일도 안 하는 채로 상태만 어긋난다(ChildNode.replaceWith 는 부모 없는 노드에서
+   *    아무 일도 하지 않는다).
+   */
+  let galleryFilter: PostGalleryFilter = "all";
+  let gallerySort: PostSort = "date";
+  let galleryQuery = "";
+
   const closeAccountDialog = (): void => {
     accountDialogPending = false;
     const dialog = accountDialogElement;
@@ -457,6 +682,52 @@ export function mountLeaderboard(root: HTMLElement): void {
     if (!dialog) return;
     if (dialog.open) dialog.close();
     dialog.remove();
+  };
+
+  /**
+   * 필터·정렬·검색만 바꿔 다시 그린다 — openPostGallery() 를 다시 부르면 안 된다.
+   * 그쪽은 기존 것을 지우고 새로 여는 함수라, 검색칸에 한 글자 칠 때마다 모달이
+   * 깜빡이며 다시 열린다. renderPosts() 와 같은 이유의 같은 수법(구역만 갈아 끼우기)이다.
+   *
+   * ⚠️ 검색칸은 입력할 때마다 이 함수가 돈다(즉시 필터링). 다시 그리며 <input> 이
+   *    새 요소가 되면 커서 위치와 포커스를 잃는다 — deck 서랍 검색칸과 같은 문제라
+   *    같은 해법(포커스·caret 을 기억했다가 되돌린다)을 쓴다.
+   */
+  const renderPostGallery = (): void => {
+    const current = root.querySelector<HTMLDialogElement>(".post-gallery");
+    if (!current || !data) return;
+    const live = document.activeElement;
+    const hadFocus = live instanceof HTMLInputElement && live.matches("[data-gallery-query]");
+    const caret = hadFocus ? live.selectionStart : null;
+
+    const holder = document.createElement("div");
+    holder.innerHTML = postGalleryMarkup(data.posts, galleryFilter, gallerySort, galleryQuery);
+    const next = holder.firstElementChild;
+    if (!(next instanceof HTMLDialogElement)) return;
+    // ⚠️ 열린 상태(open 속성)는 통째로 갈아 끼우면 사라진다 — <dialog> 를 새로 만들면
+    //    항상 닫힌 채로 시작하기 때문이다. showModal() 을 다시 불러 되살린다.
+    current.replaceWith(next);
+    next.showModal();
+
+    if (hadFocus) {
+      const input = next.querySelector<HTMLInputElement>("[data-gallery-query]");
+      input?.focus();
+      if (caret !== null) input?.setSelectionRange(caret, caret);
+    }
+  };
+
+  const openPostGallery = (): void => {
+    if (!data) return;
+    root.querySelector(".post-gallery")?.remove();
+    galleryFilter = "all";
+    gallerySort = "date";
+    galleryQuery = "";
+    const holder = document.createElement("div");
+    holder.innerHTML = postGalleryMarkup(data.posts, galleryFilter, gallerySort, galleryQuery);
+    const dialog = holder.querySelector<HTMLDialogElement>(".post-gallery");
+    if (!dialog) return;
+    root.append(dialog);
+    dialog.showModal();
   };
 
   const load = async (): Promise<LeaderboardData | undefined> => {
@@ -469,7 +740,10 @@ export function mountLeaderboard(root: HTMLElement): void {
       const fetched = await fetchLeaderboard(periodDays, currentController.signal);
       if (controller !== currentController || currentController.signal.aborted) return undefined;
       data = fetched;
-      renderSuccess(root, data, metric, cumulative, postsView);
+      // 새로 받은 기간이라 처음부터 다시 본다 — deck 캐러셀이 load() 마다
+      // carouselIndex 를 0 으로 되돌리는 것과 같은 이유다.
+      zoom = fullZoom(fetched.trends[0]?.points.length ?? 0);
+      renderSuccess(root, data, metric, cumulative, postsView, zoom);
       window.dispatchEvent(new CustomEvent("promhub:social-accounts-loaded", {
         detail: { accounts: fetched.accounts, source: "leaderboard" },
       }));
@@ -572,6 +846,91 @@ export function mountLeaderboard(root: HTMLElement): void {
     renderPosts();
   };
 
+  /**
+   * 차트 캔버스만 다시 그리고, 확대 해제 단추의 표시 여부도 맞춘다.
+   * ⚠️ renderSuccess() 를 부르면 안 된다 — 휠 한 번마다 본문 전체(요약 카드·표까지)가
+   *    다시 그려져 깜빡인다. renderPosts() 와 같은 이유의 같은 수법이다.
+   */
+  const renderChart = (): void => {
+    const canvas = root.querySelector<HTMLElement>(".leaderboard-chart__canvas");
+    if (!canvas || !data) return;
+    const visibleTrends = connectedTrends(data);
+    canvas.innerHTML = chart(visibleTrends, metric, data.source, cumulative, zoom);
+    const pointCount = visibleTrends[0]?.points.length ?? 0;
+    const { start, end } = clampZoom(zoom, pointCount);
+    const resetButton = root.querySelector<HTMLElement>('[data-action="reset-zoom"]');
+    if (resetButton) resetButton.hidden = end - start + 1 >= pointCount;
+  };
+
+  let chartDrag: { pointerId: number; startX: number; startZoom: ChartZoom; plotWidth: number } | undefined;
+
+  /**
+   * 스크롤로 확대·축소(커서 지점 기준), 드래그로 이동 — 시안 「날짜별 채널 추이」.
+   * ⚠️ passive: false + preventDefault — 아니면 차트 위에서 휠을 굴릴 때 페이지
+   *    전체가 스크롤된다. 차트에 커서를 올린 동안만 걸리므로 본문 스크롤은 그대로다.
+   */
+  root.addEventListener("wheel", (event) => {
+    const canvas = (event.target instanceof Element ? event.target : undefined)?.closest<HTMLElement>(".leaderboard-chart__canvas");
+    if (!canvas || !data) return;
+    const total = connectedTrends(data)[0]?.points.length ?? 0;
+    if (total <= MIN_ZOOM_SPAN) return;
+    event.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0) return;
+    // 커서 x 위치(0~1)를 확대 기준점으로 삼는다 — 지도 확대와 같은 감각이다.
+    const fraction = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    const span = zoom.end - zoom.start + 1;
+    const factor = event.deltaY > 0 ? ZOOM_FACTOR : 1 / ZOOM_FACTOR;
+    const nextSpan = Math.min(total, Math.max(MIN_ZOOM_SPAN, Math.round(span * factor)));
+    if (nextSpan === span) return;
+    const anchorIndex = zoom.start + fraction * (span - 1);
+    const nextStart = Math.min(Math.max(0, Math.round(anchorIndex - fraction * (nextSpan - 1))), total - nextSpan);
+    zoom = { start: nextStart, end: nextStart + nextSpan - 1 };
+    renderChart();
+  }, { passive: false });
+
+  root.addEventListener("pointerdown", (event) => {
+    const canvas = (event.target instanceof Element ? event.target : undefined)?.closest<HTMLElement>(".leaderboard-chart__canvas");
+    if (!canvas || !data) return;
+    const total = connectedTrends(data)[0]?.points.length ?? 0;
+    const span = zoom.end - zoom.start + 1;
+    if (span >= total) return; // 전체를 보고 있으면 옮길 곳이 없다
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0) return;
+    chartDrag = { pointerId: event.pointerId, startX: event.clientX, startZoom: zoom, plotWidth: rect.width };
+    canvas.setPointerCapture(event.pointerId);
+  });
+
+  root.addEventListener("pointermove", (event) => {
+    if (!chartDrag || event.pointerId !== chartDrag.pointerId || !data) return;
+    const total = connectedTrends(data)[0]?.points.length ?? 0;
+    const span = chartDrag.startZoom.end - chartDrag.startZoom.start + 1;
+    const deltaX = event.clientX - chartDrag.startX;
+    // 오른쪽으로 끌면(deltaX > 0) 더 이른 날짜가 보여야 한다 — 지도를 끄는 것과 같은 방향.
+    const deltaPoints = Math.round((-deltaX / chartDrag.plotWidth) * span);
+    const nextStart = Math.min(Math.max(0, chartDrag.startZoom.start + deltaPoints), Math.max(0, total - span));
+    if (nextStart === zoom.start) return;
+    zoom = { start: nextStart, end: nextStart + span - 1 };
+    renderChart();
+  });
+
+  const endChartDrag = (event: PointerEvent): void => {
+    if (!chartDrag || event.pointerId !== chartDrag.pointerId) return;
+    chartDrag = undefined;
+  };
+  root.addEventListener("pointerup", endChartDrag);
+  root.addEventListener("pointercancel", endChartDrag);
+
+  /** 더블클릭으로도 전체 기간으로 돌아간다 — 리셋 단추를 못 봤어도 빠져나갈 길이 있다. */
+  root.addEventListener("dblclick", (event) => {
+    const canvas = (event.target instanceof Element ? event.target : undefined)?.closest<HTMLElement>(".leaderboard-chart__canvas");
+    if (!canvas || !data) return;
+    const full = fullZoom(connectedTrends(data)[0]?.points.length ?? 0);
+    if (zoom.start === full.start && zoom.end === full.end) return;
+    zoom = full;
+    renderChart();
+  });
+
   root.addEventListener("change", (event) => {
     const target = event.target instanceof HTMLSelectElement ? event.target : undefined;
     if (!target) return;
@@ -593,11 +952,36 @@ export function mountLeaderboard(root: HTMLElement): void {
       return;
     }
 
+    if (target.matches("[data-gallery-filter]")) {
+      const value = target.value;
+      const known = GALLERY_FILTERS.some((option) => option.id === value);
+      if (!known) return;
+      galleryFilter = value as PostGalleryFilter;
+      renderPostGallery();
+      return;
+    }
+
+    if (target.matches("[data-gallery-sort]")) {
+      const value = target.value;
+      if (value !== "date" && value !== "likes" && value !== "views") return;
+      gallerySort = value;
+      renderPostGallery();
+      return;
+    }
+
     if (!target.matches("[data-period]")) return;
     const nextPeriod = Number(target.value);
     if (!PERIOD_OPTIONS.includes(nextPeriod as typeof PERIOD_OPTIONS[number])) return;
     periodDays = nextPeriod;
     void load();
+  });
+
+  /** 모아보기 검색칸 — 시안대로 즉시 필터링한다(엔터 없이 입력할 때마다). */
+  root.addEventListener("input", (event) => {
+    const target = event.target instanceof HTMLInputElement ? event.target : undefined;
+    if (!target?.matches("[data-gallery-query]")) return;
+    galleryQuery = target.value;
+    renderPostGallery();
   });
 
   /**
@@ -614,6 +998,18 @@ export function mountLeaderboard(root: HTMLElement): void {
     // 갈 곳이 같으면 칸만 지금 쪽으로 되돌린다 — 「999」가 남으면 그 쪽에 있는 줄로 읽힌다.
     if (wanted === postsView.page) target.value = String(postsView.page);
     else goToPostsPage(wanted);
+  });
+
+  /**
+   * 모아보기 모달의 ESC. <dialog> 의 기본 ESC 닫기가 없는 웹뷰를 위한 보완이다
+   * (post-dialog.ts 의 bindPostDialog 와 같은 이유).
+   * ⚠️ 상세가 모아보기 위에 열려 있으면 여기서는 아무 일도 하지 않는다 — 그 경우는
+   *    bindPostDialog 의 ESC 처리 몫이다(상세 → 모아보기 순서로 한 단계씩 닫는다, 시안).
+   */
+  root.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (root.querySelector(".leaderboard-post-dialog[open]")) return;
+    closePostGallery(root);
   });
 
   // 배포 글 상세 다이얼로그의 닫는 길 셋(ESC · 배경 · ✕)은 post-dialog.ts 가 들고 있다.
@@ -650,7 +1046,9 @@ export function mountLeaderboard(root: HTMLElement): void {
     const selectedMetric = metricButton?.dataset.metric;
     if (selectedMetric === "views" || selectedMetric === "likes" || selectedMetric === "followers") {
       metric = selectedMetric;
-      if (data) renderSuccess(root, data, metric, cumulative, postsView);
+      // ⚠️ 확대 범위는 유지한다 — 지표를 바꾸는 것은 "무엇을 보는가"이지 "어느 기간을
+      //    보는가"가 아니다. 조회수를 6일로 좁혀 보던 중 좋아요로 바꿔도 그 6일 그대로다.
+      if (data) renderSuccess(root, data, metric, cumulative, postsView, zoom);
       return;
     }
 
@@ -658,7 +1056,14 @@ export function mountLeaderboard(root: HTMLElement): void {
     const selectedView = viewButton?.dataset.view;
     if (selectedView === "daily" || selectedView === "cumulative") {
       cumulative = selectedView === "cumulative";
-      if (data) renderSuccess(root, data, metric, cumulative, postsView);
+      if (data) renderSuccess(root, data, metric, cumulative, postsView, zoom);
+      return;
+    }
+
+    const zoomResetButton = target.closest<HTMLButtonElement>('button[data-action="reset-zoom"]');
+    if (zoomResetButton) {
+      zoom = fullZoom(data?.trends[0]?.points.length ?? 0);
+      renderChart();
       return;
     }
 
@@ -688,8 +1093,17 @@ export function mountLeaderboard(root: HTMLElement): void {
       return;
     }
 
+    // 모아보기 모달의 바깥(스크림) 클릭 — post-dialog.ts 와 같은 이유로 matches 다.
+    // closest 면 타일이나 검색칸을 눌러도 닫힌다(11절 함정 (7)).
+    if (target.matches(".post-gallery")) {
+      target.closest<HTMLDialogElement>("dialog")?.close();
+      return;
+    }
+
     const action = target.closest<HTMLElement>("[data-action]")?.dataset.action;
     if (action === "refresh") void load();
+    else if (action === "open-post-gallery") openPostGallery();
+    else if (action === "close-gallery") closePostGallery(root);
   });
 
   window.addEventListener("promhub:post-published", () => void load());
@@ -756,6 +1170,7 @@ export function mountLeaderboard(root: HTMLElement): void {
     detailController = undefined;
     data = undefined;
     closeAccountDialog();
+    closePostGallery(root);
   });
   window.addEventListener("promhub:navigate", (event) => {
     const { screen } = (event as CustomEvent<{ screen?: unknown }>).detail ?? {};

@@ -59,7 +59,7 @@ type NavItem = {
 const NAV_ITEMS: NavItem[] = [
   { label: "홈", screen: "home", icon: "home", tablet: true },
   {
-    label: "워크스페이스", screen: "deck", icon: "deck", tablet: true,
+    label: "대시보드", screen: "deck", icon: "deck", tablet: true,
     children: [{ label: "성과", screen: "dashboard", randomIcon: true }],
   },
   { label: "홍보물 만들기", screen: "studio", icon: "studio" },

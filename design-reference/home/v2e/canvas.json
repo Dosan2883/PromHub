@@ -1,0 +1,10 @@
+{
+  "artboards": [
+    { "file": "Main.dc.html", "title": "Desktop · 1240px", "x": 0, "y": 0, "w": 1240, "h": 6600 },
+    { "file": "Mobile.dc.html", "title": "Mobile · 390px", "x": 1380, "y": 0, "w": 390, "h": 7300 }
+  ],
+  "annotations": [
+    { "id": "breakpoint-note", "x": 0, "y": -190, "w": 1720, "text": "v2E — v2D 데스크톱(1240px)에 모바일(390px) 브레이크포인트를 확정해서 추가함.\n워크플로 2열 그리드 → 1열(텍스트 먼저, 시각 자료는 아래로), 히어로 H1 64px → 42px, 대시보드 3열 → 세로 스택(예산 카드 · 차트 · 도넛 · KPI · 표 순서), 캐러셀 카드 258px → 208px, 상세 표는 가로 스크롤.\n내비게이션은 모바일에서 메뉴·API 배지를 빼고 로고+로그인만 남김 (가정)." }
+  ],
+  "launch": { "view": "canvas" }
+}

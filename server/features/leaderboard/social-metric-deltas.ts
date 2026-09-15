@@ -71,6 +71,65 @@ function snapshotKey(postId: string, platform: SocialMetricPlatform, remoteId: s
   return [postId, platform, remoteId].join("\u0000");
 }
 
+export type PostDailyViewPoint = { date: string; views: number };
+
+/**
+ * 한 게시물의 배포 후 일별 조회수 — D+0(배포일)부터 오늘까지(최대 windowDays 일).
+ * 채널을 여럿에 냈으면 날짜별로 다 더한다.
+ *
+ * ⚠️ 관측은 하루 한 번(post-insight-sync.ts 스케줄러)이라 채널마다 관측일이 다를 수
+ *    있다. 그날 값이 없는 채널은 **가장 최근 관측값을 그대로 이어 쓴다**(forward-fill) —
+ *    누적 조회수는 줄지 않으므로 마지막으로 안 값이 그 날에도 유효한 하한이다.
+ * ⚠️ 실측 스냅샷이 하나도 없으면(대부분의 예시 게시물) undefined 를 돌려준다.
+ *    빈 배열이 아니라 undefined 인 이유: "0건짜리 그래프"와 "잴 것 자체가 없다"는
+ *    다른 사실이다 — 화면은 후자를 "아직 쌓인 기록이 없습니다"로 보여야 한다.
+ */
+export function buildSinglePostDailyViews(
+  post: DeployedPost,
+  snapshots: SocialPostSnapshot[],
+  windowDays = 14,
+  today = new Date(),
+): PostDailyViewPoint[] | undefined {
+  const remoteKeys = new Set(publishedRemotePosts([post]).map((entry) => snapshotKey(entry.postId, entry.platform, entry.remoteId)));
+  const relevant = snapshots.filter((snapshot) => snapshot.postId === post.id
+    && remoteKeys.has(snapshotKey(snapshot.postId, snapshot.platform, snapshot.remoteId)));
+  if (relevant.length === 0) return undefined;
+
+  const publishedDate = dateFrom(post.deployment?.publishedAt ?? "");
+  if (!publishedDate) return undefined;
+
+  const todayIso = today.toISOString().slice(0, 10);
+  const dates = Array.from({ length: windowDays }, (_, index) => {
+    const date = new Date(`${publishedDate}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + index);
+    return date.toISOString().slice(0, 10);
+  }).filter((date) => date <= todayIso); // 아직 오지 않은 날은 그리지 않는다 — 짧으면 짧은 대로 정직하다.
+
+  // 채널별로 날짜 오름차순 이력을 만들어 둔다 — 없는 날은 이전 값을 이어 쓴다.
+  const byChannel = new Map<string, SocialPostSnapshot[]>();
+  for (const snapshot of relevant) {
+    const key = snapshotKey(snapshot.postId, snapshot.platform, snapshot.remoteId);
+    const list = byChannel.get(key) ?? [];
+    list.push(snapshot);
+    byChannel.set(key, list);
+  }
+  for (const list of byChannel.values()) list.sort((left, right) => left.date.localeCompare(right.date));
+
+  const points = dates.map((date) => {
+    let total = 0;
+    for (const list of byChannel.values()) {
+      let known = 0;
+      for (const snapshot of list) {
+        if (snapshot.date > date) break;
+        known = snapshot.views;
+      }
+      total += known;
+    }
+    return { date, views: total };
+  });
+  return points.length > 0 ? points : undefined;
+}
+
 export function publishedRemotePosts(posts: DeployedPost[]): PublishedRemotePost[] {
   const entries = new Map<string, PublishedRemotePost>();
   for (const post of posts) {
