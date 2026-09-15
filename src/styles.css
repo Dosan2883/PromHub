@@ -5899,7 +5899,7 @@ a.leaderboard-post-dialog__platform:focus-visible { outline: 2px solid var(--acc
 .leaderboard-post-dialog__body { margin-top: 18px; }
 .leaderboard-post-dialog__body[data-has-media="true"] { display: grid; grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.2fr); align-items: start; gap: 16px 24px; }
 .leaderboard-post-dialog__image,
-.leaderboard-post-dialog__video { grid-column: 1; width: 100%; max-height: 430px; border-radius: var(--radius-md); background: var(--surface-soft); object-fit: contain; }
+.leaderboard-post-dialog__video { grid-column: 1; width: 100%; max-height: 520px; border-radius: var(--radius-md); background: var(--surface-soft); object-fit: contain; }
 .leaderboard-post-dialog__copy { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--card-pad-sm); background: var(--surface-soft); }
 .leaderboard-post-dialog__copy-label { margin: 0 0 10px; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); font-weight: 600; letter-spacing: 0.08em; }
 .leaderboard-post-dialog__content { margin: 0; color: var(--dim); font-size: var(--text-body-size); line-height: 1.8; white-space: pre-wrap; word-break: keep-all; }
@@ -6762,9 +6762,10 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   flex-direction: column;
   gap: 16px;
   min-width: 0;
+  min-height: 560px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
-  padding: var(--card-pad);
+  padding: 24px;
 }
 .deck-summary-card__title { margin: 0; font-size: var(--text-title-size); font-weight: 700; line-height: var(--text-title-leading); letter-spacing: var(--text-title-tracking); }
 
@@ -6803,13 +6804,15 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 .deck-summary-card__block { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px; }
 .deck-summary-card__subtitle { margin: 0; color: var(--dim); font-size: var(--text-caption-size); font-weight: 700; line-height: var(--text-caption-leading); }
 
-/* 채널별 조회수 — 막대는 이 카드 안 최댓값 기준 비율이다(deck.ts channelBarsMarkup). */
+/**
+ * 채널별 조회수 — 막대는 이 카드 안 최댓값 기준 비율이다(deck.ts channelBarsMarkup).
+ * ⚠️ 연결 안 된 채널도 줄은 그대로 두고 흐리게만 한다(opacity) — 지워 버리면
+ *    "이 채널이 있다"는 사실 자체가 안 보인다.
+ */
 .deck-summary-channel { display: flex; align-items: center; gap: 8px; }
-.deck-summary-channel__mark { flex: none; width: 20px; height: 20px; border-radius: var(--radius-sm); background: var(--line-strong); }
-.deck-summary-channel__mark[data-platform="instagram"] { background: var(--sns-instagram); }
-.deck-summary-channel__mark[data-platform="youtube"] { background: var(--sns-youtube); }
-.deck-summary-channel__mark[data-platform="facebook"] { background: var(--sns-facebook); }
-.deck-summary-channel__mark[data-platform="x"] { background: var(--sns-x); }
+.deck-summary-channel[data-connected="false"] { opacity: 0.55; }
+/* 채널 실제 로고 넷 — deck.ts channelMarkMarkup 이 그린다. 색은 SVG 안에 있어 여기선 자리만 준다. */
+.deck-summary-channel__logo { flex: none; display: block; }
 .deck-summary-channel__name { flex: 0 0 60px; color: var(--dim); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 .deck-summary-channel__track { flex: 1; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .deck-summary-channel__fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
@@ -6820,6 +6823,8 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 .deck-summary-channel__value { flex: none; color: var(--ink); font-family: var(--mono); font-size: var(--text-caption-size); font-weight: 700; line-height: var(--text-caption-leading); }
 .deck-summary-channel__change { flex: none; width: 40px; text-align: right; color: var(--muted); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 .deck-summary-channel__change[data-direction="down"] { color: var(--danger); }
+/* 연동 안 된 채널의 자리 — 값·증감 두 칸을 대신한다. */
+.deck-summary-channel__note { flex: none; color: var(--faint); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 
 /* 인기 콘텐츠 — 캐러셀과 같은 「조회수 상위」다(topPosts, 결정문 25절). */
 .deck-summary-top { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
@@ -7023,9 +7028,10 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-height: 560px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
-  padding: var(--card-pad);
+  padding: 24px;
 }
 .deck-top__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .deck-top__copy { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
@@ -7064,40 +7070,71 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   line-height: var(--text-caption-leading);
   transition: background-color var(--duration-sm), color var(--duration-sm), border-color var(--duration-sm);
 }
-.deck-top__sort-tab[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--paper); }
+/* ⚠️ #1A1425 — 캐러셀 구현 명세가 준 값 그대로다(--ink 와 가깝지만 같지 않다). */
+.deck-top__sort-tab[aria-pressed="true"] { border-color: #1A1425; background: #1A1425; color: var(--paper); }
 
-/* 3칸 트랙 — spacer|side|center|side|spacer 중 항상 3자리(경계에서는 spacer)만 그린다. */
-.deck-top__track { display: flex; align-items: center; justify-content: center; gap: 16px; touch-action: pan-y; }
-.deck-top__spacer { flex: 0 1 18%; min-width: 96px; }
+/* 3칸 트랙 — spacer|side|center|side|spacer 중 항상 3자리(경계에서는 spacer)만 그린다.
+   ⚠️ overflow: hidden — 옆 카드가 scale(0.94)로 줄어도 부모 밖으로 삐져나온 그림자
+   등이 옆 카드를 가리지 않게 자른다(명세 "부모 overflow:hidden"). */
+.deck-top__track { display: flex; align-items: center; justify-content: center; gap: 14px; overflow: hidden; touch-action: pan-y; }
+/**
+ * ⚠️ 고정 폭을 주지 않는다(min-width: 0) — 카드가 96px 같은 최소 폭을 갖고 있으면
+ *    좁은 화면에서 셋을 다 넣으려다 트랙이 카드 합보다 좁아져 옆 카드가 잘린다.
+ *    flex-basis(비율)만으로 크기를 정하고, 진짜 하한은 트랙 자체의 gap·패딩이 잡는다.
+ */
+.deck-top__spacer { flex: 0 1 20%; min-width: 0; }
 
 .deck-top__card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  flex: 0 1 18%;
-  min-width: 96px;
+  flex: 0 1 20%;
+  min-width: 0;
   border: 1px solid var(--line-card);
   border-radius: var(--radius-md);
-  padding: var(--card-pad-sm);
+  padding: 0;
   background: var(--paper);
   box-shadow: 0 1px 3px var(--card-shadow-soft);
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--duration-sm), border-color var(--duration-sm), opacity var(--duration-sm), filter var(--duration-sm);
+  overflow: hidden;
+  transition: transform 0.34s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.34s cubic-bezier(0.22, 0.61, 0.36, 1),
+    filter 0.34s cubic-bezier(0.22, 0.61, 0.36, 1), border-color var(--duration-sm), box-shadow var(--duration-sm);
 }
-/* 가운데(지금 보는 것)만 실제 정보를 보여준다 — 시안 그대로다. 커지고 강조 테두리가 선다. */
-.deck-top__card[data-role="center"] { flex-basis: 62%; border-color: var(--accent); box-shadow: 0 14px 30px -22px var(--accent-shadow); cursor: default; }
-/* 양옆은 포스터와 위치만 — 눌러서 중앙으로 옮기는 것이 할 일의 전부다. */
-.deck-top__card[data-role="side"] { position: relative; gap: 0; padding: 0; overflow: hidden; filter: saturate(0.55); opacity: 0.85; }
+/* ⚠️ outerHTML 로 통째로 다시 그려 새 요소로 나타난다(30절·41절) — @starting-style 이
+   없으면 트랙이 바뀔 때마다 카드가 미리 완성된 채로 뚝 나타난다. */
+@starting-style {
+  .deck-top__card { opacity: 0; }
+}
+/* 가운데(지금 보는 것)만 실제 정보를 보여준다 — 시안 그대로다. 흰 배경 + 옅은 테두리로
+   떠 보이게 한다(명세 색: #EFEAF8 테두리, rgba(26,20,37,.10) 그림자). */
+.deck-top__card[data-role="center"] {
+  flex-basis: 52%;
+  background: #fff;
+  border-color: #EFEAF8;
+  box-shadow: 0 10px 28px rgba(26, 20, 37, 0.10);
+  cursor: default;
+}
+/* 양옆은 포스터와 위치만 — 눌러서 중앙으로 옮기는 것이 할 일의 전부다.
+   scale + saturate 로 한 걸음 물러난 듯 보이게 하고, 위에 흰 베일을 덮어 더 죽인다. */
+.deck-top__card[data-role="side"] { position: relative; transform: scale(0.94); filter: saturate(0.82); }
 @media (hover: hover) {
-  .deck-top__card[data-role="side"]:hover { opacity: 1; filter: saturate(0.85); border-color: var(--accent-soft); }
+  .deck-top__card[data-role="side"]:hover { filter: saturate(0.95); border-color: var(--accent-soft); }
 }
 
-/* 3:4 세로 포스터. object-fit: contain — 카드뉴스 정사각·숏폼 세로가 섞여 있어
-   cover 로 자르면 둘 중 하나는 어색하게 잘린다. */
-.deck-top__poster { position: relative; display: block; overflow: hidden; border-radius: var(--radius-sm); aspect-ratio: 3 / 4; background: var(--surface-soft); }
-.deck-top__card[data-role="side"] .deck-top__poster { border-radius: 0; }
-.deck-top__poster-image { display: block; width: 100%; height: 100%; object-fit: contain; background: var(--paper); }
+/* 포스터 여백은 카드가 아니라 이 래퍼가 진다 — 중앙 12px, 옆 8px(명세 "프레임이
+   포스터를 감싸는 느낌"). 카드 자체는 padding:0 이라 활성 카드의 흰 배경이 이
+   패딩 바깥, 카드 테두리까지 그대로 이어진다. */
+.deck-top__poster-frame { display: block; padding: 12px; }
+.deck-top__card[data-role="side"] .deck-top__poster-frame { padding: 8px; }
+
+/* 3:4 세로 포스터. */
+.deck-top__poster { position: relative; display: block; overflow: hidden; border-radius: 10px; aspect-ratio: 3 / 4; background: var(--surface-soft); }
+/**
+ * ⚠️ cover — 원래는 contain(그림 전체 노출, 여백 생김)이었으나 "사진이 칸을 꽉
+ *    채우면 좋겠다"는 피드백으로 바꿨다. 카드뉴스 정사각·숏폼 세로가 섞여 있어
+ *    비율이 다른 쪽은 일부가 잘린다 — 여백 대신 잘림을 택한 것이다.
+ */
+.deck-top__poster-image { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--paper); }
 .deck-top__poster-fallback { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--faint); font-family: var(--mono); font-size: var(--text-title-size); font-weight: 700; }
 /* 숏폼 포스터 한가운데 작은 재생 표식 — 형식 배지가 이미 "숏폼"이라 말하지만,
    포스터만 훑을 때(양옆 카드는 배지가 없다)도 구분되게 한다. */
@@ -7112,13 +7149,21 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   border-color: transparent transparent transparent rgba(255, 255, 255, 0.88);
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
 }
-/* 양옆 카드 우상단 위치(N/전체) — 시안 그대로다. */
+/* 양옆(비활성) 카드에 덮는 흰 베일 — 아래로 갈수록 짙어져 포스터가 한 김 죽어 보인다. */
+.deck-top__veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 45%, rgba(255, 255, 255, 0.6) 100%);
+  pointer-events: none;
+}
+/* 양옆 카드 하단 중앙 위치(N/전체) — 명세대로 우상단에서 하단 중앙 알약으로 옮겼다. */
 .deck-top__position {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
   border-radius: 999px;
-  padding: 2px 8px;
+  padding: 2px 10px;
   background: rgba(20, 16, 30, 0.6);
   color: var(--paper);
   font-family: var(--mono);
@@ -7126,6 +7171,8 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   line-height: var(--text-eyebrow-leading);
 }
 
+/* 중앙 카드 텍스트 영역 — 포스터 프레임과 같은 12px 좌우 여백을 이어 쓴다. */
+.deck-top__body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px; }
 .deck-top__card-head { display: flex; align-items: center; gap: 8px; }
 /* 카드뉴스·숏폼 형식 배지. */
 .deck-top__kind { flex: none; border-radius: var(--radius-sm); padding: 2px 6px; background: var(--line); color: var(--ink); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
@@ -7153,12 +7200,15 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 .deck-top__bar--head { height: 24px; }
 .deck-top__bar--title { height: 48px; }
 .deck-top__bar--metrics { height: 44px; }
-.deck-top__card--loading { cursor: default; flex-basis: 62%; }
+.deck-top__card--loading { cursor: default; }
 
 /* 알약 안 도트. 하나뿐이면 옮길 곳이 없어 아예 안 그린다(deck.ts). */
-.deck-top__dots { display: flex; justify-content: center; align-items: center; gap: 6px; width: fit-content; margin: 0 auto; border: 1px solid var(--line-strong); border-radius: 999px; padding: 8px 12px; }
-.deck-top__dot { flex: none; width: 8px; height: 8px; border: 0; border-radius: 999px; padding: 0; background: var(--line-strong); cursor: pointer; transition: width var(--duration-sm) ease, background-color var(--duration-sm) ease; }
-.deck-top__dot[aria-current="true"] { width: 22px; background: var(--accent); }
+/* ⚠️ flex: 0 0 auto — 명세 "인디케이터 행은 공간을 반드시 확보". .deck-top 이
+   세로 flex 라 이 줄이 눌려 찌그러지지 않도록 자기 높이를 지킨다. */
+.deck-top__dots { display: flex; flex: 0 0 auto; justify-content: center; align-items: center; gap: 6px; width: fit-content; margin: 0 auto; border: 1px solid var(--line-strong); border-radius: 999px; padding: 8px 12px; }
+/* ⚠️ 색·폭은 캐러셀 구현 명세가 준 값이다(#D9D3E8 · 활성 #7C3AED · 26px). */
+.deck-top__dot { flex: none; width: 8px; height: 8px; border: 0; border-radius: 999px; padding: 0; background: #D9D3E8; cursor: pointer; transition: width var(--duration-sm) ease, background-color var(--duration-sm) ease; }
+.deck-top__dot[aria-current="true"] { width: 26px; background: #7C3AED; }
 
 .deck-top__notice {
   display: flex;
@@ -7844,8 +7894,8 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   /* 캐러셀로 바뀌며 이 자리의 옛 규칙(1열 그리드·카드 가로 배치)이 없어졌다 —
      캐러셀은 폭과 무관하게 항상 3칸(spacer·side·center)이고, 좁아지면 옆 칸을
      줄여 중앙 포스터에 자리를 더 준다. */
-  .deck-top__spacer, .deck-top__card[data-role="side"] { flex-basis: 15%; min-width: 64px; }
-  .deck-top__card[data-role="center"] { flex-basis: 68%; }
+  .deck-top__spacer, .deck-top__card[data-role="side"] { flex-basis: 17%; }
+  .deck-top__card[data-role="center"] { flex-basis: 60%; }
   .deck-top__track { gap: 10px; }
 
   /* studio·feed·dashboard·gallery 는 아직 이 상단바도 레일도 안 쓴다 —
@@ -7998,8 +8048,8 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 
   /* 캐러셀은 800 에서 세 칸(spacer·side·center) 구조를 바꾸지 않으므로(위 800 블록
      참고) 여기서 「되돌릴」 것이 없다 — 옛 TOP 3 격자 시절의 되돌리기 규칙이었다. */
-  .deck-top__spacer, .deck-top__card[data-role="side"] { flex-basis: 12%; min-width: 44px; }
-  .deck-top__card[data-role="center"] { flex-basis: 74%; }
+  .deck-top__spacer, .deck-top__card[data-role="side"] { flex-basis: 14%; }
+  .deck-top__card[data-role="center"] { flex-basis: 68%; }
 
   /* ⚠️ 서랍을 전폭으로 덮는다. 361 로 두면 오른쪽 194px 이 잘려 나가
      「N장으로 홍보물 만들기」를 누를 수 없다 — #app 의 overflow 가 잘라내므로

@@ -21,7 +21,7 @@ import {
   trendChange,
 } from "../leaderboard/leaderboard-metrics";
 import type { PostSortKey } from "../leaderboard/leaderboard-metrics";
-import type { DeployedPostMetric, LeaderboardData, SocialAccount, SocialTrend } from "../leaderboard/types";
+import type { DeployedPostMetric, LeaderboardData, SocialAccount, SocialPlatform, SocialTrend } from "../leaderboard/types";
 
 /**
  * 로그인 후 첫 화면(홍보 계정) — 3분할 셸.
@@ -209,24 +209,87 @@ function blockErrorMarkup(label: string, title: string, message: string): string
 }
 
 /**
+ * 채널 배지 넷 다 실제 로고를 그린다 — 사용자가 준 이미지 넷을 그대로 SVG 로 옮겼다.
+ * ⚠️ 이미지 파일 자체를 못 받는다(붙여넣은 사진은 대화에만 있고 프로젝트로 못 들어온다)
+ *    — 그래서 모양을 그대로 본떠 벡터로 다시 그렸다. 로고 이미지라 크기에 안 흐려지고
+ *    다른 아이콘과 같은 자리(20×20)에 놓인다.
+ */
+function channelMarkMarkup(platform: SocialPlatform): string {
+  if (platform === "instagram") {
+    return `
+          <svg class="deck-summary-channel__logo" data-platform="instagram" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <defs>
+              <linearGradient id="deck-summary-instagram-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#FEDA75" />
+                <stop offset="25%" stop-color="#FA7E1E" />
+                <stop offset="50%" stop-color="#D62976" />
+                <stop offset="75%" stop-color="#962FBF" />
+                <stop offset="100%" stop-color="#4F5BD5" />
+              </linearGradient>
+            </defs>
+            <rect x="1" y="1" width="22" height="22" rx="6" fill="url(#deck-summary-instagram-gradient)" />
+            <rect x="6.5" y="6.5" width="11" height="11" rx="3.5" fill="none" stroke="#fff" stroke-width="1.6" />
+            <circle cx="12" cy="12" r="3.2" fill="none" stroke="#fff" stroke-width="1.6" />
+            <circle cx="16.6" cy="7.4" r="1" fill="#fff" />
+          </svg>`;
+  }
+  if (platform === "youtube") {
+    return `
+          <svg class="deck-summary-channel__logo" data-platform="youtube" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <rect x="1" y="4" width="22" height="16" rx="7" fill="#FF0000" />
+            <path d="M10 8.2 17 12 10 15.8Z" fill="#fff" />
+          </svg>`;
+  }
+  if (platform === "facebook") {
+    return `
+          <svg class="deck-summary-channel__logo" data-platform="facebook" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <circle cx="12" cy="12" r="11" fill="#1877F2" />
+            <path d="M14.7 8.6H16V6H14.2C11.9 6 10.6 7.3 10.6 9.6V11H8.6V13.5H10.6V19H13.1V13.5H15.3L15.7 11H13.1V9.7C13.1 9 13.4 8.6 14.7 8.6Z" fill="#fff" />
+          </svg>`;
+  }
+  // x
+  return `
+          <svg class="deck-summary-channel__logo" data-platform="x" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <rect x="1" y="1" width="22" height="22" rx="6" fill="#000" />
+            <path d="M12.9 11.3 17.6 6h-1.6l-4 4.6L8.7 6H5l4.9 6.9L5 18h1.6l4.3-4.9 3.5 4.9H18l-5.1-6.7Zm-1.5 1.7-.5-.7L6.9 7h1.5l3.2 4.4.5.7 4.1 5.7h-1.5l-3.3-4.8Z" fill="#fff" />
+          </svg>`;
+}
+
+/**
  * 채널별 조회수 막대. 최댓값 기준 비율이다 — 시안 「막대(최대값 기준 비율)」 그대로다.
  * 채널이 하나뿐이면 그 채널이 곧 최댓값이라 막대가 항상 꽉 찬다. 이상하지 않다 —
  * "다른 채널과 비교"가 아니라 "이 화면에 보이는 채널 중 상대적 크기"를 보이는 자리다.
+ *
+ * ⚠️ 연결 여부와 무관하게 계정 4개를 전부 보여준다(accounts 는 PLATFORMS 만큼
+ *    항상 4개다 — leaderboard-routes.ts). 연결 안 된 채널을 줄에서 통째로 빼면
+ *    "이 채널이 있다는 것"조차 안 보이고, 지어낸 조회수를 넣으면 실측처럼 읽힌다 —
+ *    그래서 연결 안 된 채널은 자리는 지키되 값 대신 "연동이 필요합니다"를 보인다.
  */
-function channelBarsMarkup(trends: SocialTrend[]): string {
-  if (trends.length === 0) return "";
-  const rows = trends.map((trend) => ({ trend, total: sumPlatform(trend, "views") }));
-  const max = Math.max(1, ...rows.map((row) => row.total));
-  const items = rows.map(({ trend, total }) => {
-    const change = trendChange([trend], "views");
-    const width = Math.round((total / max) * 100);
-    return `
-        <div class="deck-summary-channel">
-          <span class="deck-summary-channel__mark" data-platform="${trend.platform}" aria-hidden="true"></span>
-          <span class="deck-summary-channel__name">${escapeHtml(PLATFORM_LABELS[trend.platform] ?? trend.platform)}</span>
-          <span class="deck-summary-channel__track"><span class="deck-summary-channel__fill" data-platform="${trend.platform}" style="width: ${width}%"></span></span>
+function channelBarsMarkup(accounts: SocialAccount[], trends: SocialTrend[]): string {
+  if (accounts.length === 0) return "";
+  const trendByPlatform = new Map(trends.map((trend) => [trend.platform, trend]));
+  const totals = accounts.map((account) => {
+    const trend = trendByPlatform.get(account.platform);
+    return account.connected && trend ? sumPlatform(trend, "views") : 0;
+  });
+  const max = Math.max(1, ...totals);
+  const items = accounts.map((account, index) => {
+    const trend = trendByPlatform.get(account.platform);
+    const connected = account.connected && Boolean(trend);
+    const total = totals[index]!;
+    const width = connected ? Math.round((total / max) * 100) : 0;
+    const change = connected ? trendChange([trend!], "views") : 0;
+    const valueMarkup = connected
+      ? `
           <span class="deck-summary-channel__value">${escapeHtml(numberFormatter.format(total))}</span>
-          <span class="deck-summary-channel__change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${escapeHtml(changeText(change))}</span>
+          <span class="deck-summary-channel__change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${escapeHtml(changeText(change))}</span>`
+      : `<span class="deck-summary-channel__note">연동이 필요합니다</span>`;
+    return `
+        <div class="deck-summary-channel" data-connected="${connected}">
+          ${channelMarkMarkup(account.platform)}
+          <span class="deck-summary-channel__name">${escapeHtml(PLATFORM_LABELS[account.platform] ?? account.platform)}</span>
+          <span class="deck-summary-channel__track"><span class="deck-summary-channel__fill" data-platform="${account.platform}" style="width: ${width}%"></span></span>
+          ${valueMarkup}
         </div>`;
   }).join("");
   return `
@@ -329,7 +392,7 @@ function summaryCardMarkup(state: DeckState): string {
           ${listRow("조회수", summaryMetricValue(state.data.summary, "views"), trendChange(trends, "views"))}
           ${listRow("좋아요", summaryMetricValue(state.data.summary, "likes"), trendChange(trends, "likes"))}
         </div>
-        ${channelBarsMarkup(trends)}
+        ${channelBarsMarkup(state.data.accounts, trends)}
         ${topContentMarkup(state.data.posts)}
         <button class="deck-summary-card__more" type="button" data-screen="dashboard">성과 → 자세히 보기</button>
       </section>`;
@@ -432,11 +495,15 @@ function carouselCardMarkup(post: DeployedPostMetric, role: "center" | "side", a
     ? `<img class="deck-top__poster-image" src="${escapeHtml(post.imageUrl)}" alt="" loading="lazy" />`
     : POSTER_PLACEHOLDER;
   const posterSpan = `<span class="deck-top__poster" data-kind="${post.videoUrl ? "video" : "image"}">${poster}</span>`;
+  // ⚠️ 포스터 여백은 카드가 아니라 이 래퍼가 진다(중앙 12px · 옆 8px) — 카드
+  // 자체는 padding:0 이라 활성 카드의 흰 배경·테두리가 포스터 바로 바깥까지 간다.
+  const posterFrame = `<span class="deck-top__poster-frame">${posterSpan}</span>`;
 
   if (role === "side") {
     return `
           <button class="deck-top__card" type="button" data-post-id="${escapeHtml(post.id)}" data-role="side" data-carousel-index="${absoluteIndex}">
-            ${posterSpan}
+            ${posterFrame}
+            <span class="deck-top__veil" aria-hidden="true"></span>
             <span class="deck-top__position">${absoluteIndex + 1}/${total}</span>
           </button>`;
   }
@@ -450,16 +517,18 @@ function carouselCardMarkup(post: DeployedPostMetric, role: "center" | "side", a
     : "";
   return `
           <button class="deck-top__card" type="button" data-post-id="${escapeHtml(post.id)}" data-role="center">
-            ${posterSpan}
-            <span class="deck-top__card-head">
-              ${kind ? `<span class="deck-top__kind">${escapeHtml(kind)}</span>` : ""}
-              ${chip}
-              <span class="deck-top__date">${escapeHtml(formatDate(post.createdAt))}</span>
-            </span>
-            <span class="deck-top__card-title">${escapeHtml(post.title)}</span>
-            <span class="deck-top__metrics">
-              <span class="deck-top__metric"><strong>${escapeHtml(numberFormatter.format(post.views))}</strong><small>조회수</small></span>
-              <span class="deck-top__metric"><strong>${escapeHtml(numberFormatter.format(post.likes))}</strong><small>좋아요</small></span>
+            ${posterFrame}
+            <span class="deck-top__body">
+              <span class="deck-top__card-head">
+                ${kind ? `<span class="deck-top__kind">${escapeHtml(kind)}</span>` : ""}
+                ${chip}
+                <span class="deck-top__date">${escapeHtml(formatDate(post.createdAt))}</span>
+              </span>
+              <span class="deck-top__card-title">${escapeHtml(post.title)}</span>
+              <span class="deck-top__metrics">
+                <span class="deck-top__metric"><strong>${escapeHtml(numberFormatter.format(post.views))}</strong><small>조회수</small></span>
+                <span class="deck-top__metric"><strong>${escapeHtml(numberFormatter.format(post.likes))}</strong><small>좋아요</small></span>
+              </span>
             </span>
           </button>`;
 }
@@ -509,11 +578,13 @@ function carouselMarkup(state: DeckState, sort: PostSortKey, index: number): str
     body = `
         <div class="deck-top__track" aria-hidden="true">
           <div class="deck-top__spacer"></div>
-          <div class="deck-top__card deck-top__card--loading">
-            <span class="deck-top__poster"><span class="deck-top__bar" style="width: 100%; height: 100%"></span></span>
-            <span class="deck-top__card-head"><span class="deck-top__bar deck-top__bar--head" style="width: 72px"></span></span>
-            <span class="deck-top__card-title"><span class="deck-top__bar deck-top__bar--title" style="width: ${TOP_SKELETON_WIDTHS[0]}px"></span></span>
-            <span class="deck-top__metrics"><span class="deck-top__bar deck-top__bar--metrics" style="width: 120px"></span></span>
+          <div class="deck-top__card deck-top__card--loading" data-role="center">
+            <span class="deck-top__poster-frame"><span class="deck-top__poster"><span class="deck-top__bar" style="width: 100%; height: 100%"></span></span></span>
+            <span class="deck-top__body">
+              <span class="deck-top__card-head"><span class="deck-top__bar deck-top__bar--head" style="width: 72px"></span></span>
+              <span class="deck-top__card-title"><span class="deck-top__bar deck-top__bar--title" style="width: ${TOP_SKELETON_WIDTHS[0]}px"></span></span>
+              <span class="deck-top__metrics"><span class="deck-top__bar deck-top__bar--metrics" style="width: 120px"></span></span>
+            </span>
           </div>
           <div class="deck-top__spacer"></div>
         </div>`;
@@ -1022,31 +1093,103 @@ export function mountDeck(root: HTMLElement): void {
   };
 
   /**
+   * 양옆 사진을 눌렀을 때, 그 사진이 커지며 중앙 자리로 미끄러져 들어오는 것처럼
+   * 보이게 한다("정렬 탭을 누르면 그 탭이 또렷해지는" 것과 같은 「누른 것이 바로
+   * 반응한다」는 느낌을, 사진 쪽은 위치·크기가 바뀌므로 이동으로 표현한다).
+   *
+   * ⚠️ renderCarousel() 은 outerHTML 을 통째로 갈아 끼워 CSS transition 이 못 붙는다 —
+   *    새 요소는 처음부터 최종 모습으로 나타난다(30절·41절). 그래서 FLIP 수법을 쓴다:
+   *    누르기 전 사진의 화면 위치·크기를 재 두었다가, 다시 그린 뒤 새 중앙 카드에
+   *    "거꾸로"(옛 자리·옛 크기) 변형을 걸어 두고 한 프레임 뒤 원래 모습(transform 없음)
+   *    으로 트랜지션한다 — 브라우저 눈에는 옛 자리에서 새 자리로 움직인 것처럼 보인다.
+   * ⚠️ 트랙 전체가 아니라 **중앙 카드 하나만** 옮긴다. 다른 칸(새로 양옆이 된 카드들)은
+   *    그대로 갈아 끼운다 — 사진마다 안 보이는 내용(제목·지표)까지 자리를 맞춰 옮기려면
+   *    카드마다 FLIP 을 걸어야 하는데, 정작 사용자가 누른 것은 사진 하나뿐이다.
+   */
+  const animatePhotoToCenter = (clickedCard: HTMLElement, nextIndex: number): void => {
+    // ⚠️ CSS 의 @media (prefers-reduced-motion: reduce) 는 클래스 기반 transition만
+    //    잡는다 — 이 애니메이션은 인라인 style 이라 따로 여기서 확인해야 한다.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      carouselIndex = nextIndex;
+      renderCarousel();
+      return;
+    }
+    const before = clickedCard.getBoundingClientRect();
+    carouselIndex = nextIndex;
+    renderCarousel();
+    const nextCenter = root.querySelector<HTMLElement>('.deck-top__card[data-role="center"]');
+    if (!nextCenter) return;
+    const after = nextCenter.getBoundingClientRect();
+    if (after.width === 0 || after.height === 0) return;
+    const dx = before.left - after.left;
+    const dy = before.top - after.top;
+    const scaleX = before.width / after.width;
+    const scaleY = before.height / after.height;
+    nextCenter.style.position = "relative";
+    nextCenter.style.zIndex = "2";
+    nextCenter.style.transformOrigin = "top left";
+    nextCenter.style.transition = "none";
+    nextCenter.style.transform = `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`;
+    nextCenter.style.opacity = "0.7";
+    // ⚠️ 강제 리플로우 — 이것이 없으면 위 "거꾸로" 값과 아래 최종값이 브라우저 눈에
+    //    한 프레임으로 뭉쳐 transition 이 못 붙는다(같은 자리에서 같은 자리로 가는 꼴).
+    void nextCenter.offsetWidth;
+    nextCenter.style.transition = "transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.32s ease";
+    nextCenter.style.transform = "";
+    nextCenter.style.opacity = "";
+    nextCenter.addEventListener("transitionend", () => {
+      nextCenter.style.position = "";
+      nextCenter.style.zIndex = "";
+      nextCenter.style.transformOrigin = "";
+      nextCenter.style.transition = "";
+    }, { once: true });
+  };
+
+  /**
    * 캐러셀 드래그. 시안의 "드래그로 좌우 스와이프"를 손가락 이동량 기준으로 옮긴다 —
    * 시안의 확대·관성 물리(성과 화면 차트 몫)까지는 아니고, 놓았을 때 한 칸만 옮긴다.
    * ⚠️ pointerId 로 가른다 — 두 손가락이 겹쳐 눌러도 처음 잡은 손가락만 따라간다.
+   *
+   * ⚠️⚠️ setPointerCapture 는 pointerdown 에서 곧바로 걸지 않는다 — 실측으로 잡은
+   *    함정이다. 곧바로 걸면 그냥 "누르기"(이동 0)에서도 트랙이 포인터를 붙잡아,
+   *    뒤이어 오는 click 이벤트의 target 이 실제로 누른 양옆 카드 버튼이 아니라
+   *    트랙 자기 자신이 되어 버린다("사진을 클릭해도 중앙으로 안 온다" 버그의 원인 —
+   *    Playwright 로 클릭을 재연해 event.target 이 .deck-top__track 임을 확인했다).
+   *    그래서 실제로 DRAG_CAPTURE_THRESHOLD 만큼 움직인 뒤에야 붙잡는다 — 그 전까지는
+   *    보통의 클릭과 다를 게 없어 사진 클릭(양옆→중앙 · 상세 열기)이 그대로 산다.
    */
-  let carouselDrag: { pointerId: number; startX: number } | undefined;
+  const DRAG_CAPTURE_THRESHOLD = 6;
+  let carouselDrag: { pointerId: number; startX: number; captured: boolean } | undefined;
 
   root.addEventListener("pointerdown", (event) => {
     const track = (event.target instanceof Element ? event.target : undefined)?.closest<HTMLElement>("[data-track]");
     if (!track || state.kind !== "ready" || state.data.posts.length < 2) return;
-    carouselDrag = { pointerId: event.pointerId, startX: event.clientX };
-    track.setPointerCapture(event.pointerId);
+    carouselDrag = { pointerId: event.pointerId, startX: event.clientX, captured: false };
   });
 
   root.addEventListener("pointermove", (event) => {
     if (!carouselDrag || event.pointerId !== carouselDrag.pointerId) return;
     const track = root.querySelector<HTMLElement>("[data-track]");
-    if (track) track.style.transform = `translateX(${event.clientX - carouselDrag.startX}px)`;
+    if (!track) return;
+    const delta = event.clientX - carouselDrag.startX;
+    if (!carouselDrag.captured) {
+      if (Math.abs(delta) < DRAG_CAPTURE_THRESHOLD) return;
+      track.setPointerCapture(event.pointerId);
+      carouselDrag.captured = true;
+    }
+    track.style.transform = `translateX(${delta}px)`;
   });
 
   const endCarouselDrag = (event: PointerEvent): void => {
     if (!carouselDrag || event.pointerId !== carouselDrag.pointerId) return;
     const delta = event.clientX - carouselDrag.startX;
+    const wasCaptured = carouselDrag.captured;
     carouselDrag = undefined;
     const track = root.querySelector<HTMLElement>("[data-track]");
     if (track) track.style.transform = "";
+    // ⚠️ 실제로 붙잡은 적이 없으면(=이동이 문턱을 못 넘은 클릭) 여기서 끝난다 —
+    //    click 이벤트가 이어서 오고, 그쪽(sideCard·card 분기)이 처리한다.
+    if (!wasCaptured) return;
     if (state.kind !== "ready") return;
     const total = state.data.posts.length;
     const SWIPE_THRESHOLD = 50;
@@ -1165,10 +1308,7 @@ export function mountDeck(root: HTMLElement): void {
     const sideCard = target.closest<HTMLButtonElement>('button.deck-top__card[data-role="side"]');
     if (sideCard) {
       const next = Number(sideCard.dataset.carouselIndex);
-      if (Number.isFinite(next)) {
-        carouselIndex = next;
-        renderCarousel();
-      }
+      if (Number.isFinite(next)) animatePhotoToCenter(sideCard, next);
       return;
     }
 

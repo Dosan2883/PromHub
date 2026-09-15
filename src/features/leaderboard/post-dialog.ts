@@ -36,6 +36,13 @@ function safeMediaUrl(value: string | undefined): string | undefined {
   }
 }
 
+/** 이미지·영상 주소로 형식을 가른다 — deck.ts 의 postKindLabel 과 같은 규칙(제 것을 둔다). */
+function postKindLabel(post: DeployedPostMetric): string | undefined {
+  if (post.videoUrl) return "숏폼";
+  if (post.imageUrl) return "카드뉴스";
+  return undefined;
+}
+
 /**
  * 배포 후 일별 조회수 미니 차트 — 시안 「홍보물 상세」하단.
  *
@@ -209,7 +216,7 @@ export function openPostDialog(root: HTMLElement, post: DeployedPostMetric): voi
       <header class="leaderboard-post-dialog__head">
         <div>
           <h2 id="leaderboard-post-dialog-title">${escapeHtml(post.title)}</h2>
-          <p class="leaderboard-post-dialog__meta">${escapeHtml(post.author)} · ${escapeHtml(formatDate(post.createdAt, fullDateFormatter))} · ${post.metricsSource === "measured" ? "SNS 실측 성과" : "예시 성과"}</p>
+          <p class="leaderboard-post-dialog__meta">${escapeHtml(post.author)} · ${escapeHtml(formatDate(post.createdAt, fullDateFormatter))}${postKindLabel(post) ? ` · ${escapeHtml(postKindLabel(post)!)}` : ""} · ${post.metricsSource === "measured" ? "SNS 실측 성과" : "예시 성과"}</p>
         </div>
         <button class="leaderboard-post-dialog__close" type="button" data-action="close-post" aria-label="배포 글 상세 닫기">✕</button>
       </header>
