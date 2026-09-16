@@ -2335,7 +2335,10 @@ html.native-shell .shortform-panel .edit-block {
 
 /* ⚠️ **스크롤 뒤 — 반투명 + blur.** 아래 내용이 비친다. 예전부터 쓰던 모습 그대로다.
    ⚠️ 표시는 `main.ts` 의 `watchNavScroll` 이 붙인다. 보초(`#app-nav-sentinel`)가 완전히
-      벗어나면 참이 된다 — 실측 전환 지점 1440: **68px** · ≤699: **59px**. */
+      벗어나면 참이 된다 — 실측 전환 지점 1440: **69px** · ≤699: **60px**.
+   ⚠️ 「68」이라 적혀 있던 것을 고쳤다(113절). `IntersectionObserver` 의 기본 `threshold` 는
+      **0** 이고 그것은 「닿기만 해도 교차」다 — 보초 `bottom` 이 −1 인 68 에서도 아직 교차다.
+      111절 본문은 그때 이미 69 로 정정했는데 **이 주석에 안 따라왔다.** */
 html[data-nav-scrolled="true"] .app-nav::before {
   background: var(--veil);
   backdrop-filter: saturate(140%) blur(10px);
