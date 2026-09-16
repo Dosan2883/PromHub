@@ -28,6 +28,7 @@ import {
 } from "./leaderboard-metrics";
 // 쪽 넘김은 사진첩(관광 데이터)과 함께 쓰는 한 벌에서 온다(40절).
 import { PAGE_WINDOW, clampPageInput, pageWindowStart, pagerMarkup } from "../pager/pager";
+import { platformLogoMarkup } from "./platform-icons";
 import { bindPostDialog, closePostDialog, openPostDialog } from "./post-dialog";
 // 계정 목록과 그 누름 처리는 마이페이지와 **한 벌을 나눠 쓴다**(social-accounts-panel.ts).
 import { bindSocialAccountActions, socialAccountsMarkup, socialAccountsNotice } from "./social-accounts-panel";
@@ -284,8 +285,9 @@ function legend(trends: SocialTrend[]): string {
 
 function postRow(post: DeployedPostMetric): string {
   const imageUrl = safeMediaUrl(post.imageUrl);
+  // ⚠️ 실제 로고(platform-icons.ts)로 바꿨다 — IG·YT·FB·X 약자 대신 브랜드 아이콘.
   const badges = post.platforms.map((platform) => `
-                <span class="leaderboard-post__platform" data-platform="${platform}" title="${escapeHtml(PLATFORM_LABELS[platform])}">${PLATFORM_MARKS[platform]}</span>`).join("");
+                <span class="leaderboard-post__platform" data-platform="${platform}" title="${escapeHtml(PLATFORM_LABELS[platform])}">${platformLogoMarkup(platform, 18)}</span>`).join("");
   return `
           <tr>
             <td>
@@ -352,7 +354,7 @@ export function sortedPosts(posts: DeployedPostMetric[], sort: PostSort): Deploy
 function postsSection(posts: DeployedPostMetric[], view: PostsView): string {
   if (posts.length === 0) {
     return `
-      <section class="leaderboard-posts" aria-labelledby="leaderboard-posts-title">
+      <section class="leaderboard-posts" id="posts-section" aria-labelledby="leaderboard-posts-title">
         <div class="leaderboard-section__head">
           <div><h2 id="leaderboard-posts-title">배포한 글</h2></div>
         </div>
@@ -378,7 +380,7 @@ function postsSection(posts: DeployedPostMetric[], view: PostsView): string {
   const shown = sortedPosts(posts, view.sort).slice(from, from + view.size);
 
   return `
-      <section class="leaderboard-posts" aria-labelledby="leaderboard-posts-title">
+      <section class="leaderboard-posts" id="posts-section" aria-labelledby="leaderboard-posts-title">
         <div class="leaderboard-section__head">
           <div><h2 id="leaderboard-posts-title">배포한 글</h2></div>
           <div class="leaderboard-posts__controls">

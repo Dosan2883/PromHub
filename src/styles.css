@@ -5805,7 +5805,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-chart__bar[data-platform="x"] { fill: var(--sns-x); }
 .leaderboard-chart__empty { max-width: 39em; display: grid; place-items: center; min-height: 260px; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); text-align: center; }
 
-.leaderboard-posts { margin-top: 20px; padding: var(--card-pad); }
+.leaderboard-posts { margin-top: 20px; padding: var(--card-pad); scroll-margin-top: 16px; }
 .leaderboard-section__count { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 /* 정렬·쪽당 고르기와 건수. ⚠️ 좁아지면 줄바꿈한다 — 머리 오른쪽에 셋이 나란히 서므로
    안 접으면 제목을 밀어내고 표 폭까지 넘친다(모델 패널이 같은 이유로 깨졌던 자리다). */
@@ -5852,11 +5852,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-post__source[data-source="measured"] { border-color: var(--accent-soft); background: var(--accent-tint); color: var(--accent-strong); }
 .leaderboard-post__date { color: var(--faint); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 .leaderboard-post__platforms { display: flex; gap: 4px; min-width: 100px; }
-.leaderboard-post__platform { display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--radius-sm); background: var(--line); color: var(--ink); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: 1; }
-.leaderboard-post__platform[data-platform="instagram"] { background: var(--sns-instagram-tint); color: var(--sns-instagram); }
-.leaderboard-post__platform[data-platform="youtube"] { background: var(--sns-youtube-tint); color: var(--sns-youtube); }
-.leaderboard-post__platform[data-platform="facebook"] { background: var(--sns-facebook-tint); color: var(--sns-facebook); }
-.leaderboard-post__platform[data-platform="x"] { background: var(--sns-x-tint); color: var(--sns-x); }
+/* ⚠️ 로고(platform-icons.ts) 자체가 이미 채널색 배경을 그린다 — 이 배지는 자리만
+   준다. 예전 IG·YT·FB·X 약자 시절의 색 채움(--sns-*-tint)은 이제 필요 없다. */
+.leaderboard-post__platform { display: grid; place-items: center; width: 26px; height: 26px; }
 .leaderboard-post__number { min-width: 90px; font-family: var(--mono); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); text-align: right; }
 .leaderboard-posts__empty { display: grid; justify-items: center; gap: 8px; padding: 64px 20px 44px; color: var(--faint); text-align: center; }
 .leaderboard-posts__empty strong { color: var(--ink); font-size: var(--text-title-sm-size); }
@@ -5964,10 +5962,12 @@ a.leaderboard-post-dialog__platform:focus-visible { outline: 2px solid var(--acc
 .leaderboard-connect__account button { border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 12px; background: var(--paper); color: var(--ink); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 .leaderboard-connect__account[data-connected="true"] button { border-color: var(--line); color: var(--faint); }
 
-/* 표 머리 오른쪽 "전체 보기 →" — 모아보기 모달을 연다. */
-.leaderboard-section__gallery-link { flex: none; border: 0; padding: 0; background: none; color: var(--accent); font-size: var(--text-caption-size); font-weight: 600; line-height: var(--text-caption-leading); }
+/* 표 머리 오른쪽 "전체 보기 →" — 모아보기 모달을 연다.
+   ⚠️ README "배포한 글 성과(표)" 절 값 그대로다(12.5px/700, 브랜드 퍼플 #5B2BD9 —
+   도트의 강조 퍼플 #7C3AED 과는 다른 색 역할이다, Design Tokens 표 참고). */
+.leaderboard-section__gallery-link { flex: none; border: 0; padding: 0; background: none; color: #5B2BD9; font-size: 12.5px; font-weight: 700; line-height: var(--text-caption-leading); }
 @media (hover: hover) {
-  .leaderboard-section__gallery-link:hover { color: var(--accent-strong); }
+  .leaderboard-section__gallery-link:hover { color: #4A1FC0; }
 }
 
 /**
@@ -7123,6 +7123,35 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   .deck-top__card[data-role="side"]:hover { filter: saturate(0.95); border-color: var(--accent-soft); }
 }
 
+/* "홍보물 전체 보기" 카드 — 마지막 홍보물 옆자리에서만 나온다(deck.ts
+   carouselViewAllCardMarkup). 옆 카드처럼 눌러서 중앙으로 옮기는 카드가 아니라
+   성과 화면으로 보내는 지름길이라, side 처럼 죽여 보이게 하지 않고 또렷하게 둔다. */
+.deck-top__card[data-role="view-all"] {
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 10px;
+  aspect-ratio: 3 / 4;
+  background: var(--accent-tint);
+  border-color: var(--accent-soft);
+  color: var(--accent-strong);
+  text-align: center;
+}
+@media (hover: hover) {
+  .deck-top__card[data-role="view-all"]:hover { background: var(--accent-soft); }
+}
+.deck-top__view-all-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 18px;
+}
+.deck-top__view-all-label { font-size: var(--text-caption-size); font-weight: 700; line-height: var(--text-caption-leading); }
+
 /* 포스터 여백은 카드가 아니라 이 래퍼가 진다 — 중앙 12px, 옆 8px(명세 "프레임이
    포스터를 감싸는 느낌"). 카드 자체는 padding:0 이라 활성 카드의 흰 배경이 이
    패딩 바깥, 카드 테두리까지 그대로 이어진다. */
@@ -7204,13 +7233,19 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 .deck-top__bar--metrics { height: 44px; }
 .deck-top__card--loading { cursor: default; }
 
-/* 알약 안 도트. 하나뿐이면 옮길 곳이 없어 아예 안 그린다(deck.ts). */
+/* 알약 안 도트. 하나뿐이면 옮길 곳이 없어 아예 안 그린다(deck.ts).
+   ⚠️ README "하단 인디케이터" 절 값 그대로다 — 배경 #FAF9FC, 테두리 #EDE9F6,
+   padding 8px 14px. */
 /* ⚠️ flex: 0 0 auto — 명세 "인디케이터 행은 공간을 반드시 확보". .deck-top 이
    세로 flex 라 이 줄이 눌려 찌그러지지 않도록 자기 높이를 지킨다. */
-.deck-top__dots { display: flex; flex: 0 0 auto; justify-content: center; align-items: center; gap: 6px; width: fit-content; margin: 0 auto; border: 1px solid var(--line-strong); border-radius: 999px; padding: 8px 12px; }
-/* ⚠️ 색·폭은 캐러셀 구현 명세가 준 값이다(#D9D3E8 · 활성 #7C3AED · 26px). */
-.deck-top__dot { flex: none; width: 8px; height: 8px; border: 0; border-radius: 999px; padding: 0; background: #D9D3E8; cursor: pointer; transition: width var(--duration-sm) ease, background-color var(--duration-sm) ease; }
-.deck-top__dot[aria-current="true"] { width: 26px; background: #7C3AED; }
+.deck-top__dots { display: flex; flex: 0 0 auto; justify-content: center; align-items: center; gap: 6px; width: fit-content; margin: 0 auto; background: #FAF9FC; border: 1px solid #EDE9F6; border-radius: 999px; padding: 8px 14px; }
+/* ⚠️ 색·폭·전환 시간은 README "하단 인디케이터" 절 값 그대로다
+   (#D9D3E8 · 활성 #7C3AED · 26px · .25s). */
+.deck-top__dot { flex: none; width: 8px; height: 8px; border: 0; border-radius: 999px; padding: 0; background: #D9D3E8; cursor: pointer; transition: width 0.25s ease, height 0.25s ease, background-color 0.25s ease; }
+.deck-top__dot[data-kind="active"] { width: 26px; height: 8px; background: #7C3AED; }
+/* 도트 창(최대 5개)의 양 끝에서, 그 방향으로 실제로 더 있을 때만 보이는 작은
+   "경계" 점 — deck.ts carouselDotsMarkup 의 from/전체 계산이 이 조건을 가른다. */
+.deck-top__dot[data-kind="edge"] { width: 5px; height: 5px; background: #E4DFEC; }
 
 .deck-top__notice {
   display: flex;
@@ -7896,7 +7931,7 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   /* 캐러셀로 바뀌며 이 자리의 옛 규칙(1열 그리드·카드 가로 배치)이 없어졌다 —
      캐러셀은 폭과 무관하게 항상 3칸(spacer·side·center)이고, 좁아지면 옆 칸을
      줄여 중앙 포스터에 자리를 더 준다. */
-  .deck-top__spacer, .deck-top__card[data-role="side"] { flex-basis: 17%; }
+  .deck-top__spacer, .deck-top__card[data-role="side"], .deck-top__card[data-role="view-all"] { flex-basis: 17%; }
   .deck-top__card[data-role="center"] { flex-basis: 60%; }
   .deck-top__track { gap: 10px; }
 
@@ -8050,7 +8085,7 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
 
   /* 캐러셀은 800 에서 세 칸(spacer·side·center) 구조를 바꾸지 않으므로(위 800 블록
      참고) 여기서 「되돌릴」 것이 없다 — 옛 TOP 3 격자 시절의 되돌리기 규칙이었다. */
-  .deck-top__spacer, .deck-top__card[data-role="side"] { flex-basis: 14%; }
+  .deck-top__spacer, .deck-top__card[data-role="side"], .deck-top__card[data-role="view-all"] { flex-basis: 14%; }
   .deck-top__card[data-role="center"] { flex-basis: 68%; }
 
   /* ⚠️ 서랍을 전폭으로 덮는다. 361 로 두면 오른쪽 194px 이 잘려 나가
