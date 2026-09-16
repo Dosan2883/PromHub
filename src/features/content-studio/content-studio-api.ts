@@ -159,7 +159,7 @@ export function saveGeneratedPost(input: {
   title: string;
   content: string;
   author: string;
-  generation: {
+  generation?: {
     provider: "gemini" | "openai" | "anthropic";
     model: string;
     topic: string;

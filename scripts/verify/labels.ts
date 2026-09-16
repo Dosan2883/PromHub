@@ -179,11 +179,16 @@ console.log("\n7. 자료 출처 — 적은 것이 AI 로 새어 나가지 않는
  *    ② 서버가 남의 주소를 부르러 나가는 길(SSRF)이 생긴다.
  *    그래서 브리프에 실리지 않는 것을 **검사로 못 박는다.** 나중에 무심코 넣으면 여기서 걸린다.
  */
-const briefBlock = STUDIO.slice(STUDIO.indexOf("brief = {"), STUDIO.indexOf("if (submitButton) submitButton.disabled = true;"));
+const briefStart = STUDIO.indexOf("const briefFromForm =");
+const briefBlock = STUDIO.slice(briefStart, STUDIO.indexOf("skipCopyButton.addEventListener", briefStart));
 check(briefBlock.length > 0, "brief 를 만드는 자리를 찾았다");
 check(!briefBlock.includes("factSource"), "brief 에 factSource 가 실리지 않는다 (AI 로 안 나간다)");
 check(/withSourceAttribution\(\s*\n?\s*draft\.content/.test(STUDIO), "문구를 다 만들면 본문에 출처를 붙인다");
 check(SCHEMA.indexOf("factSource") === -1, "서버 프롬프트에도 factSource 가 없다");
+const skipCopyStart = STUDIO.indexOf('skipCopyButton.addEventListener("click"');
+const skipCopyBlock = STUDIO.slice(skipCopyStart, STUDIO.indexOf('form.addEventListener("submit"', skipCopyStart));
+check(skipCopyBlock.length > 0, "문구 건너뛰기 동작을 찾았다");
+check(!skipCopyBlock.includes("reportValidity"), "문구 건너뛰기는 필수 입력 검사를 요구하지 않는다");
 
 console.log("\n8. AI 제공자 — 스튜디오와 마이페이지가 같은 것을 고르게 하는가\n");
 /**

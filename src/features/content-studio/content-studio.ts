@@ -746,7 +746,10 @@ export function mountContentStudio(root: HTMLElement): void {
             <input name="author" required value="PromHub AI" />
           </label>
           <p class="brief-form__divider" aria-hidden="true"></p>
-          <button class="primary-action" type="submit">문구 만들기</button>
+          <div class="brief-form__actions">
+            <button class="primary-action" type="submit">문구 만들기</button>
+            <button class="ghost-action" type="button" data-action="skip-copy">숏폼 업로드로 넘어가기</button>
+          </div>
           <p class="brief-form__hint">문구 → 카드뉴스 → 숏폼 순서로 진행됩니다</p>
           <p class="studio-status" hidden role="status"></p>
           <button class="ghost-action brief-ai-toggle" type="button" data-action="toggle-ai-settings" aria-expanded="false">AI 설정</button>
@@ -1147,6 +1150,7 @@ export function mountContentStudio(root: HTMLElement): void {
 
   const form = root.querySelector<HTMLFormElement>(".brief-form");
   const submitButton = form?.querySelector<HTMLButtonElement>('button[type="submit"]') ?? null;
+  const skipCopyButton = form?.querySelector<HTMLButtonElement>('[data-action="skip-copy"]') ?? null;
   const formStatus = root.querySelector<HTMLElement>(".studio-status");
   const topicInput = root.querySelector<HTMLTextAreaElement>('[name="topic"]');
   const authorInput = root.querySelector<HTMLInputElement>('[name="author"]');
@@ -1234,7 +1238,7 @@ export function mountContentStudio(root: HTMLElement): void {
   const cardnewsSource = root.querySelector<HTMLElement>(".cardnews-source");
   const publishStatus = root.querySelector<HTMLElement>(".publish-status");
 
-  if (!form || !formStatus || !topicInput || !wizardToCardnews || !wizardToShortform || !cardnewsPanel
+  if (!form || !skipCopyButton || !formStatus || !topicInput || !wizardToCardnews || !wizardToShortform || !cardnewsPanel
     || !shortformPanel || !completePanel || !completeNote || !completeThumbs
     || !aiSettingsToggle || !aiSettingsSlot || !studioModels || !cardStepNote || !shortFormStepNote
     || !cardnewsStatus || !cardnewsSource || !publishStatus
@@ -1256,6 +1260,8 @@ export function mountContentStudio(root: HTMLElement): void {
 
   let brief: ContentBrief | undefined;
   let draft: GeneratedCopy | undefined;
+  /** AI 문구 호출을 건너뛴 초안은 내부 진행용 draft만 두고 완성 자산으로 세지 않는다. */
+  let copySkipped = false;
   let imageUrl: string | undefined;
   let shotstackImageUrl: string | undefined;
   /** 출처를 새긴 사본. 원본 주소와 규격이 같으면 다시 만들지 않도록 기억해 둔다. */
@@ -2031,7 +2037,7 @@ export function mountContentStudio(root: HTMLElement): void {
 
   /** 화면 상단 표시와 결과 영역 메타를 현재 상태에 맞춰 다시 그린다. */
   const syncState = (): void => {
-    const assets = [draft, imageUrl, video?.url].filter(Boolean).length;
+    const assets = [draft && !copySkipped, imageUrl, video?.url].filter(Boolean).length;
     outputLabel.textContent = assets === 0 ? "OUTPUT · 대기 중" : `OUTPUT · ${assets} / 3 완료`;
     outputCount.textContent = `${assets} / 3 ASSETS`;
 
@@ -2051,6 +2057,7 @@ export function mountContentStudio(root: HTMLElement): void {
     renderPanel.hidden = busy !== "video";
     saveButton.disabled = !draft || busy === "video";
     draftSaveButton.disabled = !draft || Boolean(busy);
+    skipCopyButton.disabled = Boolean(busy);
     /**
      * 「확실한 정보」 칸은 **사진이 없을 때만** 보인다.
      * 사진에는 제목과 촬영지가 붙어 있어 서버가 그것으로 장소를 찾는다 — 손으로 적을 일이 없다.
@@ -2725,27 +2732,10 @@ export function mountContentStudio(root: HTMLElement): void {
     promptDetails?.remove();
   }
 
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const key = apiKeyInput.value.trim();
-    /**
-     * ⚠️ 맡겨 둔 키도 「내 키가 있다」로 친다. 입력칸만 보면 안 된다 — 맡기고 나면 그 칸은
-     * 늘 비어 있어서(서버가 키를 돌려주지 않는다), 키를 맡겨 두고도 「서버 AI가 없다」로 막힌다.
-     * 키 자체는 화면이 들고 있지 않고 서버가 꺼내 쓰므로, 여기서는 **있다는 사실만** 알면 된다.
-     */
-    const hasOwnKey = Boolean(key) || storedKeySlots.has("copy");
-    if (!key) await studioConfigReady;
-    if (key && !copyProvider) {
-      const resolved = await checkCopyModels();
-      if (!resolved) return;
-    }
-    if (!hasOwnKey && !serverCopyProvider) {
-      setStatus(formStatus, "사용 가능한 서버 문구 AI가 없습니다. 내 API 키를 입력하거나 서버 API 키를 설정해 주세요.", "error");
-      return;
-    }
-    const provider: ContentBrief["provider"] = hasOwnKey ? (copyProvider ?? "gemini") : (serverCopyProvider ?? "gemini");
+  /** 입력 폼을 문구 생성과 건너뛰기 양쪽에서 같은 규칙으로 읽는다. */
+  const briefFromForm = (provider: ContentBrief["provider"]): ContentBrief => {
     const data = new FormData(form);
-    brief = {
+    return {
       topic: fieldValue(data, "topic"),
       audience: fieldValue(data, "audience"),
       tone: fieldValue(data, "tone"),
@@ -2770,8 +2760,100 @@ export function mountContentStudio(root: HTMLElement): void {
         },
       } : {}),
     };
+  };
+
+  /**
+   * 문구 AI를 부르지 않고 카드뉴스 단계로 간다.
+   * 이후 단계가 draft를 공통 작업 사본으로 쓰므로 입력한 주제, 담은 관광지명, 「홍보물」 순서로
+   * 최소값을 정해 제목·본문·이미지 프롬프트에 넣는다. 사용자가 편집하면 그 값이 그대로 저장된다.
+   */
+  skipCopyButton.addEventListener("click", () => {
+    if (busy) return;
+    const provider = copyProvider ?? serverCopyProvider ?? "gemini";
+    brief = briefFromForm(provider);
+    const fallbackTopic = [...new Set(selectedPhotos.map((photo) => photo.title))].join(", ") || "홍보물";
+    const workingTopic = brief.topic || fallbackTopic;
+    brief = { ...brief, topic: workingTopic };
+    draft = {
+      title: workingTopic,
+      content: workingTopic,
+      hashtags: [],
+      cardNewsPrompt: workingTopic,
+      cardNewsPromptKo: workingTopic,
+      provider,
+      model: "copy-skipped",
+    };
+    copySkipped = true;
+    saved = false;
+    showUnverifiedNotice(undefined);
+    imageUrl = selectedPhotos[0]?.imageUrl;
+    shotstackImageUrl = selectedPhotos[0]?.imageUrl;
+    videoPicks = undefined;
+    cuts = selectedPhotos.map((photo) => ({
+      url: photo.imageUrl,
+      source: { kind: "tourism-api" as const, provider: photo.provider, title: photo.title, location: photo.region },
+    }));
+    draft.content = withSourceAttribution(
+      draft.content,
+      cuts.map((cut) => cut.source),
+      selectedPhotos.length === 0 ? factSourceInput.value : undefined,
+    );
+    imageSource = cuts[0]?.source;
+    video = undefined;
+    titleInput.value = draft.title;
+    contentInput.value = draft.content;
+    tags = [];
+    renderTags();
+    tagInput.hidden = true;
+    promptInput.value = draft.cardNewsPromptKo;
+    clearNotice(promptInput);
+    renderCuts();
+    phase = "review";
+    activeStep = 2;
+    published = false;
+    publishResults.clear();
+    mediaPreview.hidden = cuts.length === 0;
+    videoElement.removeAttribute("src");
+    videoElement.load();
+    videoElement.hidden = true;
+    videoButton.disabled = false;
+    videoButton.textContent = "숏폼 업로드";
+    imageButton.disabled = false;
+    imageButton.textContent = selectedPhotos.length > 0 ? "AI 카드뉴스 추가" : "카드뉴스 만들기";
+    setStatus(
+      cardnewsStatus,
+      selectedPhotos.length > 0
+        ? `문구 생성을 건너뛰었습니다. 담은 관광사진 ${selectedPhotos.length}장은 그대로 사용할 수 있습니다.`
+        : "문구 생성을 건너뛰었습니다. 주제를 카드뉴스 프롬프트의 기본값으로 넣었습니다.",
+      "success",
+    );
+    syncState();
+    cardnewsPanel.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const key = apiKeyInput.value.trim();
+    /**
+     * ⚠️ 맡겨 둔 키도 「내 키가 있다」로 친다. 입력칸만 보면 안 된다 — 맡기고 나면 그 칸은
+     * 늘 비어 있어서(서버가 키를 돌려주지 않는다), 키를 맡겨 두고도 「서버 AI가 없다」로 막힌다.
+     * 키 자체는 화면이 들고 있지 않고 서버가 꺼내 쓰므로, 여기서는 **있다는 사실만** 알면 된다.
+     */
+    const hasOwnKey = Boolean(key) || storedKeySlots.has("copy");
+    if (!key) await studioConfigReady;
+    if (key && !copyProvider) {
+      const resolved = await checkCopyModels();
+      if (!resolved) return;
+    }
+    if (!hasOwnKey && !serverCopyProvider) {
+      setStatus(formStatus, "사용 가능한 서버 문구 AI가 없습니다. 내 API 키를 입력하거나 서버 API 키를 설정해 주세요.", "error");
+      return;
+    }
+    const provider: ContentBrief["provider"] = hasOwnKey ? (copyProvider ?? "gemini") : (serverCopyProvider ?? "gemini");
+    brief = briefFromForm(provider);
 
     if (submitButton) submitButton.disabled = true;
+    copySkipped = false;
     busy = "copy";
     activeStep = 1;
     saved = false;
@@ -3132,15 +3214,17 @@ export function mountContentStudio(root: HTMLElement): void {
         title: titleInput.value.trim() || draft.title,
         content: contentInput.value.trim() || draft.content,
         author,
-        generation: {
-          provider: draft.provider,
-          model: draft.model,
-          topic: brief.topic,
-          // 저장에는 그림 AI 에 보낸 값을 남긴다. 한국어는 화면에서 읽고 고치기 위한 것이다.
-          cardNewsPrompt: promptInput.value.trim() || draft.cardNewsPrompt,
-          hashtags: tags,
-          ...(brief.sourcePhoto ? { sourcePhoto: brief.sourcePhoto } : {}),
-        },
+        ...(copySkipped ? {} : {
+          generation: {
+            provider: draft.provider,
+            model: draft.model,
+            topic: brief.topic,
+            // 저장에는 그림 AI 에 보낸 값을 남긴다. 한국어는 화면에서 읽고 고치기 위한 것이다.
+            cardNewsPrompt: promptInput.value.trim() || draft.cardNewsPrompt,
+            hashtags: tags,
+            ...(brief.sourcePhoto ? { sourcePhoto: brief.sourcePhoto } : {}),
+          },
+        }),
         media: {
           ...(feedImageUrl ? { cardNewsImageUrl: feedImageUrl } : {}),
           ...(cutUrls.length ? { cardNewsImageUrls: cutUrls } : {}),
@@ -3209,6 +3293,7 @@ export function mountContentStudio(root: HTMLElement): void {
       ...(video ? { video: { ...video } } : {}),
       ...(videoPicks ? { videoPicks: [...videoPicks] } : {}),
       imageCount: Number(imageCount.value),
+      ...(copySkipped ? { copySkipped: true } : {}),
     };
     if (!saveStudioDraft(ownerId, snapshot)) {
       setStatus(draftSaveStatus, "브라우저 저장 공간을 사용할 수 없어 임시저장하지 못했습니다.", "error");
@@ -3224,6 +3309,7 @@ export function mountContentStudio(root: HTMLElement): void {
     cardEditor.close();
     brief = undefined;
     draft = undefined;
+    copySkipped = false;
     selectedPhotos = [];
     imageSource = undefined;
     imageUrl = undefined;
@@ -3381,6 +3467,7 @@ export function mountContentStudio(root: HTMLElement): void {
     activeOwnerId = ownerId;
     brief = stored.brief;
     draft = stored.draft;
+    copySkipped = Boolean(stored.copySkipped);
     selectedPhotos = stored.selectedPhotos.flatMap((photo) => {
       const safeUrl = safeMediaUrl(photo.imageUrl);
       return safeUrl ? [{ ...photo, imageUrl: safeUrl }] : [];
@@ -3490,6 +3577,7 @@ export function mountContentStudio(root: HTMLElement): void {
     cardEditor.close();
     brief = undefined;
     draft = undefined;
+    copySkipped = false;
     imageSource = undefined;
     imageUrl = undefined;
     shotstackImageUrl = undefined;

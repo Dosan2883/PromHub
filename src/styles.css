@@ -467,6 +467,8 @@ img, video { max-width: 100%; }
 .field__count[data-full="true"] { color: var(--danger); }
 
 .brief-form__divider { margin: 2px 0 0; border-top: 1px dashed var(--line); }
+.brief-form__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.brief-form__actions > button { width: 100%; }
 /* 입력한 글이 외부 AI로 그대로 나간다는 안내. 경고가 아니라 사실을 알리는 자리라
    --danger 계열을 쓰지 않는다. 입력칸 바로 아래에 두어야 적기 전에 읽힌다. */
 .brief-form__notice {
