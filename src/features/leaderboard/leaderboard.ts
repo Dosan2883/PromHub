@@ -23,6 +23,8 @@ import {
   formatDate,
   fullDateFormatter,
   numberFormatter,
+  sumPlatform,
+  sumTrend,
   summaryMetricValue,
   trendChange,
 } from "./leaderboard-metrics";
@@ -150,33 +152,109 @@ const ZOOM_FACTOR = 1.2;
 /** 더 좁히면 막대·선이 겹쳐 읽을 수 없다 — 최소 사흘. */
 const MIN_ZOOM_SPAN = 3;
 
-function chart(
-  trends: SocialTrend[], metric: LeaderboardMetric, source: LeaderboardData["source"], cumulative: boolean, zoom: ChartZoom,
-): string {
-  const width = 920;
-  const height = 300;
-  const padding = { top: 24, right: 22, bottom: 38, left: 62 };
-  const plotWidth = width - padding.left - padding.right;
-  const plotHeight = height - padding.top - padding.bottom;
+/** README "날짜별 채널 추이" 절의 플롯 좌표계 — chart()·미니 막대 패널·호버 히트테스트가 함께 쓴다. */
+const CHART_WIDTH = 920;
+const CHART_HEIGHT = 288;
+const CHART_PADDING = { top: 20, right: 18, bottom: 34, left: 52 };
+
+/** "total" 은 실제 채널이 아니라 activeChartSeries() 가 만드는 합성 계열("전체 합계")이다. */
+type ChartSeriesKey = SocialPlatform | "total";
+
+type ChartSeriesEntry = { key: ChartSeriesKey; label: string; values: number[] };
+
+/** "total" 계열의 선·막대·툴팁 점 색 — README 값(#5B2BD9) 그대로. 실제 채널은 --sns-* 를 쓴다(전 화면 공유 토큰, 39절 참조 브랜드 로고와 같은 이유로 여기서 새 값을 만들지 않는다). */
+const CHART_TOTAL_COLOR = "#5B2BD9";
+
+function chartSeriesColor(key: ChartSeriesKey): string {
+  return key === "total" ? CHART_TOTAL_COLOR : `var(--sns-${key})`;
+}
+
+/**
+ * 지금 그래프에 실제로 그릴 계열을 고른다 — README "채널 선택 카드" 절.
+ * ⚠️ 겹쳐보기 > 채널 선택 > 기본(전체 합계) 순으로 가른다. 고른 채널이 마침
+ *    연결이 끊겨 trends 에 없으면(예: 보는 중 SNS 연동 해제) 조용히 전체 합계로
+ *    돌아간다 — 별도 리셋 로직 없이 이 한 곳에서 자연히 안전해진다.
+ */
+function chartActiveSeries(
+  trends: SocialTrend[], metric: LeaderboardMetric, cumulative: boolean,
+  channel: SocialPlatform | null, overlay: boolean,
+): ChartSeriesEntry[] {
+  const showCumulative = cumulative && metric !== "followers";
+  const toSeries = (raw: number[]): number[] => showCumulative ? cumulativeSum(raw) : raw;
+  if (overlay) {
+    return trends.map((trend) => ({ key: trend.platform, label: PLATFORM_LABELS[trend.platform], values: toSeries(trend.points.map((point) => point[metric])) }));
+  }
+  if (channel) {
+    const trend = trends.find((item) => item.platform === channel);
+    if (trend) return [{ key: trend.platform, label: PLATFORM_LABELS[trend.platform], values: toSeries(trend.points.map((point) => point[metric])) }];
+  }
+  return [{ key: "total", label: "전체 합계", values: toSeries(dailyTotals(trends, metric)) }];
+}
+
+type ChartWindow = {
+  windowPoints: SocialTrend["points"];
+  count: number;
+  isBarMode: boolean;
+  series: ChartSeriesEntry[];
+};
+
+/**
+ * chart()·미니 막대 패널·마우스 호버 히트테스트가 공통으로 쓰는 계산.
+ * ⚠️ 한 곳에 모은 이유 — 이 셋이 각자 따로 계산하면 확대 범위·막대/선 갈래·
+ *    x 좌표가 미묘하게 어긋날 수 있다(특히 호버는 DOM 을 다시 그리지 않고 이
+ *    계산만 다시 돌려 툴팁을 채우므로, chart() 와 다른 결과를 내면 안 된다).
+ */
+function buildChartWindow(
+  trends: SocialTrend[], metric: LeaderboardMetric, cumulative: boolean,
+  channel: SocialPlatform | null, overlay: boolean, zoom: ChartZoom,
+): ChartWindow {
   const showCumulative = cumulative && metric !== "followers";
   const pointCount = trends[0]?.points.length ?? 0;
   const { start, end } = clampZoom(zoom, pointCount);
   const windowPoints = (trends[0]?.points ?? []).slice(start, end + 1);
   const count = windowPoints.length;
+  const isBarMode = !showCumulative && count > 0 && count <= 7;
+  const series = chartActiveSeries(trends, metric, cumulative, channel, overlay)
+    .map((entry) => ({ ...entry, values: entry.values.slice(start, end + 1) }));
+  return { windowPoints, count, isBarMode, series };
+}
 
-  // ⚠️ 전체 기간으로 먼저 누적한 뒤 확대 범위로 자른다 — 위 ChartZoom 주석 참조.
-  const seriesFor = (points: SocialTrend["points"]): number[] => {
-    const raw = points.map((point) => point[metric]);
-    const full = showCumulative ? cumulativeSum(raw) : raw;
-    return full.slice(start, end + 1);
-  };
-  const seriesByTrend = trends.map((trend) => seriesFor(trend.points));
-  // 채널이 둘 이상 연결됐을 때만 종합선을 그린다 — 하나뿐이면 그 채널 선과 그대로 겹친다.
-  // 누적 종합은 "일별 종합을 누적한 값" = "채널별 누적을 더한 값"이라 순서를 바꿔도 같다.
-  const fullRawTotals = trends.length > 1 ? dailyTotals(trends, metric) : undefined;
-  const fullTotals = fullRawTotals ? (showCumulative ? cumulativeSum(fullRawTotals) : fullRawTotals) : undefined;
-  const totals = fullTotals?.slice(start, end + 1);
-  const values = seriesByTrend.flat().concat(totals ?? []);
+/** 화면 좌표(clientX)를 지금 보이는 구간의 날짜 인덱스로 바꾼다 — 호버·미니 막대 패널이 함께 쓴다. */
+function chartIndexForClientX(clientX: number, rect: { left: number; width: number }, win: ChartWindow): number | undefined {
+  if (win.count === 0 || rect.width === 0) return undefined;
+  const plotWidth = CHART_WIDTH - CHART_PADDING.left - CHART_PADDING.right;
+  const svgX = ((clientX - rect.left) / rect.width) * CHART_WIDTH;
+  const plotX = svgX - CHART_PADDING.left;
+  if (win.isBarMode) {
+    const bandWidth = plotWidth / win.count;
+    return Math.min(win.count - 1, Math.max(0, Math.floor(plotX / bandWidth)));
+  }
+  const fraction = win.count <= 1 ? 0 : plotX / plotWidth;
+  return Math.min(win.count - 1, Math.max(0, Math.round(fraction * (win.count - 1))));
+}
+
+/** 위 chartIndexForClientX 의 역함수 — 인덱스가 주어졌을 때(호버 중인 날짜) svg 안 x 좌표. */
+function chartXForIndex(win: ChartWindow): (index: number) => number {
+  const plotWidth = CHART_WIDTH - CHART_PADDING.left - CHART_PADDING.right;
+  const bandWidth = win.count > 0 ? plotWidth / win.count : plotWidth;
+  return (index: number) => win.isBarMode
+    ? CHART_PADDING.left + (index + 0.5) * bandWidth
+    : CHART_PADDING.left + (win.count <= 1 ? 0 : (index / (win.count - 1)) * plotWidth);
+}
+
+function chart(
+  trends: SocialTrend[], channel: SocialPlatform | null, overlay: boolean,
+  metric: LeaderboardMetric, source: LeaderboardData["source"], cumulative: boolean, zoom: ChartZoom,
+): string {
+  const width = CHART_WIDTH;
+  const height = CHART_HEIGHT;
+  const padding = CHART_PADDING;
+  const plotWidth = width - padding.left - padding.right;
+  const plotHeight = height - padding.top - padding.bottom;
+  const win = buildChartWindow(trends, metric, cumulative, channel, overlay, zoom);
+  const { windowPoints, count, isBarMode, series } = win;
+
+  const values = series.flatMap((entry) => entry.values);
   if (values.length === 0) {
     return '<div class="leaderboard-chart__empty" role="status">연결된 SNS 계정이 없습니다. 계정을 연결하면 추이가 표시됩니다.</div>';
   }
@@ -187,19 +265,8 @@ function chart(
   const maximum = Math.max(minimum + 1, Math.ceil(rawMax * 1.08));
   const range = maximum - minimum;
   const yFor = (value: number): number => padding.top + plotHeight - ((value - minimum) / range) * plotHeight;
-
-  /**
-   * 7일 이하 + 일별(누적이 아닐 때) → 막대, 그 밖에는 선(시안 「날짜별 채널 추이」).
-   * ⚠️ 기준은 **fetch 한 기간**이 아니라 **지금 보이는(확대된) 날짜 수**다 — 30일을
-   *    받아 놓고 스크롤로 6일까지 좁히면 그 순간 막대로 바뀐다. 반대로 늘리면 선으로.
-   */
-  const isBarMode = !showCumulative && count > 0 && count <= 7;
-  // 막대는 날짜 "칸"(band) 기준, 선은 점 "위치" 기준이다 — 둘 다 이 함수 하나로 가른다.
-  // 그래야 눈금선·날짜 라벨·종합선이 막대·선 어느 쪽과도 같은 x 에 선다.
+  const xForDate = chartXForIndex(win);
   const bandWidth = count > 0 ? plotWidth / count : plotWidth;
-  const xForDate = (index: number): number => isBarMode
-    ? padding.left + (index + 0.5) * bandWidth
-    : padding.left + (count <= 1 ? 0 : (index / (count - 1)) * plotWidth);
 
   const gridRows = Array.from({ length: 5 }, (_, index) => {
     const ratio = index / 4;
@@ -215,36 +282,29 @@ function chart(
 
   let seriesMarkup = "";
   if (isBarMode) {
-    // 날짜 칸 안에 채널 수만큼 나란히 — 칸 64% 만 쓰고 나머지는 옆 칸과의 숨구멍이다.
+    // 날짜 칸 안에 계열 수만큼 나란히 — 칸 64% 만 쓰고 나머지는 옆 칸과의 숨구멍이다.
     const groupWidth = bandWidth * 0.64;
     const barGap = 2;
-    const barWidth = trends.length > 0 ? Math.max(2, (groupWidth - barGap * (trends.length - 1)) / trends.length) : 0;
+    const barWidth = series.length > 0 ? Math.max(2, (groupWidth - barGap * (series.length - 1)) / series.length) : 0;
     seriesMarkup = windowPoints.map((_point, dateIndex) => {
       const bandLeft = padding.left + dateIndex * bandWidth + (bandWidth - groupWidth) / 2;
-      return trends.map((trend, seriesIndex) => {
-        const value = seriesByTrend[seriesIndex]?.[dateIndex] ?? 0;
+      return series.map((entry, seriesIndex) => {
+        const value = entry.values[dateIndex] ?? 0;
         const barX = bandLeft + seriesIndex * (barWidth + barGap);
         const barY = yFor(value);
         const barHeight = Math.max(0, padding.top + plotHeight - barY);
-        return `<rect class="leaderboard-chart__bar" data-platform="${trend.platform}" x="${barX.toFixed(1)}" y="${barY.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="2" />`;
+        return `<rect class="leaderboard-chart__bar" data-platform="${entry.key}" x="${barX.toFixed(1)}" y="${barY.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="2" />`;
       }).join("");
     }).join("");
   } else {
-    seriesMarkup = trends.map((trend, seriesIndex) => {
-      const trendSeries = seriesByTrend[seriesIndex] ?? [];
-      const points = trendSeries.map((value, index) => `${xForDate(index).toFixed(1)},${yFor(value).toFixed(1)}`).join(" ");
-      const last = trendSeries.at(-1);
+    seriesMarkup = series.map((entry) => {
+      const points = entry.values.map((value, index) => `${xForDate(index).toFixed(1)},${yFor(value).toFixed(1)}`).join(" ");
+      const last = entry.values.at(-1);
       return `
-            <polyline class="leaderboard-chart__line" data-platform="${trend.platform}" points="${points}" />
-            ${last !== undefined ? `<circle class="leaderboard-chart__dot" data-platform="${trend.platform}" cx="${xForDate(trendSeries.length - 1)}" cy="${yFor(last)}" r="4.5" />` : ""}`;
+            <polyline class="leaderboard-chart__line" data-platform="${entry.key}" points="${points}" />
+            ${last !== undefined ? `<circle class="leaderboard-chart__dot" data-platform="${entry.key}" cx="${xForDate(entry.values.length - 1)}" cy="${yFor(last)}" r="5" />` : ""}`;
     }).join("");
   }
-
-  // 종합선 — 막대·선 어느 모드에서도 위에 점선으로 겹쳐 그린다. 색이 없어(data-platform
-  // 미지정) 기본값인 --ink 를 그대로 쓰고, 점선만 줘서 "이건 합계"라는 게 선 자체로 구분된다.
-  const totalLine = totals ? `
-            <polyline class="leaderboard-chart__line leaderboard-chart__line--total" points="${totals.map((value, index) => `${xForDate(index).toFixed(1)},${yFor(value).toFixed(1)}`).join(" ")}" />
-            <circle class="leaderboard-chart__dot leaderboard-chart__line--total" cx="${xForDate(totals.length - 1)}" cy="${yFor(totals.at(-1) ?? 0)}" r="4.5" />` : "";
 
   const metricLabel = METRICS.find((item) => item.id === metric)?.label ?? metric;
   // 워터마크는 SVG 안에 둔다. 화면 위쪽 안내 띠는 그래프만 잘라 캡처하면 따라오지 않는데,
@@ -262,25 +322,95 @@ function chart(
   const watermark = source === "demo"
     ? `<text class="leaderboard-chart__demo" x="${padding.left + plotWidth * 0.25}" y="${padding.top + plotHeight * 0.76}" text-anchor="middle" aria-hidden="true">예시 데이터</text>`
     : "";
+  // ⚠️ 세로 가이드선(guide) — 처음엔 항상 hidden. mousemove 가 이 요소만 직접
+  //    찾아 x1/x2·hidden 을 고쳐 쓴다(=re-render 없이). chart() 를 다시 부르면
+  //    (지표·기간·확대 변경) 당연히 새 hidden 상태로 다시 시작한다.
   return `
-        <svg class="leaderboard-chart__svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="SNS별 일자별 ${escapeHtml(metricLabel)}${showCumulative ? " 누적" : ""} 추이${totals ? " · 전체 채널 종합 포함" : ""}${source === "demo" ? " (예시 데이터)" : ""}">
-          ${gridRows}${watermark}${dateLabels}${seriesMarkup}${totalLine}
-        </svg>`;
+        <svg class="leaderboard-chart__svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="SNS별 일자별 ${escapeHtml(metricLabel)}${cumulative && metric !== "followers" ? " 누적" : ""} 추이${source === "demo" ? " (예시 데이터)" : ""}">
+          ${gridRows}${watermark}${dateLabels}${seriesMarkup}
+          <line class="leaderboard-chart__guide" x1="0" y1="${padding.top}" x2="0" y2="${height - padding.bottom}" hidden />
+        </svg>
+        <div class="leaderboard-chart__tooltip" hidden></div>`;
 }
 
-function legend(trends: SocialTrend[]): string {
-  const items = trends.map((trend) => `
-          <span class="leaderboard-legend__item">
-            <span class="leaderboard-legend__line" data-platform="${trend.platform}" aria-hidden="true"></span>
-            ${escapeHtml(PLATFORM_LABELS[trend.platform])}
-          </span>`).join("");
-  // 채널이 둘 이상일 때만 종합 항목을 더한다 — chart()의 종합선 표시 조건과 맞춘다.
-  const total = trends.length > 1 ? `
-          <span class="leaderboard-legend__item">
-            <span class="leaderboard-legend__line leaderboard-legend__line--total" aria-hidden="true"></span>
-            종합
-          </span>` : "";
-  return `${items}${total}`;
+/**
+ * 하단 미니 막대 패널 — README "하단 미니 막대 패널" 절. 라인 모드에서만 보인다.
+ * ⚠️ 위 chart() 와 **같은 CHART_WIDTH·CHART_PADDING** 을 쓴다 — 라벨도 별도
+ *    flex 칸이 아니라 이 svg 안, 같은 왼쪽 여백 자리에 <text> 로 그린다. 좌표계를
+ *    둘로 나누면(플렉스 칼럼 vs svg 내부) 폭이 조금만 달라져도 x 축이 어긋난다
+ *    (README 경고: "미니 막대 패널을 별도 좌표계로 그리면 위 차트와 x축이 어긋난다").
+ * ⚠️ 막대는 "지금 그래프에 그려진 계열들의 합"이다 — 겹쳐보기면 4채널 합, 채널
+ *    하나를 골랐으면 그 채널의 값, 기본(전체 합계)이면 이미 합쳐진 값 그대로다.
+ */
+function miniBarsMarkup(win: ChartWindow): string {
+  if (win.isBarMode) return "";
+  const width = CHART_WIDTH;
+  const height = 48;
+  const padding = CHART_PADDING;
+  const plotWidth = width - padding.left - padding.right;
+  const bandWidth = win.count > 0 ? plotWidth / win.count : plotWidth;
+  const totals = win.windowPoints.map((_point, index) => win.series.reduce((sum, entry) => sum + (entry.values[index] ?? 0), 0));
+  const max = Math.max(1, ...totals);
+  const barWidth = Math.max(1.2, bandWidth * 0.6);
+  const bars = totals.map((value, index) => {
+    const ratio = Math.max(0.03, value / max);
+    const barHeight = ratio * height;
+    const x = padding.left + (index + 0.5) * bandWidth - barWidth / 2;
+    return `<rect class="leaderboard-chart__minibar" x="${x.toFixed(1)}" y="${(height - barHeight).toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="2" />`;
+  }).join("");
+  return `
+      <div class="leaderboard-chart__minipanel" role="img" aria-label="날짜별 합계 막대">
+        <svg class="leaderboard-chart__minisvg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+          <text class="leaderboard-chart__minilabel" x="${padding.left - 10}" y="${height / 2 + 3}" text-anchor="end">일별 합계</text>
+          ${bars}
+        </svg>
+      </div>`;
+}
+
+/**
+ * 채널 선택 카드 — README "채널 선택 카드" 절. 눌러 하나만 그리거나(다시 누르면
+ * 해제 → 전체 합계로) "채널 겹쳐보기"로 넷을 한 번에 볼 수 있다.
+ * ⚠️ 연동 안 된 채널도 자리는 지킨다 — 대시보드 성과 요약의 채널별 조회수와
+ *    같은 원칙이다: 없는 값을 지어내는 대신 "연동이 필요합니다"만 적는다.
+ */
+function channelCardsMarkup(
+  accounts: SocialAccount[], trends: SocialTrend[], metric: LeaderboardMetric,
+  channel: SocialPlatform | null, overlay: boolean,
+): string {
+  const trendByPlatform = new Map(trends.map((trend) => [trend.platform, trend]));
+  const totalSelected = !overlay && !channel;
+  const totalCard = `
+        <button class="leaderboard-chart__chip leaderboard-chart__chip--total" type="button" data-action="pick-total" aria-pressed="${totalSelected}">
+          <span class="leaderboard-chart__chip-name">전체 합계</span>
+          <strong class="leaderboard-chart__chip-value">${escapeHtml(numberFormatter.format(sumTrend(trends, metric)))}</strong>
+        </button>`;
+  const cards = accounts.map((account) => {
+    const trend = trendByPlatform.get(account.platform);
+    const selected = !overlay && channel === account.platform;
+    const badge = platformLogoMarkup(account.platform, 22, "leaderboard-chart__chip-logo");
+    const body = trend ? (() => {
+      const value = sumPlatform(trend, metric);
+      const change = trendChange([trend], metric);
+      return `
+            <strong class="leaderboard-chart__chip-value">${escapeHtml(numberFormatter.format(value))}</strong>
+            <span class="leaderboard-chart__chip-change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${changeText(change)}</span>`;
+    })() : '<span class="leaderboard-chart__chip-note">연동이 필요합니다</span>';
+    return `
+        <button class="leaderboard-chart__chip" type="button" data-action="${trend ? "pick-channel" : ""}" data-platform="${account.platform}" aria-pressed="${selected}"${trend ? "" : " disabled"}>
+          <span class="leaderboard-chart__chip-head">${badge}<span class="leaderboard-chart__chip-name">${escapeHtml(PLATFORM_LABELS[account.platform])}</span></span>
+          ${body}
+        </button>`;
+  }).join("");
+  return `<div class="leaderboard-chart__chips">${totalCard}${cards}</div>`;
+}
+
+/** "채널 겹쳐보기" 알약 토글 — README 값 그대로(#5B2BD9 켜짐, #DFD6F5 트랙). */
+function overlayToggleMarkup(overlay: boolean): string {
+  return `
+        <button class="leaderboard-chart__overlay" type="button" data-action="toggle-overlay" aria-pressed="${overlay}">
+          <span class="leaderboard-chart__overlay-track"><span class="leaderboard-chart__overlay-dot"></span></span>
+          채널 겹쳐보기
+        </button>`;
 }
 
 function postRow(post: DeployedPostMetric): string {
@@ -550,8 +680,51 @@ function connectedTrends(data: LeaderboardData): SocialTrend[] {
   return data.trends.filter((trend) => connected.has(trend.platform));
 }
 
+/**
+ * "날짜별 채널 추이" 카드 전체(머리·채널 카드·플롯) — renderSuccess() 의 첫 그림과
+ * renderChartSection() 의 다시 그림(지표·보기·채널 선택 변경)이 함께 쓴다.
+ * ⚠️ 스크롤 확대·드래그 이동처럼 잦은 변경은 이 함수가 아니라 chartPlotMarkup() +
+ *    renderChart() 로 간다 — 그 둘만 바꾸는데 채널 카드까지 통째로 다시 그리면
+ *    휠 한 번마다 카드가 깜빡인다(46절과 같은 이유).
+ */
+function chartSectionMarkup(
+  data: LeaderboardData, visibleTrends: SocialTrend[], metric: LeaderboardMetric, cumulative: boolean,
+  channel: SocialPlatform | null, overlay: boolean, zoom: ChartZoom,
+): string {
+  const pointCount = visibleTrends[0]?.points.length ?? 0;
+  const zoomed = clampZoom(zoom, pointCount).end - clampZoom(zoom, pointCount).start + 1 < pointCount;
+  return `
+      <section class="leaderboard-chart" aria-labelledby="leaderboard-chart-title">
+        <div class="leaderboard-chart__head">
+          <h2 id="leaderboard-chart-title">날짜별 채널 추이</h2>
+          <div class="leaderboard-chart__controls">
+            <div class="leaderboard-chart__tabs" role="group" aria-label="그래프 지표">${metricTabs(metric)}</div>
+            <div class="leaderboard-chart__tabs leaderboard-chart__tabs--view" role="group" aria-label="그래프 보기 방식">${viewTabs(metric, cumulative)}</div>
+            ${overlayToggleMarkup(overlay)}
+            <button class="leaderboard-chart__zoom-reset" type="button" data-action="reset-zoom"${zoomed ? "" : " hidden"}>전체 기간 보기</button>
+          </div>
+        </div>
+        ${visibleTrends.length > 0 ? channelCardsMarkup(data.accounts, visibleTrends, metric, channel, overlay) : ""}
+        <p class="leaderboard-chart__hint">스크롤로 확대·축소, 드래그로 이동</p>
+        <div class="leaderboard-chart__plot" data-chart-plot>${chartPlotMarkup(visibleTrends, channel, overlay, metric, data.source, cumulative, zoom)}</div>
+      </section>`;
+}
+
+/** 캔버스 + 미니 막대 패널 — 같은 확대 범위를 공유하므로 늘 함께 다시 그린다(renderChart()). */
+function chartPlotMarkup(
+  visibleTrends: SocialTrend[], channel: SocialPlatform | null, overlay: boolean,
+  metric: LeaderboardMetric, source: LeaderboardData["source"], cumulative: boolean, zoom: ChartZoom,
+): string {
+  const win = buildChartWindow(visibleTrends, metric, cumulative, channel, overlay, zoom);
+  const mini = win.series.flatMap((entry) => entry.values).length === 0 ? "" : miniBarsMarkup(win);
+  return `
+        <div class="leaderboard-chart__canvas">${chart(visibleTrends, channel, overlay, metric, source, cumulative, zoom)}</div>
+        ${mini}`;
+}
+
 function renderSuccess(
-  root: HTMLElement, data: LeaderboardData, metric: LeaderboardMetric, cumulative: boolean, view: PostsView, zoom: ChartZoom,
+  root: HTMLElement, data: LeaderboardData, metric: LeaderboardMetric, cumulative: boolean,
+  channel: SocialPlatform | null, overlay: boolean, view: PostsView, zoom: ChartZoom,
 ): void {
   // ⚠️ 아래 innerHTML 이 열린 상세 다이얼로그를 함께 지운다. render 가 셀으로 갈려 있어
   //    세 자리에 각각 둔다 — load() 에만 넣으면 지표 변경 경로가 빠진다.
@@ -562,8 +735,6 @@ function renderSuccess(
   closePostGallery(root);
   const connected = new Set(data.accounts.filter((account) => account.connected).map((account) => account.platform));
   const visibleTrends = connectedTrends(data);
-  const pointCount = visibleTrends[0]?.points.length ?? 0;
-  const zoomed = clampZoom(zoom, pointCount).end - clampZoom(zoom, pointCount).start + 1 < pointCount;
   root.innerHTML = `
     <main class="leaderboard" aria-labelledby="leaderboard-title">
       <header class="leaderboard-head">
@@ -591,21 +762,7 @@ function renderSuccess(
       <section class="leaderboard-summary" aria-label="성과 요약">${summaryCards(data, visibleTrends)}
       </section>
 
-      <section class="leaderboard-chart" aria-labelledby="leaderboard-chart-title">
-        <div class="leaderboard-chart__head">
-          <div>
-            <h2 id="leaderboard-chart-title">날짜별 채널 추이</h2>
-            <p class="leaderboard-chart__hint">스크롤로 확대·축소, 드래그로 이동</p>
-          </div>
-          <div class="leaderboard-chart__controls">
-            <div class="leaderboard-chart__tabs" role="group" aria-label="그래프 지표">${metricTabs(metric)}</div>
-            <div class="leaderboard-chart__tabs leaderboard-chart__tabs--view" role="group" aria-label="그래프 보기 방식">${viewTabs(metric, cumulative)}</div>
-            <button class="leaderboard-chart__zoom-reset" type="button" data-action="reset-zoom"${zoomed ? "" : " hidden"}>전체 기간 보기</button>
-          </div>
-        </div>
-        <div class="leaderboard-legend">${legend(visibleTrends)}</div>
-        <div class="leaderboard-chart__canvas">${chart(visibleTrends, metric, data.source, cumulative, zoom)}</div>
-      </section>
+      ${chartSectionMarkup(data, visibleTrends, metric, cumulative, channel, overlay, zoom)}
 
       ${postsSection(data.posts, view)}
     </main>`;
@@ -645,6 +802,13 @@ export function mountLeaderboard(root: HTMLElement): void {
   let periodDays = 14;
   let metric: LeaderboardMetric = "views";
   let cumulative = false;
+  /**
+   * "날짜별 채널 추이"의 채널 선택 — README "채널 선택 카드" 절. 겹쳐보기가 켜져
+   * 있으면 이 선택은 무시된다(chartActiveSeries). 하나를 고른 채 다시 누르면
+   * null 로 돌아가 기본값인 "전체 합계"가 된다.
+   */
+  let chartChannel: SocialPlatform | null = null;
+  let chartOverlay = false;
   /**
    * 차트 확대(스크롤)·이동(드래그) 범위. deck 화면의 carouselIndex 와 같은 이유로
    * render()(여기서는 renderSuccess) 의 대상이 아니다 — 휠 한 번마다 본문을 통째로
@@ -745,7 +909,7 @@ export function mountLeaderboard(root: HTMLElement): void {
       // 새로 받은 기간이라 처음부터 다시 본다 — deck 캐러셀이 load() 마다
       // carouselIndex 를 0 으로 되돌리는 것과 같은 이유다.
       zoom = fullZoom(fetched.trends[0]?.points.length ?? 0);
-      renderSuccess(root, data, metric, cumulative, postsView, zoom);
+      renderSuccess(root, data, metric, cumulative, chartChannel, chartOverlay, postsView, zoom);
       window.dispatchEvent(new CustomEvent("promhub:social-accounts-loaded", {
         detail: { accounts: fetched.accounts, source: "leaderboard" },
       }));
@@ -849,19 +1013,32 @@ export function mountLeaderboard(root: HTMLElement): void {
   };
 
   /**
-   * 차트 캔버스만 다시 그리고, 확대 해제 단추의 표시 여부도 맞춘다.
+   * 캔버스 + 미니 막대 패널만 다시 그리고, 확대 해제 단추의 표시 여부도 맞춘다.
    * ⚠️ renderSuccess() 를 부르면 안 된다 — 휠 한 번마다 본문 전체(요약 카드·표까지)가
-   *    다시 그려져 깜빡인다. renderPosts() 와 같은 이유의 같은 수법이다.
+   *    다시 그려져 깜빡인다. renderPosts() 와 같은 이유의 같은 수법이다. 채널 카드는
+   *    확대·이동으로는 안 바뀌므로(선택 자체는 그대로) 여기서 건드리지 않는다.
    */
   const renderChart = (): void => {
-    const canvas = root.querySelector<HTMLElement>(".leaderboard-chart__canvas");
-    if (!canvas || !data) return;
+    const plot = root.querySelector<HTMLElement>("[data-chart-plot]");
+    if (!plot || !data) return;
     const visibleTrends = connectedTrends(data);
-    canvas.innerHTML = chart(visibleTrends, metric, data.source, cumulative, zoom);
+    plot.innerHTML = chartPlotMarkup(visibleTrends, chartChannel, chartOverlay, metric, data.source, cumulative, zoom);
     const pointCount = visibleTrends[0]?.points.length ?? 0;
     const { start, end } = clampZoom(zoom, pointCount);
     const resetButton = root.querySelector<HTMLElement>('[data-action="reset-zoom"]');
     if (resetButton) resetButton.hidden = end - start + 1 >= pointCount;
+  };
+
+  /**
+   * 채널 카드 + 플롯을 함께 다시 그린다 — 지표·보기(일별/누적)·채널 선택·겹쳐보기가
+   * 바뀔 때 쓴다. 확대 범위(zoom)는 그대로 둔다: "무엇을 보는가"를 바꾸는 것이지
+   * "어느 기간을 보는가"가 아니다(위 renderChart 주석과 같은 원칙).
+   */
+  const renderChartSection = (): void => {
+    if (!data) return;
+    const visibleTrends = connectedTrends(data);
+    const section = root.querySelector<HTMLElement>(".leaderboard-chart");
+    if (section) section.outerHTML = chartSectionMarkup(data, visibleTrends, metric, cumulative, chartChannel, chartOverlay, zoom);
   };
 
   let chartDrag: { pointerId: number; startX: number; startZoom: ChartZoom; plotWidth: number } | undefined;
@@ -932,6 +1109,69 @@ export function mountLeaderboard(root: HTMLElement): void {
     zoom = full;
     renderChart();
   });
+
+  /**
+   * 세로 가이드선 + 툴팁 — README "호버 툴팁" 절. ⚠️ chart() 를 다시 부르지 않는다
+   * (re-render 없이) — 마우스가 움직일 때마다 svg 를 통째로 새로 그리면(특히
+   * 막대 200여 개) 버벅인다. 이미 그려진 guide·tooltip 요소만 찾아 값을 고쳐 쓴다
+   * (renderChart()·renderPostGallery() 와 같은 "구역만 갈아 끼우기" 수법의 사촌 —
+   * 여기서는 갈아 끼우지도 않고 속성만 고친다는 점이 다르다).
+   */
+  const updateChartHover = (index: number | undefined): void => {
+    const plot = root.querySelector<HTMLElement>("[data-chart-plot]");
+    const guide = plot?.querySelector<SVGLineElement>(".leaderboard-chart__guide");
+    const tooltip = plot?.querySelector<HTMLElement>(".leaderboard-chart__tooltip");
+    if (!plot || !guide || !tooltip || !data) return;
+    if (index === undefined) {
+      guide.setAttribute("hidden", "");
+      tooltip.hidden = true;
+      return;
+    }
+    const visibleTrends = connectedTrends(data);
+    const win = buildChartWindow(visibleTrends, metric, cumulative, chartChannel, chartOverlay, zoom);
+    const point = win.windowPoints[index];
+    if (!point) return;
+    const svgX = chartXForIndex(win)(index);
+    guide.setAttribute("x1", svgX.toFixed(1));
+    guide.setAttribute("x2", svgX.toFixed(1));
+    guide.removeAttribute("hidden");
+    // 오른쪽 끝에 가까우면 %를 94 로 눌러 둔다 — translateX(-50%) 와 합쳐지면
+    // 툴팁 오른쪽 끝이 카드 밖으로 안 나간다("뒤집는다"의 실제 효과, 시안 그대로).
+    const fraction = Math.min(0.94, Math.max(0.06, svgX / CHART_WIDTH));
+    tooltip.style.left = `${(fraction * 100).toFixed(2)}%`;
+    const rows = win.series.map((entry) => {
+      const value = entry.values[index] ?? 0;
+      // ⚠️ X 는 브랜드색이 거의 검정이라(--sns-x) 어두운 툴팁 배경 위에서 점이 안
+      //    보인다 — 시안도 이 채널만 흰 점으로 바꾼다(README 그대로).
+      const dotColor = entry.key === "x" ? "#fff" : chartSeriesColor(entry.key);
+      return `
+            <div class="leaderboard-chart__tooltip-row">
+              <span class="leaderboard-chart__tooltip-dot" style="background:${dotColor}"></span>
+              <span class="leaderboard-chart__tooltip-name">${escapeHtml(entry.label)}</span>
+              <strong class="leaderboard-chart__tooltip-value">${escapeHtml(numberFormatter.format(Math.round(value)))}</strong>
+            </div>`;
+    }).join("");
+    tooltip.innerHTML = `<div class="leaderboard-chart__tooltip-date">${escapeHtml(formatDate(point.date, fullDateFormatter))}</div>${rows}`;
+    tooltip.hidden = false;
+  };
+
+  root.addEventListener("mousemove", (event) => {
+    if (!data) return;
+    const target = event.target instanceof Element ? event.target : undefined;
+    const hit = target?.closest<HTMLElement>(".leaderboard-chart__canvas, .leaderboard-chart__minipanel");
+    if (!hit) return;
+    const visibleTrends = connectedTrends(data);
+    const win = buildChartWindow(visibleTrends, metric, cumulative, chartChannel, chartOverlay, zoom);
+    const rect = hit.getBoundingClientRect();
+    updateChartHover(chartIndexForClientX(event.clientX, rect, win));
+  });
+  // ⚠️ mouseleave 는 버블링하지 않는다 — capture(true)로 걸어야 하위 요소(캔버스·
+  //    미니 패널)를 떠날 때도 root 에서 잡힌다(pointer-capture 함정과는 다른,
+  //    이벤트 자체의 성질 문제).
+  root.addEventListener("mouseleave", (event) => {
+    const target = event.target instanceof Element ? event.target : undefined;
+    if (target?.closest(".leaderboard-chart__canvas, .leaderboard-chart__minipanel")) updateChartHover(undefined);
+  }, true);
 
   root.addEventListener("change", (event) => {
     const target = event.target instanceof HTMLSelectElement ? event.target : undefined;
@@ -1050,7 +1290,9 @@ export function mountLeaderboard(root: HTMLElement): void {
       metric = selectedMetric;
       // ⚠️ 확대 범위는 유지한다 — 지표를 바꾸는 것은 "무엇을 보는가"이지 "어느 기간을
       //    보는가"가 아니다. 조회수를 6일로 좁혀 보던 중 좋아요로 바꿔도 그 6일 그대로다.
-      if (data) renderSuccess(root, data, metric, cumulative, postsView, zoom);
+      // ⚠️ renderSuccess() 가 아니라 renderChartSection() 이다 — 지표는 차트 카드
+      //    안의 일이지 요약 카드·표까지 다시 그릴 이유가 아니다.
+      if (data) renderChartSection();
       return;
     }
 
@@ -1058,7 +1300,30 @@ export function mountLeaderboard(root: HTMLElement): void {
     const selectedView = viewButton?.dataset.view;
     if (selectedView === "daily" || selectedView === "cumulative") {
       cumulative = selectedView === "cumulative";
-      if (data) renderSuccess(root, data, metric, cumulative, postsView, zoom);
+      if (data) renderChartSection();
+      return;
+    }
+
+    const chipButton = target.closest<HTMLButtonElement>("button.leaderboard-chart__chip:not(:disabled)");
+    if (chipButton?.dataset.action === "pick-total") {
+      chartChannel = null;
+      chartOverlay = false;
+      if (data) renderChartSection();
+      return;
+    }
+    if (chipButton?.dataset.action === "pick-channel") {
+      const platform = chipButton.dataset.platform as SocialPlatform;
+      // ⚠️ 이미 고른 채널을 다시 누르면 해제(null) — README miniCards.pick() 과 같다.
+      chartChannel = chartChannel === platform ? null : platform;
+      chartOverlay = false;
+      if (data) renderChartSection();
+      return;
+    }
+
+    const overlayButton = target.closest<HTMLButtonElement>('button[data-action="toggle-overlay"]');
+    if (overlayButton) {
+      chartOverlay = !chartOverlay;
+      if (data) renderChartSection();
       return;
     }
 

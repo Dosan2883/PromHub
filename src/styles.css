@@ -5725,16 +5725,23 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 
 .leaderboard-chart,
 .leaderboard-posts { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
-.leaderboard-chart { padding: var(--card-pad) var(--card-pad) 12px; }
-.leaderboard-chart__head,
+.leaderboard-chart { padding: var(--card-pad) var(--card-pad) 16px; }
 .leaderboard-section__head { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.leaderboard-chart__head h2,
 .leaderboard-section__head h2,
 .leaderboard-connect__head h2 { margin: 0; font-size: var(--text-title-size); line-height: var(--text-title-leading); letter-spacing: -0.025em; }
-/* ⚠️ 입력 방식을 적지 않는 규칙(46절 ③)의 예외 — 스크롤·드래그는 시안이 준 실제
-   조작법이고, 터치에서는 아래 canvas 의 pan-y 가 세로 스크롤을 대신 내준다. */
-.leaderboard-chart__hint { margin: 2px 0 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+/**
+ * 이 카드부터는 README "날짜별 채널 추이" 절의 명세값을 그대로 쓴다 — 새로
+ * 들어온 채널 카드·겹쳐보기 토글·툴팁과 한 벌로 보여야 해서, 기존 --ink 계열
+ * 토큰 대신 시안 hex 를 그대로 옮긴다(캐러셀 재구현 때와 같은 판단 — "새로
+ * 만드는 자리는 명세값, 기존 공용 요소는 토큰 유지"). 채널 브랜드색만은 예외로
+ * 전 화면이 같이 쓰는 --sns-* 를 그대로 둔다(로고와 같은 이유 — 채널이 화면마다
+ * 다른 색으로 보이면 그 자체가 결함이다).
+ */
+.leaderboard-chart__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.leaderboard-chart__head h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: #241C3B; }
 .leaderboard-chart__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* 입력 방식을 적지 않는 규칙(46절 ③)의 예외 — 스크롤·드래그는 시안이 준 실제 조작법이다. */
+.leaderboard-chart__hint { margin: 14px 0 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 /* 확대했을 때만 나타난다(deck.ts hidden 토글) — 안 보일 때 자리를 차지하지 않는다. */
 .leaderboard-chart__zoom-reset {
   border: 1px solid var(--line-strong);
@@ -5751,25 +5758,69 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 @media (hover: hover) {
   .leaderboard-chart__zoom-reset:hover { border-color: var(--accent-soft); }
 }
-.leaderboard-chart__tabs { display: flex; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.leaderboard-chart__tabs { display: flex; gap: 2px; border: 1px solid #EDE9F6; background: #fff; border-radius: 999px; padding: 4px; }
 .leaderboard-chart__tab:disabled { cursor: not-allowed; opacity: 0.4; }
-.leaderboard-chart__tab { min-height: 32px; border: 0; border-radius: 999px; padding: 0 14px; background: transparent; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); transition: color var(--duration-sm) ease; }
-.leaderboard-chart__tab[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 600; }
-/* 선택된 탭은 --ink 배경이라 호버 색이 묻힌다. 안 고른 탭에만 건다. */
+.leaderboard-chart__tab { min-height: 0; border: 0; border-radius: 999px; padding: 7px 15px; background: transparent; color: #6B6480; font-size: 12.5px; font-weight: 500; line-height: 1; transition: color var(--duration-sm) ease, background-color var(--duration-sm) ease; }
+.leaderboard-chart__tab[aria-pressed="true"] { background: #241C3B; color: #fff; font-weight: 700; }
 @media (hover: hover) {
-  .leaderboard-chart__tab:hover:not([aria-pressed="true"]) { color: var(--accent); }
+  .leaderboard-chart__tab:hover:not([aria-pressed="true"]) { color: #241C3B; }
 }
 .leaderboard-chart__tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.leaderboard-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px; padding-inline: 4px; }
-.leaderboard-legend__item { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--text-eyebrow-size); }
-.leaderboard-legend__line { width: 18px; border-top: 2px solid var(--ink); }
-.leaderboard-legend__line[data-platform="instagram"] { border-color: var(--sns-instagram); }
-.leaderboard-legend__line[data-platform="youtube"] { border-color: var(--sns-youtube); }
-.leaderboard-legend__line[data-platform="facebook"] { border-color: var(--sns-facebook); }
-.leaderboard-legend__line[data-platform="x"] { border-color: var(--sns-x); }
-/* 종합(전체 채널 합계)선 — data-platform이 없어 기본 --ink 색을 그대로 쓰고, 점선만
-   더해 채널별 실선과 구분한다. */
-.leaderboard-legend__line--total { border-top-style: dashed; }
+
+/* "채널 겹쳐보기" 알약 토글 — README 값 그대로. */
+.leaderboard-chart__overlay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #DFD6F5;
+  border-radius: 999px;
+  padding: 7px 13px 7px 10px;
+  background: #fff;
+  color: #4A4458;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color var(--duration-sm) ease, border-color var(--duration-sm) ease, color var(--duration-sm) ease;
+}
+.leaderboard-chart__overlay[aria-pressed="true"] { border-color: #5B2BD9; background: #5B2BD9; color: #fff; }
+.leaderboard-chart__overlay-track { flex: 0 0 26px; width: 26px; height: 15px; border-radius: 999px; position: relative; background: #E0D7F9; transition: background-color var(--duration-sm) ease; }
+.leaderboard-chart__overlay[aria-pressed="true"] .leaderboard-chart__overlay-track { background: rgba(255, 255, 255, 0.45); }
+.leaderboard-chart__overlay-dot { position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(26, 20, 37, 0.25); transition: left 0.16s ease; }
+.leaderboard-chart__overlay[aria-pressed="true"] .leaderboard-chart__overlay-dot { left: 13px; }
+
+/* 채널 선택 카드 — README "채널 선택 카드" 절. */
+.leaderboard-chart__chips { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.leaderboard-chart__chip {
+  flex: 1;
+  min-width: 128px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  border: 1px solid #EFEAF8;
+  border-radius: 12px;
+  padding: 12px 13px;
+  background: #fff;
+  text-align: left;
+  transition: border-color var(--duration-sm) ease, box-shadow var(--duration-sm) ease;
+}
+.leaderboard-chart__chip:disabled { cursor: not-allowed; }
+.leaderboard-chart__chip[aria-pressed="true"] { border: 1.5px solid #5B2BD9; box-shadow: 0 6px 16px rgba(91, 43, 217, 0.12); }
+@media (hover: hover) {
+  .leaderboard-chart__chip:not(:disabled):hover { border-color: #C7B8F0; }
+}
+.leaderboard-chart__chip--total { flex: 0 0 auto; min-width: 0; justify-content: center; }
+.leaderboard-chart__chip-head { display: flex; align-items: center; gap: 9px; }
+.leaderboard-chart__chip-logo { flex: none; display: block; }
+.leaderboard-chart__chip-name { font-size: 12px; color: #4A4458; white-space: nowrap; }
+.leaderboard-chart__chip-value { font-family: var(--mono); font-size: 17px; font-weight: 700; color: #241C3B; }
+.leaderboard-chart__chip--total .leaderboard-chart__chip-value { font-size: 19px; color: #5B2BD9; }
+.leaderboard-chart__chip-change { font-family: var(--mono); font-size: 11px; font-weight: 700; }
+.leaderboard-chart__chip-change[data-direction="up"] { color: #1F7A5A; }
+.leaderboard-chart__chip-change[data-direction="down"] { color: #B4462F; }
+.leaderboard-chart__chip-change[data-direction="flat"] { color: #8A83A0; }
+.leaderboard-chart__chip-note { color: #8A83A0; font-size: 11.5px; }
+
+.leaderboard-chart__plot { margin-top: 4px; }
 /**
  * ⚠️ touch-action: pan-y — 세로는 브라우저가 그대로 스크롤을 내주고(손가락으로
  *    페이지를 내릴 수 있어야 한다), 가로 제스처만 우리 포인터 이벤트(드래그 이동)가
@@ -5777,33 +5828,68 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
  * ⚠️ cursor: grab — 늘 이 커서다. 확대가 이미 전체 범위라 드래그해도 움직일 곳이
  *    없을 때도 있지만, 조건부로 커서를 바꾸려면 JS 가 매번 스타일을 다시 계산해야
  *    해서 이 정도 오차는 감수한다(눌러 봐야 손대중으로 안다).
+ * ⚠️ position: relative — 안의 툴팁(.leaderboard-chart__tooltip)이 이 상자
+ *    기준으로 자리 잡는다.
  */
-.leaderboard-chart__canvas { overflow: hidden; width: 100%; min-height: 260px; touch-action: pan-y; cursor: grab; }
+.leaderboard-chart__canvas { position: relative; overflow: hidden; width: 100%; min-height: 240px; border-bottom: 1px solid #EDE9F6; touch-action: pan-y; cursor: grab; }
 .leaderboard-chart__canvas:active { cursor: grabbing; }
-.leaderboard-chart__svg { display: block; width: 100%; height: auto; min-height: 260px; }
-.leaderboard-chart__grid line { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
+.leaderboard-chart__svg { display: block; width: 100%; height: auto; min-height: 240px; }
+.leaderboard-chart__grid line { stroke: #F4F1FA; stroke-width: 1; }
 .leaderboard-chart__grid text,
-.leaderboard-chart__date { fill: var(--faint); font-family: var(--mono); font-size: 9px; }
+.leaderboard-chart__date { fill: #8A83A0; font-family: var(--mono); font-size: 9.5px; }
 
 /* 그림 안에 박힌 워터마크. 꺾은선보다 먼저 그려져 데이터를 가리지 않는다.
    opacity 0.28은 흰 배경 대비 1.19:1이라 "예시"라는 사실이 읽히지 않았다.
    이 글자의 목적은 그래프만 잘라 캡처해도 예시임이 같이 가는 것이므로
    읽히는 쪽을 우선해 0.5(1.38:1)로 올린다. 가리는 것은 점선 눈금뿐이다. */
 .leaderboard-chart__demo { fill: var(--faint-mark); font-family: var(--mono); font-size: var(--text-display-size); letter-spacing: 0.18em; opacity: 0.5; }
-.leaderboard-chart__line { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.leaderboard-chart__dot { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.leaderboard-chart__line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.leaderboard-chart__dot { fill: var(--paper); stroke: var(--ink); stroke-width: 2.8; vector-effect: non-scaling-stroke; }
 .leaderboard-chart__line[data-platform="instagram"], .leaderboard-chart__dot[data-platform="instagram"] { stroke: var(--sns-instagram); }
 .leaderboard-chart__line[data-platform="youtube"], .leaderboard-chart__dot[data-platform="youtube"] { stroke: var(--sns-youtube); }
 .leaderboard-chart__line[data-platform="facebook"], .leaderboard-chart__dot[data-platform="facebook"] { stroke: var(--sns-facebook); }
 .leaderboard-chart__line[data-platform="x"], .leaderboard-chart__dot[data-platform="x"] { stroke: var(--sns-x); }
-.leaderboard-chart__line--total { stroke-dasharray: 6 5; }
+/* "전체 합계" 합성 계열 — 실제 채널이 아니라 chartActiveSeries() 가 만든 값이라
+   --sns-* 가 아니라 README 값(#5B2BD9)을 직접 쓴다. */
+.leaderboard-chart__line[data-platform="total"], .leaderboard-chart__dot[data-platform="total"] { stroke: #5B2BD9; }
 /* 7일 이하 + 일별일 때 선 대신 막대(chart() 의 isBarMode) — 색은 선·점과 같은 채널색이다. */
 .leaderboard-chart__bar { fill: var(--ink); }
 .leaderboard-chart__bar[data-platform="instagram"] { fill: var(--sns-instagram); }
 .leaderboard-chart__bar[data-platform="youtube"] { fill: var(--sns-youtube); }
 .leaderboard-chart__bar[data-platform="facebook"] { fill: var(--sns-facebook); }
 .leaderboard-chart__bar[data-platform="x"] { fill: var(--sns-x); }
-.leaderboard-chart__empty { max-width: 39em; display: grid; place-items: center; min-height: 260px; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); text-align: center; }
+.leaderboard-chart__bar[data-platform="total"] { fill: #5B2BD9; }
+.leaderboard-chart__empty { max-width: 39em; display: grid; place-items: center; min-height: 240px; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); text-align: center; }
+
+/* 세로 가이드선 — 처음엔 hidden, mousemove 가 x1/x2 만 고쳐 쓴다(leaderboard.ts updateChartHover). */
+.leaderboard-chart__guide { stroke: #C9BEF2; stroke-width: 1; pointer-events: none; }
+.leaderboard-chart__guide[hidden] { display: none; }
+
+/* 호버 툴팁 — README 값 그대로(배경 #241C3B, radius 9px, 그림자). */
+.leaderboard-chart__tooltip {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  min-width: 130px;
+  background: #241C3B;
+  color: #fff;
+  border-radius: 9px;
+  padding: 9px 11px;
+  box-shadow: 0 8px 20px rgba(26, 20, 37, 0.28);
+}
+.leaderboard-chart__tooltip-date { font-family: var(--mono); font-size: 10.5px; color: #C9BEF2; margin-bottom: 6px; }
+.leaderboard-chart__tooltip-row { display: flex; align-items: center; gap: 7px; padding: 2px 0; font-size: 11.5px; white-space: nowrap; }
+.leaderboard-chart__tooltip-dot { flex: none; width: 7px; height: 7px; border-radius: 2px; }
+.leaderboard-chart__tooltip-name { flex: 1; }
+.leaderboard-chart__tooltip-value { font-family: var(--mono); }
+
+/* 하단 미니 막대 패널 — README "하단 미니 막대 패널" 절. 라인 모드에서만 렌더된다(leaderboard.ts miniBarsMarkup). */
+.leaderboard-chart__minipanel { margin-top: 8px; height: 62px; border-bottom: 1px solid #EDE9F6; }
+.leaderboard-chart__minisvg { display: block; width: 100%; height: 100%; }
+.leaderboard-chart__minilabel { fill: #8A83A0; font-family: var(--mono); font-size: 9.5px; }
+.leaderboard-chart__minibar { fill: #C9B8F0; }
 
 .leaderboard-posts { margin-top: 20px; padding: var(--card-pad); scroll-margin-top: 16px; }
 .leaderboard-section__count { color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
@@ -8285,9 +8371,16 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
   .leaderboard-chart__controls { flex-direction: column; align-items: stretch; }
   .leaderboard-chart__tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .leaderboard-chart__tabs--view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .leaderboard-chart__tab { padding: 0 8px; }
+  .leaderboard-chart__tab { padding: 7px 8px; }
+  .leaderboard-chart__chips { flex-wrap: wrap; }
+  .leaderboard-chart__chip { min-width: 44%; }
   .leaderboard-chart__canvas { overflow-x: auto; }
   .leaderboard-chart__svg { width: 720px; max-width: none; }
+  /* 미니 막대 패널도 위 차트와 같은 720px 고정폭으로 맞춘다 — 안 맞추면 위는
+     가로 스크롤(720px), 아래는 화면폭(대개 더 좁음)으로 서로 다른 배율이 되어
+     같은 xFrac 이라도 화면 위치가 어긋난다. */
+  .leaderboard-chart__minipanel { overflow-x: auto; }
+  .leaderboard-chart__minisvg { width: 720px; max-width: none; }
   .leaderboard-posts { padding: 20px 16px; }
   .leaderboard-posts__table th, .leaderboard-posts__table td { padding-inline: 8px; }
   .leaderboard-post-dialog { width: calc(100% - 20px); max-height: calc(100dvh - 20px); border-radius: var(--radius-lg); }
