@@ -5960,17 +5960,12 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 }
 .leaderboard-post-dialog__close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .leaderboard-post-dialog__platforms { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-.leaderboard-post-dialog__platform { border-radius: 999px; padding: 6px 10px; background: var(--line); color: var(--ink); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
-.leaderboard-post-dialog__platform[data-platform="instagram"] { background: var(--sns-instagram-tint); color: var(--sns-instagram); }
-.leaderboard-post-dialog__platform[data-platform="youtube"] { background: var(--sns-youtube-tint); color: var(--sns-youtube); }
-.leaderboard-post-dialog__platform[data-platform="facebook"] { background: var(--sns-facebook-tint); color: var(--sns-facebook); }
-.leaderboard-post-dialog__platform[data-platform="x"] { background: var(--sns-x-tint); color: var(--sns-x); }
+/* ⚠️ 실제 브랜드 로고(platform-icons.ts)를 쓴 뒤로는 채널마다 배경 색을 더 안
+   정한다 — 로고 자체가 이미 브랜드색을 담고 있어 배경까지 물들이면 중복이다. */
+.leaderboard-post-dialog__platform { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 6px 10px; background: var(--line); color: var(--ink); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
 /* 실제 게시물로 가는 배지. ⚠️ 같은 줄에 고리인 것과 아닌 것이 섞이므로 **누를 수 있음이 보여야 한다** —
    배포에 성공한 채널에만 주소가 있고, 실패·수동 업로드 채널은 그대로 글자로 남는다. */
 a.leaderboard-post-dialog__platform {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   text-decoration: none;
   transition: filter var(--duration-sm) ease, box-shadow var(--duration-sm) ease;
 }
@@ -6099,23 +6094,52 @@ a.leaderboard-post-dialog__platform:focus-visible { outline: 2px solid var(--acc
 }
 .post-gallery__close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.post-gallery__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 5px; margin: 18px 22px; border-radius: var(--radius-md); padding: 4px; background: var(--surface-soft); overflow-y: auto; }
-.post-gallery__tile { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; border: 0; border-radius: var(--radius-sm); padding: 0; background: var(--paper); text-align: left; transition: opacity var(--duration-sm) ease; }
+/**
+ * ⚠️ 버그 수정 — 타일이 위아래로 겹쳐 보이던 원인은 여기 있었다: 이 grid 가
+ *    `.post-gallery__body`(세로 flex) 의 자식이라 기본값(flex-shrink:1)대로
+ *    가용 높이(94vh)에 맞춰 눌렸고, 그 눌린 높이를 grid 의 auto 행 5개가
+ *    (칸마다 aspect-ratio 로 정한 자연스러운 높이 대신) 억지로 나눠 가지면서
+ *    한 행이 130px 남짓으로 짜부라져 다음 행과 겹쳤다(실측: 4열일 때 130px ×
+ *    5행). 타일·이미지·overlay 쪽 CSS(포지션·aspect-ratio·object-fit)는
+ *    이미 맞았다 — 문제는 grid 자체가 눌린 것이었다.
+ * ⚠️ flex-shrink: 0 — 이 grid 를 원래 크기(내용이 필요로 하는 높이)로 지키고,
+ *    넘치는 부분은 grid 자신이 아니라 바깥 <dialog>(기본 overflow:auto, 이
+ *    카드처럼 이미 max-height:94vh 를 지녔다)가 스크롤하게 둔다. 그래서
+ *    overflow 는 auto 가 아니라 hidden(모서리 둥글림 자르는 용도)이면 된다.
+ */
+.post-gallery__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 5px;
+  flex-shrink: 0;
+  margin: 18px 22px;
+  background: var(--line);
+  border: 1px solid #E7E1F4;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  padding: 4px;
+}
+.post-gallery__tile { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; border: 0; padding: 0; background: var(--paper); text-align: left; transition: opacity var(--duration-sm) ease; }
 @media (hover: hover) {
   .post-gallery__tile:hover { opacity: 0.93; }
 }
 .post-gallery__tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.post-gallery__image { display: block; width: 100%; height: 100%; object-fit: contain; }
+/**
+ * ⚠️ cover — 이전엔 contain 이라, 3:4 타일 안에서 원본 비율을 지키며 "다 들어오게"
+ *    줄이는 바람에 1:1(카드뉴스)은 위아래에 큰 흰 띠가 남고 9:16(숏폼)만 꽉 차
+ *    보였다. 형식별 차이가 아니라 contain 자체가 원인이었다 — 그래서 kindCode 로
+ *    가르지 않고 모든 타일에 똑같이 cover 를 쓴다. 포스터 전체를 봐야 하는 상세
+ *    모달(.leaderboard-post-dialog__image)은 이 규칙과 무관하게 contain 을 지킨다.
+ */
+.post-gallery__image { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .post-gallery__fallback { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--faint); font-family: var(--mono); font-size: var(--text-title-size); font-weight: 700; }
-.post-gallery__badges { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
+.post-gallery__badges { position: absolute; top: 8px; right: 8px; display: flex; gap: 5px; pointer-events: none; }
 /* 로고 이미지가 없어(가진 것은 IG·YT·FB·X 약자뿐) 채널 브랜드색으로 가른다 —
-   .deck-top__platform · .leaderboard-legend__line 와 같은 방식이다. */
-.post-gallery__platform { display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.9); color: var(--ink); font-family: var(--mono); font-size: var(--text-eyebrow-size); font-weight: 700; }
-.post-gallery__platform[data-platform="instagram"] { color: var(--sns-instagram); }
-.post-gallery__platform[data-platform="youtube"] { color: var(--sns-youtube); }
-.post-gallery__platform[data-platform="facebook"] { color: var(--sns-facebook); }
-.post-gallery__platform[data-platform="x"] { color: var(--sns-x); }
-.post-gallery__kind { display: flex; align-items: center; border-radius: var(--radius-sm); padding: 0 6px; background: rgba(255, 255, 255, 0.9); color: var(--ink); font-size: var(--text-eyebrow-size); font-weight: 600; }
+   .deck-top__platform 와 같은 방식이다. */
+/* 실제 브랜드 로고(platform-icons.ts)를 쓴다 — 배경·글자색을 더 안 정하는 이유는
+   SVG 가 이미 자기 배경(원·둥근 사각)까지 그려서다. leaderboard-post__platform 과
+   같은 방식이다. */
+.post-gallery__platform { display: grid; place-items: center; width: 22px; height: 22px; }
 .post-gallery__overlay {
   position: absolute;
   right: 0;
@@ -6124,11 +6148,13 @@ a.leaderboard-post-dialog__platform:focus-visible { outline: 2px solid var(--acc
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 20px 8px 8px;
+  padding: 30px 10px 9px;
   background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.74) 60%);
+  pointer-events: none;
 }
-.post-gallery__title { overflow: hidden; color: var(--paper); font-size: var(--text-eyebrow-size); font-weight: 700; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
-.post-gallery__meta { color: rgba(255, 255, 255, 0.82); font-family: var(--mono); font-size: 10.5px; line-height: 1.3; }
+.post-gallery__title { overflow: hidden; color: var(--paper); font-size: 12px; font-weight: 700; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.post-gallery__meta { display: flex; align-items: baseline; gap: 6px; color: rgba(255, 255, 255, 0.82); font-family: var(--mono); font-size: 10.5px; line-height: 1.3; }
+.post-gallery__meta-date { margin-left: auto; }
 .post-gallery__empty { display: grid; justify-items: center; gap: 6px; margin: 18px 22px; padding: 60px 0; color: var(--faint); text-align: center; }
 .post-gallery__empty strong { color: var(--ink); font-size: var(--text-title-sm-size); font-weight: 800; }
 .post-gallery__empty span { font-size: var(--text-caption-size); }

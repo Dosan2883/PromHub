@@ -1,4 +1,5 @@
-import { PLATFORM_LABELS, PLATFORM_MARKS, formatDate, fullDateFormatter, numberFormatter } from "./leaderboard-metrics";
+import { PLATFORM_LABELS, formatDate, fullDateFormatter, numberFormatter } from "./leaderboard-metrics";
+import { platformLogoMarkup } from "./platform-icons";
 import type { DeployedPostMetric, SocialPlatform } from "./types";
 
 /**
@@ -199,7 +200,9 @@ export function openPostDialog(root: HTMLElement, post: DeployedPostMetric): voi
     .filter((link): link is { platform: SocialPlatform; url: string } => Boolean(link.url));
   const platformBadges = post.platforms.map((platform) => {
     const link = remoteLinks.find((item) => item.platform === platform);
-    const label = `${PLATFORM_MARKS[platform]} · ${escapeHtml(PLATFORM_LABELS[platform])}`;
+    // ⚠️ 실제 브랜드 로고(platform-icons.ts)로 바꿨다 — IG·YT·FB·X 약자 대신
+    //    다른 화면(모아보기 타일·배포한 글 표)과 같은 로고를 쓴다.
+    const label = `${platformLogoMarkup(platform, 16)} ${escapeHtml(PLATFORM_LABELS[platform])}`;
     // 주소가 있으면 배지 자체를 고리로 만든다 — 누를 곳을 따로 늘리지 않는다.
     return link
       ? `

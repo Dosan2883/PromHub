@@ -590,7 +590,6 @@ function filterPosts(posts: DeployedPostMetric[], filter: PostGalleryFilter, que
 
 function postGalleryTile(post: DeployedPostMetric): string {
   const imageUrl = safeMediaUrl(post.imageUrl);
-  const kind = postKindLabel(post);
   const primaryPlatform = post.platforms[0];
   return `
           <button class="post-gallery__tile" type="button" data-post-id="${escapeHtml(post.id)}" aria-label="${escapeHtml(post.title)} 상세 보기">
@@ -598,12 +597,14 @@ function postGalleryTile(post: DeployedPostMetric): string {
               ? `<img class="post-gallery__image" src="${escapeHtml(imageUrl)}" alt="" loading="lazy" />`
               : '<span class="post-gallery__fallback" aria-hidden="true">TXT</span>'}
             <span class="post-gallery__badges">
-              ${primaryPlatform ? `<span class="post-gallery__platform" data-platform="${primaryPlatform}" aria-hidden="true">${PLATFORM_MARKS[primaryPlatform]}</span>` : ""}
-              ${kind ? `<span class="post-gallery__kind">${escapeHtml(kind)}</span>` : ""}
+              ${primaryPlatform ? `<span class="post-gallery__platform" data-platform="${primaryPlatform}" aria-hidden="true">${platformLogoMarkup(primaryPlatform, 22)}</span>` : ""}
             </span>
             <span class="post-gallery__overlay">
               <strong class="post-gallery__title">${escapeHtml(post.title)}</strong>
-              <span class="post-gallery__meta">${escapeHtml(numberFormatter.format(post.views))}회 · ${escapeHtml(numberFormatter.format(post.likes))}♥ · ${escapeHtml(formatDate(post.createdAt))}</span>
+              <span class="post-gallery__meta">
+                <span>${escapeHtml(numberFormatter.format(post.views))}회 · ${escapeHtml(numberFormatter.format(post.likes))}♥</span>
+                <span class="post-gallery__meta-date">${escapeHtml(formatDate(post.createdAt))}</span>
+              </span>
             </span>
           </button>`;
 }
