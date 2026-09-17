@@ -1219,8 +1219,23 @@ export function mountLeaderboard(root: HTMLElement): void {
     void load();
   });
 
-  /** 모아보기 검색칸 — 시안대로 즉시 필터링한다(엔터 없이 입력할 때마다). */
+  /**
+   * 모아보기 검색칸 — 시안대로 즉시 필터링한다(엔터 없이 입력할 때마다).
+   * ⚠️ 한글 입력 중(조합 중)에는 다시 그리지 않는다 — renderPostGallery() 는
+   *    입력칸을 통째로 새 요소로 갈아 끼우는데, 자모가 아직 한 글자로 합쳐지는
+   *    중(예: "ㅇ"+"ㅏ"+"ㄴ" → "안")에 DOM 이 바뀌면 브라우저의 IME 조합이
+   *    끊겨 자모가 완성된 글자로 안 합쳐지고 낱개로 찍힌다("ㅇㅏㄴㄷㅗㅇ" 버그).
+   *    한 글자 조합이 끝날 때(isComposing:false 로 바뀌는 input, 그리고 혹시
+   *    몰라 compositionend 도 같이)만 걸러서 다시 그린다.
+   */
   root.addEventListener("input", (event) => {
+    const target = event.target instanceof HTMLInputElement ? event.target : undefined;
+    if (!target?.matches("[data-gallery-query]")) return;
+    if ((event as InputEvent).isComposing) return;
+    galleryQuery = target.value;
+    renderPostGallery();
+  });
+  root.addEventListener("compositionend", (event) => {
     const target = event.target instanceof HTMLInputElement ? event.target : undefined;
     if (!target?.matches("[data-gallery-query]")) return;
     galleryQuery = target.value;
