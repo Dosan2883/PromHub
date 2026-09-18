@@ -1098,7 +1098,14 @@ const watchSocialCount = (): void => {
     const marks = accounts.filter((account) => account.connected)
       .map((account) => platformLogoMarkup(account.platform, 16, "app-nav__sns-logo"))
       .join("");
-    slot.innerHTML = `${marks || '<span class="app-nav__sns-label">SNS</span>'}<span class="app-nav__sns-count">${connected} / ${accounts.length}</span>`;
+    /**
+     * ⚠⚠ **「SNS」를 떼지 않는다** — 112절이 이미 잡은 자리다.
+     *    숫자 둘만 두면 화면에서 **쪽 번호로 읽힌다.**
+     *    로고를 넣으면 될 줄 알았는데, 로고는 **무엇이**만 말하고
+     *    「이것이 SNS 연결 상태다」는 안 말해 준다. 글자가 그것을 맡는다.
+     * ⚠️ 그래서 순서가 「무엇인가 · 어느 것이 · 몇 개」다.
+     */
+    slot.innerHTML = `<span class="app-nav__sns-label">SNS</span>${marks}<span class="app-nav__sns-count">${connected} / ${accounts.length}</span>`;
     // 오래 머무는 손과 읽는 기계에는 전문을 준다.
     // ⚠️ title 은 **마우스에만 나온다.** 화면에 보이는 것이 스스로 말해야 하는 까닭이다.
     const full = `SNS 연결 ${connected} / ${accounts.length} 채널 · 눌러서 관리`;
