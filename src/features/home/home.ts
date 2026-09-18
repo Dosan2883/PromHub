@@ -309,10 +309,15 @@ function wfChip(badge?: string): string {
  */
 function wfFigure(kind: "generate" | "review" | "deploy"): string {
   if (kind === "generate") {
+    /*
+     * ⚠️⚠️ **숏폼 가지를 걷었다**(114절 7-2). `6df158c` 뒤로 숏폼은 **AI 가 만드는 것이 아니라
+     *    올리는 것**이라, 여기 두면 그림이 「AI 가 숏폼을 낸다」고 거짓말을 한다.
+     * ⚠️ **03 검수·04 배포에는 그대로 둔다** — 그 둘은 **올린 숏폼도 포함**하므로 지금도 맞다.
+     *    걷을 곳은 02 하나뿐이었다.
+     */
     const targets = [
       { icon: WF_FORMAT_ICONS.text, label: "문구" },
       { icon: WF_FORMAT_ICONS.card, label: "카드뉴스 1:1" },
-      { icon: WF_FORMAT_ICONS.short, label: "숏폼 9:16" },
     ].map((item) => `
                 <div class="wf-target">
                   <span class="wf-node">${item.icon}</span>
@@ -322,10 +327,13 @@ function wfFigure(kind: "generate" | "review" | "deploy"): string {
             <div class="home-step__visual wf-figure" aria-hidden="true">
               <svg class="wf-wires" viewBox="0 0 520 325" aria-hidden="true">${wfGradient("wfGradGen")}
                 <path class="wf-wire-hint" d="M96 162 H230"/>${
-    // 가지 3개. 끝 x = round(520 × 0.68 + 18) = 372
-    wfWire("M290 155 C 352 155 356 72 372 72", "wfGradGen", 0)}${
-    wfWire("M290 162 C 352 162 356 162 372 162", "wfGradGen", 0.5)}${
-    wfWire("M290 169 C 352 169 356 252 372 252", "wfGradGen", 1)}
+    // 가지 2개. 끝 x = round(520 × 0.68 + 18) = 372
+    // ⚠️ 끝 y 는 **재서 얻었다**(114절 7-2). `.wf-targets` 가 `space-evenly` 라 가지 수가 바뀌면
+    //    자리가 다시 나뉜다 — 셋일 때 72·162·252 였고 **둘이면 103·222** 다(브라우저 실측,
+    //    아이콘 중심이 viewBox 로 102.9·222.1). 가지를 늘리거나 줄이면 여기를 다시 재라.
+    // ⚠️ 시작 y 는 162(AI 칩 중심) 둘레로 좁혔다 — 셋일 때 155·162·169 였다.
+    wfWire("M290 158 C 352 158 356 103 372 103", "wfGradGen", 0)}${
+    wfWire("M290 166 C 352 166 356 222 372 222", "wfGradGen", 0.5)}
               </svg>
               <div class="wf-source">
                 <div class="wf-pill"><span class="wf-live"></span><span>주제 입력</span></div>
