@@ -17,8 +17,6 @@ import { mountMobileApp } from "./features/mobile-app/mobile-app";
 import { mountPostFeed } from "./features/post-feed/post-feed";
 import { mountSettings } from "./features/settings/settings";
 import { mountMyPage } from "./features/my-page/my-page";
-// 채널 로고는 성과 화면과 **같은 한 벌**에서 온다 — 상표라 화면마다 다르면 결함으로 읽힌다.
-import { platformLogoMarkup } from "./features/leaderboard/platform-icons";
 
 type Screen =
   | "landing" | "home" | "deck" | "studio" | "feed" | "gallery" | "dashboard"
@@ -1095,17 +1093,15 @@ const watchSocialCount = (): void => {
      * ⚠️ 하나도 연결 안 했으면 로고가 없으니 **글자가 그 자리를 대신한다** —
      *    빈 칩은 「연결하라」는 신호를 못 준다.
      */
-    const marks = accounts.filter((account) => account.connected)
-      .map((account) => platformLogoMarkup(account.platform, 16, "app-nav__sns-logo"))
-      .join("");
     /**
-     * ⚠⚠ **「SNS」를 떼지 않는다** — 112절이 이미 잡은 자리다.
-     *    숫자 둘만 두면 화면에서 **쪽 번호로 읽힌다.**
-     *    로고를 넣으면 될 줄 알았는데, 로고는 **무엇이**만 말하고
-     *    「이것이 SNS 연결 상태다」는 안 말해 준다. 글자가 그것을 맡는다.
-     * ⚠️ 그래서 순서가 「무엇인가 · 어느 것이 · 몇 개」다.
+     * ⚠️⚠️ **「SNS」를 떼지 않는다** — 112절이 잡은 자리다.
+     *    숫자 둘만 두면 화면에서 쪽 번호로 읽힌다.
+     * ⚠️ 한때 연결된 채널의 로고를 나란히 보였다가 다시 뺐다 —
+     *    네 개를 다 이으면 137px 이 되어 상단바에서 길었다(실측 137 -> 60).
+     *    「어느 채널인가」는 눌러 들어가면 바로 보이므로 여기까지 둘 자리가 아니다.
+     *    로고를 되살리려면 platformLogoMarkup 을 다시 여기 붙이면 된다.
      */
-    slot.innerHTML = `<span class="app-nav__sns-label">SNS</span>${marks}<span class="app-nav__sns-count">${connected} / ${accounts.length}</span>`;
+    slot.innerHTML = `<span class="app-nav__sns-label">SNS</span><span class="app-nav__sns-count">${connected}/${accounts.length}</span>`;
     // 오래 머무는 손과 읽는 기계에는 전문을 준다.
     // ⚠️ title 은 **마우스에만 나온다.** 화면에 보이는 것이 스스로 말해야 하는 까닭이다.
     const full = `SNS 연결 ${connected} / ${accounts.length} 채널 · 눌러서 관리`;

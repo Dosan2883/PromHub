@@ -4930,11 +4930,10 @@ html[data-screen="login"] .app-nav { display: none; }
   transition: border-color var(--duration-sm) ease;
 }
 .app-nav__sns[hidden] { display: none; }
-/* 로고들은 바짝 붙인다 — 한 덯어리로 읽히게. */
-.app-nav__sns-logo { display: block; flex: none; }
-.app-nav__sns-logo + .app-nav__sns-logo { margin-left: -4px; }
-/* 숫자는 모노체로 — 영문·숫자만 있어 자간이 안 벌어진다. */
-.app-nav__sns-count { font-family: var(--mono); letter-spacing: 0.02em; }
+/* 숫자는 모노체로 — 영문·숫자만 있어 자간이 안 벌어진다.
+   ⚠️ letter-spacing 을 안 준다. 「2/4」는 세 글자뿐이라 벌리면 길어지기만 한다.
+   ⚠️ 로고 규칙(.app-nav__sns-logo)은 걷었다 — 칩이 길어져 로고를 뺐다(실측 137 → 60px). */
+.app-nav__sns-count { font-family: var(--mono); }
 .app-nav__sns-label { font-weight: 600; letter-spacing: 0.02em; }
 .app-nav__sns:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (hover: hover) {
