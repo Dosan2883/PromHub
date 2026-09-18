@@ -17,6 +17,8 @@ import { mountMobileApp } from "./features/mobile-app/mobile-app";
 import { mountPostFeed } from "./features/post-feed/post-feed";
 import { mountSettings } from "./features/settings/settings";
 import { mountMyPage } from "./features/my-page/my-page";
+// 채널 로고는 성과 화면과 **같은 한 벌**에서 온다 — 상표라 화면마다 다르면 결함으로 읽힌다.
+import { platformLogoMarkup } from "./features/leaderboard/platform-icons";
 
 type Screen =
   | "landing" | "home" | "deck" | "studio" | "feed" | "gallery" | "dashboard"
@@ -273,7 +275,9 @@ application.innerHTML = `
            버튼처럼 보이지 않는 것이 먼저다(51절). 갈 곳은 상단바 메뉴에 이미 있다.
         ⚠️ 값은 watchSocialCount 가 채운다. 처음에는 비어 있으므로 hidden 이다.
       -->
-      <span class="app-nav__sns" hidden></span>
+      <!-- ⚠️ 누르는 자리다 — 마이페이지의 「SNS 연결」 탭으로 간다.
+           읽기만 하는 글자였을 때는 보고도 어디서 연결하는지 알 길이 없었다. -->
+      <button class="app-nav__sns" type="button" data-action="open-social-tab" hidden></button>
       <div class="app-nav__actions">
         <span class="app-nav__auth"></span>
       </div>
@@ -1071,7 +1075,7 @@ const watchSocialCount = (): void => {
 
   const clear = (): void => {
     slot.hidden = true;
-    slot.textContent = "";
+    slot.innerHTML = "";
     slot.removeAttribute("title");
     slot.removeAttribute("aria-label");
   };
@@ -1083,10 +1087,21 @@ const watchSocialCount = (): void => {
     //    히어로 오른쪽 아래에 슬라이드 점이 있어 더 그랬다.
     // ⚠️ 처음에 「글자만」으로 정한 근거는 **「좁으니 가장 짧아야 한다」였고 그것이 틀렸다** —
     //    좁은 폭(≤1023)에서는 어차피 숨긴다. 보이는 폭에는 384px 이 빈다(112절, 함정 (22)).
-    slot.textContent = `SNS ${connected} / ${accounts.length}`;
+    /**
+     * ⚠️⚠️ **연결된 채널의 로고를 그대로 보인다.** 「2 / 4」만으로는 **무엇이** 연결됐는지
+     *    알 수 없어 결국 눌러 봐야 했다. 로고가 있으면 안 눌러도 읽힌다.
+     * ⚠️ 로고는 `platform-icons.ts` 한 벌에서 온다 — 성과 화면·배포한 글 표와 같은 것이다.
+     *    여기서 다시 그리면 같은 채널이 화면마다 다르게 생긴다(그 파일 주석이 적은 자리).
+     * ⚠️ 하나도 연결 안 했으면 로고가 없으니 **글자가 그 자리를 대신한다** —
+     *    빈 칩은 「연결하라」는 신호를 못 준다.
+     */
+    const marks = accounts.filter((account) => account.connected)
+      .map((account) => platformLogoMarkup(account.platform, 16, "app-nav__sns-logo"))
+      .join("");
+    slot.innerHTML = `${marks || '<span class="app-nav__sns-label">SNS</span>'}<span class="app-nav__sns-count">${connected} / ${accounts.length}</span>`;
     // 오래 머무는 손과 읽는 기계에는 전문을 준다.
-    // ⚠️ title 은 **마우스에만 나온다.** 화면에 보이는 글자가 스스로 말해야 하는 까닭이다.
-    const full = `SNS 연결 ${connected} / ${accounts.length} 채널`;
+    // ⚠️ title 은 **마우스에만 나온다.** 화면에 보이는 것이 스스로 말해야 하는 까닭이다.
+    const full = `SNS 연결 ${connected} / ${accounts.length} 채널 · 눌러서 관리`;
     slot.title = full;
     slot.setAttribute("aria-label", full);
     slot.hidden = false;
@@ -1112,6 +1127,19 @@ const watchSocialCount = (): void => {
    * ⚠️ 같은 가드 탓에 **성과판도 낡은 값이 그대로 남는다.** 칩만의 일이 아니다.
    */
   window.addEventListener("promhub:auth-changed", () => { if (!getCurrentUser()) clear(); });
+
+  /**
+   * 누르면 **마이페이지의 「SNS 연결」 탭**으로 간다.
+   *
+   * ⚠️ 성과 화면의 계정 관리창을 열지 않는다 — 연결·해제는 그 탭이 맡고,
+   *    OAuth 가 돌아오는 자리도 거기다. 두 길을 두면 같은 일을 두 화면이 한다.
+   */
+  slot.addEventListener("click", () => {
+    window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "my-page" } }));
+    queueMicrotask(() => {
+      window.dispatchEvent(new CustomEvent("promhub:my-page-tab", { detail: { tab: "social" } }));
+    });
+  });
 };
 
 /**

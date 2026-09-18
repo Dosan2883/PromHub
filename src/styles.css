@@ -4906,17 +4906,44 @@ html[data-screen="login"] .app-nav { display: none; }
    ⚠️⚠️ **토큰 선언 자리(`:28`)가 이미 경고하고 있었다** — 「이 색을 쓰는 글자를 다른 면으로
       옮길 때는 대비를 다시 잰다(48절)」. **새 면에 새로 놓으면서 그 주석을 안 읽었다.**
       옮길 때만이 아니라 **처음 놓을 때도 같은 경고가 걸린다.** */
+/* ⚠️ 글자였던 것을 **누를 수 있는 칩**으로 바꿨다. 읽기만 하던 때는
+   「2 / 4」를 보고도 어디서 연결하는지 알 길이 없었다 — 51절의 반대쪽 함정이다. */
 .app-nav__sns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   flex: none;
   margin-left: auto;
-  color: var(--dim);
-  font-family: var(--mono);
+  /* ⚠️ 바로 오른쪽 계정 칩(.account-menu__trigger `:5058`)과 **같은 값을 쓴다.**
+     둘은 상단바 오른쪽에 나란히 서는 같은 종류의 칩인데, 면·테두리가
+     다르면 둘 중 하나만 누를 수 있는 것처럼 보인다.
+     ⚠️ 높이는 맞추지 않는다 — 계정 칩은 40, 이쪽은 28이다. 저쪽은 아바타가 있고
+        이쪽은 작은 로고라, 같은 높이로 키우면 빈 여백만 늘어난다. */
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 5px 12px 5px 8px;
+  background: var(--home-violet-tint);
+  color: var(--ink);
   font-size: var(--text-eyebrow-size);
   line-height: var(--text-eyebrow-leading);
-  letter-spacing: 0.02em;
   white-space: nowrap;
+  transition: border-color var(--duration-sm) ease;
 }
 .app-nav__sns[hidden] { display: none; }
+/* 로고들은 바짝 붙인다 — 한 덯어리로 읽히게. */
+.app-nav__sns-logo { display: block; flex: none; }
+.app-nav__sns-logo + .app-nav__sns-logo { margin-left: -4px; }
+/* 숫자는 모노체로 — 영문·숫자만 있어 자간이 안 벌어진다. */
+.app-nav__sns-count { font-family: var(--mono); letter-spacing: 0.02em; }
+.app-nav__sns-label { font-weight: 600; letter-spacing: 0.02em; }
+.app-nav__sns:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) {
+  /* 계정 칩과 같은 호버 — 테두리만 진해진다. */
+  .app-nav__sns:hover { border-color: var(--accent-soft); }
+}
+
+/* SNS 연결 목록의 로고. 약자 칩(.leaderboard-platform__mark)이 있던 자리다. */
+.leaderboard-connect__logo { display: block; flex: none; }
 
 /* ⚠️ 칩이 뜨면 **끝으로 미는 일을 이쪽이 맡는다.** 안 그러면 둘 다 `auto` 를 가져
    가운데가 갈라진다 — 계정 칩은 이 칩에 바로 붙어야 한다. */

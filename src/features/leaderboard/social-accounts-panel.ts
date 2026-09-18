@@ -1,5 +1,6 @@
 import { beginSocialConnection, disconnectSocialAccount } from "./leaderboard-api";
-import { PLATFORM_MARKS } from "./leaderboard-metrics";
+// ⚠️ 약자(IG·YT·FB·X) 대신 실제 브랜드 로고를 쓴다 — 성과 화면·배포한 글 표와 같은 한 벌이다.
+import { platformLogoMarkup } from "./platform-icons";
 import type { SocialAccount, SocialPlatform } from "./types";
 
 /**
@@ -42,7 +43,7 @@ export function socialAccountsNotice(accounts: SocialAccount[]): string {
 export function socialAccountsMarkup(accounts: SocialAccount[]): string {
   return `<div class="leaderboard-connect__list">${accounts.map((account) => `
           <article class="leaderboard-connect__account" data-connected="${account.connected}" data-configured="${account.configured}">
-            <span class="leaderboard-platform__mark" data-platform="${escapeHtml(account.platform)}" aria-hidden="true">${escapeHtml(PLATFORM_MARKS[account.platform])}</span>
+            ${platformLogoMarkup(account.platform, 24, "leaderboard-connect__logo")}
             <span class="leaderboard-connect__identity">
               <strong>${escapeHtml(account.name)}</strong>
               <span>${account.connected
