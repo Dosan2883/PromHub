@@ -4,6 +4,7 @@ import { GALLERY_REGIONS } from "../gallery/region-data";
 import type { Photo } from "../gallery/types";
 import { fetchLeaderboard, fetchLeaderboardPost } from "../leaderboard/leaderboard-api";
 import { bindPostDialog, closePostDialog, openPostDialog } from "../leaderboard/post-dialog";
+import { platformLogoMarkup } from "../leaderboard/platform-icons";
 // 저장·무효화는 공용 모듈이 맡는다 — 스튜디오와 같은 규칙을 써야 두 벌이 안 된다.
 import {
   PERIOD_OPTIONS,
@@ -209,50 +210,12 @@ function blockErrorMarkup(label: string, title: string, message: string): string
 }
 
 /**
- * 채널 배지 넷 다 실제 로고를 그린다 — 사용자가 준 이미지 넷을 그대로 SVG 로 옮겼다.
- * ⚠️ 이미지 파일 자체를 못 받는다(붙여넣은 사진은 대화에만 있고 프로젝트로 못 들어온다)
- *    — 그래서 모양을 그대로 본떠 벡터로 다시 그렸다. 로고 이미지라 크기에 안 흐려지고
- *    다른 아이콘과 같은 자리(20×20)에 놓인다.
+ * ⚠️ 채널 로고는 leaderboard/platform-icons.ts 한 곳에서 가져온다 — 성과 화면의
+ *    배포한 글 표도 같은 로고를 쓴다. 상표는 화면마다 달라 보이면 결함으로 읽혀서
+ *    "표현은 분리"(결정문 25절) 규칙의 예외로 여기 두지 않고 공유한다.
  */
 function channelMarkMarkup(platform: SocialPlatform): string {
-  if (platform === "instagram") {
-    return `
-          <svg class="deck-summary-channel__logo" data-platform="instagram" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <defs>
-              <linearGradient id="deck-summary-instagram-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#FEDA75" />
-                <stop offset="25%" stop-color="#FA7E1E" />
-                <stop offset="50%" stop-color="#D62976" />
-                <stop offset="75%" stop-color="#962FBF" />
-                <stop offset="100%" stop-color="#4F5BD5" />
-              </linearGradient>
-            </defs>
-            <rect x="1" y="1" width="22" height="22" rx="6" fill="url(#deck-summary-instagram-gradient)" />
-            <rect x="6.5" y="6.5" width="11" height="11" rx="3.5" fill="none" stroke="#fff" stroke-width="1.6" />
-            <circle cx="12" cy="12" r="3.2" fill="none" stroke="#fff" stroke-width="1.6" />
-            <circle cx="16.6" cy="7.4" r="1" fill="#fff" />
-          </svg>`;
-  }
-  if (platform === "youtube") {
-    return `
-          <svg class="deck-summary-channel__logo" data-platform="youtube" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <rect x="1" y="4" width="22" height="16" rx="7" fill="#FF0000" />
-            <path d="M10 8.2 17 12 10 15.8Z" fill="#fff" />
-          </svg>`;
-  }
-  if (platform === "facebook") {
-    return `
-          <svg class="deck-summary-channel__logo" data-platform="facebook" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <circle cx="12" cy="12" r="11" fill="#1877F2" />
-            <path d="M14.7 8.6H16V6H14.2C11.9 6 10.6 7.3 10.6 9.6V11H8.6V13.5H10.6V19H13.1V13.5H15.3L15.7 11H13.1V9.7C13.1 9 13.4 8.6 14.7 8.6Z" fill="#fff" />
-          </svg>`;
-  }
-  // x
-  return `
-          <svg class="deck-summary-channel__logo" data-platform="x" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <rect x="1" y="1" width="22" height="22" rx="6" fill="#000" />
-            <path d="M12.9 11.3 17.6 6h-1.6l-4 4.6L8.7 6H5l4.9 6.9L5 18h1.6l4.3-4.9 3.5 4.9H18l-5.1-6.7Zm-1.5 1.7-.5-.7L6.9 7h1.5l3.2 4.4.5.7 4.1 5.7h-1.5l-3.3-4.8Z" fill="#fff" />
-          </svg>`;
+  return platformLogoMarkup(platform, 20, "deck-summary-channel__logo");
 }
 
 /**
@@ -534,24 +497,69 @@ function carouselCardMarkup(post: DeployedPostMetric, role: "center" | "side", a
 }
 
 /**
- * 3칸 트랙 — 왼쪽·중앙·오른쪽. 경계(맨 앞·맨 뒤)에서는 같은 폭의 빈 자리(spacer)를
- * 넣어 중앙 정렬을 지킨다 — 시안 그대로다. posts 는 이미 정렬된 배열이라 순서를
- * 그대로 index 로 가른다.
+ * 마지막 홍보물이 중앙에 왔을 때, 오른쪽 옆자리(spacer 자리)에 대신 나타나는 안내
+ * 카드 — README "캐러셀 인디케이터 · 전체 보기 연동" 절. 다른 side 카드와 달리
+ * data-role 이 "side" 가 아니다: 눌러도 중앙으로 옮기지 않고 곧장 성과 화면
+ * 「배포한 글」로 보낸다 — 지름길일 뿐, 이 카드 자체를 볼 이유가 없어서다.
  */
-function carouselTrackMarkup(posts: DeployedPostMetric[], index: number): string {
+function carouselViewAllCardMarkup(): string {
+  return `
+          <button class="deck-top__card" type="button" data-role="view-all">
+            <span class="deck-top__view-all-icon" aria-hidden="true">→</span>
+            <span class="deck-top__view-all-label">홍보물 전체 보기</span>
+          </button>`;
+}
+
+/**
+ * 캐러셀은 이 개수까지만 싣는다 — "대시보드에서 다 보여주지 말고 최대 5개만,
+ * 그 이상은 전체 보기로만" 요청. 넘는 나머지는 여기서 아예 안 보여주고
+ * "홍보물 전체 보기" 카드(→ 성과 화면 「배포한 글」표)로만 닿게 한다.
+ */
+const CAROUSEL_MAX_ITEMS = 5;
+
+/**
+ * 3칸 트랙 — 왼쪽·중앙·오른쪽. 앞쪽 경계(맨 앞)에서는 같은 폭의 빈 자리(spacer)를
+ * 넣어 중앙 정렬을 지킨다 — 시안 그대로다. 뒤쪽 경계(캐러셀에 실은 마지막 홍보물이
+ * 중앙일 때)는 spacer 대신 "홍보물 전체 보기" 카드를 넣는다. posts 는 이미
+ * CAROUSEL_MAX_ITEMS 로 자른 뒤 넘어온다 — fullTotal 은 잘리기 전 진짜 개수로,
+ * 옆 카드의 "N/전체" 배지에만 쓴다(실제로 몇 개가 더 있는지 알려 준다).
+ */
+function carouselTrackMarkup(posts: DeployedPostMetric[], index: number, fullTotal: number): string {
   const total = posts.length;
   const cells = [index - 1, index, index + 1].map((slot) => {
+    if (slot === total) return carouselViewAllCardMarkup();
     if (slot < 0 || slot >= total) return '<div class="deck-top__spacer" aria-hidden="true"></div>';
-    return carouselCardMarkup(posts[slot], slot === index ? "center" : "side", slot, total);
+    return carouselCardMarkup(posts[slot], slot === index ? "center" : "side", slot, fullTotal);
   }).join("");
   return `<div class="deck-top__track" data-track>${cells}</div>`;
 }
 
-/** 알약 컨테이너 안 도트. 하나뿐이면 옮길 곳이 없어 아예 안 그린다. */
+/**
+ * 알약 컨테이너 안 도트. 하나뿐이면 옮길 곳이 없어 아예 안 그린다.
+ * ⚠️ 홍보물이 많아지면 도트도 같이 늘어 알약이 한없이 길어진다 — README
+ *    "캐러셀 인디케이터" 절대로 최대 5개만 보이는 창(window)으로 자른다. 지금
+ *    고른 것이 항상 창 한가운데 오도록 하되, 양 끝에서는 창이 더 못 밀리고
+ *    고정된다(clamp) — 그래서 창의 첫/끝 칸이 곧 "더 있다"는 뜻은 아니고,
+ *    그 칸에서 더 밀 자리가 실제로 남아 있을 때만(from > 0 · from+창 < 전체)
+ *    작은 "경계" 점으로 표시한다.
+ */
+const CAROUSEL_DOT_WINDOW = 5;
+
 function carouselDotsMarkup(total: number, index: number): string {
   if (total < 2) return "";
-  const dots = Array.from({ length: total }, (_, dotIndex) => `
-          <button class="deck-top__dot" type="button" data-dot-index="${dotIndex}" aria-current="${dotIndex === index}" aria-label="${dotIndex + 1}번째 홍보물로 이동"></button>`).join("");
+  const windowSize = Math.min(CAROUSEL_DOT_WINDOW, total);
+  let from = 0;
+  if (total > windowSize) {
+    from = Math.min(Math.max(index - Math.floor(windowSize / 2), 0), total - windowSize);
+  }
+  const dots = Array.from({ length: windowSize }, (_, k) => {
+    const dotIndex = from + k;
+    const active = dotIndex === index;
+    const edge = !active && ((k === 0 && from > 0) || (k === windowSize - 1 && from + windowSize < total));
+    const kind = active ? "active" : edge ? "edge" : "normal";
+    return `
+          <button class="deck-top__dot" type="button" data-dot-index="${dotIndex}" data-kind="${kind}" aria-current="${active}" aria-label="${dotIndex + 1}번째 홍보물로 이동"></button>`;
+  }).join("");
   return `
         <div class="deck-top__dots" role="tablist" aria-label="만든 홍보물 위치">${dots}
         </div>`;
@@ -601,8 +609,9 @@ function carouselMarkup(state: DeckState, sort: PostSortKey, index: number): str
           <button class="deck-top__notice-action" type="button" data-screen="studio">첫 홍보물 만들기</button>
         </div>`;
   } else {
-    const safeIndex = Math.min(Math.max(index, 0), posts.length - 1);
-    body = `${carouselTrackMarkup(posts, safeIndex)}${carouselDotsMarkup(posts.length, safeIndex)}`;
+    const visiblePosts = posts.slice(0, CAROUSEL_MAX_ITEMS);
+    const safeIndex = Math.min(Math.max(index, 0), visiblePosts.length - 1);
+    body = `${carouselTrackMarkup(visiblePosts, safeIndex, posts.length)}${carouselDotsMarkup(visiblePosts.length, safeIndex)}`;
   }
 
   // ⚠️ 정렬 탭은 시안대로 머리(제목 옆) 오른쪽에 둔다 — 본문 첫 줄이 아니다.
@@ -1191,7 +1200,9 @@ export function mountDeck(root: HTMLElement): void {
     //    click 이벤트가 이어서 오고, 그쪽(sideCard·card 분기)이 처리한다.
     if (!wasCaptured) return;
     if (state.kind !== "ready") return;
-    const total = state.data.posts.length;
+    // ⚠️ 캐러셀 자체에 실은 개수(최대 CAROUSEL_MAX_ITEMS)로 가둔다 — 전체 개수로
+    //    가두면 캐러셀엔 없는 인덱스로 넘어가 화면과 carouselIndex 가 어긋난다.
+    const total = Math.min(CAROUSEL_MAX_ITEMS, state.data.posts.length);
     const SWIPE_THRESHOLD = 50;
     if (delta > SWIPE_THRESHOLD) carouselIndex = Math.max(0, carouselIndex - 1);
     else if (delta < -SWIPE_THRESHOLD) carouselIndex = Math.min(total - 1, carouselIndex + 1);
@@ -1299,6 +1310,31 @@ export function mountDeck(root: HTMLElement): void {
         carouselIndex = next;
         renderCarousel();
       }
+      return;
+    }
+
+    // "홍보물 전체 보기" 카드 — 마지막 홍보물 옆자리에서만 나온다. 다른 side 카드처럼
+    // 중앙으로 옮기지 않고 곧장 성과 화면 「배포한 글」로 보낸다. ⚠️ 아래 sideCard·
+    // 「AI 카드」 분기보다 먼저 와야 한다 — 셋 다 같은 button.deck-top__card 다.
+    const viewAllCard = target.closest<HTMLButtonElement>('button.deck-top__card[data-role="view-all"]');
+    if (viewAllCard) {
+      window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "dashboard" } }));
+      // ⚠️ setTimeout 한 번으로는 못 미덥다 — leaderboard.ts 의 load() 는 화면을
+      //    옮기자마자 로딩 뼈대부터 그리고, 실제 표(#posts-section)는 fetch 가
+      //    끝나야 나온다(비동기, 걸리는 시간이 일정치 않다). 그래서 그 자리가 나올
+      //    때까지 짧게 다시 확인한다 — scrollIntoView 대신 getBoundingClientRect +
+      //    scrollTo 를 쓰는 이유도 같다(엘리먼트가 아직 없을 수 있어 미리 값을 못 잰다).
+      const deadline = Date.now() + 4000;
+      const scrollToPosts = (): void => {
+        const section = document.getElementById("posts-section");
+        if (section) {
+          const y = section.getBoundingClientRect().top + window.pageYOffset - 16;
+          window.scrollTo({ top: y, behavior: "smooth" });
+          return;
+        }
+        if (Date.now() < deadline) setTimeout(scrollToPosts, 60);
+      };
+      setTimeout(scrollToPosts, 90);
       return;
     }
 
