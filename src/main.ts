@@ -1129,7 +1129,32 @@ const watchSocialCount = (): void => {
    *    1건일 때도 생겨 재현이 안 된다(112절 (2)). 홈의 문제는 홈에서 고친다.
    * ⚠️ 같은 가드 탓에 **성과판도 낡은 값이 그대로 남는다.** 칩만의 일이 아니다.
    */
-  window.addEventListener("promhub:auth-changed", () => { if (!getCurrentUser()) clear(); });
+  /**
+   * 로그인했지만 **아직 값이 안 온** 사이.
+   *
+   * ⚠️⚠️ 실측에서 로그인 뒤 칩이 뜨기까지 **3.5초**가 걸렸다(SNS 성과를 함께 받는
+   *    묶음이라 느리다). 읽기만 하던 때는 늦게 떠도 됐지만, **누르는 길이 된 지금은
+   *    그 3.5초 동안 「없는 것」으로 보인다** — 실제로 그렇게 보고받았다.
+   * ⚠️ 그래서 자리를 먼저 잡고 값만 나중에 채운다. 「··」는 모른다는 뜻이지
+   *    틀린 값이 아니다 — 「조용히 틀린 값이 뜨는 것보다 낫다」(112절)를 어기지 않는다.
+   * ⚠️ 이때도 누를 수 있다. 가는 곳(마이페이지 탭)은 이 값과 상관없이 열린다.
+   */
+  const waiting = (): void => {
+    slot.innerHTML = '<span class="app-nav__sns-label">SNS</span><span class="app-nav__sns-count">··</span>';
+    slot.title = "SNS 연결 상태를 확인하는 중입니다";
+    slot.setAttribute("aria-label", slot.title);
+    slot.hidden = false;
+  };
+
+  window.addEventListener("promhub:auth-changed", () => {
+    if (!getCurrentUser()) { clear(); return; }
+    // 이미 값이 있으면 그대로 둔다 — 같은 사람의 값이 갱신될 때 칩이 깜빡이지 않게.
+    if (slot.hidden) waiting();
+  });
+  // 새로고침으로 들어온 경우도 같은 길이다 — initAuthState 가 세션을 복원하면서
+  // setCurrentUser 로 promhub:auth-changed 를 쏘므로 위 리스너가 받는다(auth-state.ts:65).
+  // ⚠️ restoredAuth 를 여기서 보지 않는다. watchSocialCount() 는 그 const 보다 **먼저**
+  //    불리므로(main.ts 의 호출 순서) 건드리면 TDZ 로 터진다.
 
   /**
    * 누르면 **마이페이지의 「SNS 연결」 탭**으로 간다.
