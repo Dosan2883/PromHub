@@ -1244,7 +1244,9 @@ export function mountHome(root: HTMLElement): void {
       <section class="home-generate home__band" aria-labelledby="home-generate-title">
         <div class="home-generate__intro">${sectionBadge("workflow")}
           <h2 class="home-generate__title" id="home-generate-title">홍보물 제작하기</h2>
-          <p class="home-generate__lead">축제나 관광지 이름만 입력하면 채널별 규격에 맞춘 문구·카드뉴스·숏폼 초안이 한 번에 완성됩니다. 검수 후 바로 배포하세요.</p>
+          <!-- ⚠️ 숏폼을 「완성됩니다」에서 뺐다(114절) — 자동으로 나오는 초안은 문구와 카드뉴스뿐이고
+               숏폼은 만들어 둔 MP4 를 올린다. 대신 뒷문장에서 올리는 것으로 말한다. -->
+          <p class="home-generate__lead">축제나 관광지 이름만 입력하면 채널별 규격에 맞춘 문구·카드뉴스 초안이 한 번에 완성됩니다. 숏폼 영상을 올려 함께 묶고, 검수 후 바로 배포하세요.</p>
         </div>
         <ol class="home-steps">${steps()}
         </ol>

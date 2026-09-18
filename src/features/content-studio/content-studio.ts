@@ -781,7 +781,9 @@ export function mountContentStudio(root: HTMLElement): void {
             <div class="studio-empty__note">
               <div class="studio-empty__note-text">
                 <p class="studio-empty__title">주제를 입력하면 여기에 결과물이 만들어집니다</p>
-                <p class="studio-empty__hint">문구는 즉시, 이미지는 약 30초, 숏폼은 최대 3분이 걸립니다</p>
+                <!-- ⚠️ 숏폼의 「최대 3분」을 뺐다(114절) — 자동 생성이 걷히고 업로드로 바뀌어
+                     우리가 걸리는 시간을 말할 수 없다. 올리는 사람의 파일이다. -->
+                <p class="studio-empty__hint">문구는 즉시, 이미지는 약 30초가 걸립니다 · 숏폼은 만들어 둔 MP4 를 올립니다</p>
               </div>
             </div>
           </div>

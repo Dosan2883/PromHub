@@ -12,7 +12,9 @@ export function mountSettings(root: HTMLElement): void {
 
       <div class="settings-card">
         <h2 class="settings-card__title">AI 모델 관리</h2>
-        <p class="settings-card__desc">배너 문구·카드뉴스 이미지·숏폼 영상은 각각 홍보물 만들기 화면의 항목별 "변경" 버튼에서 API 키를 붙여넣어 원하는 AI 모델로 바꿀 수 있습니다.</p>
+        <!-- ⚠️ 숏폼을 뺐다(114절). labels.ts 가 「숏폼은 AI 모델 선택 대상이 아니다」를 이미
+             검사로 세워 뒀는데(:232~235) 이 문장만 셋이라고 말하고 있었다. -->
+        <p class="settings-card__desc">배너 문구·카드뉴스 이미지는 각각 홍보물 만들기 화면의 항목별 "변경" 버튼에서 API 키를 붙여넣어 원하는 AI 모델로 바꿀 수 있습니다. 숏폼 영상은 직접 올리는 것이라 고를 모델이 없습니다.</p>
         <button class="settings-card__cta" type="button" data-screen="studio">홍보물 만들기로 이동</button>
       </div>
 
