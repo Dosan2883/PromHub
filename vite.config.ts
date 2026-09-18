@@ -15,7 +15,8 @@ const mobileManifest = JSON.stringify({
   id: "/",
   name: "PromHub 관광 홍보물 통합 스튜디오",
   short_name: "PromHub",
-  description: "한국관광공사 관광 데이터로 문구·카드뉴스·숏폼을 한 번에 만들고 채널로 내보내는 스튜디오",
+  // ⚠️ 숏폼을 뺐다(114절) — index.html 의 description·og·twitter 와 **네 벌**이라 함께 고친다.
+  description: "한국관광공사 관광 데이터로 문구와 카드뉴스를 한 번에 만들고 채널로 내보내는 스튜디오",
   lang: "ko-KR",
   start_url: "/",
   scope: "/",

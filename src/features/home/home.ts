@@ -4,6 +4,9 @@ import { brandMark, brandMarkSmall } from "../brand/brand-mark";
 // 랜딩과 같은 슬라이드 모듈·같은 지역 매핑을 쓴다. 두 벌이 되면 갈라진다(40절) — 73절.
 import { homeRegionFilter, regionSearchTerm } from "../gallery/region-data";
 import { startPhotoSlides } from "../landing/photo-slides";
+// ⚠️ 히어로 제목·본문도 랜딩에서 가져온다(114절). 박아 두면 **두 벌**이 되어 한쪽만 고치게 된다 —
+// `landing.ts` 머리말이 40절을 근거로 그렇게 적어 뒀는데 홈이 그 두 벌이었다. `auth.ts` 는 이미 이 길을 쓴다.
+import { INTRO_LEAD, INTRO_TITLE_LINES } from "../landing/landing";
 // 둘러보기는 **실제 저장된 홍보물**을 보여 준다. 피드와 같은 목록을 같은 함수로 받는다(40절) — 79절.
 import { fetchPosts } from "../post-feed/post-api";
 import type { Post } from "../post-feed/types";
@@ -26,7 +29,8 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     id: "brief", index: "01", name: "주제 입력", tone: "violet", visual: "form",
     description: "축제명이나 관광지 이름을 입력하고, 읽는 사람과 올릴 채널, 말투와 목표까지 함께 설정하면 그에 딱 맞는 초안이 만들어집니다",
   },
-  { id: "generate", index: "02", name: "생성", tone: "sky", visual: "generate", description: "문구·카드뉴스·숏폼이 동시에 만들어집니다" },
+  // ⚠️ 숏폼을 뺐다(114절) — 자동으로 만들어지는 것은 문구와 카드뉴스뿐이다. 숏폼은 올린다.
+  { id: "generate", index: "02", name: "생성", tone: "sky", visual: "generate", description: "문구와 카드뉴스가 동시에 만들어집니다" },
   { id: "review", index: "03", name: "검수", tone: "rose", visual: "review", description: "담당자가 수정하고 승인합니다" },
   { id: "publish", index: "04", name: "배포", tone: "violet", visual: "deploy", description: "여러 채널로 한 번에 내보냅니다" },
 ];
@@ -68,9 +72,13 @@ const FORMATS: HomeFormat[] = [
     tone: "mint",
     icon: "play",
     title: "완성도 높은<br>9:16 숏폼 영상",
-    // ⚠️ 「15초」가 아니다 — 5초/장 · 최소 3장 · 최대 5장이라 15~25초다(69절 19).
-    //    v2E 시안은 아직 「15초」로 남아 있다 — 시안이 틀린 자리다(75절).
-    description: "카드뉴스와 AI 대본을 이어 15~25초 분량의 9:16 숏폼 영상까지 자동으로 완성합니다.",
+    /*
+     * ⚠️⚠️ **길이를 말하지 않는다**(114절). `6df158c` 가 숏폼 자동 생성을 걷고 **업로드**로
+     *    바꿨으므로 **우리가 길이를 정하지 않는다** — 올리는 사람이 정한다.
+     * ⚠️ 예전 값의 이력은 남긴다 — 「15초」가 아니라 **15~25초**(5초/장 · 3~5장)라고 69절 19 가
+     *    정했고, v2E 시안은 아직 「15초」다(75절). **그 수가 셋 다 이제 쓰이지 않는다.**
+     */
+    description: "만들어 둔 9:16 세로 영상을 올리면 카드뉴스·문구와 한 묶음으로 채널에 나갑니다.",
   },
 ];
 
@@ -99,8 +107,10 @@ const FAQS: HomeFaq[] = [
   },
   {
     id: "video",
-    question: "숏폼 영상은 얼마나 걸리나요?",
-    answer: "카드뉴스 생성 후 대본과 자막, 음성을 이어 붙여 15~25초 분량 영상을 평균 2분 안에 완성합니다.",
+    // ⚠️ 「얼마나 걸리나」를 「어떻게 올리나」로 바꿨다(114절) — 이제 우리가 만들지 않는다.
+    //    76절이 「평균 2분 안에」의 근거를 못 찾아 미결로 두었는데, 그 문장 자체가 없어졌다.
+    question: "숏폼 영상은 어떻게 올리나요?",
+    answer: "완성된 9:16 MP4 파일을 올리면 카드뉴스·문구와 함께 저장돼 채널로 함께 나갑니다.",
   },
 ];
 
@@ -1208,8 +1218,16 @@ export function mountHome(root: HTMLElement): void {
         <div class="home-hero__vignette" aria-hidden="true"></div>
         <div class="home-hero__tint" aria-hidden="true"></div>
         <div class="home-hero__inner home__band">
-          <h1 class="home-hero__title" id="home-title">하나의 주제로<br>모든 채널을 채우다</h1>
-          <p class="home-hero__lead">한국관광공사 관광 데이터를 기반으로 축제와 관광지 홍보물을 자동으로 만듭니다. 문구부터 카드뉴스, 숏폼까지 한 번에.</p>
+          <!--
+            ⚠️⚠️ 랜딩에서 가져다 쓴다(114절). 예전에는 제목과 본문을 여기 박아 두어
+               랜딩·로그인과 두 벌이었다 — landing.ts 주석이 40절을 근거로 그것을
+               경고해 뒀는데도 홈이 그 두 벌이었다. 주석이 있어도 안 막혔다.
+            ⚠️ 제목은 br 을 넣어야 해서 escapeHtml 을 안 건다 — 배열을 우리가 들고 있고
+               사용자 입력이 아니다. 본문은 글자뿐이라 escape 한다(랜딩·로그인과 같다).
+            ⚠️ 이 주석 안에 백틱을 쓰지 말 것 — 템플릿 리터럴이 거기서 끊긴다(실제로 걸렸다).
+          -->
+          <h1 class="home-hero__title" id="home-title">${INTRO_TITLE_LINES.join("<br>")}</h1>
+          <p class="home-hero__lead">${escapeHtml(INTRO_LEAD)}</p>
           <div class="home-hero__actions">
             <button class="home-hero__cta home-hero__cta--primary" type="button" data-screen="studio">홍보물 만들기</button>
             <button class="home-hero__cta home-hero__cta--secondary" type="button" data-screen="deck">대시보드 열기</button>
