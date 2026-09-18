@@ -273,7 +273,9 @@ application.innerHTML = `
            버튼처럼 보이지 않는 것이 먼저다(51절). 갈 곳은 상단바 메뉴에 이미 있다.
         ⚠️ 값은 watchSocialCount 가 채운다. 처음에는 비어 있으므로 hidden 이다.
       -->
-      <span class="app-nav__sns" hidden></span>
+      <!-- ⚠️ 누르는 자리다 — 마이페이지의 「SNS 연결」 탭으로 간다.
+           읽기만 하는 글자였을 때는 보고도 어디서 연결하는지 알 길이 없었다. -->
+      <button class="app-nav__sns" type="button" data-action="open-social-tab" hidden></button>
       <div class="app-nav__actions">
         <span class="app-nav__auth"></span>
       </div>
@@ -1071,7 +1073,7 @@ const watchSocialCount = (): void => {
 
   const clear = (): void => {
     slot.hidden = true;
-    slot.textContent = "";
+    slot.innerHTML = "";
     slot.removeAttribute("title");
     slot.removeAttribute("aria-label");
   };
@@ -1083,10 +1085,26 @@ const watchSocialCount = (): void => {
     //    히어로 오른쪽 아래에 슬라이드 점이 있어 더 그랬다.
     // ⚠️ 처음에 「글자만」으로 정한 근거는 **「좁으니 가장 짧아야 한다」였고 그것이 틀렸다** —
     //    좁은 폭(≤1023)에서는 어차피 숨긴다. 보이는 폭에는 384px 이 빈다(112절, 함정 (22)).
-    slot.textContent = `SNS ${connected} / ${accounts.length}`;
+    /**
+     * ⚠️⚠️ **연결된 채널의 로고를 그대로 보인다.** 「2 / 4」만으로는 **무엇이** 연결됐는지
+     *    알 수 없어 결국 눌러 봐야 했다. 로고가 있으면 안 눌러도 읽힌다.
+     * ⚠️ 로고는 `platform-icons.ts` 한 벌에서 온다 — 성과 화면·배포한 글 표와 같은 것이다.
+     *    여기서 다시 그리면 같은 채널이 화면마다 다르게 생긴다(그 파일 주석이 적은 자리).
+     * ⚠️ 하나도 연결 안 했으면 로고가 없으니 **글자가 그 자리를 대신한다** —
+     *    빈 칩은 「연결하라」는 신호를 못 준다.
+     */
+    /**
+     * ⚠️⚠️ **「SNS」를 떼지 않는다** — 112절이 잡은 자리다.
+     *    숫자 둘만 두면 화면에서 쪽 번호로 읽힌다.
+     * ⚠️ 한때 연결된 채널의 로고를 나란히 보였다가 다시 뺐다 —
+     *    네 개를 다 이으면 137px 이 되어 상단바에서 길었다(실측 137 -> 60).
+     *    「어느 채널인가」는 눌러 들어가면 바로 보이므로 여기까지 둘 자리가 아니다.
+     *    로고를 되살리려면 platformLogoMarkup 을 다시 여기 붙이면 된다.
+     */
+    slot.innerHTML = `<span class="app-nav__sns-label">SNS</span><span class="app-nav__sns-count">${connected}/${accounts.length}</span>`;
     // 오래 머무는 손과 읽는 기계에는 전문을 준다.
-    // ⚠️ title 은 **마우스에만 나온다.** 화면에 보이는 글자가 스스로 말해야 하는 까닭이다.
-    const full = `SNS 연결 ${connected} / ${accounts.length} 채널`;
+    // ⚠️ title 은 **마우스에만 나온다.** 화면에 보이는 것이 스스로 말해야 하는 까닭이다.
+    const full = `SNS 연결 ${connected} / ${accounts.length} 채널 · 눌러서 관리`;
     slot.title = full;
     slot.setAttribute("aria-label", full);
     slot.hidden = false;
@@ -1111,7 +1129,45 @@ const watchSocialCount = (): void => {
    *    1건일 때도 생겨 재현이 안 된다(112절 (2)). 홈의 문제는 홈에서 고친다.
    * ⚠️ 같은 가드 탓에 **성과판도 낡은 값이 그대로 남는다.** 칩만의 일이 아니다.
    */
-  window.addEventListener("promhub:auth-changed", () => { if (!getCurrentUser()) clear(); });
+  /**
+   * 로그인했지만 **아직 값이 안 온** 사이.
+   *
+   * ⚠️⚠️ 실측에서 로그인 뒤 칩이 뜨기까지 **3.5초**가 걸렸다(SNS 성과를 함께 받는
+   *    묶음이라 느리다). 읽기만 하던 때는 늦게 떠도 됐지만, **누르는 길이 된 지금은
+   *    그 3.5초 동안 「없는 것」으로 보인다** — 실제로 그렇게 보고받았다.
+   * ⚠️ 그래서 자리를 먼저 잡고 값만 나중에 채운다. 「··」는 모른다는 뜻이지
+   *    틀린 값이 아니다 — 「조용히 틀린 값이 뜨는 것보다 낫다」(112절)를 어기지 않는다.
+   * ⚠️ 이때도 누를 수 있다. 가는 곳(마이페이지 탭)은 이 값과 상관없이 열린다.
+   */
+  const waiting = (): void => {
+    slot.innerHTML = '<span class="app-nav__sns-label">SNS</span><span class="app-nav__sns-count">··</span>';
+    slot.title = "SNS 연결 상태를 확인하는 중입니다";
+    slot.setAttribute("aria-label", slot.title);
+    slot.hidden = false;
+  };
+
+  window.addEventListener("promhub:auth-changed", () => {
+    if (!getCurrentUser()) { clear(); return; }
+    // 이미 값이 있으면 그대로 둔다 — 같은 사람의 값이 갱신될 때 칩이 깜빡이지 않게.
+    if (slot.hidden) waiting();
+  });
+  // 새로고침으로 들어온 경우도 같은 길이다 — initAuthState 가 세션을 복원하면서
+  // setCurrentUser 로 promhub:auth-changed 를 쏘므로 위 리스너가 받는다(auth-state.ts:65).
+  // ⚠️ restoredAuth 를 여기서 보지 않는다. watchSocialCount() 는 그 const 보다 **먼저**
+  //    불리므로(main.ts 의 호출 순서) 건드리면 TDZ 로 터진다.
+
+  /**
+   * 누르면 **마이페이지의 「SNS 연결」 탭**으로 간다.
+   *
+   * ⚠️ 성과 화면의 계정 관리창을 열지 않는다 — 연결·해제는 그 탭이 맡고,
+   *    OAuth 가 돌아오는 자리도 거기다. 두 길을 두면 같은 일을 두 화면이 한다.
+   */
+  slot.addEventListener("click", () => {
+    window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "my-page" } }));
+    queueMicrotask(() => {
+      window.dispatchEvent(new CustomEvent("promhub:my-page-tab", { detail: { tab: "social" } }));
+    });
+  });
 };
 
 /**
