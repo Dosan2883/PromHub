@@ -741,9 +741,15 @@ export function mountContentStudio(root: HTMLElement): void {
             </select>
             <input class="field__custom" data-custom="goal" placeholder="예: 내년 축제 사전 홍보" hidden />
           </label>
+          <!--
+            ⚠️⚠️ 기본값을 비운다. 예전에는 「PromHub AI」가 박혀 있어, 그대로 두면
+               만든 사람이 누구든 홍보물에 그 이름이 찍혔다 — 지자체 계정이 내보내는 글의
+               작성자가 도구 이름인 것은 맞지 않는다.
+            ⚠️ required 를 뗀다. 비워 둘 수 있어야 「없음」이 된다.
+          -->
           <label class="field">
-            <span>작성자</span>
-            <input name="author" required value="PromHub AI" />
+            <span>작성자 <small>(선택 · 비워 두면 표시하지 않습니다)</small></span>
+            <input name="author" />
           </label>
           <p class="brief-form__divider" aria-hidden="true"></p>
           <div class="brief-form__actions">
@@ -3495,7 +3501,8 @@ export function mountContentStudio(root: HTMLElement): void {
     topicInput.value = stored.brief.topic;
     knownFactsInput.value = stored.brief.knownFacts ?? "";
     factSourceInput.value = stored.factSource;
-    authorInput.value = stored.author || "PromHub AI";
+    // 임시저장에 적혀 있던 값만 되살린다 — 없으면 빈칸이 기본이다.
+    authorInput.value = stored.author ?? "";
     restoreBriefChoice("audience", stored.brief.audience);
     restoreBriefChoice("tone", stored.brief.tone);
     restoreBriefChoice("goal", stored.brief.goal);

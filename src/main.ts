@@ -521,7 +521,6 @@ function renderNavActions(): void {
     return;
   }
 
-  const roleName = "제작 계정";
   const region = user.province && user.district
     ? `<span class="account-menu__province">${escapeHtml(user.province)}</span>`
       + `<span class="account-menu__district">${escapeHtml(user.district)}</span>`
@@ -535,16 +534,18 @@ function renderNavActions(): void {
       </button>
       <div class="account-menu__panel" role="menu" hidden>
         <p class="account-menu__head">
+          <!-- ⚠️ 「제작 계정」 배지를 걷었다 — 계정 종류가 하나뿐이라 알려 줄 것이 없었다.
+               필요하면 마이페이지 「내 정보」에 같은 값이 있다(my-page.ts 의 「계정 종류」). -->
           <span class="account-menu__head-name">${escapeHtml(user.name)}</span>
-          <span class="app-nav__role-badge app-nav__role-badge--${user.role}">${escapeHtml(roleName)}</span>
         </p>
         <button class="account-menu__item" type="button" role="menuitem" data-screen="my-page">마이페이지</button>
         <button class="account-menu__item" type="button" role="menuitem" data-account-action="logout">로그아웃</button>
       </div>
     </div>`;
 
+  // ⚠️ 「제작」 배지를 걷었다 — 계정 종류가 하나뿐이라 알려 줄 것이 없다.
+  //    계정 메뉴 쪽 배지도 같은 이유로 함께 뺐다.
   appMenuAuth!.innerHTML = `<span class="app-nav__user">${escapeHtml(user.name)}</span>`
-    + `<span class="app-nav__role-badge app-nav__role-badge--${user.role}">제작</span>`
     + `<button class="app-menu__link" type="button" data-screen="my-page">마이페이지</button>`
     + `<button class="app-nav__logout" type="button" data-account-action="logout">로그아웃</button>`;
 }
@@ -1149,14 +1150,21 @@ mountDeck(deckRoot);
  * ⚠️ 실패하면 **조용히 숨긴다.** 상단바는 오류를 띄우는 자리가 아니다.
  */
 const watchSocialCount = (): void => {
-  const slot = document.querySelector<HTMLElement>(".app-nav__sns");
-  if (!slot) return;
+  /**
+   * 자리가 **둘**이다 — 넓은 폭의 상단바 칩과, 좁은 폭에서 메뉴가 들어가는 서랍 항목.
+   * CSS 가 폭으로 갈라 한 번에 하나만 보인다. 값은 여기서 둘 다 채운다.
+   */
+  const slots = [...document.querySelectorAll<HTMLElement>(".app-nav__sns")];
+  if (slots.length === 0) return;
+  const slot = slots[0]!;
 
   const clear = (): void => {
-    slot.hidden = true;
-    slot.innerHTML = "";
-    slot.removeAttribute("title");
-    slot.removeAttribute("aria-label");
+    for (const el of slots) {
+      el.hidden = true;
+      el.innerHTML = "";
+      el.removeAttribute("title");
+      el.removeAttribute("aria-label");
+    }
   };
 
   const draw = (accounts: SocialAccount[]): void => {
@@ -1182,13 +1190,16 @@ const watchSocialCount = (): void => {
      *    「어느 채널인가」는 눌러 들어가면 바로 보이므로 여기까지 둘 자리가 아니다.
      *    로고를 되살리려면 platformLogoMarkup 을 다시 여기 붙이면 된다.
      */
-    slot.innerHTML = `<span class="app-nav__sns-label">SNS</span><span class="app-nav__sns-count">${connected}/${accounts.length}</span>`;
+    const html = `<span class="app-nav__sns-label">SNS</span><span class="app-nav__sns-count">${connected}/${accounts.length}</span>`;
     // 오래 머무는 손과 읽는 기계에는 전문을 준다.
     // ⚠️ title 은 **마우스에만 나온다.** 화면에 보이는 것이 스스로 말해야 하는 까닭이다.
     const full = `SNS 연결 ${connected} / ${accounts.length} 채널 · 눌러서 관리`;
-    slot.title = full;
-    slot.setAttribute("aria-label", full);
-    slot.hidden = false;
+    for (const el of slots) {
+      el.innerHTML = html;
+      el.title = full;
+      el.setAttribute("aria-label", full);
+      el.hidden = false;
+    }
   };
 
   window.addEventListener("promhub:social-accounts-loaded", (event) => {
@@ -1221,10 +1232,12 @@ const watchSocialCount = (): void => {
    * ⚠️ 이때도 누를 수 있다. 가는 곳(마이페이지 탭)은 이 값과 상관없이 열린다.
    */
   const waiting = (): void => {
-    slot.innerHTML = '<span class="app-nav__sns-label">SNS</span><span class="app-nav__sns-count">··</span>';
-    slot.title = "SNS 연결 상태를 확인하는 중입니다";
-    slot.setAttribute("aria-label", slot.title);
-    slot.hidden = false;
+    for (const el of slots) {
+      el.innerHTML = '<span class="app-nav__sns-label">SNS</span><span class="app-nav__sns-count">··</span>';
+      el.title = "SNS 연결 상태를 확인하는 중입니다";
+      el.setAttribute("aria-label", el.title);
+      el.hidden = false;
+    }
   };
 
   window.addEventListener("promhub:auth-changed", () => {
@@ -1243,12 +1256,13 @@ const watchSocialCount = (): void => {
    * ⚠️ 성과 화면의 계정 관리창을 열지 않는다 — 연결·해제는 그 탭이 맡고,
    *    OAuth 가 돌아오는 자리도 거기다. 두 길을 두면 같은 일을 두 화면이 한다.
    */
-  slot.addEventListener("click", () => {
+  const goToSocialTab = (): void => {
     window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "my-page" } }));
     queueMicrotask(() => {
       window.dispatchEvent(new CustomEvent("promhub:my-page-tab", { detail: { tab: "social" } }));
     });
-  });
+  };
+  for (const el of slots) el.addEventListener("click", goToSocialTab);
 };
 
 /**
