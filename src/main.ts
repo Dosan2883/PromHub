@@ -404,6 +404,12 @@ const screens: Record<Screen, HTMLElement> = {
 const navLinks = Array.from(document.querySelectorAll<HTMLElement>(".app-nav__link"));
 const tabBarItems = Array.from(document.querySelectorAll<HTMLElement>(".app-tabbar__item"));
 let pendingAuthenticatedScreen: "dashboard" | undefined;
+/**
+ * popstate(뒤로·앞으로 가기)로 화면을 옮기는 동안 켠다. showScreen() 이 이 값을 보고
+ * pushState 대신 주소를 그대로 두거나(이미 브라우저가 옮겨 둔 자리라 같음) replaceState 로
+ * 고친다 — 안 그러면 뒤로 가기 한 번이 새 기록을 또 쌓아 두 번째 뒤로 가기부터 어긋난다.
+ */
+let isSyncingFromPopState = false;
 
 /**
  * 잠금 표시를 붙일 곳. 웹 상단 메뉴와 앱 드로어 둘 다다. 같은 기능이
@@ -421,6 +427,16 @@ const lockableLinks = Array.from(
  */
 function isNativeShell(): boolean {
   return document.documentElement.classList.contains("native-shell");
+}
+
+/**
+ * 부팅 때 임시로 고른 화면(랜딩 등)이 진짜 화면으로 바뀌는 깜빡임을 가리던
+ * 덮개를 없앤다(index.html · styles.css #boot-veil). 애매하지 않은 화면은
+ * 곧장, 애매한 화면(아래 부팅부의 pendingUrlScreen·랜딩↔홈)은 그 답이
+ * 정해진 뒤에 부른다. 이미 없앤 뒤에 또 불러도 안전하다(요소가 없으면 아무 일도 안 한다).
+ */
+function hideBootVeil(): void {
+  document.getElementById("boot-veil")?.setAttribute("hidden", "");
 }
 
 /**
@@ -445,6 +461,42 @@ function isScreen(value: unknown): value is Screen {
     value === "gallery" || value === "dashboard" || value === "shortform" ||
     value === "photos" || value === "settings" || value === "my-page" || value === "login"
   );
+}
+
+/**
+ * URL 기반 라우팅 동기화 — 화면 ↔ 주소 매핑.
+ *
+ * ⚠️ landing 과 home 은 같은 자리("/")를 쓴다. 어느 쪽인지는 로그인 여부가 정하고
+ *    그 판정은 이미 landingScreenFor() 하나에 있다 — 여기서 다시 가르지 않는다.
+ * ⚠️ 이 표는 화면 목록(main.ts)에서만 쓴다. feature 는 여전히 promhub:navigate 로만
+ *    화면을 옮기고 주소를 직접 만들지 않는다 — 계약이 늘지 않는다.
+ */
+const SCREEN_PATHS: Record<Screen, string> = {
+  landing: "/",
+  home: "/",
+  deck: "/deck",
+  studio: "/studio",
+  feed: "/feed",
+  gallery: "/gallery",
+  dashboard: "/dashboard",
+  shortform: "/shortform",
+  photos: "/photos",
+  settings: "/settings",
+  "my-page": "/my-page",
+  login: "/login",
+};
+
+function pathForScreen(screen: Screen): string {
+  return SCREEN_PATHS[screen];
+}
+
+/** "/" 는 landingScreenFor() 가 가른다. 그 밖의 알 수 없는 주소는 undefined — 호출부가 랜딩으로 되돌린다. */
+function screenForPath(pathname: string): Screen | undefined {
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (normalized === "/") return landingScreenFor();
+  const match = (Object.entries(SCREEN_PATHS) as Array<[Screen, string]>)
+    .find(([screen, path]) => path === normalized && screen !== "landing" && screen !== "home");
+  return match?.[0];
 }
 
 /**
@@ -726,6 +778,22 @@ const showScreen = (screen: Screen, moveFocus = true): void => {
   document.documentElement.dataset.screen = screen;
   document.title = SCREEN_TITLES[screen];
   /**
+   * URL 기반 라우팅 동기화 — 화면이 바뀔 때마다 주소도 따라간다. 새로고침·주소
+   * 직접 입력·링크 공유가 이 한 곳에서 전부 갈린다(showScreen() 이 실제로 화면을
+   * 바꾸는 유일한 자리이므로, 권한 가드가 다른 화면으로 돌려보낸 경우도 그 결과
+   * 화면의 주소로 자동으로 맞는다 — 가드 분기마다 따로 챙길 필요가 없다).
+   *
+   * ⚠️ moveFocus === false 는 "사람이 지금 막 고른 화면이 아니다"라는 신호로도
+   *    쓴다 — 첫 진입(세션 복원 전 임시 화면)과 복원 뒤 재조정이 그 둘뿐이다
+   *    (main.ts 부팅부 참조). 그런 조용한 보정과 popstate 는 pushState 로 새
+   *    기록을 쌓지 않고 replaceState 로 주소만 맞춘다.
+   */
+  const nextPath = pathForScreen(screen);
+  if (window.location.pathname !== nextPath) {
+    if (isSyncingFromPopState || !moveFocus) window.history.replaceState({}, "", nextPath);
+    else window.history.pushState({}, "", nextPath);
+  }
+  /**
    * ⚠️⚠️ `behavior` 는 **`"instant"`** 여야 한다. `"auto"` 는 「즉시」가 아니라
    *    **「CSS 를 따른다」**는 뜻이고, 이 저장소는 `html { scroll-behavior: smooth }`
    *    다(`styles.css:325`). 그래서 `"auto"` 로 두면 화면이 바뀐 뒤에도 스크롤이
@@ -782,6 +850,19 @@ window.addEventListener("promhub:navigate", (event) => {
     return;
   }
   showScreen(screen);
+});
+
+/**
+ * 뒤로·앞으로 가기. 새 계약을 만들지 않고 기존 promhub:navigate 를 그대로 다시 쏜다 —
+ * 그래야 위 권한 가드(로그인 여부·제작 계정 여부)를 다시 통과한다. 예를 들어 로그인한
+ * 채로 /dashboard 를 보다가 로그아웃한 뒤 뒤로 가기를 누르면, 주소만 보고 곧장
+ * showScreen("dashboard") 를 부르는 대신 이 가드를 거쳐 올바르게 막힌다.
+ */
+window.addEventListener("popstate", () => {
+  const screen = screenForPath(window.location.pathname) ?? landingScreenFor();
+  isSyncingFromPopState = true;
+  window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen } }));
+  isSyncingFromPopState = false;
 });
 
 window.addEventListener("promhub:notice", (event) => {
@@ -1209,7 +1290,35 @@ const restoredAuth = initAuthState();
 
 // mountMobileApp()이 네이티브 앱일 때 <html>에 동기적으로 native-shell을 붙여둔다.
 // 앱에서는 "만든 걸 확인"하는 용도가 우선이라 피드로 시작하고, 웹은 지금처럼 홈으로 시작한다.
-showScreen(isNativeShell() ? "feed" : landingScreenFor(), false);
+/**
+ * URL 기반 라우팅 동기화 — 새로고침·주소 직접 입력이 같은 화면으로 돌아온다.
+ * ⚠️ 이 시점은 세션 복원 전이라 deck·studio·dashboard 처럼 자격이 필요한 화면인지
+ *    아직 모른다. 그 셋은 일단 landingScreenFor() 로 띄워 두고 요청만 pendingUrlScreen 에
+ *    적어 둔다 — 복원이 끝난 뒤 promhub:navigate 로 다시 물어야 위 권한 가드를 탄다.
+ *    자격이 필요 없는 화면(feed·gallery·my-page 등)은 곧장 보여준다.
+ */
+const initialScreenFromUrl = isNativeShell() ? undefined : screenForPath(window.location.pathname);
+let pendingUrlScreen: Screen | undefined;
+let bootScreen: Screen;
+if (isNativeShell()) {
+  bootScreen = "feed";
+} else if (!initialScreenFromUrl) {
+  bootScreen = landingScreenFor();
+} else if (initialScreenFromUrl === "deck" || initialScreenFromUrl === "studio" || initialScreenFromUrl === "dashboard") {
+  pendingUrlScreen = initialScreenFromUrl;
+  bootScreen = landingScreenFor();
+} else {
+  bootScreen = initialScreenFromUrl;
+}
+showScreen(bootScreen, false);
+/**
+ * ⚠️ bootScreen 이 "애매한" 경우(landingScreenFor() 로 짐작만 한 경우)에만 덮개를
+ *    남겨 둔다 — 세션 복원이 끝나야 진짜 답(홈이 될지·요청한 화면이 될지)을 알기
+ *    때문이다. 그 답은 아래 restoredAuth.then() 이 정하는 순간 덮개를 없앤다.
+ *    이미 확실한 화면(gallery·feed·login 등 인증과 무관한 화면)은 다시 바뀔 일이
+ *    없으므로 곧장 없앤다 — 그런 화면까지 기다리게 하면 새로고침마다 헛되이 늦어진다.
+ */
+if (isNativeShell() || (initialScreenFromUrl !== undefined && pendingUrlScreen === undefined)) hideBootVeil();
 
 /**
  * 외부 SNS OAuth 콜백은 서버를 거쳐 이 주소로 돌아온다. 세션 복원이 끝난 뒤에만
@@ -1226,6 +1335,9 @@ void restoredAuth.then(() => {
   const parameters = new URLSearchParams(window.location.search);
   const socialResult = parameters.get("social");
   if (socialResult !== "connected" && socialResult !== "error") return;
+  // ⚠️ OAuth 복귀가 우선이다 — "어디서 시작했든 결과를 확인할 곳은 그 탭 하나다"라는
+  //    위 규칙과 같은 이유로, 주소가 마침 deck·studio·dashboard 였어도 그쪽으로 안 보낸다.
+  pendingUrlScreen = undefined;
   window.history.replaceState({}, "", `${window.location.pathname}${window.location.hash}`);
   if (getCurrentUser()?.role === "creator") {
     window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: "my-page" } }));
@@ -1251,8 +1363,23 @@ void restoredAuth.then(() => {
 // 위 OAuth 분기가 이미 성과로 보냈으면 그 판단이 우선이다.
 void restoredAuth.then(() => {
   if (isNativeShell()) return;
+  // 주소가 deck·studio·dashboard 를 가리켜 부팅 때 보류해 둔 요청이 있으면 이제(로그인
+  // 여부를 아는 시점) promhub:navigate 로 다시 물어 권한 가드를 태운다 — 자격이 있으면
+  // 그 화면으로, 없으면 가드가 정한 로그인·홈으로 간다. 아래 랜딩↔홈 재조정은 건너뛴다 —
+  // 이 dispatch 가 이미 알맞은 화면(과 주소)으로 옮겨 둔다.
+  if (pendingUrlScreen) {
+    const requested = pendingUrlScreen;
+    pendingUrlScreen = undefined;
+    window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: requested } }));
+    hideBootVeil();
+    return;
+  }
   const landing = landingScreenFor();
   const current = document.documentElement.dataset.screen;
-  if ((current !== "home" && current !== "landing") || current === landing) return;
+  if ((current !== "home" && current !== "landing") || current === landing) {
+    hideBootVeil();
+    return;
+  }
   showScreen(landing, false);
+  hideBootVeil();
 });

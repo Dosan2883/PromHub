@@ -1,12 +1,10 @@
 import type { Region, UserRole } from "./types";
-import { fetchRegions, login, logoutOnPageExit, signup } from "./auth-api";
+import { fetchRegions, login, signup } from "./auth-api";
 import { brandMark } from "../brand/brand-mark";
 import { INTRO_LEAD, INTRO_TITLE_LINES, SUMMARY } from "../landing/landing";
 import { startPhotoSlides } from "../landing/photo-slides";
 import {
   getCurrentUser,
-  isLoginPersistenceEnabled,
-  isSocialOAuthReturnPending,
   markSocialOAuthReturnPending,
   setCurrentUser,
   setLoginPersistence,
@@ -299,18 +297,23 @@ export function mountAuth(root: HTMLElement): void {
 
   window.addEventListener("promhub:social-oauth-starting", () => markSocialOAuthReturnPending());
 
-  window.addEventListener("pagehide", (event) => {
-    // pagehide는 탭을 닫을 때만 뜨는 게 아니다. 페이지가 bfcache로 들어갈 때도 뜨고,
-    // 그때는 persisted가 true다. iOS Safari는 앱을 백그라운드로 보내거나 탭만 옮겨도
-    // 이 경로를 타므로, 걸러 내지 않으면 잠깐 다른 앱을 봤다는 이유로 로그아웃된다.
-    // 되살아날 페이지에서는 건너뛰고, 실제로 떠나는 경우에만 세션을 지운다.
-    if (event.persisted) return;
-    if (!getCurrentUser()) return;
-    if (isLoginPersistenceEnabled()) return;
-    if (isSocialOAuthReturnPending()) return;
-    setCurrentUser(null);
-    logoutOnPageExit();
-  });
+  /**
+   * ⚠️ 예전엔 여기 pagehide 리스너가 있었다 — "로그인 상태 유지"를 안 켰으면
+   *    페이지를 뜰 때마다(진짜로 닫을 때도, **그냥 새로고침할 때도**) 서버 세션을
+   *    지웠다. pagehide 는 "탭을 닫는다"와 "같은 탭을 새로고침한다"를 구분하지
+   *    못해서(둘 다 event.persisted 가 false다), 새로고침만 해도 로그인이
+   *    풀리는 결함이 됐다 — 화면별 주소가 없던 시절에는 새로고침이 늘 홈으로
+   *    돌아가 안 보였을 뿐이다.
+   * ⚠️ 지금은 auth-state.ts 의 세션 저장소(sessionStorage) 표시 하나로 같은
+   *    목적을 이룬다 — 그 표시는 **탭이 실제로 닫히면** 브라우저가 알아서
+   *    지운다(새 탭·새 창은 못 물려받는다). 그래서 여기서 서버에 알릴 필요가
+   *    없다: 새로고침·같은 탭 안 이동은 표시가 남아 로그인이 그대로 이어지고,
+   *    탭을 닫고 새로 열면 표시가 없어 로그인 안 된 것으로 보인다 — "로그인
+   *    상태 유지를 안 켜면 나갈 때 로그아웃된다"는 약속은 사용자가 보는
+   *    화면 기준으로는 그대로 지켜진다. 서버 세션 쿠키 자체는 7일 그대로다
+   *    (session.ts) — "로그인 상태 유지" 체크박스도 원래 쿠키 수명을
+   *    늘리지 않았다.
+   */
 
   const showTab = (tab: "login" | "signup"): void => {
     for (const button of root.querySelectorAll<HTMLElement>(".auth__tab")) {
