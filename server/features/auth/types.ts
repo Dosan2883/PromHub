@@ -14,15 +14,24 @@ export type StoredUser = {
   province?: string;
   district?: string;
   createdAt: string;
+  /** 서버가 보관한 AI 제공자 키 사용 권한. 회원가입 계정에는 부여하지 않는다. */
+  serverAiAccess?: boolean;
+  /** 비밀번호 변경·로그아웃 때 올린다. 이전 버전으로 발급된 세션은 즉시 무효가 된다. */
+  sessionVersion?: number;
   /**
    * 관심에 담은 홍보물 id. 계정에 딸린 값이라 사용자 파일에 함께 둔다.
    * 공개 정보에도 실려 나가는데, 본인 것만 돌려주므로 남의 관심 목록은 보이지 않는다.
    */
 };
 
-export type PublicUser = Omit<StoredUser, "passwordHash">;
+export type PublicUser = Omit<StoredUser, "passwordHash" | "sessionVersion" | "serverAiAccess">;
 
 export function toPublicUser(user: StoredUser): PublicUser {
-  const { passwordHash, ...publicUser } = user;
+  const {
+    passwordHash,
+    sessionVersion: _sessionVersion,
+    serverAiAccess: _serverAiAccess,
+    ...publicUser
+  } = user;
   return publicUser;
 }

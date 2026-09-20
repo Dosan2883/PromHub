@@ -184,7 +184,7 @@ function render(root: HTMLElement, regions: Region[]): void {
             <input type="checkbox" name="keepSignedIn" />
             <span>
               <strong>로그인 상태 유지</strong>
-              <small>체크하지 않으면 페이지를 나갈 때 로그아웃됩니다.</small>
+              <small>체크하지 않으면 브라우저를 닫을 때 로그인 정보가 사라집니다.</small>
             </span>
           </label>
           <p class="auth__error" role="alert" hidden></p>
@@ -304,15 +304,9 @@ export function mountAuth(root: HTMLElement): void {
    *    못해서(둘 다 event.persisted 가 false다), 새로고침만 해도 로그인이
    *    풀리는 결함이 됐다 — 화면별 주소가 없던 시절에는 새로고침이 늘 홈으로
    *    돌아가 안 보였을 뿐이다.
-   * ⚠️ 지금은 auth-state.ts 의 세션 저장소(sessionStorage) 표시 하나로 같은
-   *    목적을 이룬다 — 그 표시는 **탭이 실제로 닫히면** 브라우저가 알아서
-   *    지운다(새 탭·새 창은 못 물려받는다). 그래서 여기서 서버에 알릴 필요가
-   *    없다: 새로고침·같은 탭 안 이동은 표시가 남아 로그인이 그대로 이어지고,
-   *    탭을 닫고 새로 열면 표시가 없어 로그인 안 된 것으로 보인다 — "로그인
-   *    상태 유지를 안 켜면 나갈 때 로그아웃된다"는 약속은 사용자가 보는
-   *    화면 기준으로는 그대로 지켜진다. 서버 세션 쿠키 자체는 7일 그대로다
-   *    (session.ts) — "로그인 상태 유지" 체크박스도 원래 쿠키 수명을
-   *    늘리지 않았다.
+   * ⚠️ 지금은 auth-state.ts 의 sessionStorage 표시로 같은 탭의 새로고침을
+   *    알아본다. 서버는 로그인 상태 유지 선택을 함께 받아, 선택하지 않은 세션에는
+   *    Max-Age 없는 세션 쿠키를 발급한다. 브라우저 종료 뒤 서버 인증도 남지 않는다.
    */
 
   const showTab = (tab: "login" | "signup"): void => {
@@ -603,7 +597,7 @@ export function mountAuth(root: HTMLElement): void {
 
     if (form.dataset.form === "login") {
       const keepSignedIn = formData.get("keepSignedIn") === "on";
-      login(username, password)
+      login(username, password, keepSignedIn)
         .then((user) => {
           setLoginPersistence(keepSignedIn);
           setCurrentUser(user);

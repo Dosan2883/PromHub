@@ -166,6 +166,16 @@ export async function deleteSocialConnection(dataDirectory: string, userId: stri
   });
 }
 
+/** 회원 탈퇴 때 계정에 딸린 연결·대기 요청·성과 자료를 한 번에 지운다. */
+export async function deleteSocialDataForUser(dataDirectory: string, userId: string): Promise<void> {
+  await mutateState(dataDirectory, (state) => {
+    state.connections = state.connections.filter((item) => item.userId !== userId);
+    state.pending = state.pending.filter((item) => item.userId !== userId);
+    state.snapshots = state.snapshots.filter((item) => item.userId !== userId);
+    state.postSnapshots = state.postSnapshots.filter((item) => item.userId !== userId);
+  });
+}
+
 export async function savePendingAuthorization(dataDirectory: string, pending: PendingSocialAuthorization): Promise<void> {
   await mutateState(dataDirectory, (state) => {
     const now = Date.now();

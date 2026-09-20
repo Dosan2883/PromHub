@@ -26,6 +26,9 @@ import {
 import { loadServerRuntimeConfig } from "../deployment/runtime-config.js";
 import { readCardNewsFont } from "./card-news-font-store.js";
 import { isMp4Video, MAXIMUM_SHORT_FORM_UPLOAD_BYTES } from "./short-form-upload.js";
+import { requiresContentStudioAuthentication } from "./content-studio-access.js";
+import { consumeContentStudioRequest } from "./content-studio-rate-limit.js";
+import { canUseServerAi, serverApiKeyFor } from "./server-ai-access.js";
 
 const runtimeConfig = loadServerRuntimeConfig();
 const allowedOrigin = runtimeConfig.allowedOrigin;
@@ -51,8 +54,8 @@ async function storedApiKey(
 type RouteDependencies = {
   readBody(request: IncomingMessage): Promise<unknown>;
   readBytes(request: IncomingMessage, maximumBytes: number): Promise<Buffer>;
-  sendJson(response: ServerResponse, statusCode: number, body: unknown): void;
-  getAuthenticatedUser(): Promise<{ id: string; role: "creator" } | undefined>;
+  sendJson(response: ServerResponse, statusCode: number, body: unknown, extraHeaders?: Record<string, string>): void;
+  getAuthenticatedUser(): Promise<{ id: string; role: "creator"; serverAiAccess?: boolean } | undefined>;
 };
 
 function isNonEmptyString(value: unknown): value is string {
@@ -118,6 +121,8 @@ function readJpegDataUrl(value: unknown): Buffer | undefined {
 
 /** 프록시로 대신 받아올 수 있는 이미지 호스트. 임의 주소를 서버가 대신 요청하지 않도록 화이트리스트로 제한한다. */
 const allowedSourceImageHosts = new Set(["tong.visitkorea.or.kr", "media.pollinations.ai"]);
+const allowedSourceImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+const maximumSourceImageBytes = 16 * 1024 * 1024;
 
 function isAllowedSourceImage(value: string | null): value is string {
   if (!value) return false;
@@ -127,6 +132,26 @@ function isAllowedSourceImage(value: string | null): value is string {
   } catch {
     return false;
   }
+}
+
+async function readUpstreamBytes(response: Response, maximumBytes: number): Promise<Buffer | undefined> {
+  const declaredLength = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > maximumBytes) return undefined;
+  if (!response.body) return Buffer.alloc(0);
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maximumBytes) {
+      await reader.cancel();
+      return undefined;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)), size);
 }
 
 function isCopyProvider(value: unknown): value is CopyProvider {
@@ -348,6 +373,24 @@ export async function handleContentStudioRoute(
       return true;
     }
 
+    const requiresAuthentication = requiresContentStudioAuthentication(requestUrl.pathname);
+    const authenticatedUser = requiresAuthentication
+      ? await dependencies.getAuthenticatedUser()
+      : undefined;
+    if (requiresAuthentication) {
+      if (!authenticatedUser) {
+        dependencies.sendJson(response, 401, { message: "로그인이 필요합니다." });
+        return true;
+      }
+      const retryAfter = consumeContentStudioRequest(authenticatedUser.id, requestUrl.pathname);
+      if (retryAfter > 0) {
+        dependencies.sendJson(response, 429, { message: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요." }, {
+          "Retry-After": String(retryAfter),
+        });
+        return true;
+      }
+    }
+
     // 관광공사 이미지 서버가 CORS 헤더를 주지 않아 브라우저 캔버스가 원본을 읽지 못한다.
     // 크롭 미리보기와 채널별 내려받기를 위해, 허용된 호스트에 한해 서버가 대신 받아 같은 출처로 넘긴다.
     if (request.method === "GET" && requestUrl.pathname === "/api/content-studio/source-image") {
@@ -356,22 +399,27 @@ export async function handleContentStudioRoute(
         dependencies.sendJson(response, 400, { message: "허용되지 않은 이미지 주소입니다." });
         return true;
       }
-      const upstream = await fetch(target, { signal: AbortSignal.timeout(30_000) });
+      const upstream = await fetch(target, { redirect: "error", signal: AbortSignal.timeout(30_000) });
       if (!upstream.ok) {
         dependencies.sendJson(response, 502, { message: `원본 이미지를 가져오지 못했습니다. (${upstream.status})` });
         return true;
       }
-      const mediaType = upstream.headers.get("content-type") || "image/jpeg";
-      if (!mediaType.startsWith("image/")) {
+      const mediaType = upstream.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() || "image/jpeg";
+      if (!allowedSourceImageTypes.has(mediaType)) {
         dependencies.sendJson(response, 502, { message: "원본 주소가 이미지가 아닙니다." });
         return true;
       }
-      const body = Buffer.from(await upstream.arrayBuffer());
+      const body = await readUpstreamBytes(upstream, maximumSourceImageBytes);
+      if (!body) {
+        dependencies.sendJson(response, 502, { message: "원본 이미지가 너무 큽니다." });
+        return true;
+      }
       response.writeHead(200, {
         "Content-Type": mediaType,
         "Content-Length": body.byteLength,
         "Cache-Control": "public, max-age=3600",
         "Access-Control-Allow-Origin": allowedOrigin,
+        "X-Content-Type-Options": "nosniff",
       });
       response.end(body);
       return true;
@@ -426,7 +474,8 @@ export async function handleContentStudioRoute(
     }
 
     if (request.method === "GET" && requestUrl.pathname === "/api/content-studio/config") {
-      dependencies.sendJson(response, 200, publicContentStudioConfig(config));
+      const user = await dependencies.getAuthenticatedUser();
+      dependencies.sendJson(response, 200, publicContentStudioConfig(config, canUseServerAi(user)));
       return true;
     }
 
@@ -536,7 +585,13 @@ export async function handleContentStudioRoute(
       // 맡겨 둔 키 > 서버 기본 키. (userApiKey 는 아직 키를 안 맡긴 예전 화면에서만 온다.)
       const apiKey = userApiKey
         || await storedApiKey("copy", dependencies.getAuthenticatedUser)
-        || providerConfig.apiKey;
+        || serverApiKeyFor(authenticatedUser, providerConfig.apiKey);
+      if (!apiKey) {
+        dependencies.sendJson(response, 403, {
+          message: "이 계정은 서버 AI를 사용할 수 없습니다. 마이페이지에서 개인 API 키를 등록해 주세요.",
+        });
+        return true;
+      }
       const model = isNonEmptyString(candidate.model) ? candidate.model.trim() : providerConfig.model;
       const generated = provider === "openai"
         ? await generateCopyWithOpenAi(brief, apiKey, model)
@@ -565,13 +620,23 @@ export async function handleContentStudioRoute(
       const requestedModel = isNonEmptyString(candidate.model) ? candidate.model.trim() : undefined;
       // 맡겨 둔 키 > 서버 기본 키. (userApiKey 는 아직 키를 안 맡긴 예전 화면에서만 온다.)
       const ownKey = userApiKey || await storedApiKey("cardNews", dependencies.getAuthenticatedUser);
+      if (!ownKey && !canUseServerAi(authenticatedUser)) {
+        dependencies.sendJson(response, 403, {
+          message: "이 계정은 서버 AI를 사용할 수 없습니다. 마이페이지에서 개인 API 키를 등록해 주세요.",
+        });
+        return true;
+      }
       // 그림 AI 에는 언제나 영어를 보낸다. 화면에서 한국어로 고쳤으면 여기서 옮긴다.
-      const prompt = await translatePromptToEnglish(input.prompt, config.gemini.apiKey, config.gemini.model);
+      const prompt = await translatePromptToEnglish(
+        input.prompt,
+        serverApiKeyFor(authenticatedUser, config.gemini.apiKey),
+        config.gemini.model,
+      );
       const generated = provider === "openai"
-        ? await generateCardNewsImagesWithOpenAi(prompt, ownKey || config.openaiImage.apiKey, requestedModel || config.openaiImage.model, input.count)
+        ? await generateCardNewsImagesWithOpenAi(prompt, ownKey || serverApiKeyFor(authenticatedUser, config.openaiImage.apiKey), requestedModel || config.openaiImage.model, input.count)
         : provider === "gemini"
-          ? await generateCardNewsImagesWithGemini(prompt, ownKey || config.geminiImage.apiKey, requestedModel || config.geminiImage.model, input.count)
-          : await generateCardNewsImages(prompt, ownKey || config.pollinations.apiKey, requestedModel || config.pollinations.model, input.count, Boolean(ownKey));
+          ? await generateCardNewsImagesWithGemini(prompt, ownKey || serverApiKeyFor(authenticatedUser, config.geminiImage.apiKey), requestedModel || config.geminiImage.model, input.count)
+          : await generateCardNewsImages(prompt, ownKey || serverApiKeyFor(authenticatedUser, config.pollinations.apiKey), requestedModel || config.pollinations.model, input.count, Boolean(ownKey));
       dependencies.sendJson(response, 200, generated);
       return true;
     }
@@ -597,8 +662,14 @@ export async function handleContentStudioRoute(
       const userApiKey = isNonEmptyString(candidate.apiKey) ? candidate.apiKey.trim() : undefined;
       // 맡겨 둔 키 > 서버 기본 키. (userApiKey 는 아직 키를 안 맡긴 예전 화면에서만 온다.)
       const apiKey = userApiKey
-        || await storedApiKey("shortForm", dependencies.getAuthenticatedUser)
-        || config.shotstack.apiKey;
+        || await storedApiKey("shortForm", async () => user)
+        || serverApiKeyFor(user, config.shotstack.apiKey);
+      if (!apiKey) {
+        dependencies.sendJson(response, 403, {
+          message: "이 계정은 서버 AI를 사용할 수 없습니다. 마이페이지에서 개인 API 키를 등록해 주세요.",
+        });
+        return true;
+      }
       // 사진을 함께 보냈으면 주소를 알려주는 대신 렌더 쪽에 직접 올린다.
       // 그래야 우리 서버가 밖에서 닿지 않는 곳에 있어도 렌더가 사진을 받아볼 수 있다.
       // 한 장만 보내던 옛 모양(image)도 여기서 한 장짜리 목록으로 받아 같은 길을 타게 한다.
@@ -615,10 +686,6 @@ export async function handleContentStudioRoute(
         dependencies.sendJson(response, 400, { message: "영상에 넣을 JPEG 사진이 올바르지 않습니다." });
         return true;
       }
-      if (images.length && !apiKey) {
-        dependencies.sendJson(response, 503, { message: "SHOTSTACK_API_KEY가 설정되지 않았습니다." });
-        return true;
-      }
       // 사진을 실어 보냈으면 그걸 올린 주소를 쓰고, 아니면 받은 주소를 그대로 쓴다.
       // 둘 다 없는 요청은 isVideoRequest에서 걸리지만, 여기서도 값을 확정해 둔다.
       // 올리기는 한꺼번에 한다 — 다섯 장을 차례로 기다리면 그만큼 렌더가 늦게 시작한다.
@@ -629,7 +696,7 @@ export async function handleContentStudioRoute(
           : []).filter((url) => isHttpsUrl(url));
       const imageUrls = images.length
         ? await Promise.all(images.map((value) => (
-          ingestRenderImage(value, "image/jpeg", apiKey as string, config.shotstack.environment)
+          ingestRenderImage(value, "image/jpeg", apiKey, config.shotstack.environment)
         )))
         : fallbackUrls.slice(0, MAX_IMAGES);
       if (!imageUrls.length) {
@@ -649,11 +716,16 @@ export async function handleContentStudioRoute(
     const statusMatch = requestUrl.pathname.match(/^\/api\/content-studio\/short-form\/([^/]+)$/);
     if (request.method === "GET" && statusMatch) {
       // 우리 키로 렌더 서비스를 부르고 파일까지 받아 두는 경로다. 영상을 만든 사람만 들어온다.
-      if (!await dependencies.getAuthenticatedUser()) {
+      const user = await dependencies.getAuthenticatedUser();
+      if (!user) {
         dependencies.sendJson(response, 401, { message: "로그인이 필요합니다." });
         return true;
       }
-      const render = await getShortFormVideoStatus(statusMatch[1], config.shotstack.apiKey, config.shotstack.environment);
+      const render = await getShortFormVideoStatus(
+        statusMatch[1],
+        serverApiKeyFor(user, config.shotstack.apiKey),
+        config.shotstack.environment,
+      );
       // 다 만들어졌으면 받아서 우리가 갖고 있는다 — 렌더 쪽 주소는 하루쯤 뒤 사라진다.
       // 실패해도 렌더 자체는 성공한 것이라, 받아 오지 못하면 원래 주소를 그대로 돌려준다.
       const stored = render.status === "done" && render.url

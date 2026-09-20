@@ -25,6 +25,7 @@ Node 22.6 이상이면 `.ts`를 그대로 실행한다(타입 스트리핑). 별
 | `verify-dialog.ts` | 닫힌 `<dialog>`가 화면에서 사라지는지. 다이얼로그 **자신에게** `display`를 주면 브라우저 기본값 `dialog:not([open]) { display: none }`을 덮어 닫아도 상자가 남는다. 대상 목록은 소스에서 뽑으므로 새 다이얼로그도 자동으로 걸린다 |
 | `verify-fixed-containing-block.ts` | 화면 셸(`#app` · `.screen` · `main.ts` 셸 마크업의 모든 id)에 **`position: fixed` 의 기준점을 옮기는 속성**이 들어갔는지. `transform`·`rotate`·`scale`·`translate`·`filter`·`backdrop-filter`·`perspective`·`contain: layout\|paint\|content\|strict`·`content-visibility: auto\|hidden`·`will-change` 에 그 이름이 든 것. **하나만 붙어도 `fixed` 요소 여덟이 한꺼번에 뷰포트를 떠난다**(102절 실측: 서랍이 화면 밖으로 434.5px). 보호 대상은 `main.ts` 에서 읽으므로 **화면이 늘어도 저절로 걸린다** |
 | `verify-social-metric-deltas.ts` | Instagram·Facebook·X 게시물의 누적 조회수·좋아요를 게시일에 몰지 않고 저장된 일별 스냅샷 증가분을 관측일에 재배치하는지, 총 조회수에 실측값만 합산하고 계정 통계 실패 시에도 그래프를 복구하는지 |
+| `verify-security.ts` | AI·이미지 프록시 인증과 사용량 제한, 회원가입 계정의 서버 AI 차단, 세션 버전 폐기와 쿠키 수명, 로그인 시도 제한, 회원 탈퇴 시 SNS 토큰·성과 정리, 요청 URL이 Host 헤더를 신뢰하지 않는지 |
 
 ## 검사가 실패했을 때
 

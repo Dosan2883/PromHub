@@ -8,6 +8,12 @@ import { readUsers, saveUsers } from "./users-store.js";
 import { toPublicUser, type StoredUser, type UserRole } from "./types.js";
 import { readPosts, savePosts } from "../posts/posts-store.js";
 import { deleteApiKeysForUser } from "../content-studio/api-key-store.js";
+import {
+  clearLoginFailures,
+  loginRateLimitKey,
+  loginRetryAfterSeconds,
+  recordLoginFailure,
+} from "./login-rate-limit.js";
 
 const runtimeConfig = loadServerRuntimeConfig();
 /**
@@ -20,6 +26,7 @@ export const WITHDRAWN_CREATOR_NAME = "탈퇴한 회원";
 type RouteDependencies = {
   readBody(request: IncomingMessage): Promise<unknown>;
   sendJson(response: ServerResponse, statusCode: number, body: unknown, extraHeaders?: Record<string, string>): void;
+  deleteSocialConnections(userId: string): Promise<void>;
 };
 
 function isNonEmptyString(value: unknown): value is string {
@@ -91,16 +98,25 @@ function parseSignupInput(value: unknown): SignupInput | undefined {
   };
 }
 
-function parseLoginInput(value: unknown): { username: string; password: string } | undefined {
+function parseLoginInput(value: unknown): { username: string; password: string; persistent: boolean } | undefined {
   if (!value || typeof value !== "object") return undefined;
   const candidate = value as Record<string, unknown>;
-  if (!isNonEmptyString(candidate.username) || !isNonEmptyString(candidate.password)) return undefined;
-  return { username: candidate.username.trim(), password: candidate.password };
+  if (
+    !isNonEmptyString(candidate.username)
+    || candidate.username.trim().length > 15
+    || !isNonEmptyString(candidate.password)
+    || candidate.password.length > 64
+  ) return undefined;
+  return {
+    username: candidate.username.trim(),
+    password: candidate.password,
+    persistent: candidate.persistent === true,
+  };
 }
 
-function sessionHeaders(user: StoredUser): Record<string, string> {
-  const token = createSessionToken(user.id, runtimeConfig.sessionSecret);
-  return { "Set-Cookie": buildSessionCookieHeader(token, runtimeConfig.allowedOrigin) };
+function sessionHeaders(user: StoredUser, persistent: boolean): Record<string, string> {
+  const token = createSessionToken(user.id, runtimeConfig.sessionSecret, user.sessionVersion ?? 0);
+  return { "Set-Cookie": buildSessionCookieHeader(token, runtimeConfig.allowedOrigin, persistent) };
 }
 
 export async function handleAuthRoute(
@@ -144,6 +160,7 @@ export async function handleAuthRoute(
       name: input.name,
       passwordHash: await hashPassword(input.password),
       role: input.role,
+      serverAiAccess: false,
       createdAt: new Date().toISOString(),
       province: input.province,
       district: input.district,
@@ -151,7 +168,7 @@ export async function handleAuthRoute(
     users.push(user);
     await saveUsers(runtimeConfig.dataDirectory, users);
 
-    deps.sendJson(response, 201, { user: toPublicUser(user) }, sessionHeaders(user));
+    deps.sendJson(response, 201, { user: toPublicUser(user) }, sessionHeaders(user, false));
     return true;
   }
 
@@ -162,18 +179,40 @@ export async function handleAuthRoute(
       return true;
     }
 
-    const users = await readUsers(runtimeConfig.dataDirectory);
-    const user = users.find((existing) => existing.username === input.username);
-    if (!user || !(await verifyPassword(input.password, user.passwordHash))) {
-      deps.sendJson(response, 401, { message: "아이디 또는 비밀번호가 올바르지 않습니다." });
+    const rateLimitKey = loginRateLimitKey(request.socket.remoteAddress, input.username);
+    const currentRetryAfter = loginRetryAfterSeconds(rateLimitKey);
+    if (currentRetryAfter > 0) {
+      deps.sendJson(response, 429, { message: "로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요." }, {
+        "Retry-After": String(currentRetryAfter),
+      });
       return true;
     }
 
-    deps.sendJson(response, 200, { user: toPublicUser(user) }, sessionHeaders(user));
+    const users = await readUsers(runtimeConfig.dataDirectory);
+    const user = users.find((existing) => existing.username === input.username);
+    if (!user || !(await verifyPassword(input.password, user.passwordHash))) {
+      const retryAfter = recordLoginFailure(rateLimitKey);
+      deps.sendJson(
+        response,
+        retryAfter > 0 ? 429 : 401,
+        { message: retryAfter > 0 ? "로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요." : "아이디 또는 비밀번호가 올바르지 않습니다." },
+        retryAfter > 0 ? { "Retry-After": String(retryAfter) } : undefined,
+      );
+      return true;
+    }
+
+    clearLoginFailures(rateLimitKey);
+    deps.sendJson(response, 200, { user: toPublicUser(user) }, sessionHeaders(user, input.persistent));
     return true;
   }
 
   if (request.method === "POST" && requestUrl.pathname === "/api/auth/logout") {
+    const users = await readUsers(runtimeConfig.dataDirectory);
+    const user = getAuthenticatedUser(request, users, runtimeConfig.sessionSecret);
+    if (user) {
+      user.sessionVersion = (user.sessionVersion ?? 0) + 1;
+      await saveUsers(runtimeConfig.dataDirectory, users);
+    }
     deps.sendJson(response, 200, { ok: true }, { "Set-Cookie": buildClearCookieHeader(runtimeConfig.allowedOrigin) });
     return true;
   }
@@ -209,8 +248,10 @@ export async function handleAuthRoute(
     }
 
     stored.passwordHash = await hashPassword(candidate.newPassword);
+    stored.sessionVersion = (stored.sessionVersion ?? 0) + 1;
     await saveUsers(runtimeConfig.dataDirectory, users);
-    deps.sendJson(response, 200, { ok: true });
+    // 다른 기기의 세션은 끊되 비밀번호를 바꾼 현재 화면은 새 버전 세션으로 계속 쓴다.
+    deps.sendJson(response, 200, { ok: true }, sessionHeaders(stored, false));
     return true;
   }
 
@@ -237,9 +278,11 @@ export async function handleAuthRoute(
       return true;
     }
 
-    await saveUsers(runtimeConfig.dataDirectory, users.filter((existing) => existing.id !== user.id));
-    // 맡아 둔 AI API 키도 함께 지운다. 계정이 없어졌는데 남의 키만 서버에 남아 있으면 안 된다.
+    // 외부·로컬 자격 증명을 먼저 없앤다. 여기서 실패했는데 계정부터 지우면 다시 시도할
+    // 주체가 사라진 채 토큰만 남으므로, 정리가 끝난 뒤 사용자 레코드를 지운다.
     await deleteApiKeysForUser(runtimeConfig.dataDirectory, user.id);
+    await deps.deleteSocialConnections(user.id);
+    await saveUsers(runtimeConfig.dataDirectory, users.filter((existing) => existing.id !== user.id));
 
     const posts = await readPosts(runtimeConfig.dataDirectory);
     let postsChanged = false;

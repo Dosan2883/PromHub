@@ -38,28 +38,15 @@ export function signup(input: SignupInput): Promise<User> {
   }).then((payload) => payload.user);
 }
 
-export function login(username: string, password: string): Promise<User> {
+export function login(username: string, password: string, persistent: boolean): Promise<User> {
   return requestJson<{ user: User }>("/api/auth/login", {
     method: "POST",
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ username, password, persistent }),
   }).then((payload) => payload.user);
 }
 
 export function logout(): Promise<void> {
   return requestJson<{ ok: boolean }>("/api/auth/logout", { method: "POST" }).then(() => undefined);
-}
-
-/**
- * 페이지가 닫히는 동안에도 세션 쿠키 삭제 요청이 완료될 수 있도록 keepalive를 사용한다.
- * 종료 중에는 응답을 화면에 표시할 수 없으므로 실패는 다음 접속의 /me 확인에 맡긴다.
- */
-export function logoutOnPageExit(): void {
-  void fetch("/api/auth/logout", {
-    method: "POST",
-    credentials: "include",
-    keepalive: true,
-    headers: { "Accept": "application/json" },
-  }).catch(() => undefined);
 }
 
 export function changePassword(currentPassword: string, newPassword: string): Promise<void> {

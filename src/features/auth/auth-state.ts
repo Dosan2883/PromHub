@@ -5,13 +5,11 @@ const LOGIN_PERSISTENCE_KEY = "promhub:login-persistence";
 const SOCIAL_OAUTH_RETURN_KEY = "promhub:social-oauth-return";
 /**
  * "로그인 상태 유지"를 체크하지 않아도 **같은 탭 안에서는** 새로고침에 로그인이
- * 살아 있게 하는 열쇠. sessionStorage 라 새 탭·창에는 안 넘어가고(=브라우저를 다시
- * 열면 로그아웃 상태라는 원래 규칙은 그대로다) 같은 탭을 새로고침할 때만 남는다.
+ * 살아 있게 하는 열쇠. sessionStorage 라 새 탭·창에는 안 넘어가고 같은 탭을
+ * 새로고침할 때만 남는다.
  *
- * ⚠️ 서버 세션 쿠키(HttpOnly)는 이 값과 무관하게 항상 7일짜리다(session.ts) —
- *    로그인 유지 체크박스는 "새로고침 때 서버에 물어볼지"를 정하는 **클라이언트만의
- *    판단**이었을 뿐, 쿠키 수명을 줄인 적이 없다. 그래서 이 값을 추가로 봐도
- *    서버를 전혀 고칠 필요가 없다 — 원래도 물어보면 답해 줄 세션이었다.
+ * 서버 쿠키는 로그인 상태 유지를 고르지 않으면 세션 쿠키로 발급된다. 이 표시는
+ * 서버 세션의 수명을 정하지 않고, 같은 탭의 새로고침을 알아보는 데만 쓴다.
  */
 const TAB_SESSION_KEY = "promhub:tab-session-active";
 
@@ -109,8 +107,8 @@ export function setCurrentUser(user: User | null): void {
 export async function initAuthState(): Promise<void> {
   const isReturningFromSocialOAuth = consumeSocialOAuthReturnPending();
   // ⚠️ isTabSessionActive() 를 더했다 — "로그인 상태 유지"를 안 켰어도, 방금 이 탭에서
-  //    로그인해 놓고 새로고침한 것이면 로그아웃시키지 않는다. 새 탭·브라우저 재시작은
-  //    여전히 로그인 전이다(sessionStorage 라 안 넘어간다).
+  //    로그인해 놓고 새로고침한 것이면 로그아웃시키지 않는다. 새 탭은 이 표시를
+  //    물려받지 않고, 브라우저 종료 뒤에는 비영구 서버 쿠키도 사라진다.
   if (!isLoginPersistenceEnabled() && !isReturningFromSocialOAuth && !isTabSessionActive()) {
     setCurrentUser(null);
     return;

@@ -69,23 +69,23 @@ export async function loadContentStudioConfig(): Promise<ContentStudioConfig> {
   };
 }
 
-export function publicContentStudioConfig(config: ContentStudioConfig): object {
+export function publicContentStudioConfig(config: ContentStudioConfig, allowServerAi: boolean): object {
   return {
     copywriting: [
-      { id: "gemini", provider: "Gemini", model: config.gemini.model, ready: Boolean(config.gemini.apiKey) },
-      { id: "openai", provider: "OpenAI", model: config.openai.model, ready: Boolean(config.openai.apiKey) },
-      { id: "anthropic", provider: "Anthropic", model: config.anthropic.model, ready: Boolean(config.anthropic.apiKey) },
+      { id: "gemini", provider: "Gemini", model: config.gemini.model, ready: allowServerAi && Boolean(config.gemini.apiKey) },
+      { id: "openai", provider: "OpenAI", model: config.openai.model, ready: allowServerAi && Boolean(config.openai.apiKey) },
+      { id: "anthropic", provider: "Anthropic", model: config.anthropic.model, ready: allowServerAi && Boolean(config.anthropic.apiKey) },
     ],
     cardNews: [
-      // 무료 창구(image.pollinations.ai)를 쓰므로 키가 없어도 언제나 쓸 수 있다.
-      { id: "pollinations", provider: "Pollinations.ai", model: config.pollinations.model, ready: true },
-      { id: "openai", provider: "OpenAI", model: config.openaiImage.model, ready: Boolean(config.openaiImage.apiKey) },
-      { id: "gemini", provider: "Gemini", model: config.geminiImage.model, ready: Boolean(config.geminiImage.apiKey) },
+      // 무료 창구도 서버가 대신 제공하는 AI이므로 명시적인 서버 AI 권한이 있어야 보인다.
+      { id: "pollinations", provider: "Pollinations.ai", model: config.pollinations.model, ready: allowServerAi },
+      { id: "openai", provider: "OpenAI", model: config.openaiImage.model, ready: allowServerAi && Boolean(config.openaiImage.apiKey) },
+      { id: "gemini", provider: "Gemini", model: config.geminiImage.model, ready: allowServerAi && Boolean(config.geminiImage.apiKey) },
     ],
     shortForm: {
       provider: "Shotstack",
       environment: config.shotstack.environment,
-      ready: Boolean(config.shotstack.apiKey),
+      ready: allowServerAi && Boolean(config.shotstack.apiKey),
       size: config.shotstack.output,
     },
   };

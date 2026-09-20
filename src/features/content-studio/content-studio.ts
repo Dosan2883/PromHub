@@ -2149,8 +2149,8 @@ export function mountContentStudio(root: HTMLElement): void {
     if (serverCopyOptions.length === 0) {
       modelSelectWrap.hidden = true;
       providerLabel.textContent = "";
-      copySlotModelDetail.textContent = "서버 API 키 설정 필요";
-      setStatus(modelStatus, "사용 가능한 서버 문구 AI가 없습니다. 내 API 키를 입력해 주세요.", "error");
+      copySlotModelDetail.textContent = "내 API 키 필요";
+      setStatus(modelStatus, "이 계정은 서버 문구 AI를 사용할 수 없습니다. 내 API 키를 입력해 주세요.", "error");
       return false;
     }
     modelSelect.innerHTML = serverCopyOptions.map((item) => {
@@ -2183,8 +2183,8 @@ export function mountContentStudio(root: HTMLElement): void {
     if (serverCardOptions.length === 0) {
       cardModelSelectWrap.hidden = true;
       cardProviderLabel.textContent = "";
-      cardSlotModelDetail.textContent = "서버 API 키 설정 필요";
-      setStatus(cardModelStatus, "사용 가능한 서버 이미지 AI가 없습니다. 내 API 키를 입력해 주세요.", "error");
+      cardSlotModelDetail.textContent = "내 API 키 필요";
+      setStatus(cardModelStatus, "이 계정은 서버 이미지 AI를 사용할 수 없습니다. 내 API 키를 입력해 주세요.", "error");
       return false;
     }
     cardModelSelect.innerHTML = serverCardOptions.map((item) => {
@@ -2871,7 +2871,7 @@ export function mountContentStudio(root: HTMLElement): void {
       if (!resolved) return;
     }
     if (!hasOwnKey && !serverCopyProvider) {
-      setStatus(formStatus, "사용 가능한 서버 문구 AI가 없습니다. 내 API 키를 입력하거나 서버 API 키를 설정해 주세요.", "error");
+      setStatus(formStatus, "이 계정은 서버 문구 AI를 사용할 수 없습니다. 내 API 키를 입력해 주세요.", "error");
       return;
     }
     const provider: ContentBrief["provider"] = hasOwnKey ? (copyProvider ?? "gemini") : (serverCopyProvider ?? "gemini");
@@ -2968,7 +2968,7 @@ export function mountContentStudio(root: HTMLElement): void {
       if (!resolved) return undefined;
     }
     if (!hasOwnKey && !serverCardProvider) {
-      setStatus(cardnewsStatus, "사용 가능한 서버 이미지 AI가 없습니다. 내 API 키를 입력하거나 서버 API 키를 설정해 주세요.", "error");
+      setStatus(cardnewsStatus, "이 계정은 서버 이미지 AI를 사용할 수 없습니다. 내 API 키를 입력해 주세요.", "error");
       return undefined;
     }
     return { provider: hasOwnKey ? (cardProvider ?? "pollinations") : (serverCardProvider ?? "pollinations"), key };

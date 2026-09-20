@@ -24,10 +24,11 @@ function sign(signingInput: string, secret: string): string {
   return createHmac("sha256", secret).update(signingInput).digest("base64url");
 }
 
-export function createSessionToken(userId: string, secret: string): string {
+export function createSessionToken(userId: string, secret: string, sessionVersion = 0): string {
   const nowSeconds = Math.floor(Date.now() / 1000);
   const payload = base64UrlEncode(JSON.stringify({
     sub: userId,
+    sv: sessionVersion,
     iat: nowSeconds,
     exp: nowSeconds + SESSION_DURATION_SECONDS,
   }));
@@ -35,7 +36,7 @@ export function createSessionToken(userId: string, secret: string): string {
   return `${signingInput}.${sign(signingInput, secret)}`;
 }
 
-export function verifySessionToken(token: string, secret: string): { userId: string } | undefined {
+export function verifySessionToken(token: string, secret: string): { userId: string; sessionVersion: number } | undefined {
   const parts = token.split(".");
   if (parts.length !== 3) return undefined;
   const [header, payload, signature] = parts;
@@ -55,10 +56,15 @@ export function verifySessionToken(token: string, secret: string): { userId: str
     return undefined;
   }
 
-  if (typeof claims.sub !== "string" || typeof claims.exp !== "number") return undefined;
-  if (claims.exp < Math.floor(Date.now() / 1000)) return undefined;
+  if (
+    typeof claims.sub !== "string"
+    || typeof claims.exp !== "number"
+    || !Number.isInteger(claims.sv)
+    || Number(claims.sv) < 0
+  ) return undefined;
+  if (claims.exp <= Math.floor(Date.now() / 1000)) return undefined;
 
-  return { userId: claims.sub };
+  return { userId: claims.sub, sessionVersion: Number(claims.sv) };
 }
 
 export function parseCookieHeader(header: string | undefined): Record<string, string> {
@@ -69,19 +75,24 @@ export function parseCookieHeader(header: string | undefined): Record<string, st
     if (separatorIndex === -1) continue;
     const name = part.slice(0, separatorIndex).trim();
     const value = part.slice(separatorIndex + 1).trim();
-    if (name) cookies[name] = decodeURIComponent(value);
+    if (!name) continue;
+    try {
+      cookies[name] = decodeURIComponent(value);
+    } catch {
+      // 깨진 쿠키 하나 때문에 전체 요청을 500으로 만들지 않는다.
+    }
   }
   return cookies;
 }
 
-export function buildSessionCookieHeader(token: string, allowedOrigin: string): string {
+export function buildSessionCookieHeader(token: string, allowedOrigin: string, persistent: boolean): string {
   const attributes = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
     "HttpOnly",
     "Path=/",
     "SameSite=Lax",
-    `Max-Age=${SESSION_DURATION_SECONDS}`,
   ];
+  if (persistent) attributes.push(`Max-Age=${SESSION_DURATION_SECONDS}`);
   if (allowedOrigin.startsWith("https://")) attributes.push("Secure");
   return attributes.join("; ");
 }
@@ -104,5 +115,8 @@ export function getAuthenticatedUser(
   const verified = verifySessionToken(token, secret);
   if (!verified) return undefined;
 
-  return users.find((user) => user.id === verified.userId);
+  return users.find((user) => (
+    user.id === verified.userId
+    && (user.sessionVersion ?? 0) === verified.sessionVersion
+  ));
 }

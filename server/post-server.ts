@@ -5,6 +5,8 @@ import { getAuthenticatedUser } from "./features/auth/session.js";
 import { readUsers } from "./features/auth/users-store.js";
 import { handleContentStudioRoute } from "./features/content-studio/content-studio-routes.js";
 import { handleLeaderboardRoute } from "./features/leaderboard/leaderboard-routes.js";
+import { readSocialProviderConfigs, revokeSocialConnection } from "./features/leaderboard/social-oauth.js";
+import { deleteSocialDataForUser, readSocialConnections } from "./features/leaderboard/social-store.js";
 import { startSocialPostInsightScheduler } from "./features/leaderboard/post-insight-sync.js";
 import { publishConnectedSocialChannels } from "./features/leaderboard/social-publishing.js";
 import { loadServerRuntimeConfig } from "./features/deployment/runtime-config.js";
@@ -115,14 +117,16 @@ function getPageParameter(value: string | null, fallback: number): number {
 }
 
 const server = createServer(async (request, response) => {
-  const requestUrl = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
-
-  if (request.method === "OPTIONS") {
-    sendJson(response, 204, null);
-    return;
-  }
-
   try {
+    // 요청 경로를 해석하는 데 클라이언트가 보낸 Host를 쓰지 않는다. 잘못된 Host 하나가
+    // URL 생성 예외를 일으켜 프로세스까지 종료시키던 경로를 없앤다.
+    const requestUrl = new URL(request.url ?? "/", "http://localhost");
+
+    if (request.method === "OPTIONS") {
+      sendJson(response, 204, null);
+      return;
+    }
+
     if (request.method === "GET" && requestUrl.pathname === "/api/health") {
       sendJson(response, 200, { status: "ok" });
       return;
@@ -131,6 +135,17 @@ const server = createServer(async (request, response) => {
     const handledByAuth = await handleAuthRoute(request, response, requestUrl, {
       readBody: readRequestBody,
       sendJson,
+      deleteSocialConnections: async (userId) => {
+        if (runtimeConfig.socialTokenSecret) {
+          const connections = await readSocialConnections(runtimeConfig.dataDirectory, runtimeConfig.socialTokenSecret);
+          const configs = readSocialProviderConfigs(runtimeConfig.publicApiOrigin, runtimeConfig.socialTokenSecret);
+          await Promise.all(connections
+            .filter((connection) => connection.userId === userId)
+            .map((connection) => revokeSocialConnection(connection, configs[connection.platform])));
+        }
+        // 공급자 철회가 실패하거나 암호화 키가 없는 경우에도 로컬 토큰은 반드시 지운다.
+        await deleteSocialDataForUser(runtimeConfig.dataDirectory, userId);
+      },
     });
     if (handledByAuth) return;
 

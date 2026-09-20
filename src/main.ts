@@ -1048,7 +1048,6 @@ application.addEventListener("click", (event) => {
       setCurrentUser(null);
       // 탈퇴하면 계정이 없다 — 로그아웃과 같은 자리로 간다.
       window.dispatchEvent(new CustomEvent("promhub:navigate", { detail: { screen: landingScreenFor() } }));
-      showNotice("회원탈퇴가 완료되었습니다.");
       // 탈퇴 전 피드 화면이 이미 열려 있었다면 옛 제작자 이름을 그대로 들고 있으므로 다시 불러온다.
       window.dispatchEvent(new CustomEvent("promhub:post-saved"));
     });
