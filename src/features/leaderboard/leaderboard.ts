@@ -190,6 +190,13 @@ type ChartWindow = {
   count: number;
   isBarMode: boolean;
   series: ChartSeriesEntry[];
+  /**
+   * 그리기용 계열 — 보이는 창 **양옆에 한 점씩** 덧붙인 것(117절). 드래그로 분수만큼 옮길 때
+   * 가장자리가 비지 않게 옆 날짜가 clipPath 안으로 흘러 들어온다. y 눈금·툴팁은 series(보이는 창)만 쓴다.
+   * bufferBefore 는 앞에 붙은 점 수(0 또는 1) — drawSeries 의 i 번째는 보이는 창의 i - bufferBefore 번째다.
+   */
+  drawSeries: ChartSeriesEntry[];
+  bufferBefore: number;
 };
 
 /**
@@ -208,38 +215,109 @@ function buildChartWindow(
   const windowPoints = (trends[0]?.points ?? []).slice(start, end + 1);
   const count = windowPoints.length;
   const isBarMode = !showCumulative && count > 0 && count <= 7;
-  const series = chartActiveSeries(trends, metric, cumulative, channel, overlay)
-    .map((entry) => ({ ...entry, values: entry.values.slice(start, end + 1) }));
-  return { windowPoints, count, isBarMode, series };
+  const active = chartActiveSeries(trends, metric, cumulative, channel, overlay);
+  const series = active.map((entry) => ({ ...entry, values: entry.values.slice(start, end + 1) }));
+  const drawStart = Math.max(0, start - 1);
+  const drawEnd = Math.min(pointCount - 1, end + 1);
+  const drawSeries = active.map((entry) => ({ ...entry, values: entry.values.slice(drawStart, drawEnd + 1) }));
+  return { windowPoints, count, isBarMode, series, drawSeries, bufferBefore: start - drawStart };
+}
+
+/**
+ * 하루가 차지하는 svg 폭. ⚠️ 선·막대·미니 막대·호버·드래그가 **전부 이 하나**를 쓴다(117절).
+ * 예전엔 선만 「첫 점은 왼쪽 끝, 마지막 점은 오른쪽 끝」(plotWidth/(count-1))이라 밴드 중심을 쓰는
+ * 미니 막대와 하루의 절반씩 어긋났고, 드래그 이동량의 눈금도 둘이 달랐다.
+ */
+function chartBandWidth(count: number): number {
+  const plotWidth = CHART_WIDTH - CHART_PADDING.left - CHART_PADDING.right;
+  return count > 0 ? plotWidth / count : plotWidth;
 }
 
 /** 화면 좌표(clientX)를 지금 보이는 구간의 날짜 인덱스로 바꾼다 — 호버·미니 막대 패널이 함께 쓴다. */
 function chartIndexForClientX(clientX: number, rect: { left: number; width: number }, win: ChartWindow): number | undefined {
   if (win.count === 0 || rect.width === 0) return undefined;
-  const plotWidth = CHART_WIDTH - CHART_PADDING.left - CHART_PADDING.right;
   const svgX = ((clientX - rect.left) / rect.width) * CHART_WIDTH;
   const plotX = svgX - CHART_PADDING.left;
-  if (win.isBarMode) {
-    const bandWidth = plotWidth / win.count;
-    return Math.min(win.count - 1, Math.max(0, Math.floor(plotX / bandWidth)));
-  }
-  const fraction = win.count <= 1 ? 0 : plotX / plotWidth;
-  return Math.min(win.count - 1, Math.max(0, Math.round(fraction * (win.count - 1))));
+  return Math.min(win.count - 1, Math.max(0, Math.floor(plotX / chartBandWidth(win.count))));
 }
 
-/** 위 chartIndexForClientX 의 역함수 — 인덱스가 주어졌을 때(호버 중인 날짜) svg 안 x 좌표. */
+/** 위 chartIndexForClientX 의 역함수 — 인덱스가 주어졌을 때(호버 중인 날짜) svg 안 x 좌표. 밴드 중심이다. */
 function chartXForIndex(win: ChartWindow): (index: number) => number {
-  const plotWidth = CHART_WIDTH - CHART_PADDING.left - CHART_PADDING.right;
-  const bandWidth = win.count > 0 ? plotWidth / win.count : plotWidth;
-  return (index: number) => win.isBarMode
-    ? CHART_PADDING.left + (index + 0.5) * bandWidth
-    : CHART_PADDING.left + (win.count <= 1 ? 0 : (index / (win.count - 1)) * plotWidth);
+  const bandWidth = chartBandWidth(win.count);
+  return (index: number) => CHART_PADDING.left + (index + 0.5) * bandWidth;
+}
+
+type ChartScale = { minimum: number; maximum: number; step: number };
+
+/**
+ * y 눈금 — 「깔끔한 눈금」(117절). 예전엔 최댓값×1.08 을 넷으로 나눠 13.5 같은 값이 나왔다.
+ * 눈금 간격을 1·2·2.5·5 ×10ⁿ 중 목표(범위÷4)에 가장 가까운 것으로 잡고, 위아래를 그 간격의
+ * 배수로 맞춘다 — 0·5·10·15 처럼 읽힌다. 칸 수는 3~6 사이에서 흔들린다(값에 따라). 간격이 1 보다
+ * 작아지면 정수 간격만 쓴다 — 조회수·좋아요는 정수라 0.25 같은 눈금은 뜻이 없다.
+ * 구독자는 0 에서 시작하지 않는다(요약 카드와 같은 원칙) — 범위의 15% 만큼 위아래 숨구멍을 둔다.
+ * ⚠️ 드래그 중에는 이 값을 **고정**해 넘긴다(scale 인자) — 창이 옮겨질 때마다 최댓값이 바뀌면
+ *    선이 가로가 아니라 세로로도 뛰어 「갑자기 변한다」로 보인다.
+ */
+function chartScale(values: number[], metric: LeaderboardMetric): ChartScale {
+  const rawMin = Math.min(...values);
+  const rawMax = Math.max(...values);
+  const breathing = Math.max(1, (rawMax - rawMin) * 0.15);
+  const low = metric === "followers" ? rawMin - breathing : 0;
+  const high = metric === "followers" ? rawMax + breathing : Math.max(1, rawMax * 1.06);
+  const rough = (high - low) / 4;
+  const base = rough < 1 ? 1 : 10 ** Math.floor(Math.log10(rough));
+  const candidates = [1, 2, 2.5, 5, 10, 20, 25, 50]
+    .map((unit) => unit * base)
+    .filter((candidate) => base >= 10 || Number.isInteger(candidate));
+  const distance = (candidate: number): number => Math.abs(Math.log(candidate / rough));
+  let index = candidates.reduce((best, candidate, at) => (distance(candidate) < distance(candidates[best]) ? at : best), 0);
+  for (;;) {
+    const step = candidates[index];
+    const minimum = Math.floor(low / step) * step;
+    const maximum = Math.max(minimum + step * 3, Math.ceil(high / step) * step);
+    if ((maximum - minimum) / step <= 6 || index === candidates.length - 1) return { minimum, maximum, step };
+    index += 1;
+  }
+}
+
+/**
+ * 점들을 잇는 부드러운 곡선 — Fritsch–Carlson 단조 삼차 보간(117절). 직선 꺾은선보다 읽기
+ * 좋으면서 **값을 넘어 출렁이지 않는다**: 이웃한 두 점 사이에서 곡선은 그 두 값 사이에만 있다.
+ * 0 이 이어지는 구간은 정확히 평평하고, 급등 뒤 0 으로 떨어지는 구간도 아래로 안 파인다.
+ */
+function monotonePath(points: { x: number; y: number }[]): string {
+  const n = points.length;
+  if (n === 0) return "";
+  const f = (value: number): string => value.toFixed(1);
+  if (n < 3) return points.map((point, index) => `${index === 0 ? "M" : "L"}${f(point.x)},${f(point.y)}`).join(" ");
+  const dx: number[] = [];
+  const slope: number[] = [];
+  for (let i = 0; i < n - 1; i += 1) {
+    dx[i] = points[i + 1].x - points[i].x;
+    slope[i] = dx[i] === 0 ? 0 : (points[i + 1].y - points[i].y) / dx[i];
+  }
+  const tangent: number[] = [slope[0]];
+  for (let i = 1; i < n - 1; i += 1) tangent[i] = slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2;
+  tangent[n - 1] = slope[n - 2];
+  for (let i = 0; i < n - 1; i += 1) {
+    if (slope[i] === 0) { tangent[i] = 0; tangent[i + 1] = 0; continue; }
+    const a = tangent[i] / slope[i];
+    const b = tangent[i + 1] / slope[i];
+    const size = a * a + b * b;
+    if (size > 9) { const tau = 3 / Math.sqrt(size); tangent[i] = tau * a * slope[i]; tangent[i + 1] = tau * b * slope[i]; }
+  }
+  let d = `M${f(points[0].x)},${f(points[0].y)}`;
+  for (let i = 0; i < n - 1; i += 1) {
+    const h = dx[i] / 3;
+    d += ` C${f(points[i].x + h)},${f(points[i].y + tangent[i] * h)} ${f(points[i + 1].x - h)},${f(points[i + 1].y - tangent[i + 1] * h)} ${f(points[i + 1].x)},${f(points[i + 1].y)}`;
+  }
+  return d;
 }
 
 function chart(
   trends: SocialTrend[], channel: SocialPlatform | null, overlay: boolean,
   metric: LeaderboardMetric, source: LeaderboardData["source"], cumulative: boolean, zoom: ChartZoom,
-  hasConnectedAccount: boolean,
+  hasConnectedAccount: boolean, scale?: ChartScale,
 ): string {
   const width = CHART_WIDTH;
   const height = CHART_HEIGHT;
@@ -247,7 +325,7 @@ function chart(
   const plotWidth = width - padding.left - padding.right;
   const plotHeight = height - padding.top - padding.bottom;
   const win = buildChartWindow(trends, metric, cumulative, channel, overlay, zoom);
-  const { windowPoints, count, isBarMode, series } = win;
+  const { windowPoints, count, isBarMode, series, drawSeries, bufferBefore } = win;
 
   const values = series.flatMap((entry) => entry.values);
   if (values.length === 0) {
@@ -256,20 +334,20 @@ function chart(
       : "연결된 SNS 계정이 없습니다. 계정을 연결하면 추이가 표시됩니다."}</div>`;
   }
 
-  const rawMin = Math.min(...values);
-  const rawMax = Math.max(...values);
-  const minimum = metric === "followers" ? Math.floor(rawMin * 0.98) : 0;
-  const maximum = Math.max(minimum + 1, Math.ceil(rawMax * 1.08));
+  const { minimum, maximum, step } = scale ?? chartScale(values, metric);
   const range = maximum - minimum;
   const yFor = (value: number): number => padding.top + plotHeight - ((value - minimum) / range) * plotHeight;
+  const baseY = padding.top + plotHeight;
   const xForDate = chartXForIndex(win);
-  const bandWidth = count > 0 ? plotWidth / count : plotWidth;
+  const bandWidth = chartBandWidth(count);
+  // 버퍼 점은 보이는 창 밖 인덱스(-1·count)에 놓인다 — 플롯 밖이라 clipPath 가 가린다.
+  const drawCount = drawSeries[0]?.values.length ?? 0;
+  const xForDraw = (index: number): number => xForDate(index - bufferBefore);
 
-  const gridRows = Array.from({ length: 5 }, (_, index) => {
-    const ratio = index / 4;
-    const y = padding.top + ratio * plotHeight;
-    const value = maximum - range * ratio;
-    return `<g class="leaderboard-chart__grid"><line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" /><text x="${padding.left - 12}" y="${y + 4}" text-anchor="end">${escapeHtml(compactFormatter.format(value))}</text></g>`;
+  const gridRows = Array.from({ length: Math.round(range / step) + 1 }, (_, index) => {
+    const value = minimum + step * index;
+    const y = yFor(value);
+    return `<g class="leaderboard-chart__grid"><line x1="${padding.left}" y1="${y.toFixed(1)}" x2="${width - padding.right}" y2="${y.toFixed(1)}" /><text x="${padding.left - 12}" y="${(y + 4).toFixed(1)}" text-anchor="end">${escapeHtml(compactFormatter.format(value))}</text></g>`;
   }).join("");
 
   const dateLabels = windowPoints.map((point, index) => {
@@ -277,29 +355,45 @@ function chart(
     return show ? `<text class="leaderboard-chart__date" x="${xForDate(index)}" y="${height - 10}" text-anchor="${index === 0 ? "start" : index === count - 1 ? "end" : "middle"}">${escapeHtml(formatDate(point.date))}</text>` : "";
   }).join("");
 
+  // 선 아래 옅은 면은 계열이 하나일 때만 — 넷을 겹쳐 볼 때 면까지 겹치면 색이 뒤섞여 읽을 수 없다.
+  const single = series.length === 1 ? series[0] : undefined;
+  const defs = `<defs>
+            <clipPath id="leaderboard-chart-clip"><rect x="${padding.left}" y="0" width="${plotWidth}" height="${height}" /></clipPath>${single ? `
+            <linearGradient id="leaderboard-chart-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${chartSeriesColor(single.key)}" stop-opacity="0.22" /><stop offset="1" style="stop-color:${chartSeriesColor(single.key)}" stop-opacity="0" /></linearGradient>` : ""}
+          </defs>`;
+
   let seriesMarkup = "";
   if (isBarMode) {
     // 날짜 칸 안에 계열 수만큼 나란히 — 칸 64% 만 쓰고 나머지는 옆 칸과의 숨구멍이다.
     const groupWidth = bandWidth * 0.64;
     const barGap = 2;
     const barWidth = series.length > 0 ? Math.max(2, (groupWidth - barGap * (series.length - 1)) / series.length) : 0;
-    seriesMarkup = windowPoints.map((_point, dateIndex) => {
-      const bandLeft = padding.left + dateIndex * bandWidth + (bandWidth - groupWidth) / 2;
-      return series.map((entry, seriesIndex) => {
+    seriesMarkup = Array.from({ length: drawCount }, (_, dateIndex) => {
+      const bandLeft = xForDraw(dateIndex) - groupWidth / 2;
+      return drawSeries.map((entry, seriesIndex) => {
         const value = entry.values[dateIndex] ?? 0;
         const barX = bandLeft + seriesIndex * (barWidth + barGap);
         const barY = yFor(value);
-        const barHeight = Math.max(0, padding.top + plotHeight - barY);
-        return `<rect class="leaderboard-chart__bar" data-platform="${entry.key}" x="${barX.toFixed(1)}" y="${barY.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="2" />`;
+        const barHeight = Math.max(0, baseY - barY);
+        return `<rect class="leaderboard-chart__bar" data-platform="${entry.key}" x="${barX.toFixed(1)}" y="${barY.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="3" />`;
       }).join("");
     }).join("");
   } else {
-    seriesMarkup = series.map((entry) => {
-      const points = entry.values.map((value, index) => `${xForDate(index).toFixed(1)},${yFor(value).toFixed(1)}`).join(" ");
-      const last = entry.values.at(-1);
+    seriesMarkup = drawSeries.map((entry) => {
+      const points = entry.values.map((value, index) => ({ x: xForDraw(index), y: yFor(value) }));
+      const line = monotonePath(points);
+      const first = points[0];
+      const lastPoint = points[points.length - 1];
+      const area = single && first && lastPoint
+        ? `<path class="leaderboard-chart__area" data-platform="${entry.key}" d="${line} L${lastPoint.x.toFixed(1)},${baseY} L${first.x.toFixed(1)},${baseY} Z" fill="url(#leaderboard-chart-fade)" />`
+        : "";
+      // 끝점 표시는 **보이는 창의 마지막 날**에 — 버퍼 점(플롯 밖)에 찍으면 잘려서 안 보인다.
+      const visibleLast = bufferBefore + count - 1;
+      const lastValue = entry.values[visibleLast];
       return `
-            <polyline class="leaderboard-chart__line" data-platform="${entry.key}" points="${points}" />
-            ${last !== undefined ? `<circle class="leaderboard-chart__dot" data-platform="${entry.key}" cx="${xForDate(entry.values.length - 1)}" cy="${yFor(last)}" r="5" />` : ""}`;
+            ${area}
+            <path class="leaderboard-chart__line" data-platform="${entry.key}" d="${line}" />
+            ${lastValue !== undefined ? `<circle class="leaderboard-chart__dot" data-platform="${entry.key}" cx="${xForDraw(visibleLast).toFixed(1)}" cy="${yFor(lastValue).toFixed(1)}" r="4.5" />` : ""}`;
     }).join("");
   }
 
@@ -322,9 +416,13 @@ function chart(
   // ⚠️ 세로 가이드선(guide) — 처음엔 항상 hidden. mousemove 가 이 요소만 직접
   //    찾아 x1/x2·hidden 을 고쳐 쓴다(=re-render 없이). chart() 를 다시 부르면
   //    (지표·기간·확대 변경) 당연히 새 hidden 상태로 다시 시작한다.
+  // ⚠️ 날짜와 계열은 이동 그룹(__pan) 안에 — 드래그 중 분수 이동은 이 그룹의 transform 으로만 흘리고
+  //    정수 창이 바뀔 때만 다시 그린다(117절). y 눈금·워터마크·가이드선은 그룹 밖이라 안 움직인다.
   return `
         <svg class="leaderboard-chart__svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="SNS별 일자별 ${escapeHtml(metricLabel)}${cumulative && metric !== "followers" ? " 누적" : ""} 추이${source === "demo" ? " (예시 데이터)" : ""}">
-          ${gridRows}${watermark}${dateLabels}${seriesMarkup}
+          ${defs}
+          ${gridRows}${watermark}
+          <g class="leaderboard-chart__pan" clip-path="url(#leaderboard-chart-clip)">${dateLabels}${seriesMarkup}</g>
           <line class="leaderboard-chart__guide" x1="0" y1="${padding.top}" x2="0" y2="${height - padding.bottom}" hidden />
         </svg>
         <div class="leaderboard-chart__tooltip" hidden></div>`;
@@ -345,21 +443,25 @@ function miniBarsMarkup(win: ChartWindow): string {
   const height = 48;
   const padding = CHART_PADDING;
   const plotWidth = width - padding.left - padding.right;
-  const bandWidth = win.count > 0 ? plotWidth / win.count : plotWidth;
-  const totals = win.windowPoints.map((_point, index) => win.series.reduce((sum, entry) => sum + (entry.values[index] ?? 0), 0));
-  const max = Math.max(1, ...totals);
+  const bandWidth = chartBandWidth(win.count);
+  const xForDate = chartXForIndex(win);
+  // 막대 높이의 기준(max)은 보이는 창의 합계로 잡고, 그리기는 버퍼 점까지(117절) — 위 chart() 와 같은 짜임.
+  const totalAt = (entries: ChartSeriesEntry[], index: number): number => entries.reduce((sum, entry) => sum + (entry.values[index] ?? 0), 0);
+  const max = Math.max(1, ...win.windowPoints.map((_point, index) => totalAt(win.series, index)));
   const barWidth = Math.max(1.2, bandWidth * 0.6);
-  const bars = totals.map((value, index) => {
-    const ratio = Math.max(0.03, value / max);
+  const drawCount = win.drawSeries[0]?.values.length ?? 0;
+  const bars = Array.from({ length: drawCount }, (_, index) => {
+    const ratio = Math.min(1, Math.max(0.03, totalAt(win.drawSeries, index) / max));
     const barHeight = ratio * height;
-    const x = padding.left + (index + 0.5) * bandWidth - barWidth / 2;
+    const x = xForDate(index - win.bufferBefore) - barWidth / 2;
     return `<rect class="leaderboard-chart__minibar" x="${x.toFixed(1)}" y="${(height - barHeight).toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="2" />`;
   }).join("");
   return `
       <div class="leaderboard-chart__minipanel" role="img" aria-label="날짜별 합계 막대">
         <svg class="leaderboard-chart__minisvg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+          <defs><clipPath id="leaderboard-chart-miniclip"><rect x="${padding.left}" y="0" width="${plotWidth}" height="${height}" /></clipPath></defs>
           <text class="leaderboard-chart__minilabel" x="${padding.left - 10}" y="${height / 2 + 3}" text-anchor="end">일별 합계</text>
-          ${bars}
+          <g class="leaderboard-chart__pan" clip-path="url(#leaderboard-chart-miniclip)">${bars}</g>
         </svg>
       </div>`;
 }
@@ -805,12 +907,12 @@ function chartTotalMarkup(
 function chartPlotMarkup(
   visibleTrends: SocialTrend[], channel: SocialPlatform | null, overlay: boolean,
   metric: LeaderboardMetric, source: LeaderboardData["source"], cumulative: boolean, zoom: ChartZoom,
-  hasConnectedAccount: boolean,
+  hasConnectedAccount: boolean, scale?: ChartScale,
 ): string {
   const win = buildChartWindow(visibleTrends, metric, cumulative, channel, overlay, zoom);
   const mini = win.series.flatMap((entry) => entry.values).length === 0 ? "" : miniBarsMarkup(win);
   return `
-        <div class="leaderboard-chart__canvas">${chart(visibleTrends, channel, overlay, metric, source, cumulative, zoom, hasConnectedAccount)}</div>
+        <div class="leaderboard-chart__canvas">${chart(visibleTrends, channel, overlay, metric, source, cumulative, zoom, hasConnectedAccount, scale)}</div>
         ${mini}`;
 }
 
@@ -1111,7 +1213,7 @@ export function mountLeaderboard(root: HTMLElement): void {
    *    다시 그려져 깜빡인다. renderPosts() 와 같은 이유의 같은 수법이다. 채널 카드는
    *    확대·이동으로는 안 바뀌므로(선택 자체는 그대로) 여기서 건드리지 않는다.
    */
-  const renderChart = (): void => {
+  const renderChart = (scale?: ChartScale): void => {
     const plot = root.querySelector<HTMLElement>("[data-chart-plot]");
     if (!plot || !data) return;
     const visibleTrends = connectedTrends(data);
@@ -1124,6 +1226,7 @@ export function mountLeaderboard(root: HTMLElement): void {
       cumulative,
       zoom,
       data.accounts.some((account) => account.connected),
+      scale,
     );
     const pointCount = visibleTrends[0]?.points.length ?? 0;
     const { start, end } = clampZoom(zoom, pointCount);
@@ -1143,7 +1246,39 @@ export function mountLeaderboard(root: HTMLElement): void {
     if (section) section.outerHTML = chartSectionMarkup(data, visibleTrends, metric, cumulative, chartChannel, chartOverlay, zoom);
   };
 
-  let chartDrag: { pointerId: number; startX: number; startZoom: ChartZoom; plotWidth: number } | undefined;
+  /**
+   * 드래그 한 번의 상태(117절). 누른 순간의 창(startZoom)·y 눈금(scale)·svg 한 날의 폭(dayWidth)을
+   * 잡아 두고, 움직일 때마다 「누른 곳에서 며칠 옮겼나」(shift)를 **분수까지** 센다.
+   * - 정수 부분만큼은 창을 옮겨 다시 그리고, 나머지 분수는 __pan 그룹의 transform 으로 흘린다.
+   *   → 한 날 폭을 지날 때만 다시 그리고, 그 사이는 픽셀 단위로 따라온다.
+   * - y 눈금은 누른 순간 것으로 **고정**한다 — 옮길 때마다 최댓값이 바뀌면 선이 세로로도 뛴다.
+   * - 놓으면 가장 가까운 날로 짧게 정착(settle)한 뒤 그 창의 눈금으로 한 번 다시 그린다.
+   * ⚠️ 예전엔 pointermove 마다 Math.round 로 하루 단위 스냅 + 플롯 통째 다시 그리기였다 — 3px 만
+   *    움직여도 4번, 60px 에 14번 다시 그렸다(실측). 그것이 「드래그하면 갑자기 변한다」였다.
+   */
+  let chartDrag: {
+    pointerId: number; startX: number; startZoom: ChartZoom; svgWidth: number;
+    scale: ChartScale; dayWidth: number; total: number; span: number; shift: number;
+  } | undefined;
+  let chartSettleTimer: number | undefined;
+
+  const chartPanGroups = (): SVGGElement[] =>
+    Array.from(root.querySelectorAll<SVGGElement>("[data-chart-plot] .leaderboard-chart__pan"));
+
+  const setChartPan = (offsetSvg: number, settling: boolean): void => {
+    for (const group of chartPanGroups()) {
+      group.classList.toggle("is-settling", settling);
+      group.style.transform = offsetSvg === 0 ? "" : `translate(${offsetSvg.toFixed(2)}px, 0)`;
+    }
+  };
+
+  /** 정착 전환이 아직 도는 중이면 바로 끝내고 제자리에 그린다 — 그 위에 새 드래그·휠이 겹치지 않게. */
+  const finishChartSettle = (): void => {
+    if (chartSettleTimer === undefined) return;
+    window.clearTimeout(chartSettleTimer);
+    chartSettleTimer = undefined;
+    renderChart();
+  };
 
   /**
    * 스크롤로 확대·축소(커서 지점 기준), 드래그로 이동 — 시안 「날짜별 채널 추이」.
@@ -1152,10 +1287,11 @@ export function mountLeaderboard(root: HTMLElement): void {
    */
   root.addEventListener("wheel", (event) => {
     const canvas = (event.target instanceof Element ? event.target : undefined)?.closest<HTMLElement>(".leaderboard-chart__canvas");
-    if (!canvas || !data) return;
+    if (!canvas || !data || chartDrag) return;
     const total = connectedTrends(data)[0]?.points.length ?? 0;
     if (total <= MIN_ZOOM_SPAN) return;
     event.preventDefault();
+    finishChartSettle();
     const rect = canvas.getBoundingClientRect();
     if (rect.width === 0) return;
     // 커서 x 위치(0~1)를 확대 기준점으로 삼는다 — 지도 확대와 같은 감각이다.
@@ -1172,32 +1308,67 @@ export function mountLeaderboard(root: HTMLElement): void {
 
   root.addEventListener("pointerdown", (event) => {
     const canvas = (event.target instanceof Element ? event.target : undefined)?.closest<HTMLElement>(".leaderboard-chart__canvas");
-    if (!canvas || !data) return;
-    const total = connectedTrends(data)[0]?.points.length ?? 0;
+    if (!canvas || !data || chartDrag) return;
+    if (event.button !== 0) return; // 오른쪽·가운데 단추는 끌기가 아니다
+    const visibleTrends = connectedTrends(data);
+    const total = visibleTrends[0]?.points.length ?? 0;
     const span = zoom.end - zoom.start + 1;
     if (span >= total) return; // 전체를 보고 있으면 옮길 곳이 없다
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width === 0) return;
-    chartDrag = { pointerId: event.pointerId, startX: event.clientX, startZoom: zoom, plotWidth: rect.width };
+    finishChartSettle();
+    // ⚠️ 캔버스가 아니라 svg 의 폭을 잰다 — 좁은 화면에선 svg 가 720px 로 캔버스보다 넓고(가로 스크롤),
+    //    그때 캔버스 폭으로 나누면 손보다 그래프가 빨리 간다.
+    const svg = canvas.querySelector<SVGSVGElement>(".leaderboard-chart__svg");
+    const rect = svg?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return;
+    const win = buildChartWindow(visibleTrends, metric, cumulative, chartChannel, chartOverlay, zoom);
+    const values = win.series.flatMap((entry) => entry.values);
+    if (values.length === 0) return;
+    chartDrag = {
+      pointerId: event.pointerId, startX: event.clientX, startZoom: zoom, svgWidth: rect.width,
+      scale: chartScale(values, metric), dayWidth: chartBandWidth(span), total, span, shift: 0,
+    };
+    updateChartHover(undefined);
     canvas.setPointerCapture(event.pointerId);
   });
 
   root.addEventListener("pointermove", (event) => {
     if (!chartDrag || event.pointerId !== chartDrag.pointerId || !data) return;
-    const total = connectedTrends(data)[0]?.points.length ?? 0;
-    const span = chartDrag.startZoom.end - chartDrag.startZoom.start + 1;
+    const { startZoom, svgWidth, dayWidth, total, span, scale } = chartDrag;
     const deltaX = event.clientX - chartDrag.startX;
     // 오른쪽으로 끌면(deltaX > 0) 더 이른 날짜가 보여야 한다 — 지도를 끄는 것과 같은 방향.
-    const deltaPoints = Math.round((-deltaX / chartDrag.plotWidth) * span);
-    const nextStart = Math.min(Math.max(0, chartDrag.startZoom.start + deltaPoints), Math.max(0, total - span));
-    if (nextStart === zoom.start) return;
-    zoom = { start: nextStart, end: nextStart + span - 1 };
-    renderChart();
+    const wanted = -((deltaX / svgWidth) * CHART_WIDTH) / dayWidth;
+    // 양 끝에서는 더 못 간다 — 첫날보다 앞, 마지막 날보다 뒤로는 분수만큼도 안 흘린다.
+    const shift = Math.min(Math.max(wanted, -startZoom.start), Math.max(0, total - span) - startZoom.start);
+    chartDrag.shift = shift;
+    const whole = Math.trunc(shift);
+    const fraction = shift - whole;
+    const nextStart = startZoom.start + whole;
+    if (nextStart !== zoom.start) {
+      zoom = { start: nextStart, end: nextStart + span - 1 };
+      renderChart(scale);
+    }
+    setChartPan(-fraction * dayWidth, false);
   });
 
   const endChartDrag = (event: PointerEvent): void => {
     if (!chartDrag || event.pointerId !== chartDrag.pointerId) return;
+    const { startZoom, dayWidth, shift, span } = chartDrag;
     chartDrag = undefined;
+    if (shift === 0) return; // 눌렀다 뗀 것 — 그린 것도 없고 옮긴 것도 없다
+    // 가장 가까운 날로 정착한다. 지금 그려진 창(zoom.start)에서 얼마나 더 가야 하는지를 transform 으로 보내고,
+    // 전환이 끝나면 그 창의 눈금으로 한 번 다시 그린다(transform 0). 전환 시간은 --duration-sm(150ms)과 같다.
+    const snapStart = Math.round(startZoom.start + shift);
+    const settled = { start: snapStart, end: snapStart + span - 1 };
+    const settle = (): void => {
+      chartSettleTimer = undefined;
+      zoom = settled;
+      renderChart();
+    };
+    const remaining = -(snapStart - zoom.start) * dayWidth;
+    const current = -((startZoom.start + shift) - zoom.start) * dayWidth;
+    if (Math.abs(remaining - current) < 0.5) { settle(); return; }
+    setChartPan(remaining, true);
+    chartSettleTimer = window.setTimeout(settle, 170);
   };
   root.addEventListener("pointerup", endChartDrag);
   root.addEventListener("pointercancel", endChartDrag);
@@ -1206,6 +1377,7 @@ export function mountLeaderboard(root: HTMLElement): void {
   root.addEventListener("dblclick", (event) => {
     const canvas = (event.target instanceof Element ? event.target : undefined)?.closest<HTMLElement>(".leaderboard-chart__canvas");
     if (!canvas || !data) return;
+    finishChartSettle();
     const full = fullZoom(connectedTrends(data)[0]?.points.length ?? 0);
     if (zoom.start === full.start && zoom.end === full.end) return;
     zoom = full;
@@ -1258,13 +1430,16 @@ export function mountLeaderboard(root: HTMLElement): void {
   };
 
   root.addEventListener("mousemove", (event) => {
-    if (!data) return;
+    // ⚠️ 드래그 중엔 호버를 안 잡는다 — 끌고 있는 손 밑에서 툴팁이 따라오면 산만하고, 가이드선은
+    //    보이는 창 기준 x 라 분수만큼 옮겨진 선과 어긋나 보인다(117절).
+    if (!data || chartDrag) return;
     const target = event.target instanceof Element ? event.target : undefined;
     const hit = target?.closest<HTMLElement>(".leaderboard-chart__canvas, .leaderboard-chart__minipanel");
     if (!hit) return;
     const visibleTrends = connectedTrends(data);
     const win = buildChartWindow(visibleTrends, metric, cumulative, chartChannel, chartOverlay, zoom);
-    const rect = hit.getBoundingClientRect();
+    // svg 의 폭으로 잰다(좁은 화면에선 캔버스보다 넓다) — 위 pointerdown 과 같은 까닭.
+    const rect = (hit.querySelector("svg") ?? hit).getBoundingClientRect();
     updateChartHover(chartIndexForClientX(event.clientX, rect, win));
   });
   // ⚠️ mouseleave 는 버블링하지 않는다 — capture(true)로 걸어야 하위 요소(캔버스·

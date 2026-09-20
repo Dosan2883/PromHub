@@ -5787,7 +5787,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
    이 글자의 목적은 그래프만 잘라 캡처해도 예시임이 같이 가는 것이므로
    읽히는 쪽을 우선해 0.5(1.38:1)로 올린다. 가리는 것은 점선 눈금뿐이다. */
 .leaderboard-chart__demo { fill: var(--faint-mark); font-family: var(--mono); font-size: var(--text-display-size); letter-spacing: 0.18em; opacity: 0.5; }
-.leaderboard-chart__line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.leaderboard-chart__line { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .leaderboard-chart__dot { fill: var(--paper); stroke: var(--ink); stroke-width: 2.8; vector-effect: non-scaling-stroke; }
 .leaderboard-chart__line[data-platform="instagram"], .leaderboard-chart__dot[data-platform="instagram"] { stroke: var(--sns-instagram); }
 .leaderboard-chart__line[data-platform="youtube"], .leaderboard-chart__dot[data-platform="youtube"] { stroke: var(--sns-youtube); }
@@ -5808,6 +5808,13 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 /* 세로 가이드선 — 처음엔 hidden, mousemove 가 x1/x2 만 고쳐 쓴다(leaderboard.ts updateChartHover). */
 .leaderboard-chart__guide { stroke: #C9BEF2; stroke-width: 1; pointer-events: none; }
 .leaderboard-chart__guide[hidden] { display: none; }
+/* 드래그 이동 그룹(117절). 끄는 동안은 transform 만 바뀌고 다시 그리지 않는다. 놓으면 가장 가까운
+   날로 짧게 정착한다 — 그 한 번만 전환을 건다(is-settling). reduced-motion 이면 전환 없이 붙는다. */
+.leaderboard-chart__pan { will-change: transform; }
+@media (prefers-reduced-motion: no-preference) {
+  .leaderboard-chart__pan.is-settling { transition: transform var(--duration-sm) ease-out; }
+}
+.leaderboard-chart__area { pointer-events: none; }
 
 /* 호버 툴팁 — README 값 그대로(배경 #241C3B, radius 9px, 그림자). */
 .leaderboard-chart__tooltip {
