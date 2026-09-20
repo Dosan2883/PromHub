@@ -489,8 +489,6 @@ img, video { max-width: 100%; }
   line-height: var(--text-caption-leading);
   word-break: keep-all;
 }
-.brief-form__hint { margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); letter-spacing: 0.06em; text-align: center; }
-
 .brief-photo {
   /* × 를 사진 모서리에 얹으려면 이 상자가 기준이어야 한다. */
   position: relative;
@@ -653,88 +651,6 @@ html.native-shell .brief-ai-settings-slot:not(:empty) { margin-top: -6px; }
 
 /* 2·3단계에 남기는 읽기 전용 "지금 쓰는 모델" 한 줄. 웹은 AI 모델 섹션이 그대로 보이니 필요 없다. */
 .step-model-note { display: none; margin: 0; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); }
-/* 여러 장을 담았을 때만 뜬다. 숏폼이 첫 장만 쓴다는 것을 버튼 누르기 전에 알린다. */
-
-/* 영상에 넣을 사진 고르기. 담은 순서대로 늘어놓고 눌러서 넣고 뺀다. */
-.shortform-picks { display: grid; gap: 10px; }
-.shortform-picks[hidden] { display: none; }
-.shortform-picks__head { margin: 0; color: var(--ink); font-size: var(--text-caption-size); font-weight: 600; }
-.shortform-picks__count { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
-/* 사진이 많으면 가로로 넘긴다. 세로로 쌓으면 만들기 단추가 화면 밖으로 밀린다. */
-.shortform-picks__list {
-  display: flex;
-  align-items: start;
-  gap: 10px;
-  overflow-x: auto;
-  margin: 0;
-  padding: 0 0 4px;
-  list-style: none;
-}
-/* 이름이 들어갈 만큼 넓힌다. 62px 로는 「제주 저지곶자왈」이 한 글자씩 끊긴다. */
-.shortform-pick {
-  display: grid;
-  gap: 5px;
-  width: 96px;
-  min-height: 0;
-  border: 0;
-  padding: 0;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-}
-/* 테두리와 잘라내기는 그림에만 건다 — 단추에 걸면 이름까지 함께 잘린다. */
-.shortform-pick__frame {
-  position: relative;
-  display: block;
-  border: 2px solid transparent;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: var(--line);
-}
-/* 9:16 영상에 들어갈 사진이라 미리보기도 같은 비율로 둔다. */
-.shortform-pick img { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; }
-/* 안 고른 것은 흐리게 둔다. 테두리만으로는 어느 쪽이 켜진 것인지 한눈에 안 온다. */
-.shortform-pick[aria-pressed="false"] img { opacity: 0.4; }
-.shortform-pick[aria-pressed="true"] .shortform-pick__frame { border-color: var(--accent); }
-.shortform-pick:disabled { cursor: not-allowed; }
-.shortform-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* 이름. 긴 제목이 카드를 밀어내지 않게 두 줄까지만 보이고 나머지는 「…」로 줄인다. */
-.shortform-pick__name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  /* 이름이 한 줄이든 두 줄이든 카드 아랫단이 같은 자리에 오게 두 줄 자리를 미리 비운다. */
-  min-height: calc(11px * 1.35 * 2);
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.35;
-  word-break: keep-all;
-}
-.shortform-pick[aria-pressed="true"] .shortform-pick__name { color: var(--ink); font-weight: 600; }
-/* 몇 번째로 비칠지. 고르는 순서가 아니라 담은 순서를 따르므로 번호를 보여줘야 한다. */
-.shortform-pick__order {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  display: grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--paper);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-}
-.shortform-pick[aria-pressed="false"] .shortform-pick__order { display: none; }
-.shortform-picks__note { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
-@media (hover: hover) {
-  .shortform-pick:not(:disabled):hover .shortform-pick__frame { border-color: var(--line-strong); }
-  .shortform-pick[aria-pressed="true"]:hover .shortform-pick__frame { border-color: var(--accent); }
-}
 html.native-shell .step-model-note:not(:empty) { display: block; }
 
 /* display:contents로 studio-body__stack을 지우고 4개 화면을 studio-body 직속으로 합치는 방법은
@@ -7151,7 +7067,7 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
    이름 줄 옆(오른쪽 끝)이라 카드가 안 자란다. 50절. */
 /* ⚠️ nowrap 이 카드 높이를 폭과 무관하게 못 박는다. 이것이 없으면 「카드뉴스 만들기」가
    글자칸 88px 미만에서 두 줄이 되어 카드가 75.1 → 99.1 로 자란다(800 서랍 열림에서 실제로 그랬다).
-   좁은 폭에서는 대신 잘리므로 title 로 전체 이름을 남긴다 — .shortform-pick__name 과 같은 방식. */
+   좁은 폭에서는 대신 잘리므로 title 로 전체 이름을 남긴다. */
 
 /**
  * 캐러셀(좌) + 성과 요약 카드(우) 두 장을 나란히 둔다 — 시안 그대로

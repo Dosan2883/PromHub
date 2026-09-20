@@ -218,29 +218,12 @@ export type AttributionPlacement = {
 };
 
 const DEFAULT_ATTRIBUTION: AttributionPlacement = { corner: "bottom-right" };
-/**
- * 숏폼용 자리. 렌더가 확대하며 가장자리를 먹으므로 모서리에서 안쪽으로 들인다.
- * 확대량은 공식 문서에 없어 zoomInSlow가 1.1배라는 것도 확실하지 않다.
- * 마지막 프레임까지 출처가 남아야 하므로, 문서에 나온 가장 센 확대(1.3배)에서도
- * 살아남는 값으로 둔다. 1.3배면 가로세로 각 11.5%가 잘린다.
- */
-const SHORT_FORM_ATTRIBUTION: AttributionPlacement = { corner: "top-right", inset: 0.14 };
-
-/**
- * 영상 한 편에 넣을 수 있는 사진 수. 서버도 같은 수로 막는다.
- * 더 넣으면 한 장이 스치는 시간이 짧아져 어디를 봤는지 남지 않는다.
- */
-const MAX_VIDEO_CUTS = 5;
 
 /**
  * 한 홍보물에 담을 수 있는 관광 사진 수. 사진첩의 상한(gallery.ts 의 MAX_STUDIO_PHOTOS)과 같다.
  * 여기서 더 담을 수 있게 되면서 이 쪽에서도 세어야 한다 — 사진첩만 막으면 더하기로 넘길 수 있다.
  */
 const MAX_STUDIO_PHOTOS = 10;
-
-/** 사진 한 장이 화면에 머무는 시간과 영상 길이의 바닥. 서버의 계산과 같아야 안내가 맞다. */
-const VIDEO_SECONDS_PER_CUT = 5;
-const VIDEO_MINIMUM_SECONDS = 15;
 
 /**
  * 크롭은 원본 우하단을 잘라내기도 해서 관광공사 워터마크가 남는다는 보장이 없다.
@@ -756,7 +739,6 @@ export function mountContentStudio(root: HTMLElement): void {
             <button class="primary-action" type="submit">문구 만들기</button>
             <button class="ghost-action" type="button" data-action="skip-copy">숏폼 업로드로 넘어가기</button>
           </div>
-          <p class="brief-form__hint">문구 → 카드뉴스 → 숏폼 순서로 진행됩니다</p>
           <p class="studio-status" hidden role="status"></p>
           <button class="ghost-action brief-ai-toggle" type="button" data-action="toggle-ai-settings" aria-expanded="false">AI 설정</button>
           <div class="brief-ai-settings-slot"></div>
@@ -998,12 +980,12 @@ export function mountContentStudio(root: HTMLElement): void {
           </section>
           <p class="cardnews-source" hidden></p>
           <p class="cardnews-status" hidden role="status"></p>
-          <button class="studio-wizard-next" type="button" data-action="wizard-to-shortform" aria-label="다음 단계로 (숏폼 결과)">→</button>
+          <button class="studio-wizard-next" type="button" data-action="wizard-to-shortform" aria-label="다음 단계로 (숏폼 영상)">→</button>
         </section>
 
         <section class="shortform-panel" hidden>
           <div class="studio-output__head">
-            <p class="studio-eyebrow">04 · 숏폼 결과물</p>
+            <p class="studio-eyebrow">04 · 숏폼 영상</p>
           </div>
           <p class="step-model-note" data-step-model-note="shortForm">완성된 세로형 MP4 파일을 업로드하세요.</p>
           <div class="media-actions">
@@ -1240,10 +1222,6 @@ export function mountContentStudio(root: HTMLElement): void {
   const studioModels = root.querySelector<HTMLElement>(".studio-models");
   const cardStepNote = root.querySelector<HTMLElement>('[data-step-model-note="cardNews"]');
   const shortFormStepNote = root.querySelector<HTMLElement>('[data-step-model-note="shortForm"]');
-  const videoPicksBox = root.querySelector<HTMLElement>(".shortform-picks");
-  const videoPicksCount = root.querySelector<HTMLElement>(".shortform-picks__count");
-  const videoPicksList = root.querySelector<HTMLElement>(".shortform-picks__list");
-  const videoPicksNote = root.querySelector<HTMLElement>(".shortform-picks__note");
   const cardnewsStatus = root.querySelector<HTMLElement>(".cardnews-status");
   const cardnewsSource = root.querySelector<HTMLElement>(".cardnews-source");
   const publishStatus = root.querySelector<HTMLElement>(".publish-status");
@@ -1274,7 +1252,6 @@ export function mountContentStudio(root: HTMLElement): void {
   /** AI 문구 호출을 건너뛴 초안은 내부 진행용 draft만 두고 완성 자산으로 세지 않는다. */
   let copySkipped = false;
   let imageUrl: string | undefined;
-  let shotstackImageUrl: string | undefined;
   /** 출처를 새긴 사본. 원본 주소와 규격이 같으면 다시 만들지 않도록 기억해 둔다. */
   const attributedCopies = new Map<string, { url: string }>();
   let video: RenderStatus | undefined;
@@ -1302,11 +1279,6 @@ export function mountContentStudio(root: HTMLElement): void {
    * 출처를 전체에 하나만 두면 관광 사진이 표기를 잃거나 AI 그림에 관광공사 표기가 붙는다.
    */
   let cuts: { url: string; source: PostImageSource }[] = [];
-  /**
-   * 영상에 넣을 컷 번호. undefined 는 아직 고르지 않았다는 뜻이라 앞에서부터 채운다 —
-   * 「고른 적 없음」과 「하나도 안 고름」을 구별해야, 사진이 새로 담겼을 때 기본값으로 되돌릴 수 있다.
-   */
-  let videoPicks: number[] | undefined;
   let phase: Phase = "empty";
   let activeStep: StudioStep = 0;
   let published = false;
@@ -1321,7 +1293,8 @@ export function mountContentStudio(root: HTMLElement): void {
   /** 관광 데이터 화면에서 건네받아 홍보 글과 함께 저장할 원본 사진. */
   /**
   * 사진첩에서 넘어온 원본 사진들. 서랍에서 여러 장을 담아 보낼 수 있다.
-  * 카드뉴스는 전부 컷으로 쓰고, 숏폼과 출처 표기는 첫 장만 쓴다 — 결정문 29절.
+  * 카드뉴스는 전부 컷으로 쓰고, 출처 표기는 첫 장만 쓴다 — 결정문 29절.
+  * ⚠️ 숏폼은 여기에 없다. `6df158c` 뒤로 담당자가 만들어 둔 MP4 를 올리므로 컷을 쓰지 않는다.
   */
   let selectedPhotos: StudioPhotoSelection[] = [];
   /** 피드와 배포 화면에서 API 원본과 AI 생성 이미지를 구분할 출처 정보. */
@@ -1753,110 +1726,6 @@ export function mountContentStudio(root: HTMLElement): void {
     return stored?.url ?? cut.url;
   }));
 
-  /**
-   * 영상에 실제로 들어갈 컷 번호를 누른 순서대로 돌려준다.
-   * 고른 적이 없거나 사진이 줄어 못 쓰게 되면 앞에서부터 채운다.
-   */
-  const videoPickList = (): number[] => {
-    const fallback = cuts.slice(0, MAX_VIDEO_CUTS).map((_, index) => index);
-    if (!videoPicks) return fallback;
-    const kept = videoPicks.filter((index) => index < cuts.length).slice(0, MAX_VIDEO_CUTS);
-    return kept.length ? kept : fallback;
-  };
-
-  /** 고른 장수로 영상이 몇 초가 되는지. 서버의 계산과 같은 식이라 안내와 결과가 어긋나지 않는다. */
-  const videoSeconds = (count: number): number => Math.max(VIDEO_MINIMUM_SECONDS, VIDEO_SECONDS_PER_CUT * count);
-
-  /**
-   * 어느 사진인지 알아볼 이름. 그림만 늘어놓으면 비슷한 바다 사진 다섯 장을 구별할 수 없다.
-   * 관광사진은 담을 때 쓴 제목이 있고, 없으면 촬영지가 그 자리를 대신한다.
-   */
-  const videoPickName = (source: PostImageSource): string => {
-    if (source.kind !== "tourism-api") return `AI 생성 · ${source.provider}`;
-    return source.title || source.location || `관광사진 · ${source.provider}`;
-  };
-
-  /** 소수점이 남을 때만 자릿수를 보인다 — 「7.5초」는 필요하지만 「6.0초」는 군더더기다. */
-  const secondsText = (value: number): string => (
-    Number.isInteger(value) ? `${value}초` : `${value.toFixed(1)}초`
-  );
-
-  /**
-   * 영상에 넣을 사진을 고르는 자리. 사진을 담은 순서 그대로 늘어놓고 눌러서 넣고 뺀다.
-   * 자르기 판이 아니라 여기에 둔다 — 영상을 만드는 자리에서 바로 정하는 편이,
-   * 채널마다 있는 자르기 판 중 하나를 찾아 들어가는 것보다 짧다.
-   */
-  const renderVideoPicks = (): void => {
-    if (!videoPicksBox || !videoPicksCount || !videoPicksList || !videoPicksNote) return;
-    videoPicksBox.hidden = cuts.length < 2;
-    if (videoPicksBox.hidden) {
-      // 숨기기만 하면 앞 홍보물의 썸네일이 그대로 남아, 사진을 지운 뒤에도 그 그림들을 붙잡고 있는다.
-      videoPicksList.innerHTML = "";
-      return;
-    }
-    const picked = videoPickList();
-    videoPicksCount.textContent = ` ${picked.length} / ${Math.min(cuts.length, MAX_VIDEO_CUTS)}`;
-    videoPicksList.innerHTML = cuts.map((cut, index) => {
-      const order = picked.indexOf(index);
-      const on = order >= 0;
-      // 상한에 닿으면 안 고른 것들을 눌러도 소용이 없다. 눌리지 않게 해 두어 먼저 알린다.
-      const full = !on && picked.length >= MAX_VIDEO_CUTS;
-      const name = videoPickName(cut.source);
-      return `
-        <li>
-          <button
-            class="shortform-pick"
-            type="button"
-            data-video-pick="${index}"
-            aria-pressed="${on}"
-            ${full ? "disabled" : ""}
-            aria-label="${escapeHtml(name)}${on ? ` · 영상 ${order + 1}번째로 넣음` : " · 안 넣음"}">
-            <span class="shortform-pick__frame">
-              <img src="${escapeHtml(cut.url)}" alt="" loading="lazy" />
-              <span class="shortform-pick__order" aria-hidden="true">${on ? order + 1 : ""}</span>
-            </span>
-            <span class="shortform-pick__name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
-          </button>
-        </li>`;
-    }).join("");
-    const total = videoSeconds(picked.length);
-    /**
-     * 한 줄로 끝낸다. 늘 떠 있는 안내라 길면 읽지 않게 된다.
-     *
-     * 「N장 중」은 담은 관광사진과 AI 그림이 함께 늘어서기 때문에 필요하다 —
-     * 안 적으면 담은 것보다 많아 보인다. 나머지는 고를 때마다 바뀌는 값만 남긴다.
-     */
-    videoPicksNote.textContent = picked.length < 2
-      ? `${cuts.length}장 중 ${picked.length}장 · ${secondsText(total)} 영상`
-      : `${cuts.length}장 중 ${picked.length}장 · ${secondsText(total)} 영상 · 한 장 ${secondsText(total / picked.length)}씩 · 번호는 누른 순서입니다`;
-  };
-
-  /**
-   * 영상에 넣을 사진. 렌더 규격으로 미리 잘라 렌더 쪽이 다시 자르지 않게 하고,
-   * 관광 사진이면 확대 효과가 먹지 않을 만큼 안쪽으로 들여 오른쪽 위에 출처를 새긴다.
-   * 이 사진들은 우리 서버에 두지 않고 요청에 실어 보내 렌더 쪽이 직접 받아 두게 한다.
-   *
-   * 한 장씩 기다리지 않고 한꺼번에 그린다 — 다섯 장을 차례로 그리면 그만큼 늦게 시작한다.
-   * 출처 표기 여부는 컷마다 따로 본다. 관광사진과 AI 사진이 섞여 담길 수 있다.
-   */
-  const renderVideoImages = async (): Promise<string[]> => {
-    const size = CHANNELS.find((item) => item.id === "shortform")?.size;
-    if (!size || !cuts.length) return [];
-    const drawn = await Promise.all(videoPickList().map(async (index) => {
-      const cut = cuts[index];
-      if (!cut) return undefined;
-      try {
-        const image = await loadImageForCanvas(cut.url, true);
-        if (!image) return undefined;
-        const canvas = document.createElement("canvas");
-        drawCrop(canvas, image, size, anchorFor("shortform", index), cut.source.kind === "tourism-api", SHORT_FORM_ATTRIBUTION);
-        return canvas.toDataURL("image/jpeg", 0.92);
-      } catch {
-        return undefined;
-      }
-    }));
-    return drawn.filter((value): value is string => Boolean(value));
-  };
 
   const renderPublish = (): void => {
     if (imageSource) {
@@ -2076,7 +1945,6 @@ export function mountContentStudio(root: HTMLElement): void {
     cardnewsPanel.hidden = activeStep !== 2;
     shortformPanel.hidden = activeStep !== 2;
     wizardToCardnews.hidden = activeStep !== 1 || !draft;
-    renderVideoPicks();
     publishPanel.hidden = activeStep !== 3;
     completePanel.hidden = activeStep !== 3 || !published;
     renderPanel.hidden = busy !== "video";
@@ -2812,8 +2680,6 @@ export function mountContentStudio(root: HTMLElement): void {
     saved = false;
     showUnverifiedNotice(undefined);
     imageUrl = selectedPhotos[0]?.imageUrl;
-    shotstackImageUrl = selectedPhotos[0]?.imageUrl;
-    videoPicks = undefined;
     cuts = selectedPhotos.map((photo) => ({
       url: photo.imageUrl,
       source: { kind: "tourism-api" as const, provider: photo.provider, title: photo.title, location: photo.region },
@@ -2890,13 +2756,8 @@ export function mountContentStudio(root: HTMLElement): void {
     try {
       draft = await generateCopy(brief, key || undefined, key ? copyModel : serverCopyModel);
       showUnverifiedNotice(draft.grounding);
-      // ⚠️ 여기서 첫 장을 잡는 것은 **초기값**이다 — 「숏폼은 첫 장만 쓴다」가 아니다(92절).
-      //    컷이 두 장 이상이면 `.shortform-picks` 가 뜨고(renderVideoPicks) 거기서 고른 것이
-      //    MAX_VIDEO_CUTS(5)까지 `images` 로 실려 간다. 서버도 5장을 받는다(6장 이상 400).
-      //    imageUrl 은 사진을 한 장도 못 그렸을 때를 위한 대비책으로 함께 보낸다.
+      // 담은 사진의 첫 장을 대표 그림으로 잡아 둔다.
       imageUrl = selectedPhotos[0]?.imageUrl;
-      shotstackImageUrl = selectedPhotos[0]?.imageUrl;
-      videoPicks = undefined;
       // 담은 사진이 그대로 컷이 된다. renderCuts()가 두 장 이상이면 CUT 라벨을 붙인다.
       cuts = selectedPhotos.map((photo) => ({
         url: photo.imageUrl,
@@ -3036,10 +2897,8 @@ export function mountContentStudio(root: HTMLElement): void {
       cuts = cuts.map((cut, at) => (at === cutIndex ? { ...cut, url: stored.url } : cut));
       if (cutIndex === 0) {
         imageUrl = stored.url;
-        shotstackImageUrl = stored.url;
       }
       renderCuts();
-      renderVideoPicks();
       renderChannels();
       if (phase === "publish") renderPublish();
       setStatus(cardnewsStatus, `${cutIndex + 1}번 컷 편집을 저장했습니다.`, "success");
@@ -3105,10 +2964,7 @@ export function mountContentStudio(root: HTMLElement): void {
         imageSource = cuts[0].source;
         imageUrl = cuts[0].url;
       }
-      // 영상은 관광사진을 먼저 쓴다. 하나도 없어 이 그림이 쓰이고 있었다면 새 그림으로 옮긴다.
-      if (shotstackImageUrl === target.url) shotstackImageUrl = image.sourceUrl;
       renderCuts();
-      renderVideoPicks();
       renderChannels();
       if (phase === "publish") renderPublish();
       setStatus(cardnewsStatus, `${index + 1}번 컷을 다시 그렸습니다.`, "success");
@@ -3145,12 +3001,10 @@ export function mountContentStudio(root: HTMLElement): void {
         url: image.url,
         source: { kind: "ai-generated" as const, provider: CARD_PROVIDER_LABELS[image.provider] },
       }));
-      videoPicks = undefined;
       cuts = [...kept, ...added];
-      // 첫 컷이 내려받기·영상·피드에 쓰이므로, 출처 표시도 그 컷을 따른다.
+      // 첫 컷이 내려받기·피드에 쓰이므로, 출처 표시도 그 컷을 따른다.
       imageSource = cuts[0]?.source;
       imageUrl = cuts[0]?.url;
-      shotstackImageUrl = kept.length > 0 ? kept[0].url : generated[0]?.sourceUrl;
       mediaPreview.hidden = false;
       renderCuts(false);
       const targets = Array.from(cutGrid.querySelectorAll<HTMLImageElement>(".cut__image"));
@@ -3313,10 +3167,8 @@ export function mountContentStudio(root: HTMLElement): void {
       selectedPhotos: [...selectedPhotos],
       cuts: cuts.map((cut) => ({ ...cut, source: { ...cut.source } })),
       ...(imageUrl ? { imageUrl } : {}),
-      ...(shotstackImageUrl ? { shotstackImageUrl } : {}),
       ...(imageSource ? { imageSource: { ...imageSource } } : {}),
       ...(video ? { video: { ...video } } : {}),
-      ...(videoPicks ? { videoPicks: [...videoPicks] } : {}),
       imageCount: Number(imageCount.value),
       ...(copySkipped ? { copySkipped: true } : {}),
     };
@@ -3338,11 +3190,9 @@ export function mountContentStudio(root: HTMLElement): void {
     selectedPhotos = [];
     imageSource = undefined;
     imageUrl = undefined;
-    shotstackImageUrl = undefined;
     attributedCopies.clear();
     video = undefined;
     cuts = [];
-    videoPicks = undefined;
     tags = [];
     cropSource = undefined;
     canvasImages.clear();
@@ -3502,11 +3352,9 @@ export function mountContentStudio(root: HTMLElement): void {
       return safeUrl ? [{ ...cut, url: safeUrl, source: { ...cut.source } }] : [];
     });
     imageUrl = safeMediaUrl(stored.imageUrl);
-    shotstackImageUrl = safeMediaUrl(stored.shotstackImageUrl);
     imageSource = stored.imageSource ? { ...stored.imageSource } : cuts[0]?.source;
     const videoUrl = safeMediaUrl(stored.video?.url);
     video = stored.video ? { ...stored.video, ...(videoUrl ? { url: videoUrl } : { url: undefined }) } : undefined;
-    videoPicks = stored.videoPicks?.filter((index) => index < cuts.length);
     tags = [...stored.editor.tags];
     phase = "review";
     activeStep = 2;
@@ -3584,10 +3432,8 @@ export function mountContentStudio(root: HTMLElement): void {
       ...generated,
     ];
     // 컷 번호가 밀리므로 영상에 고른 것도 되돌린다. 남은 번호가 다른 사진을 가리키게 된다.
-    videoPicks = undefined;
     imageSource = cuts[0]?.source;
     imageUrl = cuts[0]?.url;
-    if (!cuts.some((cut) => cut.url === shotstackImageUrl)) shotstackImageUrl = cuts[0]?.url;
     // 03 카드뉴스 결과물을 그리는 곳이다. 이걸 빼먹으면 컷만 바뀌고 화면은 그대로 남는다.
     renderCuts();
     renderChannels();
@@ -3606,11 +3452,9 @@ export function mountContentStudio(root: HTMLElement): void {
     copySkipped = false;
     imageSource = undefined;
     imageUrl = undefined;
-    shotstackImageUrl = undefined;
     attributedCopies.clear();
     video = undefined;
     cuts = [];
-    videoPicks = undefined;
     tags = [];
     cropSource = undefined;
     canvasImages.clear();
@@ -3798,24 +3642,6 @@ export function mountContentStudio(root: HTMLElement): void {
           ? `「${dropped.title}」을 뺐습니다. 사진 ${selectedPhotos.length}장이 남았습니다.`
           : "담은 사진을 모두 뺐습니다. 사진첩에서 다시 담거나 주제만으로 만들 수 있습니다.",
       remakeNeeded ? "info" : "success");
-      return;
-    }
-
-    // 영상에 넣을 사진 고르기.
-    const pickButton = target.closest<HTMLElement>("[data-video-pick]");
-    if (pickButton) {
-      const index = Number(pickButton.dataset.videoPick);
-      const picked = videoPickList();
-      const on = picked.includes(index);
-      // 하나도 안 남으면 만들 영상이 없다. 마지막 한 장은 빼지 못하게 한다.
-      if (on && picked.length === 1) return;
-      if (!on && picked.length >= MAX_VIDEO_CUTS) return;
-      // 누른 순서가 곧 비치는 순서다. 번호로 다시 정렬하면 「세 번째 사진을 먼저 보여줘」를
-      // 할 수 없어, 사진첩에서 다시 담는 것 말고는 순서를 바꿀 방법이 없어진다.
-      videoPicks = on
-        ? picked.filter((value) => value !== index)
-        : [...picked, index];
-      renderVideoPicks();
       return;
     }
 

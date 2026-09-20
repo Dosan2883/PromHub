@@ -118,12 +118,8 @@ function isStudioDraftSnapshot(value: unknown): value is StudioDraftSnapshot {
     && value.cuts.length <= MAX_ITEMS
     && value.cuts.every((cut) => isRecord(cut) && isText(cut.url, 4_000) && isImageSource(cut.source))
     && isOptionalText(value.imageUrl, 4_000)
-    && isOptionalText(value.shotstackImageUrl, 4_000)
     && (value.imageSource === undefined || isImageSource(value.imageSource))
     && (value.video === undefined || isRenderStatus(value.video))
-    && (value.videoPicks === undefined || (Array.isArray(value.videoPicks)
-      && value.videoPicks.length <= MAX_ITEMS
-      && value.videoPicks.every((index) => Number.isInteger(index) && index >= 0 && index < MAX_ITEMS)))
     && typeof value.imageCount === "number"
     && Number.isInteger(value.imageCount)
     && value.imageCount >= 1

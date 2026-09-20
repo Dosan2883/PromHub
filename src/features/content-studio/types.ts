@@ -146,10 +146,8 @@ export type StudioDraftSnapshot = {
   selectedPhotos: StudioPhotoSelection[];
   cuts: Array<{ url: string; source: PostImageSource }>;
   imageUrl?: string;
-  shotstackImageUrl?: string;
   imageSource?: PostImageSource;
   video?: RenderStatus;
-  videoPicks?: number[];
   imageCount: number;
   /** AI 문구 생성 없이 주제만으로 다음 단계에 들어간 작업인지 구분한다. */
   copySkipped?: boolean;

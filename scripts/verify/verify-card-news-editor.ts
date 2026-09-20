@@ -65,7 +65,8 @@ assert.match(studio, /data-card-editor-guide/, "SNS 잘림 가이드 선택기�
 assert.doesNotMatch(studio, /data-card-editor-anchor=/, "편집기에 이전 단추식 배포 위치 선택기가 남아 있다");
 assert.match(studio, /updateGuidePosition: \(\{ cutIndex, guideId, position \}\)/, "편집기의 마우스 배포 위치가 스튜디오 상태에 연결되지 않았다");
 assert.match(studio, /anchors\.set\(anchorKey\(guideId, cutIndex\), position\)/, "마우스로 정한 배포 위치가 채널·컷별로 저장되지 않는다");
-assert.match(studio, /anchorFor\("shortform", index\)/, "편집기에서 바꾼 숏폼 배포 위치가 영상 이미지에 반영되지 않는다");
+// ⚠️ 숏폼 검사는 여기서 뺐다 — 숏폼은 컷으로 만들지 않고 만들어 둔 MP4 를 올린다(`6df158c`).
+//    「다시 생기지 않는다」는 verify-short-form.ts 가 지킨다.
 assert.match(studio, /data-card-editor-font/, "선택 문구의 글꼴 선택기가 없다");
 assert.match(studio, /guides: CHANNELS\.flatMap/, "가이드가 실제 배포 채널 규격에서 만들어지지 않는다");
 assert.match(editor, /MAXIMUM_ADDED_IMAGE_BYTES/, "추가 이미지 용량 상한이 없다");
