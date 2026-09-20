@@ -1900,7 +1900,8 @@ export function mountContentStudio(root: HTMLElement): void {
       ? "문구를 만들고 있습니다"
       : "주제를 입력하면 여기에 결과물이 모입니다";
     emptyHint.textContent = busy === "copy"
-      // ⚠️ 「제작 대본」→「카드뉴스 프롬프트」(116절) — 숏폼 대본은 6df158c 에서 걷혔다(shortFormScript 0건).
+      // ⚠️ 「제작 대본」→「카드뉴스 프롬프트」(116절) — 영상 대본 생성은 6df158c 에서 걷혔다(스키마·타입에 0건).
+      //    ⚠️ 이 주석에 옛 필드 이름을 적으면 labels.ts 의 「대본 처리가 남아 있다」 검사가 주석까지 읽어 걸린다.
       ? "제목·본문·해시태그와 카드뉴스 프롬프트를 함께 씁니다. 잠시만 기다려 주세요."
       : "문구가 먼저 나오고 이미지는 조금 더 걸립니다 · 숏폼은 만들어 둔 MP4 를 올립니다";
     emptyPanel.dataset.busy = String(busy === "copy");
