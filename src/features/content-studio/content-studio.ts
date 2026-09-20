@@ -33,7 +33,7 @@ import type {
   PostImageSource,
   PublishResult,
   ProviderStatus,
-  RenderStatus,
+  UploadedVideo,
   StudioConfig,
   StudioDraftSnapshot,
   StudioPhotoSelection,
@@ -70,10 +70,6 @@ type StudioStep = 0 | 1 | 2 | 3;
 
 /** 진행 중인 작업. 스텝과 상태 배지를 함께 움직이기 위한 UI 전용 값이다. */
 type BusyKind = "" | "copy" | "image" | "video";
-
-/** 숏폼 폴링 주기와 최대 횟수. 경과 시간 표시가 이 값에서 파생되므로 함께 관리한다. */
-const RENDER_POLL_INTERVAL_MS = 4_000;
-const RENDER_MAX_POLLS = 45;
 
 /** 우측 패널이 보여 줄 단계. 저장이 끝나면 publish로 넘어간다. */
 type Phase = "empty" | "review" | "publish";
@@ -283,20 +279,6 @@ function triggerDownload(url: string, fileName: string): void {
   document.body.append(link);
   link.click();
   link.remove();
-}
-
-  /** 옛 Shotstack 렌더 상태 표시가 읽는 목록. 서버 API 호환을 위해 남겨 둔다. */
-const RENDER_STAGES = [
-  { id: "queued", name: "대기열 등록" },
-  { id: "fetching", name: "소스 수집" },
-  { id: "rendering", name: "장면 렌더링" },
-  { id: "saving", name: "파일 저장" },
-];
-
-function formatClock(totalSeconds: number): string {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
 function fieldValue(formData: FormData, name: string): string {
@@ -998,7 +980,6 @@ export function mountContentStudio(root: HTMLElement): void {
               <p class="render-progress__elapsed">최대 64MB · MP4</p>
             </div>
             <div class="render-progress__bar" aria-hidden="true"></div>
-            <ul class="render-progress__stages"></ul>
           </div>
           <div class="video-preview">
             <video class="generated-video" controls hidden></video>
@@ -1196,8 +1177,6 @@ export function mountContentStudio(root: HTMLElement): void {
   const tagAdd = root.querySelector<HTMLButtonElement>(".draft-tags__add");
   const tagInput = root.querySelector<HTMLInputElement>(".draft-tags__input");
   const renderPanel = root.querySelector<HTMLElement>(".render-progress");
-  const renderElapsed = root.querySelector<HTMLElement>(".render-progress__elapsed");
-  const renderStages = root.querySelector<HTMLElement>(".render-progress__stages");
   const stepsList = root.querySelector<HTMLElement>(".studio-steps");
   const promptInput = root.querySelector<HTMLTextAreaElement>(".draft-image-prompt");
   const cutGrid = root.querySelector<HTMLElement>(".cut-grid");
@@ -1239,7 +1218,7 @@ export function mountContentStudio(root: HTMLElement): void {
     || !imageButton || !imageCount || !cardApiKeyInput || !cardProviderLabel
     || !checkCardModelsButton || !cardModelSelect || !cardModelSelectWrap || !cardModelStatus
     || !videoButton || !videoUploadInput || !saveButton || !draftSaveButton || !draftSaveStatus || !tagList || !tagAdd
-    || !tagInput || !renderPanel || !renderElapsed || !renderStages || !stepsList
+    || !tagInput || !renderPanel || !stepsList
     || !promptInput || !cutGrid || !cardEditorRoot
     || !publishPanel || !publishCopy || !publishSource
     || !publishTags || !publishThumbs || !publishChannels || !publishNote || !publishActions
@@ -1254,7 +1233,7 @@ export function mountContentStudio(root: HTMLElement): void {
   let imageUrl: string | undefined;
   /** 출처를 새긴 사본. 원본 주소와 규격이 같으면 다시 만들지 않도록 기억해 둔다. */
   const attributedCopies = new Map<string, { url: string }>();
-  let video: RenderStatus | undefined;
+  let video: UploadedVideo | undefined;
   let copyProvider: ContentBrief["provider"] | undefined;
   let copyModel: string | undefined;
   let cardProvider: CardNewsProvider | undefined;
@@ -1287,7 +1266,6 @@ export function mountContentStudio(root: HTMLElement): void {
   /** 채널별 크롭 위치. 기본은 가운데라 값이 없으면 center로 읽는다. */
   const anchors = new Map<string, CropPosition>();
   /** 캔버스에 그릴 첫 컷. 로드가 끝나야 비율을 알 수 있어 캐시해 둔다. */
-  let cropSource: HTMLImageElement | undefined;
   /** 컷 주소별로 한 번만 읽는다. 규격 미리보기가 컷 수 × 채널 수만큼 그리기 때문이다. */
   const canvasImages = new Map<string, HTMLImageElement>();
   /** 관광 데이터 화면에서 건네받아 홍보 글과 함께 저장할 원본 사진. */
@@ -1393,11 +1371,6 @@ export function mountContentStudio(root: HTMLElement): void {
     return target < source ? "horizontal" : "vertical";
   };
 
-  /**
-   * 캔버스가 읽을 수 있는 형태로 사진 하나를 불러온다.
-   * cropSource 캐시는 미리보기가 반복해서 쓰는 첫 컷만 담는다 —
-   * 저장할 때 컷 전부를 훑는 경로까지 이 한 칸을 두고 다투면 매번 캐시가 어긋난다.
-   */
   /** 캔버스가 읽을 수 있는 주소. 외부 호스트는 CORS 헤더가 없어 서버 프록시를 거친다. */
   const canvasUrl = (rawUrl: string | undefined): string | undefined => {
     const original = safeMediaUrl(rawUrl);
@@ -1413,14 +1386,11 @@ export function mountContentStudio(root: HTMLElement): void {
     return url ? canvasImages.get(url) : undefined;
   };
 
-  const loadImageForCanvas = async (rawUrl: string | undefined, cacheable: boolean): Promise<HTMLImageElement | undefined> => {
+  const loadImageForCanvas = async (rawUrl: string | undefined): Promise<HTMLImageElement | undefined> => {
     const url = canvasUrl(rawUrl);
     if (!url) return undefined;
     const known = canvasImages.get(url);
-    if (known) {
-      if (cacheable) cropSource = known;
-      return known;
-    }
+    if (known) return known;
     const image = new Image();
     // 미디어가 외부로 옮겨져도 캔버스가 오염되지 않도록 CORS 모드로 읽는다.
     image.crossOrigin = "anonymous";
@@ -1431,11 +1401,10 @@ export function mountContentStudio(root: HTMLElement): void {
       image.src = url;
     });
     canvasImages.set(url, image);
-    if (cacheable) cropSource = image;
     return image;
   };
 
-  const loadCropSource = (): Promise<HTMLImageElement | undefined> => loadImageForCanvas(cuts[0]?.url, true);
+  const loadCropSource = (): Promise<HTMLImageElement | undefined> => loadImageForCanvas(cuts[0]?.url);
 
   const specText = (channel: Channel): string => {
     if (channel.asset === "feed") return `문구 + 이미지 ${cuts.length} + 영상 ${video?.url ? 1 : 0}`;
@@ -1601,7 +1570,7 @@ export function mountContentStudio(root: HTMLElement): void {
       const cutIndex = Number(canvas.dataset.canvasCut ?? 0);
       const cut = cuts[cutIndex];
       if (!cut || loadedCut(cutIndex)) continue;
-      if (await loadImageForCanvas(cut.url, cutIndex === 0).catch(() => undefined)) learned = true;
+      if (await loadImageForCanvas(cut.url).catch(() => undefined)) learned = true;
     }
     if (learned) {
       renderChannels();
@@ -1613,7 +1582,7 @@ export function mountContentStudio(root: HTMLElement): void {
       const cutIndex = Number(canvas.dataset.canvasCut ?? 0);
       const cut = cuts[cutIndex];
       if (!cut) continue;
-      const image = await loadImageForCanvas(cut.url, cutIndex === 0).catch(() => undefined);
+      const image = await loadImageForCanvas(cut.url).catch(() => undefined);
       if (!image) continue;
       // 출처는 컷마다 따진다. 관광사진과 AI 그림이 섞여 있으면 첫 컷 기준으로는 틀린다.
       drawCrop(canvas, image, previewSize(channel.size), anchorFor(channel.id, cutIndex), cut.source.kind === "tourism-api");
@@ -1632,7 +1601,7 @@ export function mountContentStudio(root: HTMLElement): void {
       // 파일 이름에 순번을 넣어 올리는 순서를 알아볼 수 있게 한다.
       let saved = 0;
       for (const [index, cut] of cuts.entries()) {
-        const image = await loadImageForCanvas(cut.url, index === 0);
+        const image = await loadImageForCanvas(cut.url);
         if (!image) continue;
         const canvas = document.createElement("canvas");
         drawCrop(canvas, image, channel.size, anchorFor(channel.id, index), cut.source.kind === "tourism-api");
@@ -1688,11 +1657,11 @@ export function mountContentStudio(root: HTMLElement): void {
    * 새기지 못하면 undefined를 돌려주고 부르는 쪽이 원본 주소로 돌아간다.
    * 출처 한 줄 때문에 저장을 막을 일은 아니다.
    */
-  const attributedCopy = async (rawUrl: string, cacheable: boolean): Promise<{ url: string } | undefined> => {
+  const attributedCopy = async (rawUrl: string): Promise<{ url: string } | undefined> => {
     const cached = attributedCopies.get(rawUrl);
     if (cached) return cached;
     try {
-      const image = await loadImageForCanvas(rawUrl, cacheable);
+      const image = await loadImageForCanvas(rawUrl);
       if (!image) return undefined;
       const canvas = document.createElement("canvas");
       canvas.width = image.naturalWidth;
@@ -1711,7 +1680,7 @@ export function mountContentStudio(root: HTMLElement): void {
 
   const attributedImage = async (): Promise<{ url: string } | undefined> => {
     if (imageSource?.kind !== "tourism-api" || !imageUrl) return undefined;
-    return attributedCopy(imageUrl, true);
+    return attributedCopy(imageUrl);
   };
 
   /**
@@ -1720,9 +1689,9 @@ export function mountContentStudio(root: HTMLElement): void {
    * 공공누리 제1유형은 출처 표시가 이용 조건이므로 담은 장수만큼 모두 새겨야 한다.
    * AI 그림은 관광공사 저작물이 아니라 새길 출처가 없으므로 원본 주소를 그대로 둔다.
    */
-  const attributedCutUrls = async (): Promise<string[]> => Promise.all(cuts.map(async (cut, index) => {
+  const attributedCutUrls = async (): Promise<string[]> => Promise.all(cuts.map(async (cut) => {
     if (cut.source.kind !== "tourism-api") return cut.url;
-    const stored = await attributedCopy(cut.url, index === 0);
+    const stored = await attributedCopy(cut.url);
     return stored?.url ?? cut.url;
   }));
 
@@ -1812,21 +1781,6 @@ export function mountContentStudio(root: HTMLElement): void {
     tagInputCancelled = false;
     tagInput.hidden = true;
   });
-
-  /** 폴링 횟수로 경과 시간을 계산하고 status를 진행 단계로 옮긴다. */
-  const renderProgress = (status: string, polls: number): void => {
-    const elapsed = Math.max(0, (polls - 1) * (RENDER_POLL_INTERVAL_MS / 1_000));
-    const limit = RENDER_MAX_POLLS * (RENDER_POLL_INTERVAL_MS / 1_000);
-    renderElapsed.textContent = `경과 ${formatClock(elapsed)} / 최대 ${formatClock(limit)}`;
-
-    const index = RENDER_STAGES.findIndex((stage) => stage.id === status);
-    renderStages.innerHTML = RENDER_STAGES.map((stage, order) => {
-      const state = status === "done" ? "done"
-        : index < 0 ? (order === 0 ? "active" : "pending")
-          : order < index ? "done" : order === index ? "active" : "pending";
-      return `<li class="render-progress__stage" data-state="${state}">${escapeHtml(stage.name)}</li>`;
-    }).join("");
-  };
 
   /**
    * 01 칸을 켤 조건 — **사진을 담았는가.**
@@ -2134,9 +2088,6 @@ export function mountContentStudio(root: HTMLElement): void {
     serverCardOptions = config.cardNews.filter((item) => item.ready && isCardNewsProvider(item.id));
     // 렌더 출력 규격은 서버가 정한다. 여기 적힌 값과 어긋나면 렌더가 사진을 다시 잘라
     // 출처 표기까지 깎아내므로, 서버가 알려준 규격으로 맞춰 둔다.
-    const renderSize = config.shortForm.size;
-    const shortFormChannel = CHANNELS.find((item) => item.id === "shortform");
-    if (renderSize && shortFormChannel) shortFormChannel.size = renderSize;
 
     const defaultCopy = serverCopyOptions[0];
     if (defaultCopy && isCopyProvider(defaultCopy.id)) {
@@ -2476,9 +2427,7 @@ export function mountContentStudio(root: HTMLElement): void {
      */
     const had = new Set(storedKeySlots.keys());
     storedKeySlots.clear();
-    for (const item of stored) {
-      if (item.slot !== "shortForm") storedKeySlots.set(item.slot, item);
-    }
+    for (const item of stored) storedKeySlots.set(item.slot, item);
 
     for (const slot of STUDIO_KEY_SLOTS) {
       if (had.has(slot) && !storedKeySlots.has(slot)) resetSlotToServer(slot, "맡긴 키가 없어졌습니다.");
@@ -2893,7 +2842,6 @@ export function mountContentStudio(root: HTMLElement): void {
       const stored = await storeAttributedImage(image);
       attributedCopies.delete(target.url);
       canvasImages.clear();
-      cropSource = undefined;
       cuts = cuts.map((cut, at) => (at === cutIndex ? { ...cut, url: stored.url } : cut));
       if (cutIndex === 0) {
         imageUrl = stored.url;
@@ -3059,7 +3007,7 @@ export function mountContentStudio(root: HTMLElement): void {
     setStatus(mediaStatus, `「${file.name}」을 업로드하고 있습니다.`);
     try {
       const stored = await uploadShortForm(file);
-      video = { id: "", status: "done", url: stored.url };
+      video = { url: stored.url };
       videoElement.src = stored.url;
       videoElement.hidden = false;
       videoButton.textContent = "숏폼 교체";
@@ -3108,7 +3056,6 @@ export function mountContentStudio(root: HTMLElement): void {
           ...(feedImageUrl ? { cardNewsImageUrl: feedImageUrl } : {}),
           ...(cutUrls.length ? { cardNewsImageUrls: cutUrls } : {}),
           ...(video?.url ? { shortFormVideoUrl: video.url } : {}),
-          ...(video?.id ? { shotstackRenderId: video.id } : {}),
           ...(imageSource ? { imageSource } : {}),
         },
       });
@@ -3194,7 +3141,6 @@ export function mountContentStudio(root: HTMLElement): void {
     video = undefined;
     cuts = [];
     tags = [];
-    cropSource = undefined;
     canvasImages.clear();
     saved = false;
     savedPostId = undefined;
@@ -3456,7 +3402,6 @@ export function mountContentStudio(root: HTMLElement): void {
     video = undefined;
     cuts = [];
     tags = [];
-    cropSource = undefined;
     canvasImages.clear();
     saved = false;
     savedPostId = undefined;

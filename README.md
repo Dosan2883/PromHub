@@ -8,18 +8,15 @@ PromHub는 AI로 게시물 문구, 카드뉴스 이미지, 숏폼 동영상을 �
 
 - 주제, 독자, 채널, 말투, 목표를 입력해 게시물 초안을 자동으로 생성합니다.
 - 문구 및 카피라이팅에는 Gemini를 사용합니다.
-  - 제목, 본문, 해시태그, 카드뉴스 제작 프롬프트, 15초 숏폼 대본을 구조화된 데이터로 생성합니다.
+  - 제목, 본문, 해시태그, 카드뉴스 제작 프롬프트를 구조화된 데이터로 생성합니다.
   - 기본 모델은 `gemini-3.6-flash`이며 환경 변수로 변경할 수 있습니다.
 - 카드뉴스 이미지 제작에는 Pollinations.ai를 사용합니다.
   - 2048×2048 정사각형 카드뉴스 이미지를 생성합니다.
   - 생성된 이미지 파일은 `data/generated-media`에 보관해 웹 미리보기와 게시물 재조회에 사용합니다.
-  - Shotstack에는 외부에서 접근 가능한 Pollinations 공개 HTTPS 원본을 전달합니다.
-- 숏폼 동영상 제작에는 Shotstack Edit API를 사용합니다.
-  - 카드뉴스 이미지와 Gemini 대본으로 15초 분량의 9:16 MP4 렌더를 요청합니다.
-  - 렌더 상태를 주기적으로 조회하고 완료된 동영상을 웹에서 재생합니다.
-  - 렌더 실패 시 Shotstack이 반환한 실제 오류 메시지를 화면에 표시합니다.
+- 숏폼은 사용자가 완성된 세로형 MP4 파일을 업로드합니다.
+  - 64MB 이하 MP4만 받고 실제 파일 헤더까지 확인합니다.
 - 생성된 글은 사용자가 제목과 본문을 수정한 후 기존 게시물 API로 저장할 수 있습니다.
-- 저장 데이터에는 Gemini 모델, 원 주제, 해시태그, 카드뉴스 프롬프트, 숏폼 대본 및 생성된 미디어 정보가 포함됩니다.
+- 저장 데이터에는 Gemini 모델, 원 주제, 해시태그, 카드뉴스 프롬프트 및 업로드한 미디어 정보가 포함됩니다.
 - 저장 완료 후 게시물 목록을 자동으로 갱신합니다.
 
 생성 순서:
@@ -27,8 +24,7 @@ PromHub는 AI로 게시물 문구, 카드뉴스 이미지, 숏폼 동영상을 �
 ```text
 Gemini로 글 만들기
 → Pollinations.ai로 카드뉴스 만들기
-→ 이미지 로딩 확인
-→ Shotstack으로 숏폼 만들기
+→ 완성된 숏폼 MP4 업로드
 → 서버에 저장하기
 ```
 
@@ -90,8 +86,7 @@ curl -X POST http://127.0.0.1:3000/api/posts \
 | `GET` | `/api/content-studio/config` | API 키를 노출하지 않고 제공자, 모델, 연결 준비 상태 조회 |
 | `POST` | `/api/content-studio/copy` | Gemini 게시물 초안 생성 |
 | `POST` | `/api/content-studio/card-news` | Pollinations.ai 카드뉴스 이미지 생성 및 미디어 저장 |
-| `POST` | `/api/content-studio/short-form` | Shotstack 숏폼 렌더 요청 |
-| `GET` | `/api/content-studio/short-form/:renderId` | Shotstack 렌더 상태와 실패 사유 조회 |
+| `POST` | `/api/content-studio/short-form-upload` | 완성된 MP4 숏폼 파일 업로드 |
 | `GET` | `/api/content-studio/media/:fileName` | 서버에 저장된 생성 이미지 조회 |
 
 ### 한국관광공사 관광 데이터
@@ -143,7 +138,6 @@ curl -X POST http://127.0.0.1:3000/api/posts \
 - JSON 파일 기반 로컬 저장소
 - Gemini Generate Content API
 - Pollinations.ai Images 및 Media API
-- Shotstack Edit API
 - 한국관광공사 관광사진 정보 OpenAPI
 - 한국관광공사 관광지 오디오 가이드정보 OpenAPI
 - pnpm
@@ -171,8 +165,6 @@ Node.js와 pnpm이 설치되어 있어야 합니다.
 | `ANTHROPIC_MODEL` | Anthropic 모델 | `claude-sonnet-5` |
 | `POLLINATIONS_API_KEY` | Pollinations 이미지 생성 및 미디어 업로드 | 필수 |
 | `POLLINATIONS_IMAGE_MODEL` | Pollinations 이미지 모델 | `flux` |
-| `SHOTSTACK_API_KEY` | Shotstack 동영상 렌더 | 필수 |
-| `SHOTSTACK_ENVIRONMENT` | Shotstack API 환경 | `stage` (`v1` 사용 가능) |
 | `TOURISM_PHOTO_API_KEY` | 한국관광공사 관광사진 정보_GW 인증키 | 필수 |
 | `TOURISM_AUDIO_API_KEY` | 한국관광공사 관광지 오디오 가이드정보_GW 인증키 | 필수 |
 | `TOURISM_INFO_API_KEY` | 사진명·촬영지로 관광지 상세와 좌표를 조회하는 국문 관광정보 서비스 인증키 | 미설정 시 `TOURISM_PHOTO_API_KEY` 사용 |
@@ -203,8 +195,6 @@ PowerShell에서 현재 터미널 세션에 키를 설정하는 예시:
 ```powershell
 $env:GEMINI_API_KEY = "..."
 $env:POLLINATIONS_API_KEY = "sk_..."
-$env:SHOTSTACK_API_KEY = "..."
-$env:SHOTSTACK_ENVIRONMENT = "stage"
 $env:TOURISM_PHOTO_API_KEY = "관광사진_API_일반_인증키"
 $env:TOURISM_AUDIO_API_KEY = "오디오_가이드_API_일반_인증키"
 $env:TOURISM_INFO_API_KEY = "국문_관광정보_API_일반_인증키"
@@ -309,8 +299,6 @@ GEMINI_API_KEY=...
 GEMINI_MODEL=gemini-3.6-flash
 POLLINATIONS_API_KEY=...
 POLLINATIONS_IMAGE_MODEL=flux
-SHOTSTACK_API_KEY=...
-SHOTSTACK_ENVIRONMENT=stage
 TOURISM_PHOTO_API_KEY=...
 TOURISM_AUDIO_API_KEY=...
 TOURISM_INFO_API_KEY=...
@@ -472,11 +460,9 @@ data/generated-media/    생성된 카드뉴스 이미지 파일 (Git 제외)
 
 API 키 인증에는 성공했지만 계정 잔액 또는 키별 Pollen 예산이 부족한 상태입니다. Pollinations 계정의 Pollen을 충전하거나 API 키의 `pollenBudget`을 확인해야 합니다.
 
-### Shotstack 숏폼 버튼이 비활성화된 경우
+### 숏폼 업로드가 실패하는 경우
 
-숏폼 제작은 카드뉴스 이미지가 브라우저에서 정상적으로 로딩된 뒤 활성화됩니다. Gemini 초안과 Pollinations 카드뉴스 생성을 먼저 완료해야 합니다.
-
-Shotstack의 `stage` 키는 `SHOTSTACK_ENVIRONMENT=stage`에서, 프로덕션 키는 `SHOTSTACK_ENVIRONMENT=v1`에서 사용해야 합니다.
+파일이 MP4 형식인지와 크기가 64MB 이하인지 확인합니다. 확장자만 MP4인 파일은 서버의 파일 헤더 검사에서 거부됩니다.
 
 ## 현재 범위
 

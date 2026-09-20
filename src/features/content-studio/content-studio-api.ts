@@ -40,12 +40,10 @@ export async function fetchStudioConfig(): Promise<StudioConfig> {
   const raw = await requestJson<{
     copywriting: ProviderStatus[] | LegacyProviderStatus;
     cardNews: ProviderStatus[] | LegacyProviderStatus;
-    shortForm: StudioConfig["shortForm"];
   }>("/api/content-studio/config");
   return {
     copywriting: normalizeProviderList(raw.copywriting, "gemini"),
     cardNews: normalizeProviderList(raw.cardNews, "pollinations"),
-    shortForm: raw.shortForm,
   };
 }
 
@@ -64,7 +62,7 @@ export function lookupModels(scope: "copy" | "cardNews", apiKey?: string): Promi
  * 끝 네 자리만 온다. 그래서 화면은 「설정됨」만 보이고, 바꾸려면 새로 넣는다.
  */
 /** 서버의 ApiKeySlot 과 같은 값이어야 한다(api-key-store.ts). 서로 import 하지 않고 각자 적는다. */
-export type StoredApiKeySlot = "copy" | "cardNews" | "shortForm";
+export type StoredApiKeySlot = "copy" | "cardNews";
 
 export type StoredApiKeySummary = {
   slot: StoredApiKeySlot;
@@ -148,7 +146,6 @@ export function saveGeneratedPost(input: {
     cardNewsImageUrl?: string;
     cardNewsImageUrls?: string[];
     shortFormVideoUrl?: string;
-    shotstackRenderId?: string;
     imageSource?: PostImageSource;
   };
 }): Promise<{ id: string }> {

@@ -64,6 +64,7 @@ assert.match(studioApi, /short-form-upload/, "숏폼 업로드 API가 없다");
 
 const routes = readFileSync(new URL("../../server/features/content-studio/content-studio-routes.ts", import.meta.url), "utf8");
 assert.match(routes, /\/api\/content-studio\/short-form-upload/);
+assert.doesNotMatch(routes, /queueShortFormVideo|getShortFormVideoStatus|\/short-form\"/, "쓰지 않는 Shotstack 렌더 API가 남아 있다");
 assert.match(routes, /await dependencies\.getAuthenticatedUser\(\)/, "업로드 경로가 로그인을 확인하지 않는다");
 assert.match(routes, /contentType !== "video\/mp4"/, "업로드 경로가 Content-Type을 확인하지 않는다");
 assert.match(routes, /isMp4Video\(body\)/, "업로드 경로가 실제 MP4 헤더를 확인하지 않는다");

@@ -15,11 +15,9 @@ import {
   METRICS,
   PERIOD_OPTIONS,
   PLATFORM_LABELS,
-  PLATFORM_MARKS,
   changeText,
   compactFormatter,
   dailyTotals,
-  dateFormatter,
   formatDate,
   fullDateFormatter,
   numberFormatter,
@@ -57,10 +55,6 @@ function socialAccounts(value: unknown): SocialAccount[] | undefined {
       && ["instagram", "youtube", "facebook", "x"].includes(String((account as { platform?: unknown }).platform)))
     ? value as SocialAccount[]
     : undefined;
-}
-
-function platformMark(platform: SocialPlatform): string {
-  return `<span class="leaderboard-platform__mark" data-platform="${escapeHtml(platform)}" aria-hidden="true">${escapeHtml(PLATFORM_MARKS[platform])}</span>`;
 }
 
 /*
@@ -245,6 +239,7 @@ function chartXForIndex(win: ChartWindow): (index: number) => number {
 function chart(
   trends: SocialTrend[], channel: SocialPlatform | null, overlay: boolean,
   metric: LeaderboardMetric, source: LeaderboardData["source"], cumulative: boolean, zoom: ChartZoom,
+  hasConnectedAccount: boolean,
 ): string {
   const width = CHART_WIDTH;
   const height = CHART_HEIGHT;
@@ -256,7 +251,9 @@ function chart(
 
   const values = series.flatMap((entry) => entry.values);
   if (values.length === 0) {
-    return '<div class="leaderboard-chart__empty" role="status">연결된 SNS 계정이 없습니다. 계정을 연결하면 추이가 표시됩니다.</div>';
+    return `<div class="leaderboard-chart__empty" role="status">${hasConnectedAccount
+      ? "SNS 계정이 연결되어 있습니다. 아직 집계된 성과가 없습니다."
+      : "연결된 SNS 계정이 없습니다. 계정을 연결하면 추이가 표시됩니다."}</div>`;
   }
 
   const rawMin = Math.min(...values);
@@ -371,7 +368,8 @@ function miniBarsMarkup(win: ChartWindow): string {
  * 채널 선택 카드 — README "채널 선택 카드" 절. 눌러 하나만 그리거나(다시 누르면
  * 해제 → 전체 합계로) "채널 겹쳐보기"로 넷을 한 번에 볼 수 있다.
  * ⚠️ 연동 안 된 채널도 자리는 지킨다 — 대시보드 성과 요약의 채널별 조회수와
- *    같은 원칙이다: 없는 값을 지어내는 대신 "연동이 필요합니다"만 적는다.
+ *    같은 원칙이다. 연결된 채널은 성과가 아직 없어도 0·변화 없음으로 같은 카드 모양을
+ *    유지한다. 성과 유무를 연결 상태처럼 보이게 만들면 마이페이지와 다시 모순된다.
  */
 function channelCardsMarkup(
   accounts: SocialAccount[], trends: SocialTrend[], metric: LeaderboardMetric,
@@ -388,13 +386,13 @@ function channelCardsMarkup(
     const trend = trendByPlatform.get(account.platform);
     const selected = !overlay && channel === account.platform;
     const badge = platformLogoMarkup(account.platform, 22, "leaderboard-chart__chip-logo");
-    const body = trend ? (() => {
-      const value = sumPlatform(trend, metric);
-      const change = trendChange([trend], metric);
-      return `
+    const value = trend ? sumPlatform(trend, metric) : 0;
+    const change = trend ? trendChange([trend], metric) : 0;
+    const body = account.connected
+      ? `
             <strong class="leaderboard-chart__chip-value">${escapeHtml(numberFormatter.format(value))}</strong>
-            <span class="leaderboard-chart__chip-change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${changeText(change)}</span>`;
-    })() : '<span class="leaderboard-chart__chip-note">연동이 필요합니다</span>';
+            <span class="leaderboard-chart__chip-change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${changeText(change)}</span>`
+      : '<span class="leaderboard-chart__chip-note">연동이 필요합니다</span>';
     return `
         <button class="leaderboard-chart__chip" type="button" data-action="${trend ? "pick-channel" : ""}" data-platform="${account.platform}" aria-pressed="${selected}"${trend ? "" : " disabled"}>
           <span class="leaderboard-chart__chip-head">${badge}<span class="leaderboard-chart__chip-name">${escapeHtml(PLATFORM_LABELS[account.platform])}</span></span>
@@ -705,9 +703,18 @@ function chartSectionMarkup(
             <button class="leaderboard-chart__zoom-reset" type="button" data-action="reset-zoom"${zoomed ? "" : " hidden"}>전체 기간 보기</button>
           </div>
         </div>
-        ${visibleTrends.length > 0 ? channelCardsMarkup(data.accounts, visibleTrends, metric, channel, overlay) : ""}
+        ${channelCardsMarkup(data.accounts, visibleTrends, metric, channel, overlay)}
         <p class="leaderboard-chart__hint">스크롤로 확대·축소, 드래그로 이동</p>
-        <div class="leaderboard-chart__plot" data-chart-plot>${chartPlotMarkup(visibleTrends, channel, overlay, metric, data.source, cumulative, zoom)}</div>
+        <div class="leaderboard-chart__plot" data-chart-plot>${chartPlotMarkup(
+          visibleTrends,
+          channel,
+          overlay,
+          metric,
+          data.source,
+          cumulative,
+          zoom,
+          data.accounts.some((account) => account.connected),
+        )}</div>
       </section>`;
 }
 
@@ -715,11 +722,12 @@ function chartSectionMarkup(
 function chartPlotMarkup(
   visibleTrends: SocialTrend[], channel: SocialPlatform | null, overlay: boolean,
   metric: LeaderboardMetric, source: LeaderboardData["source"], cumulative: boolean, zoom: ChartZoom,
+  hasConnectedAccount: boolean,
 ): string {
   const win = buildChartWindow(visibleTrends, metric, cumulative, channel, overlay, zoom);
   const mini = win.series.flatMap((entry) => entry.values).length === 0 ? "" : miniBarsMarkup(win);
   return `
-        <div class="leaderboard-chart__canvas">${chart(visibleTrends, channel, overlay, metric, source, cumulative, zoom)}</div>
+        <div class="leaderboard-chart__canvas">${chart(visibleTrends, channel, overlay, metric, source, cumulative, zoom, hasConnectedAccount)}</div>
         ${mini}`;
 }
 
@@ -736,6 +744,9 @@ function renderSuccess(
   closePostGallery(root);
   const connected = new Set(data.accounts.filter((account) => account.connected).map((account) => account.platform));
   const visibleTrends = connectedTrends(data);
+  const liveDataNotice = connected.size > 0
+    ? "<strong>SNS 계정이 연결되어 있습니다.</strong> 새로고침하면 각 플랫폼에서 최신 성과를 다시 가져옵니다."
+    : "<strong>연결된 SNS 계정이 없습니다.</strong> 마이페이지의 「SNS 연결」에서 계정을 이으면 성과가 표시됩니다.";
   root.innerHTML = `
     <main class="leaderboard" aria-labelledby="leaderboard-title">
       <header class="leaderboard-head">
@@ -754,9 +765,7 @@ function renderSuccess(
       <aside class="leaderboard-demo" role="status" data-source="${data.source}">
         <span class="leaderboard-demo__mark" aria-hidden="true">${data.source === "live" ? "L" : "D"}</span>
         <span>${data.source === "live"
-          ? connected.size > 0
-            ? "<strong>실제 SNS 계정 데이터를 표시하고 있습니다.</strong> 새로고침하면 각 플랫폼에서 최신 성과를 다시 가져옵니다."
-            : "<strong>연결된 SNS 계정이 없습니다.</strong> 마이페이지의 「SNS 연결」에서 계정을 이으면 성과가 표시됩니다."
+          ? liveDataNotice
           : "<strong>예시 데이터로 보는 화면입니다.</strong> 실제 계정 연동 전에도 그래프와 게시물 성과 흐름을 확인할 수 있습니다."}</span>
       </aside>
 
@@ -1023,7 +1032,16 @@ export function mountLeaderboard(root: HTMLElement): void {
     const plot = root.querySelector<HTMLElement>("[data-chart-plot]");
     if (!plot || !data) return;
     const visibleTrends = connectedTrends(data);
-    plot.innerHTML = chartPlotMarkup(visibleTrends, chartChannel, chartOverlay, metric, data.source, cumulative, zoom);
+    plot.innerHTML = chartPlotMarkup(
+      visibleTrends,
+      chartChannel,
+      chartOverlay,
+      metric,
+      data.source,
+      cumulative,
+      zoom,
+      data.accounts.some((account) => account.connected),
+    );
     const pointCount = visibleTrends[0]?.points.length ?? 0;
     const { start, end } = clampZoom(zoom, pointCount);
     const resetButton = root.querySelector<HTMLElement>('[data-action="reset-zoom"]');

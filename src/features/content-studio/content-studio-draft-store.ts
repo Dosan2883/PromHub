@@ -2,7 +2,7 @@ import type {
   ContentBrief,
   CopyProvider,
   PostImageSource,
-  RenderStatus,
+  UploadedVideo,
   StudioDraftSnapshot,
   StudioPhotoSelection,
 } from "./types";
@@ -88,12 +88,9 @@ function isGeneratedCopy(value: unknown): value is StudioDraftSnapshot["draft"] 
       && typeof grounding.knownFacts === "boolean"));
 }
 
-function isRenderStatus(value: unknown): value is RenderStatus {
-  return isRecord(value)
-    && isText(value.id, 500)
-    && isText(value.status, 500)
-    && isOptionalText(value.url, 4_000)
-    && isOptionalText(value.error);
+function isUploadedVideo(value: unknown): value is UploadedVideo {
+  // 옛 Shotstack 임시저장본에는 id/status/error가 더 들어 있지만 URL만 복원한다.
+  return isRecord(value) && isOptionalText(value.url, 4_000);
 }
 
 function isStudioDraftSnapshot(value: unknown): value is StudioDraftSnapshot {
@@ -119,7 +116,7 @@ function isStudioDraftSnapshot(value: unknown): value is StudioDraftSnapshot {
     && value.cuts.every((cut) => isRecord(cut) && isText(cut.url, 4_000) && isImageSource(cut.source))
     && isOptionalText(value.imageUrl, 4_000)
     && (value.imageSource === undefined || isImageSource(value.imageSource))
-    && (value.video === undefined || isRenderStatus(value.video))
+    && (value.video === undefined || isUploadedVideo(value.video))
     && typeof value.imageCount === "number"
     && Number.isInteger(value.imageCount)
     && value.imageCount >= 1

@@ -1314,7 +1314,7 @@ html.native-shell .shortform-panel .edit-block {
 .draft-tags__input[hidden] { display: none; }
 .draft-tags__hint { margin: -6px 0 0; color: var(--faint); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); word-break: keep-all; }
 
-/* 숏폼 렌더 진행. 퍼센트 대신 경과 시간과 단계 목록으로 상태를 알린다. */
+/* 숏폼 파일 업로드 진행. */
 .render-progress {
   display: grid;
   gap: 16px;
@@ -1354,13 +1354,6 @@ html.native-shell .shortform-panel .edit-block {
   to { transform: translateX(333%); }
 }
 
-.render-progress__stages { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.render-progress__stage { display: flex; align-items: center; gap: 8px; color: var(--faint); font-size: var(--text-caption-size); }
-.render-progress__stage::before { content: "·"; width: 12px; text-align: center; }
-.render-progress__stage[data-state="done"] { color: var(--muted); }
-.render-progress__stage[data-state="done"]::before { content: "✓"; color: var(--accent); }
-.render-progress__stage[data-state="active"] { color: var(--ink); font-weight: 600; }
-.render-progress__stage[data-state="active"]::before { content: "◐"; color: var(--accent); }
 /* 컷 그리드는 이미지 개수와 무관하게 항상 전체 폭을 쓰고, 숏폼 영상은 그 아래 별도 줄에 놓는다.
    나란히 두는 고정 칸 구조였다면 컷 수가 늘수록 썸네일이 계속 눌렸다. */
 .media-preview { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }

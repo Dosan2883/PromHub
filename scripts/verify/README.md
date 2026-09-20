@@ -21,7 +21,7 @@ Node 22.6 이상이면 `.ts`를 그대로 실행한다(타입 스트리핑). 별
 | `labels.ts` | 이미지·문구 출처 표기. 검수·배포·피드 카드·피드 상세 네 곳의 문구가 같은지, 제공자별 배지가 맞는지, 옛 데이터에서 깨지지 않는지 |
 | `verify-tourism-place.ts` | 관광사진의 제목·촬영지 매칭. 이름이 같은 곳이 여럿일 때 주소로 골라내는지 |
 | `verify-tourism-photo-status.ts` | 관광사진을 못 가져왔을 때. 404는 조용히 숨기고 나머지 오류는 알리는지 |
-| `verify-short-form.ts` | 숏폼에 사진 여러 장. 사진이 틈·겹침 없이 이어지는지, 장수별 총 길이, 그리고 화면과 서버가 같은 숫자를 쓰는지(장당 시간·최소 길이·최대 장수) |
+| `verify-short-form.ts` | 완성된 MP4 업로드 경로와 파일 크기·형식 검증, 제거한 Shotstack 렌더 경로가 다시 생기지 않는지 |
 | `verify-dialog.ts` | 닫힌 `<dialog>`가 화면에서 사라지는지. 다이얼로그 **자신에게** `display`를 주면 브라우저 기본값 `dialog:not([open]) { display: none }`을 덮어 닫아도 상자가 남는다. 대상 목록은 소스에서 뽑으므로 새 다이얼로그도 자동으로 걸린다 |
 | `verify-fixed-containing-block.ts` | 화면 셸(`#app` · `.screen` · `main.ts` 셸 마크업의 모든 id)에 **`position: fixed` 의 기준점을 옮기는 속성**이 들어갔는지. `transform`·`rotate`·`scale`·`translate`·`filter`·`backdrop-filter`·`perspective`·`contain: layout\|paint\|content\|strict`·`content-visibility: auto\|hidden`·`will-change` 에 그 이름이 든 것. **하나만 붙어도 `fixed` 요소 여덟이 한꺼번에 뷰포트를 떠난다**(102절 실측: 서랍이 화면 밖으로 434.5px). 보호 대상은 `main.ts` 에서 읽으므로 **화면이 늘어도 저절로 걸린다** |
 | `verify-social-metric-deltas.ts` | Instagram·Facebook·X 게시물의 누적 조회수·좋아요를 게시일에 몰지 않고 저장된 일별 스냅샷 증가분을 관측일에 재배치하는지, 총 조회수에 실측값만 합산하고 계정 통계 실패 시에도 그래프를 복구하는지 |
@@ -39,10 +39,10 @@ Node 22.6 이상이면 `.ts`를 그대로 실행한다(타입 스트리핑). 별
 
 ⚠️ 두 가지 방식이 섞여 있다.
 
-`verify-tourism-place.ts` 와 `verify-short-form.ts` 는 **소스를 그대로 import 한다.**
+`verify-tourism-place.ts` 와 `verify-tourism-photo-status.ts` 는 **소스를 그대로 import 한다.**
 그러려면 검사할 모듈이 아무것도 import 하지 않아야 한다 — 서버 코드는 상대 경로를 `.js` 로
 적는데 실제 파일은 `.ts` 라 Node 가 찾지 못하기 때문이다.
-그래서 순수한 계산은 별도 파일로 떼어 둔다(`tourism-place-match.ts`, `shotstack-timeline.ts`).
+그래서 순수한 계산은 별도 파일로 떼어 둔다(`tourism-place-match.ts`, `tourism-photo-status.ts`).
 
 아래 방식은 나머지 스크립트가 쓴다.
 

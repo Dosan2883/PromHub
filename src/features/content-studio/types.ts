@@ -75,13 +75,6 @@ export type ModelLookupResult = { provider: CopyProvider | CardNewsProvider; mod
 export type StudioConfig = {
   copywriting: ProviderStatus[];
   cardNews: ProviderStatus[];
-  /** size는 렌더 출력 규격. 브라우저가 이 규격으로 미리 잘라야 렌더가 다시 자르지 않는다. */
-  shortForm: {
-    provider: string;
-    environment: string;
-    ready: boolean;
-    size?: { width: number; height: number };
-  };
 };
 
 export type GeneratedImage = {
@@ -91,11 +84,8 @@ export type GeneratedImage = {
   model: string;
 };
 
-export type RenderStatus = {
-  id: string;
-  status: string;
+export type UploadedVideo = {
   url?: string;
-  error?: string;
 };
 
 export type PublishResult = {
@@ -147,7 +137,7 @@ export type StudioDraftSnapshot = {
   cuts: Array<{ url: string; source: PostImageSource }>;
   imageUrl?: string;
   imageSource?: PostImageSource;
-  video?: RenderStatus;
+  video?: UploadedVideo;
   imageCount: number;
   /** AI 문구 생성 없이 주제만으로 다음 단계에 들어간 작업인지 구분한다. */
   copySkipped?: boolean;

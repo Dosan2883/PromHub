@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
  * 화면에는 「설정됨」과 끝 네 자리만 보인다(apiKeySummaries). 새로 넣거나 지우는 것만 된다.
  * 돌려주는 길을 한 번이라도 열면 그 길로 남의 키가 새는 사고가 난다.
  */
-export type ApiKeySlot = "copy" | "cardNews" | "shortForm";
+export type ApiKeySlot = "copy" | "cardNews";
 
 /** 화면에 보여도 되는 것만 담는다. 키 자체는 절대 담지 않는다. */
 export type ApiKeySummary = {
@@ -42,7 +42,7 @@ const EMPTY_STATE: ApiKeyState = { keys: [] };
 let stateMutation: Promise<unknown> = Promise.resolve();
 
 export function isApiKeySlot(value: unknown): value is ApiKeySlot {
-  return value === "copy" || value === "cardNews" || value === "shortForm";
+  return value === "copy" || value === "cardNews";
 }
 
 function statePath(dataDirectory: string): string {
@@ -106,7 +106,8 @@ export async function readApiKeySummaries(dataDirectory: string, userId: string)
   await stateMutation;
   const state = await readState(dataDirectory);
   return state.keys
-    .filter((item) => item.userId === userId)
+    // 예전 Shotstack 키가 디스크에 남아 있어도 현재 화면과 API 계약에는 내보내지 않는다.
+    .filter((item) => item.userId === userId && isApiKeySlot(item.slot))
     .map(({ slot, provider, hint, updatedAt }) => ({ slot, provider, hint, updatedAt }));
 }
 

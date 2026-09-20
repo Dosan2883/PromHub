@@ -23,16 +23,6 @@ export type ContentStudioConfig = {
     apiKey?: string;
     model: string;
   };
-  shotstack: {
-    apiKey?: string;
-    environment: "stage" | "v1";
-    /**
-     * 렌더 출력 규격. 브라우저가 이 규격으로 사진을 미리 잘라 보내야
-     * 렌더가 다시 자르면서 출처 표기까지 깎아내지 않는다.
-     * 두 곳에 따로 적어 두면 소리 없이 어긋나므로 여기 한 곳에서만 정한다.
-     */
-    output: { width: number; height: number };
-  };
 };
 
 export async function loadContentStudioConfig(): Promise<ContentStudioConfig> {
@@ -61,11 +51,6 @@ export async function loadContentStudioConfig(): Promise<ContentStudioConfig> {
       apiKey: process.env.GEMINI_API_KEY,
       model: process.env.GEMINI_IMAGE_MODEL?.trim() || "gemini-3-flash-image-preview",
     },
-    shotstack: {
-      apiKey: process.env.SHOTSTACK_API_KEY,
-      environment: process.env.SHOTSTACK_ENVIRONMENT === "v1" ? "v1" : "stage",
-      output: { width: 1080, height: 1920 },
-    },
   };
 }
 
@@ -82,11 +67,5 @@ export function publicContentStudioConfig(config: ContentStudioConfig, allowServ
       { id: "openai", provider: "OpenAI", model: config.openaiImage.model, ready: allowServerAi && Boolean(config.openaiImage.apiKey) },
       { id: "gemini", provider: "Gemini", model: config.geminiImage.model, ready: allowServerAi && Boolean(config.geminiImage.apiKey) },
     ],
-    shortForm: {
-      provider: "Shotstack",
-      environment: config.shotstack.environment,
-      ready: allowServerAi && Boolean(config.shotstack.apiKey),
-      size: config.shotstack.output,
-    },
   };
 }

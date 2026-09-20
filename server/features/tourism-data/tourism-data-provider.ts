@@ -1,5 +1,5 @@
 import type { TourismDataPage, TourismPhoto, TourismPlaceDetail } from "./types.js";
-import { matchingPlace, placeKeyword, type TourismSearchItem } from "./tourism-place-match.js";
+import { matchingPlace, placeKeyword } from "./tourism-place-match.js";
 
 const PHOTO_API_BASE = "https://apis.data.go.kr/B551011/PhotoGalleryService1";
 const TOURISM_INFO_API_BASE = "https://apis.data.go.kr/B551011/KorService2";

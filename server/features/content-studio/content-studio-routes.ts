@@ -7,11 +7,8 @@ import { generateCopyWithAnthropic } from "./providers/anthropic-copywriter.js";
 import { generateCardNewsImages } from "./providers/pollinations-card-news.js";
 import { generateCardNewsImagesWithOpenAi } from "./providers/openai-card-news.js";
 import { generateCardNewsImagesWithGemini } from "./providers/gemini-card-news.js";
-import { getShortFormVideoStatus, queueShortFormVideo } from "./providers/shotstack-short-form.js";
-import { MAX_IMAGES } from "./providers/shotstack-timeline.js";
 import { translatePromptToEnglish } from "./providers/prompt-translate.js";
 import { fetchTourismPlace } from "../tourism-data/tourism-data-provider.js";
-import { ingestRenderImage } from "./providers/shotstack-ingest.js";
 import { lookupCardNewsModels, lookupCopyModels } from "./providers/model-lookup.js";
 import type { CardNewsProvider, ContentBrief, CopyProvider } from "./types.js";
 import { readGeneratedMedia, saveGeneratedImage, saveGeneratedVideo } from "./generated-media-store.js";
@@ -66,15 +63,6 @@ function isSizedString(value: unknown, maximumLength: number): value is string {
   return isNonEmptyString(value) && value.trim().length <= maximumLength;
 }
 
-function isHttpsUrl(value: unknown): value is string {
-  if (!isSizedString(value, 2_048)) return false;
-  try {
-    return new URL(value).protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
 function isContentBrief(value: unknown): value is ContentBrief {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
@@ -100,9 +88,6 @@ function isContentBrief(value: unknown): value is ContentBrief {
 /** 브라우저가 출처를 새겨 올려보내는 사진의 상한. 본문을 읽기 전에 헤더로 먼저 걸러 디스크를 지킨다. */
 const maximumAttributedImageBytes = 8 * 1024 * 1024;
 
-
-/** 사진 여러 장이 한 요청에 실리므로 영상 경로만 상한을 따로 둔다. 서버 본문 상한 안이다. */
-const maximumVideoRequestBytes = 12 * 1024 * 1024;
 
 /**
  * 클라이언트가 보낸 data URL에서 JPEG 바이트를 꺼낸다.
@@ -177,73 +162,6 @@ function isImageRequest(value: unknown): value is { prompt: string; count: numbe
  * 렌더 쪽에 올린 주소로 갈아끼워져 쓰이지 않으므로, 형식을 따질 이유가 없다.
  * (따지면 우리 서버가 만든 http 주소 — AI 그림 — 가 쓰지도 않을 검사에 걸린다.)
  */
-function isVideoRequest(value: unknown): value is { title: string; script: string; imageUrl?: string; imageUrls?: string[] } {
-  if (!value || typeof value !== "object") return false;
-  const candidate = value as Record<string, unknown>;
-  if (!isSizedString(candidate.title, 300) || !isSizedString(candidate.script, 4_000)) return false;
-  // 사진은 네 가지 모양 중 하나로 온다 — 실어 보낸 것 한 장·여러 장, 주소 한 개·여러 개.
-  // 옛 모양(image·imageUrl)도 그대로 받는다. 앱 셸이 아직 그쪽으로 보낼 수 있다.
-  if (candidate.image !== undefined || isHttpsUrl(candidate.imageUrl)) return true;
-  if (Array.isArray(candidate.images) && candidate.images.length > 0) return true;
-  return Array.isArray(candidate.imageUrls) && candidate.imageUrls.every((url) => isHttpsUrl(url)) && candidate.imageUrls.length > 0;
-}
-
-/** 렌더 서비스가 만든 영상의 상한. 25초짜리가 5MB 안쪽이라 넉넉하다. */
-const maximumRenderedVideoBytes = 64 * 1024 * 1024;
-/**
- * 영상을 받아 올 수 있는 곳. 렌더 서비스가 알려준 주소만 받는다.
- *
- * ⚠️ `.amazonaws.com` 으로만 걸러서는 부족하다 — S3 버킷은 누구나 만들 수 있어
- * 그 조건이면 남의 버킷도 통과한다. 렌더 서비스가 쓰는 이름까지 함께 본다.
- */
-function isRenderOutputUrl(url: URL): boolean {
-  if (url.protocol !== "https:") return false;
-  if (url.hostname.endsWith(".shotstack.io")) return true;
-  return url.hostname.startsWith("shotstack-") && url.hostname.endsWith(".amazonaws.com");
-}
-
-/**
- * 같은 렌더를 두 번 받아 두지 않게 기억한다.
- * 상태 조회는 여러 번 오는데 그때마다 내려받으면 같은 영상이 디스크에 쌓인다.
- *
- * ⚠️ 서버가 오래 떠 있으면 이 표도 계속 자란다. 오래된 것부터 버려 상한을 둔다 —
- * 버려져도 다시 받아 둘 뿐이라 잃는 것이 없다.
- */
-const storedRenders = new Map<string, string>();
-const maximumRememberedRenders = 200;
-
-/**
- * 렌더된 영상을 받아 우리 저장소에 둔다. 돌려주는 값은 우리 주소다.
- *
- * ⚠️ 렌더 서비스가 알려준 주소만 받는다. 그 호스트가 아니면 손대지 않는다 —
- * 서버가 아무 주소나 대신 내려받는 창구가 되면 안 된다.
- */
-async function keepRenderedVideo(renderId: string, url: string): Promise<string | undefined> {
-  const already = storedRenders.get(renderId);
-  if (already) return already;
-  try {
-    const address = new URL(url);
-    if (!isRenderOutputUrl(address)) return undefined;
-    const response = await fetch(address, { redirect: "error", signal: AbortSignal.timeout(120_000) });
-    if (!response.ok) return undefined;
-    const length = Number(response.headers.get("content-length"));
-    if (length > maximumRenderedVideoBytes) return undefined;
-    const body = Buffer.from(await response.arrayBuffer());
-    if (body.byteLength > maximumRenderedVideoBytes) return undefined;
-    // 무엇을 받았는지는 헤더가 아니라 앞머리로 본다 — readJpegDataUrl 이 사진에 하는 것과 같다.
-    // 엉뚱한 것을 mp4 로 저장해 두면 우리 주소로 남의 내용을 내보내게 된다.
-    if (body.byteLength < 12 || body.subarray(4, 8).toString("latin1") !== "ftyp") return undefined;
-    const stored = await saveGeneratedVideo(body);
-    if (storedRenders.size >= maximumRememberedRenders) {
-      storedRenders.delete(storedRenders.keys().next().value as string);
-    }
-    storedRenders.set(renderId, stored);
-    return stored;
-  } catch {
-    return undefined;
-  }
-}
-
 /** 설명을 찾아볼 장소 수. 장소마다 바깥 API 를 두 번 부르므로 늘어날수록 문구가 늦게 나온다. */
 const MAX_OVERVIEW_PLACES = 3;
 
@@ -638,100 +556,6 @@ export async function handleContentStudioRoute(
           ? await generateCardNewsImagesWithGemini(prompt, ownKey || serverApiKeyFor(authenticatedUser, config.geminiImage.apiKey), requestedModel || config.geminiImage.model, input.count)
           : await generateCardNewsImages(prompt, ownKey || serverApiKeyFor(authenticatedUser, config.pollinations.apiKey), requestedModel || config.pollinations.model, input.count, Boolean(ownKey));
       dependencies.sendJson(response, 200, generated);
-      return true;
-    }
-
-    if (request.method === "POST" && requestUrl.pathname === "/api/content-studio/short-form") {
-      // 서버 키로 렌더를 돌리고 사진까지 렌더 저장소에 올리는 경로라, 홍보물을 만들 사람만 들어온다.
-      const user = await dependencies.getAuthenticatedUser();
-      if (!user) {
-        dependencies.sendJson(response, 401, { message: "로그인이 필요합니다." });
-        return true;
-      }
-      // 사진을 여러 장 실어 보낼 수 있는 경로라 본문을 담기 전에 길이부터 본다.
-      if (Number(request.headers["content-length"]) > maximumVideoRequestBytes) {
-        dependencies.sendJson(response, 413, { message: "사진이 너무 큽니다." });
-        return true;
-      }
-      const input = await dependencies.readBody(request);
-      if (!isVideoRequest(input)) {
-        dependencies.sendJson(response, 400, { message: "제목, 대본, 카드뉴스 이미지가 필요합니다." });
-        return true;
-      }
-      const candidate = input as Record<string, unknown>;
-      const userApiKey = isNonEmptyString(candidate.apiKey) ? candidate.apiKey.trim() : undefined;
-      // 맡겨 둔 키 > 서버 기본 키. (userApiKey 는 아직 키를 안 맡긴 예전 화면에서만 온다.)
-      const apiKey = userApiKey
-        || await storedApiKey("shortForm", async () => user)
-        || serverApiKeyFor(user, config.shotstack.apiKey);
-      if (!apiKey) {
-        dependencies.sendJson(response, 403, {
-          message: "이 계정은 서버 AI를 사용할 수 없습니다. 마이페이지에서 개인 API 키를 등록해 주세요.",
-        });
-        return true;
-      }
-      // 사진을 함께 보냈으면 주소를 알려주는 대신 렌더 쪽에 직접 올린다.
-      // 그래야 우리 서버가 밖에서 닿지 않는 곳에 있어도 렌더가 사진을 받아볼 수 있다.
-      // 한 장만 보내던 옛 모양(image)도 여기서 한 장짜리 목록으로 받아 같은 길을 타게 한다.
-      const sent = Array.isArray(candidate.images) ? candidate.images
-        : candidate.image !== undefined ? [candidate.image]
-          : [];
-      if (sent.length > MAX_IMAGES) {
-        dependencies.sendJson(response, 400, { message: `영상에는 사진을 ${MAX_IMAGES}장까지 넣을 수 있습니다.` });
-        return true;
-      }
-      const images = sent.map((value) => readJpegDataUrl(value))
-        .filter((value): value is Buffer => value !== undefined);
-      if (images.length !== sent.length) {
-        dependencies.sendJson(response, 400, { message: "영상에 넣을 JPEG 사진이 올바르지 않습니다." });
-        return true;
-      }
-      // 사진을 실어 보냈으면 그걸 올린 주소를 쓰고, 아니면 받은 주소를 그대로 쓴다.
-      // 둘 다 없는 요청은 isVideoRequest에서 걸리지만, 여기서도 값을 확정해 둔다.
-      // 올리기는 한꺼번에 한다 — 다섯 장을 차례로 기다리면 그만큼 렌더가 늦게 시작한다.
-      // ⚠️ 주소는 여기서 다시 거른다. isVideoRequest 는 사진이 「어떤 모양으로든 있다」만 보므로,
-      // image 와 엉터리 imageUrls 를 함께 보내면 검사되지 않은 주소가 그대로 렌더로 넘어간다.
-      const fallbackUrls = (Array.isArray(input.imageUrls) ? input.imageUrls
-        : input.imageUrl ? [input.imageUrl]
-          : []).filter((url) => isHttpsUrl(url));
-      const imageUrls = images.length
-        ? await Promise.all(images.map((value) => (
-          ingestRenderImage(value, "image/jpeg", apiKey, config.shotstack.environment)
-        )))
-        : fallbackUrls.slice(0, MAX_IMAGES);
-      if (!imageUrls.length) {
-        dependencies.sendJson(response, 400, { message: "영상에 넣을 사진이 필요합니다." });
-        return true;
-      }
-      const render = await queueShortFormVideo(
-        { ...input, imageUrls },
-        apiKey,
-        config.shotstack.environment,
-        config.shotstack.output,
-      );
-      dependencies.sendJson(response, 202, render);
-      return true;
-    }
-
-    const statusMatch = requestUrl.pathname.match(/^\/api\/content-studio\/short-form\/([^/]+)$/);
-    if (request.method === "GET" && statusMatch) {
-      // 우리 키로 렌더 서비스를 부르고 파일까지 받아 두는 경로다. 영상을 만든 사람만 들어온다.
-      const user = await dependencies.getAuthenticatedUser();
-      if (!user) {
-        dependencies.sendJson(response, 401, { message: "로그인이 필요합니다." });
-        return true;
-      }
-      const render = await getShortFormVideoStatus(
-        statusMatch[1],
-        serverApiKeyFor(user, config.shotstack.apiKey),
-        config.shotstack.environment,
-      );
-      // 다 만들어졌으면 받아서 우리가 갖고 있는다 — 렌더 쪽 주소는 하루쯤 뒤 사라진다.
-      // 실패해도 렌더 자체는 성공한 것이라, 받아 오지 못하면 원래 주소를 그대로 돌려준다.
-      const stored = render.status === "done" && render.url
-        ? await keepRenderedVideo(statusMatch[1], render.url)
-        : undefined;
-      dependencies.sendJson(response, 200, stored ? { ...render, url: stored } : render);
       return true;
     }
 

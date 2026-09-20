@@ -83,21 +83,17 @@ const configuredAi = {
   pollinations: { model: "pollinations" },
   openaiImage: { apiKey: "server-key", model: "openai-image" },
   geminiImage: { apiKey: "server-key", model: "gemini-image" },
-  shotstack: { apiKey: "server-key", environment: "stage", output: { width: 1080, height: 1920 } },
 } satisfies ContentStudioConfig;
 type PublicAiConfig = {
   copywriting: Array<{ ready: boolean }>;
   cardNews: Array<{ ready: boolean }>;
-  shortForm: { ready: boolean };
 };
 const restrictedAi = publicContentStudioConfig(configuredAi, false) as PublicAiConfig;
 assert.equal(restrictedAi.copywriting.some(({ ready }) => ready), false);
 assert.equal(restrictedAi.cardNews.some(({ ready }) => ready), false);
-assert.equal(restrictedAi.shortForm.ready, false);
 const permittedAi = publicContentStudioConfig(configuredAi, true) as PublicAiConfig;
 assert.equal(permittedAi.copywriting.every(({ ready }) => ready), true);
 assert.equal(permittedAi.cardNews.every(({ ready }) => ready), true);
-assert.equal(permittedAi.shortForm.ready, true);
 
 const contentUser = `security-content-${Date.now()}`;
 for (let request = 0; request < 10; request += 1) {

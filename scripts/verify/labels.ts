@@ -298,6 +298,20 @@ check(!/social-oauth[\s\S]{0,400}manage-social-accounts/.test(MAIN), "돌아올 
 check(/addEventListener\("promhub:my-page-tab"/.test(MYPAGE), "마이페이지가 그 요청을 받는다");
 check(/data = undefined;/.test(LEADERBOARD), "성과가 그 신호에 캐시를 버린다");
 
+console.log("\n11. SNS 연결 상태와 성과 조회 상태를 구분하는가\n");
+/**
+ * Instagram·YouTube·Facebook·X 계정은 연결 직후처럼 아직 성과가 없을 수 있다.
+ * 이때 trend가 없다는 이유로 다른 카드 모양이나 「연동이 필요합니다」를 쓰면
+ * 마이페이지의 연결 상태와 모순된다.
+ */
+check(/const value = trend \? sumPlatform\(trend, metric\) : 0;/.test(LEADERBOARD), "성과가 없는 연결 계정의 지표를 0으로 표시한다");
+check(/const change = trend \? trendChange\(\[trend\], metric\) : 0;/.test(LEADERBOARD), "성과가 없는 연결 계정의 변화를 0으로 표시한다");
+check(/const body = account\.connected[\s\S]{0,500}leaderboard-chart__chip-value[\s\S]{0,500}연동이 필요합니다/.test(LEADERBOARD), "연결된 계정은 성과가 없어도 성과가 있는 카드와 같은 마크업을 쓴다");
+check(/hasConnectedAccount[\s\S]{0,500}SNS 계정이 연결되어 있습니다\. 아직 집계된 성과가 없습니다/.test(LEADERBOARD), "빈 그래프도 연결 계정을 미연동으로 안내하지 않는다");
+check(/\$\{channelCardsMarkup\(data\.accounts, visibleTrends/.test(LEADERBOARD), "성과 추이가 없어도 채널별 연결 상태를 표시한다");
+check(/\["instagram", "youtube", "facebook", "x"\]/.test(LEADERBOARD), "연결 상태 판정이 지원하는 SNS 네 종류를 모두 받는다");
+check(/connected\.size > 0[\s\S]{0,220}SNS 계정이 연결되어 있습니다[\s\S]{0,260}연결된 SNS 계정이 없습니다/.test(LEADERBOARD), "상단 안내는 성과 유무가 아니라 연결 상태를 따른다");
+
 console.log("\n" + (fail === 0 ? "전부 통과" : fail + "건 실패"));
 
 // pnpm verify가 실패 지점에서 멈추도록 종료 코드를 남긴다.
