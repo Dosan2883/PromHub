@@ -5633,7 +5633,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-platform__mark[data-platform="facebook"] { background: var(--sns-facebook-tint); color: var(--sns-facebook); }
 .leaderboard-platform__mark[data-platform="x"] { background: var(--sns-x-tint); color: var(--sns-x); }
 
-.leaderboard-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+/* gap 12 · 값 36px/700 — 시안 .dc.html 실측(115절). ⚠️ README 는 「총 조회수 2칸·62px·진행 트랙」이라
+   적었지만 시안 파일 자체가 3등분·36px 이다. 기준은 파일이다. */
+.leaderboard-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
 .leaderboard-summary__card { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--card-pad); background: var(--surface); transition: background-color var(--duration-sm) ease; }
 /* 면 호버는 미묘하게. --surface-soft 는 흰 배경 대비 휘도 차 0.0563 이다. */
 @media (hover: hover) {
@@ -5646,7 +5648,7 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-summary__change { border-radius: 999px; padding: 4px 8px; background: var(--surface-soft); color: var(--muted); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 .leaderboard-summary__change[data-direction="up"] { background: var(--tone-mint-bg); color: var(--tone-mint-mark); }
 .leaderboard-summary__change[data-direction="down"] { background: var(--danger-tint); color: var(--danger); }
-.leaderboard-summary__value { display: flex; align-items: baseline; gap: 16px; margin-top: 18px; font-family: var(--mono); font-size: clamp(28px, 3vw, 42px); line-height: var(--text-display-leading); font-weight: 500; letter-spacing: -0.045em; }
+.leaderboard-summary__value { display: flex; align-items: baseline; gap: 16px; margin-top: 18px; font-family: var(--mono); font-size: clamp(28px, 2.5vw, 36px); line-height: var(--text-display-leading); font-weight: 700; letter-spacing: -0.045em; }
 
 /* 카드 한 장만 캡처돼도 숫자 옆에 붙어 간다. 아래 note 한 줄로는 잘려 나간다.
    모양은 같은 줄의 증감 칩(__change)을 그대로 따라 두 표시가 한 세트로 읽히게 한다. */
@@ -5673,6 +5675,15 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-chart__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .leaderboard-chart__head h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: #241C3B; }
 .leaderboard-chart__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* 제목 밑 큰 합계 — 시안 실측(44px/700 Mono · 증감 12.5px/700 · 부제 12.5px #6B6480), 115절.
+   ⚠️ 증감 셋 색은 아래 칩(__chip-change)과 같은 값이다 — 한 카드 안에서 두 색을 쓰지 않는다. */
+.leaderboard-chart__total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 14px; }
+.leaderboard-chart__total-value { font-family: var(--mono); font-size: 44px; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; color: #241C3B; }
+.leaderboard-chart__total-change { font-family: var(--mono); font-size: 12.5px; font-weight: 700; }
+.leaderboard-chart__total-change[data-direction="up"] { color: #1F7A5A; }
+.leaderboard-chart__total-change[data-direction="down"] { color: #B4462F; }
+.leaderboard-chart__total-change[data-direction="flat"] { color: #8A83A0; }
+.leaderboard-chart__total-note { flex-basis: 100%; margin: 0; font-size: 12.5px; color: #6B6480; }
 /* 입력 방식을 적지 않는 규칙(46절 ③)의 예외 — 스크롤·드래그는 시안이 준 실제 조작법이다. */
 .leaderboard-chart__hint { margin: 14px 0 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 /* 확대했을 때만 나타난다(deck.ts hidden 토글) — 안 보일 때 자리를 차지하지 않는다. */
@@ -5721,8 +5732,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-chart__overlay-dot { position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(26, 20, 37, 0.25); transition: left 0.16s ease; }
 .leaderboard-chart__overlay[aria-pressed="true"] .leaderboard-chart__overlay-dot { left: 13px; }
 
-/* 채널 선택 카드 — README "채널 선택 카드" 절. */
-.leaderboard-chart__chips { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+/* 채널 선택 카드 — README "채널 선택 카드" 절.
+   ⚠️ 자리는 플롯·미니 막대 **아래**다(115절) — 시안 실측: 위 경계선 + 18px 띄움. 예전엔 제목 밑에 있었다. */
+.leaderboard-chart__chips { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; margin-top: 18px; padding-top: 18px; border-top: 1px solid #F3F0FA; }
 .leaderboard-chart__chip {
   flex: 1;
   min-width: 128px;
@@ -5752,6 +5764,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-chart__chip-change[data-direction="down"] { color: #B4462F; }
 .leaderboard-chart__chip-change[data-direction="flat"] { color: #8A83A0; }
 .leaderboard-chart__chip-note { color: #8A83A0; font-size: 11.5px; }
+/* 카드 안 스파크라인 — 시안 실측 268×36, viewBox 0 0 100 36, 선 1.8, 채널 브랜드색(115절).
+   preserveAspectRatio="none" 이라 가로로 늘어나므로 선 굵기는 vector-effect 로 고정한다(마크업 쪽). */
+.leaderboard-chart__spark { display: block; width: 100%; height: 36px; margin-top: 1px; }
 
 .leaderboard-chart__plot { margin-top: 4px; }
 /**
@@ -5854,7 +5869,11 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-posts__caption { padding: 0 12px 12px; color: var(--dim); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); text-align: left; word-break: keep-all; }
 .leaderboard-posts__table th { border-bottom: 1px solid var(--line); padding: 10px 12px; color: var(--faint); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); font-weight: 500; text-align: left; white-space: nowrap; }
 .leaderboard-posts__table th:nth-child(3),
-.leaderboard-posts__table th:nth-child(4) { text-align: right; }
+.leaderboard-posts__table th:nth-child(4),
+.leaderboard-posts__table th:nth-child(5) { text-align: right; }
+/* 다섯째 열 배포일 — 시안 Mono 11.5px #6B6480(115절). __number 와 __date 어느 쪽 규칙이 이기든
+   상관없게 셀 전용 클래스로 못 박는다. */
+.leaderboard-post__date-cell { text-align: right; white-space: nowrap; color: var(--faint); font-family: var(--mono); font-size: var(--text-eyebrow-size); line-height: var(--text-eyebrow-leading); }
 .leaderboard-posts__table td { border-bottom: 1px solid var(--line-faint); padding: 14px 12px; vertical-align: middle; }
 .leaderboard-posts__table tr:last-child td { border-bottom: 0; }
 .leaderboard-post__open { display: flex; align-items: center; gap: 12px; min-width: 240px; max-width: 100%; border: 0; padding: 0; background: transparent; color: var(--ink); text-align: left; }

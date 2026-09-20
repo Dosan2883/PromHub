@@ -379,7 +379,7 @@ function channelCardsMarkup(
   const totalSelected = !overlay && !channel;
   const totalCard = `
         <button class="leaderboard-chart__chip leaderboard-chart__chip--total" type="button" data-action="pick-total" aria-pressed="${totalSelected}">
-          <span class="leaderboard-chart__chip-name">전체 합계</span>
+          <span class="leaderboard-chart__chip-name">전체 합계 · 기간 합</span>
           <strong class="leaderboard-chart__chip-value">${escapeHtml(numberFormatter.format(sumTrend(trends, metric)))}</strong>
         </button>`;
   const cards = accounts.map((account) => {
@@ -388,10 +388,12 @@ function channelCardsMarkup(
     const badge = platformLogoMarkup(account.platform, 22, "leaderboard-chart__chip-logo");
     const value = trend ? sumPlatform(trend, metric) : 0;
     const change = trend ? trendChange([trend], metric) : 0;
+    // ⚠️ 스파크라인은 연결된 채널에만 — 「연동이 필요합니다」 카드와 전체 합계 카드에는 없다(시안 그대로).
     const body = account.connected
       ? `
             <strong class="leaderboard-chart__chip-value">${escapeHtml(numberFormatter.format(value))}</strong>
-            <span class="leaderboard-chart__chip-change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${changeText(change)}</span>`
+            <span class="leaderboard-chart__chip-change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${changeText(change)}</span>${
+              trend ? sparklineMarkup(trend, metric, account.platform) : ""}`
       : '<span class="leaderboard-chart__chip-note">연동이 필요합니다</span>';
     return `
         <button class="leaderboard-chart__chip" type="button" data-action="${trend ? "pick-channel" : ""}" data-platform="${account.platform}" aria-pressed="${selected}"${trend ? "" : " disabled"}>
@@ -400,6 +402,27 @@ function channelCardsMarkup(
         </button>`;
   }).join("");
   return `<div class="leaderboard-chart__chips">${totalCard}${cards}</div>`;
+}
+
+/**
+ * 채널 카드 안 스파크라인 — 시안 실측 viewBox 0 0 100 36 · polyline 1.8 · 채널 브랜드색(115절).
+ * ⚠️ 일 단위 값만 그린다 — 「누적」 토글과 무관하다. 시안도 카드에는 일별 추이만 그린다.
+ * ⚠️ 색은 chartSeriesColor 로 큰 차트와 **같은 토큰**(--sns-*)을 쓴다 — 카드와 선의 색이 다르면 결함.
+ * ⚠️ preserveAspectRatio="none" 이라 가로로 늘어난다 — 선 굵기는 vector-effect 로 고정한다.
+ *    점이 하나면 그 높이의 가로선을 긋는다(한 점짜리 polyline 은 안 보인다).
+ */
+function sparklineMarkup(trend: SocialTrend, metric: LeaderboardMetric, platform: SocialPlatform): string {
+  const values = trend.points.map((point) => point[metric]);
+  if (values.length === 0) return "";
+  const top = 2;
+  const bottom = 34;
+  const max = Math.max(0, ...values);
+  const yFor = (value: number): number => (max === 0 ? bottom : bottom - (value / max) * (bottom - top));
+  const line = values.length === 1
+    ? `0,${yFor(values[0]).toFixed(2)} 100,${yFor(values[0]).toFixed(2)}`
+    : values.map((value, index) => `${((index / (values.length - 1)) * 100).toFixed(2)},${yFor(value).toFixed(2)}`).join(" ");
+  return `
+            <svg class="leaderboard-chart__spark" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><polyline points="${line}" fill="none" stroke-width="1.8" vector-effect="non-scaling-stroke" style="stroke:${chartSeriesColor(platform)}"/></svg>`;
 }
 
 /** "채널 겹쳐보기" 알약 토글 — README 값 그대로(#5B2BD9 켜짐, #DFD6F5 트랙). */
@@ -425,7 +448,6 @@ function postRow(post: DeployedPostMetric): string {
                   : '<span class="leaderboard-post__thumb leaderboard-post__thumb--empty" aria-hidden="true">TXT</span>'}
                 <span class="leaderboard-post__copy">
                   <strong class="leaderboard-post__title">${escapeHtml(post.title)}</strong>
-                  <span class="leaderboard-post__date">${escapeHtml(formatDate(post.createdAt, fullDateFormatter))}</span>
                   <span class="leaderboard-post__source" data-source="${post.metricsSource}">${post.metricsSource === "measured" ? "실측" : "예시"}</span>
                 </span>
               </button>
@@ -433,6 +455,8 @@ function postRow(post: DeployedPostMetric): string {
             <td><span class="leaderboard-post__platforms" aria-label="배포 채널">${badges}</span></td>
             <td class="leaderboard-post__number">${numberFormatter.format(post.views)}</td>
             <td class="leaderboard-post__number">${numberFormatter.format(post.likes)}</td>
+            <!-- ⚠️ 배포일은 제목 밑이 아니라 다섯째 열이다 — 시안 「배포한 글 성과(표)」 5열 그대로(115절). -->
+            <td class="leaderboard-post__date-cell">${escapeHtml(formatDate(post.createdAt, fullDateFormatter))}</td>
           </tr>`;
 }
 
@@ -484,7 +508,7 @@ function postsSection(posts: DeployedPostMetric[], view: PostsView): string {
     return `
       <section class="leaderboard-posts" id="posts-section" aria-labelledby="leaderboard-posts-title">
         <div class="leaderboard-section__head">
-          <div><h2 id="leaderboard-posts-title">배포한 글</h2></div>
+          <div><h2 id="leaderboard-posts-title">배포한 글 성과</h2></div>
         </div>
         <div class="leaderboard-posts__empty" role="status">
           <strong>아직 배포한 홍보물이 없습니다</strong>
@@ -510,7 +534,7 @@ function postsSection(posts: DeployedPostMetric[], view: PostsView): string {
   return `
       <section class="leaderboard-posts" id="posts-section" aria-labelledby="leaderboard-posts-title">
         <div class="leaderboard-section__head">
-          <div><h2 id="leaderboard-posts-title">배포한 글</h2></div>
+          <div><h2 id="leaderboard-posts-title">배포한 글 성과</h2></div>
           <div class="leaderboard-posts__controls">
             <label class="leaderboard-posts__control">정렬
               <select data-posts-sort aria-label="배포한 글 정렬 기준">${POST_SORTS
@@ -529,7 +553,7 @@ function postsSection(posts: DeployedPostMetric[], view: PostsView): string {
         <div class="leaderboard-posts__table-wrap">
           <table class="leaderboard-posts__table">
             <caption class="leaderboard-posts__caption">${escapeHtml(caption)}</caption>
-            <thead><tr><th scope="col">홍보물</th><th scope="col">채널</th><th scope="col">조회수</th><th scope="col">좋아요</th></tr></thead>
+            <thead><tr><th scope="col">홍보물</th><th scope="col">채널</th><th scope="col">조회수</th><th scope="col">좋아요</th><th scope="col">배포일</th></tr></thead>
             <tbody>${shown.map(postRow).join("")}
             </tbody>
           </table>
@@ -732,7 +756,7 @@ function chartSectionMarkup(
             <button class="leaderboard-chart__zoom-reset" type="button" data-action="reset-zoom"${zoomed ? "" : " hidden"}>전체 기간 보기</button>
           </div>
         </div>
-        ${channelCardsMarkup(data.accounts, visibleTrends, metric, channel, overlay)}
+        ${chartTotalMarkup(data, visibleTrends, metric, cumulative, channel, overlay)}
         <p class="leaderboard-chart__hint">스크롤로 확대·축소, 드래그로 이동</p>
         <div class="leaderboard-chart__plot" data-chart-plot>${chartPlotMarkup(
           visibleTrends,
@@ -744,7 +768,37 @@ function chartSectionMarkup(
           zoom,
           data.accounts.some((account) => account.connected),
         )}</div>
+        ${channelCardsMarkup(data.accounts, visibleTrends, metric, channel, overlay)}
       </section>`;
+}
+
+/**
+ * 제목 바로 밑의 큰 합계 — 시안 「76,016 · 지난 2주 대비 +101.6% · 4개 채널 합계 · 최근 14일
+ * 조회수 합계 · 일 단위」(115절). 채널 카드는 시안대로 **플롯 아래**에 두고, 이 블록이 그 위를 맡는다.
+ * ⚠️ 값은 칩·요약 카드와 **같은 함수**(sumTrend / sumPlatform / trendChange)로 낸다 —
+ *    한 화면에서 두 자리가 다른 수를 보이면 그것이 결함이다(25절).
+ * ⚠️ 라벨은 「이전 기간 대비」다. 시안의 「지난 2주 대비」는 14일 전용이고, trendChange 는
+ *    보는 창의 **앞 절반 대 뒤 절반**을 견주므로 「2주」라 적으면 7일·30일에서 거짓이 된다.
+ * ⚠️ 겹쳐보기·전체 합계는 연결된 채널의 합, 채널을 골랐으면 그 채널만 — activeChartSeries 와 같은 갈래.
+ */
+function chartTotalMarkup(
+  data: LeaderboardData, visibleTrends: SocialTrend[], metric: LeaderboardMetric, cumulative: boolean,
+  channel: SocialPlatform | null, overlay: boolean,
+): string {
+  if (visibleTrends.length === 0) return "";
+  const picked = !overlay && channel ? visibleTrends.find((trend) => trend.platform === channel) : undefined;
+  const value = picked ? sumPlatform(picked, metric) : sumTrend(visibleTrends, metric);
+  const change = trendChange(picked ? [picked] : visibleTrends, metric);
+  const metricLabel = METRICS.find((entry) => entry.id === metric)?.label ?? metric;
+  const who = picked ? PLATFORM_LABELS[picked.platform] : `${visibleTrends.length}개 채널 합계`;
+  // 구독자는 흐르는 값이 아니라 현재값이다 — sumTrend 도 마지막 점을 쓴다(leaderboard-metrics.ts).
+  const how = metric === "followers" ? "현재값" : "합계";
+  return `
+        <div class="leaderboard-chart__total">
+          <strong class="leaderboard-chart__total-value">${escapeHtml(numberFormatter.format(value))}</strong>
+          <span class="leaderboard-chart__total-change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">이전 기간 대비 ${changeText(change)}</span>
+          <p class="leaderboard-chart__total-note">${escapeHtml(who)} · 최근 ${data.periodDays}일 ${escapeHtml(metricLabel)} ${how} · ${cumulative ? "누적" : "일 단위"}</p>
+        </div>`;
 }
 
 /** 캔버스 + 미니 막대 패널 — 같은 확대 범위를 공유하므로 늘 함께 다시 그린다(renderChart()). */
