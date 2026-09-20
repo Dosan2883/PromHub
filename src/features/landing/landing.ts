@@ -48,7 +48,8 @@ export const INTRO_LEAD = "주제만 넣으면 문구와 카드뉴스가 자동�
 export const SUMMARY = [
   "한국관광공사 오픈 API 연동",
   "문구 · 카드뉴스 자동 생성",
-  "검수 후 다채널 동시 배포",
+  // ⚠️ 「검수」→「검토」(116절) — 스튜디오 STEP_NAMES 와 같은 말. 「검수」는 규격 검사를 뜻하는데 그 자리에서 하는 일은 읽고 고치는 것이다.
+  "검토 후 다채널 동시 배포",
 ];
 
 function escapeHtml(value: string): string {

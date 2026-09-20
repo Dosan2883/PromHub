@@ -43,8 +43,8 @@ import type {
 /**
  * ⚠️ 셋째 칸은 「검수」였다. 검수는 품질 검사를 뜻해 규격에 맞는지 재는 말인데,
  *    그 자리에서 하는 일은 나온 글을 읽고 고치는 것이라 「검토」로 바꿨다.
- * ⚠️ 홈 화면의 제작 흐름과 랜딩 요약에는 아직 「검수」가 남아 있다(home.ts · landing.ts).
- *    그쪽은 시안이 문구를 못박은 자리라 함께 바꾸려면 시안부터 손봐야 한다.
+ * ⚠️ 홈 화면의 제작 흐름과 랜딩 요약도 「검토」로 맞췄다(116절). 시안(README)에는 「검수」가 남아 있다 —
+ *    시안은 그때의 기록이라 안 고친다. 한 서비스 안에서 같은 단계를 두 이름으로 부르지 않는다.
  */
 const STEP_NAMES = ["주제 입력", "생성", "검토", "배포"];
 
@@ -719,7 +719,9 @@ export function mountContentStudio(root: HTMLElement): void {
           <p class="brief-form__divider" aria-hidden="true"></p>
           <div class="brief-form__actions">
             <button class="primary-action" type="submit">문구 만들기</button>
-            <button class="ghost-action" type="button" data-action="skip-copy">숏폼 업로드로 넘어가기</button>
+            <!-- ⚠️ 이름을 하는 일에 맞췄다(116절). 이 단추는 문구 생성을 건너뛰고 **카드뉴스 칸으로** 스크롤한다
+                 (skipCopyButton 핸들러 → cardnewsPanel.scrollIntoView). 「숏폼 업로드로」라고 적혀 있어 눌러도 숏폼 칸이 안 나왔다. -->
+            <button class="ghost-action" type="button" data-action="skip-copy">문구 없이 카드뉴스로 넘어가기</button>
           </div>
           <p class="studio-status" hidden role="status"></p>
           <button class="ghost-action brief-ai-toggle" type="button" data-action="toggle-ai-settings" aria-expanded="false">AI 설정</button>
@@ -750,16 +752,20 @@ export function mountContentStudio(root: HTMLElement): void {
             </div>
             <div class="studio-empty__note">
               <div class="studio-empty__note-text">
-                <p class="studio-empty__title" data-empty-title>주제를 입력하면 여기에 결과물이 만들어집니다</p>
+                <!-- ⚠️ 「만들어집니다」→「모입니다」(116절) — 이 상자 안에 「숏폼 영상」 슬롯이 있고 그것은 올리는 것이다. -->
+                <p class="studio-empty__title" data-empty-title>주제를 입력하면 여기에 결과물이 모입니다</p>
                 <!-- ⚠️ 숏폼의 「최대 3분」을 뺐다(114절) — 자동 생성이 걷히고 업로드로 바뀌어
-                     우리가 걸리는 시간을 말할 수 없다. 올리는 사람의 파일이다. -->
-                <p class="studio-empty__hint" data-empty-hint>문구는 즉시, 이미지는 약 30초가 걸립니다 · 숏폼은 만들어 둔 MP4 를 올립니다</p>
+                     우리가 걸리는 시간을 말할 수 없다. 올리는 사람의 파일이다.
+                     ⚠️ 「약 30초」도 뺐다(116절) — 코드 어디에도 그 수의 근거가 없다(30_000 은 전부 타임아웃). -->
+                <p class="studio-empty__hint" data-empty-hint>문구가 먼저 나오고 이미지는 조금 더 걸립니다 · 숏폼은 만들어 둔 MP4 를 올립니다</p>
               </div>
             </div>
           </div>
 
           <div class="draft-panel" hidden>
-            <p class="studio-eyebrow" id="draft-title">01 문구 · 편집 가능</p>
+            <!-- ⚠️ 「01」이 위 INPUT 과 겹쳐 「02」로(116절). 눈썹은 칸 차례(INPUT·문구·카드뉴스·숏폼·배포·완료)를 세고,
+                 상단 단계 띠(주제 입력·생성·검토·배포)와는 다른 눈금이다 — 둘을 합치는 것은 미결. -->
+            <p class="studio-eyebrow" id="draft-title">02 문구 · 편집 가능</p>
             <!--
               ⚠️ 근거 없이 쓴 글이라는 표시. 지금까지 이 사실은 **AI 에게만** 전해졌고
               담당자는 몰랐다. 지자체 공식 계정으로 나가는 글이라 사람이 알아야 한다.
@@ -1430,7 +1436,7 @@ export function mountContentStudio(root: HTMLElement): void {
     if (!cuts.length) {
       return `
               <span class="crop__label">${escapeHtml(CROP_LABELS.none)}</span>
-              <p class="crop__missing">카드뉴스 이미지가 없습니다. 생성 단계에서 먼저 만들어 주세요.</p>`;
+              <p class="crop__missing">카드뉴스 이미지가 없습니다. 검토 단계의 「카드뉴스 만들기」로 먼저 만들어 주세요.</p>`;
     }
 
     const index = shownCutFor(channel.id);
@@ -1888,12 +1894,15 @@ export function mountContentStudio(root: HTMLElement): void {
      * ⚠️ 빈 상태와 같은 자리를 쓴다. 따로 만들면 칸이 하나 더 생겨 화면이 흔들린다.
      * ⚠️ 시간을 말하지 않는다 — 제공자·모델에 따라 갈리고, 틀린 예고는 없느니만 못하다.
      */
+    // ⚠️ 아래 두 기본 문장은 위 마크업(data-empty-title / data-empty-hint)과 **같은 글**이어야 한다(116절).
+    //    마크업만 고치고 여기를 안 고쳐 화면에 옛 글이 그대로 떴다 — 같은 글이 둘인 자리다(함정 22).
     emptyTitle.textContent = busy === "copy"
       ? "문구를 만들고 있습니다"
-      : "주제를 입력하면 여기에 결과물이 만들어집니다";
+      : "주제를 입력하면 여기에 결과물이 모입니다";
     emptyHint.textContent = busy === "copy"
-      ? "제목·본문·해시태그와 제작 대본을 함께 씁니다. 잠시만 기다려 주세요."
-      : "문구는 즉시, 이미지는 약 30초가 걸립니다 · 숏폼은 만들어 둔 MP4 를 올립니다";
+      // ⚠️ 「제작 대본」→「카드뉴스 프롬프트」(116절) — 숏폼 대본은 6df158c 에서 걷혔다(shortFormScript 0건).
+      ? "제목·본문·해시태그와 카드뉴스 프롬프트를 함께 씁니다. 잠시만 기다려 주세요."
+      : "문구가 먼저 나오고 이미지는 조금 더 걸립니다 · 숏폼은 만들어 둔 MP4 를 올립니다";
     emptyPanel.dataset.busy = String(busy === "copy");
     draftPanel.hidden = (activeStep !== 1 && activeStep !== 2) || !draft;
     cardnewsPanel.hidden = activeStep !== 2;

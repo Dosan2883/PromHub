@@ -27,11 +27,17 @@ import type { HomeAuthDetail, HomeFaq, HomeFormat, HomeGalleryCard, HomeGalleryF
 const WORKFLOW_STEPS: WorkflowStep[] = [
   {
     id: "brief", index: "01", name: "주제 입력", tone: "violet", visual: "form",
-    description: "축제명이나 관광지 이름을 입력하고, 읽는 사람과 올릴 채널, 말투와 목표까지 함께 설정하면 그에 딱 맞는 초안이 만들어집니다",
+    // ⚠️ 「올릴 채널」을 뺐다(116절) — 브리프 폼에 채널 칸이 없다(ContentBrief: topic·audience·region·
+    //    knownFacts·tone·goal). 채널은 04 배포에서 고른다. 옆 그림의 「채널」 칩은 aria-hidden 목업이다.
+    description: "축제명이나 관광지 이름을 입력하고, 읽는 사람과 말투, 목표까지 함께 설정하면 그에 딱 맞는 초안이 만들어집니다",
   },
   // ⚠️ 숏폼을 뺐다(114절) — 자동으로 만들어지는 것은 문구와 카드뉴스뿐이다. 숏폼은 올린다.
-  { id: "generate", index: "02", name: "생성", tone: "sky", visual: "generate", description: "문구와 카드뉴스가 동시에 만들어집니다" },
-  { id: "review", index: "03", name: "검수", tone: "rose", visual: "review", description: "담당자가 수정하고 승인합니다" },
+  // ⚠️ 「동시에」도 뺐다(116절) — 「문구 만들기」는 문구만 내고, 카드뉴스는 「카드뉴스 만들기」를 따로 누른다.
+  //    스튜디오 자신이 「문구 → 카드뉴스 → 숏폼 순서로 진행됩니다」라고 적는다.
+  { id: "generate", index: "02", name: "생성", tone: "sky", visual: "generate", description: "문구가 먼저 나오고, 이어서 카드뉴스가 만들어집니다" },
+  // ⚠️ 「검수」→「검토」(116절) — 스튜디오 STEP_NAMES 가 먼저 「검토」로 바꿨는데 홈·랜딩만 남아 있었다.
+  //    「승인」도 뺐다 — 그런 단추가 없다. 실제 단추는 「배포 단계로 넘어가기」다.
+  { id: "review", index: "03", name: "검토", tone: "rose", visual: "review", description: "담당자가 읽고 고친 뒤 배포로 넘깁니다" },
   { id: "publish", index: "04", name: "배포", tone: "violet", visual: "deploy", description: "여러 채널로 한 번에 내보냅니다" },
 ];
 
@@ -65,7 +71,9 @@ const FORMATS: HomeFormat[] = [
     icon: "image",
     title: "채널 규격에 맞춘<br>카드뉴스 이미지",
     // 2048×2048 이었다. 실제 규격은 1080×1080 이고 v2E 시안도 그렇게 고쳤다 — 69절 13.
-    description: "실제 한국관광공사 사진을 기반으로 1080×1080 정사각형 카드뉴스 이미지를 즉시 생성합니다.",
+    // ⚠️ 「즉시」를 뺐다(116절) — 스튜디오 빈 상태가 「이미지는 조금 더 걸린다」고 말한다. 1080×1080 은
+    //    69절이 정한 채널 규격(인스타 피드 크롭)이라 둔다. 생성 원본은 제공자에 따라 1024·2048 이다.
+    description: "실제 한국관광공사 사진을 기반으로 1080×1080 정사각형 카드뉴스 이미지를 생성합니다.",
   },
   {
     id: "short-form",
@@ -98,12 +106,15 @@ const FAQS: HomeFaq[] = [
   {
     id: "edit",
     question: "만들어진 문구를 직접 수정할 수 있나요?",
-    answer: "검수 단계에서 문구, 해시태그, 카드뉴스 문안을 모두 수정할 수 있습니다. 담당자가 승인하기 전에는 어떤 채널로도 배포되지 않습니다.",
+    // ⚠️ 「검수」→「검토」 · 「승인」→「배포 단계로 넘기기 전에는」(116절) — 승인 단추가 없다.
+    answer: "검토 단계에서 문구, 해시태그, 카드뉴스 문안을 모두 수정할 수 있습니다. 배포 단계로 넘기기 전에는 어떤 채널로도 나가지 않습니다.",
   },
   {
     id: "channel",
     question: "어떤 채널로 바로 배포되나요?",
-    answer: "인스타그램, 유튜브, 페이스북, X를 지원하며 계정을 한 번 연결하면 이후에는 채널을 선택해 한 번에 내보낼 수 있습니다.",
+    // ⚠️ 배포 채널 여덟 중 둘(카카오톡 채널·유튜브 커뮤니티)은 mode: "manual" — 파일을 내려받아
+    //    직접 올린다(content-studio.ts CHANNELS). 「한 번에」가 전부에 참은 아니라 FAQ 에서만 갈라 말한다(116절).
+    answer: "인스타그램, 유튜브 쇼츠, 페이스북, X는 계정을 한 번 연결하면 채널을 골라 한 번에 게시됩니다. 카카오톡 채널과 유튜브 커뮤니티는 파일을 내려받아 직접 올립니다.",
   },
   {
     id: "video",
@@ -233,7 +244,7 @@ function sectionBadge(kind: "workflow" | "gallery" | "analytics"): string {
 /* ---------- 워크플로 02·03·04 다이어그램 (조각 · 82절) ---------- */
 
 /**
- * 형식 아이콘 셋 — **02 의 결과 노드와 03 의 검수 캡슐이 같은 것을 쓴다.**
+ * 형식 아이콘 셋 — **02 의 결과 노드와 03 의 검토 캡슐이 같은 것을 쓴다.**
  * ⚠️ 조각은 같은 SVG 를 두 자리에 각각 적어 두었다. 그대로 옮기면 한쪽만 고쳐질 수 있어
  *    한 벌로 모았다(40절).
  */
@@ -255,7 +266,7 @@ const WF_CHANNEL_ICONS: Record<string, string> = {
   x: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4.6" fill="#0F1419"/><path d="M6.4 6.2 H9.3 L11.9 9.9 L14.9 6.2 H17.4 L13.2 11.3 L17.8 17.8 H14.9 L12.1 13.8 L8.8 17.8 H6.3 L10.8 12.3 Z" fill="#FFFFFF"/></svg>',
 };
 
-/** 승인 체크 — 03 의 캡슐 셋이 같은 것을 쓴다. */
+/** 검토 완료 체크 — 03 의 캡슐 셋이 같은 것을 쓴다. */
 const WF_CHECK = '<svg class="wf-check" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3 L4.6 8.9 L10 3.2" fill="none" stroke="#4AA37B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /**
@@ -364,13 +375,14 @@ function wfFigure(kind: "generate" | "review" | "deploy"): string {
     wfWire("M150 253 C 194 253 192 169 230 169", "wfGradRev", 1)}
               </svg>
               <div class="wf-inputs">${inputs}
-              </div>${wfChip("검수")}
+              </div>${wfChip("검토")}
               <div class="wf-outcome">
                 <div class="wf-outcome-pill">
                   <svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3 L4.6 8.9 L10 3.2" fill="none" stroke="#5B3BE0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   <span>배포 준비 완료</span>
                 </div>
-                <span class="wf-caption">4개 채널 대기</span>
+                <!-- ⚠️ 「4개 채널」→「다채널」(116절) — 랜딩 요약과 같은 말. 그림의 아이콘 넷(DEPLOY_NODES)은 그대로다. -->
+                <span class="wf-caption">다채널 대기</span>
               </div>
             </div>`;
   }
@@ -392,7 +404,7 @@ function wfFigure(kind: "generate" | "review" | "deploy"): string {
     wfWire("M290 172 C 352 172 356 270 382 270", "wfGradDep", 1.5)}
               </svg>
               <div class="wf-source">
-                <div class="wf-pill"><span class="wf-live"></span><span>검수 완료</span></div>
+                <div class="wf-pill"><span class="wf-live"></span><span>검토 완료</span></div>
                 <!-- ⚠️ 가운뎃점 사이 공백을 뺐다 — 조각은 「문구 · 카드뉴스 · 숏폼」인데 **105.1px** 이라
                      389 에서 쓸 수 있는 97px 을 넘었다. 공백 넷을 빼면 **93.1px** 로 들어간다(실측).
                      ⚠️ 셋을 줄이거나 뭉뚱그리지 않았다 — 무엇이 나오는지가 이 줄의 내용이다(82절). -->
@@ -1254,12 +1266,13 @@ export function mountHome(root: HTMLElement): void {
           <h2 class="home-generate__title" id="home-generate-title">홍보물 제작하기</h2>
           <!-- ⚠️ 숏폼을 「완성됩니다」에서 뺐다(114절) — 자동으로 나오는 초안은 문구와 카드뉴스뿐이고
                숏폼은 만들어 둔 MP4 를 올린다. 대신 뒷문장에서 올리는 것으로 말한다. -->
-          <p class="home-generate__lead">축제나 관광지 이름만 입력하면 채널별 규격에 맞춘 문구·카드뉴스 초안이 한 번에 완성됩니다. 숏폼 영상을 올려 함께 묶고, 검수 후 바로 배포하세요.</p>
+          <p class="home-generate__lead">축제나 관광지 이름만 입력하면 채널별 규격에 맞춘 문구·카드뉴스 초안이 한 번에 완성됩니다. 숏폼 영상을 올려 함께 묶고, 검토 후 바로 배포하세요.</p>
         </div>
         <ol class="home-steps">${steps()}
         </ol>
-        <!-- 카드 셋은 시안에서 이 구역 안에 있다. 제 이름을 잃지 않게 안쪽 section 으로 둔다. -->
-        <section class="home-formats" aria-label="한 번에 만들어지는 세 가지 형식">
+        <!-- 카드 셋은 시안에서 이 구역 안에 있다. 제 이름을 잃지 않게 안쪽 section 으로 둔다.
+             ⚠️ aria-label 에서 「한 번에 만들어지는」을 뺐다(116절) — 셋 중 숏폼은 올리는 것이다. -->
+        <section class="home-formats" aria-label="홍보물 형식 세 가지">
           <div class="home-formats__grid">${FORMATS.map((format, index) => formatCard(format, index)).join("")}
           </div>
         </section>

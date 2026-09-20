@@ -1687,10 +1687,6 @@ html.native-shell .shortform-panel .edit-block {
   .settings-card__cta:hover { filter: brightness(1.06); }
 }
 
-.settings-card__cta--soon { border-color: var(--line-strong); background: var(--paper); color: var(--faint); cursor: not-allowed; }
-@media (hover: hover) {
-  .settings-card__cta--soon:hover { filter: none; }
-}
 
 /* 마이페이지. 설정 화면의 카드를 그대로 쓰고, 그 안에 놓일 입력 한 벌만 더한다. */
 /* 제목 자리를 탭이 대신하지만, 화면에 제목이 없으면 보조기기가 이 화면을 부를 이름을 잃는다. */
