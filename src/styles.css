@@ -802,6 +802,24 @@ html.native-shell .cut-grid .cut { flex: 0 0 100%; max-width: 100%; scroll-snap-
   letter-spacing: 0.08em;
 }
 
+/* ⚠️⚠️ **만드는 중이라는 것을 칸이 스스로 말한다.** 글만 바꿔서는 눈이 안 가서,
+   테두리를 실선·보라로 올리고 은은히 숨 쉬게 한다 — 「눌리긴 했나」를 없애는 자리다.
+   ⚠️ 문구를 만드는 동안이므로 **배너·문구 칸만** 움직인다. 카드뉴스·숏폼은 아직 차례가
+      아니고, 셋이 다 뛰면 무엇을 기다리는지 오히려 흐려진다.
+   ⚠️ 모션을 줄이기로 한 사람에게는 **색만** 바뀌고 움직이지 않는다(2절). */
+.studio-empty[data-busy="true"] .studio-slot--wide .studio-slot__box {
+  border-style: solid;
+  border-color: var(--accent-soft);
+  color: var(--accent-strong);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-empty[data-busy="true"] .studio-slot--wide .studio-slot__box { animation: studio-slot-breathe 1.4s ease-in-out infinite; }
+}
+@keyframes studio-slot-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
 .studio-slot--square .studio-slot__box { aspect-ratio: 1 / 1; }
 .studio-slot--vertical .studio-slot__box { aspect-ratio: 9 / 16; }
 .studio-slot--wide .studio-slot__box { aspect-ratio: 16 / 7; }

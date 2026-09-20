@@ -786,10 +786,10 @@ export function mountContentStudio(root: HTMLElement): void {
             </div>
             <div class="studio-empty__note">
               <div class="studio-empty__note-text">
-                <p class="studio-empty__title">주제를 입력하면 여기에 결과물이 만들어집니다</p>
+                <p class="studio-empty__title" data-empty-title>주제를 입력하면 여기에 결과물이 만들어집니다</p>
                 <!-- ⚠️ 숏폼의 「최대 3분」을 뺐다(114절) — 자동 생성이 걷히고 업로드로 바뀌어
                      우리가 걸리는 시간을 말할 수 없다. 올리는 사람의 파일이다. -->
-                <p class="studio-empty__hint">문구는 즉시, 이미지는 약 30초가 걸립니다 · 숏폼은 만들어 둔 MP4 를 올립니다</p>
+                <p class="studio-empty__hint" data-empty-hint>문구는 즉시, 이미지는 약 30초가 걸립니다 · 숏폼은 만들어 둔 MP4 를 올립니다</p>
               </div>
             </div>
           </div>
@@ -1185,6 +1185,8 @@ export function mountContentStudio(root: HTMLElement): void {
   const factSourceInput = root.querySelector<HTMLInputElement>("[data-fact-source]");
   const factSourceNote = root.querySelector<HTMLElement>("[data-fact-source-note]");
   const emptyPanel = root.querySelector<HTMLElement>(".studio-empty");
+  const emptyTitle = root.querySelector<HTMLElement>("[data-empty-title]");
+  const emptyHint = root.querySelector<HTMLElement>("[data-empty-hint]");
   const outputLabel = root.querySelector<HTMLElement>(".studio-output__label");
   const outputCount = root.querySelector<HTMLElement>(".studio-output__count");
   const studioBody = root.querySelector<HTMLElement>(".studio-body");
@@ -1254,6 +1256,7 @@ export function mountContentStudio(root: HTMLElement): void {
     || !briefPhoto || !briefPhotoImage || !briefPhotoTitle || !briefPhotoMeta || !draftPanel || !draftUnverified || !knownFactsField || !knownFactsInput
     || !knownFactsCount || !factSourceField || !factSourceInput || !factSourceNote
     || !emptyPanel || !outputLabel || !outputCount || !studioBody || !studioBodyStack || !studioOutput || !titleInput
+    || !emptyTitle || !emptyHint
     || !contentInput || !mediaStatus || !mediaPreview || !videoElement
     || !imageButton || !imageCount || !cardApiKeyInput || !cardProviderLabel
     || !checkCardModelsButton || !cardModelSelect || !cardModelSelectWrap || !cardModelStatus
@@ -2055,6 +2058,20 @@ export function mountContentStudio(root: HTMLElement): void {
     studioBodyStack.hidden = activeStep === 0;
     studioOutput.hidden = activeStep === 0 || activeStep === 3;
     emptyPanel.hidden = activeStep !== 1 || phase !== "empty";
+    /**
+     * ⚠️⚠️ **만드는 중이라는 것을 이 칸이 말한다.**
+     *    「문구 만들기」를 눌러도 결과가 올 때까지 여기는 「주제를 입력하면…」 그대로여서,
+     *    눌린 것인지 아닌지 알 수 없었다 — 왼쪽 폼의 상태 줄은 눈이 가는 자리가 아니다.
+     * ⚠️ 빈 상태와 같은 자리를 쓴다. 따로 만들면 칸이 하나 더 생겨 화면이 흔들린다.
+     * ⚠️ 시간을 말하지 않는다 — 제공자·모델에 따라 갈리고, 틀린 예고는 없느니만 못하다.
+     */
+    emptyTitle.textContent = busy === "copy"
+      ? "문구를 만들고 있습니다"
+      : "주제를 입력하면 여기에 결과물이 만들어집니다";
+    emptyHint.textContent = busy === "copy"
+      ? "제목·본문·해시태그와 제작 대본을 함께 씁니다. 잠시만 기다려 주세요."
+      : "문구는 즉시, 이미지는 약 30초가 걸립니다 · 숏폼은 만들어 둔 MP4 를 올립니다";
+    emptyPanel.dataset.busy = String(busy === "copy");
     draftPanel.hidden = (activeStep !== 1 && activeStep !== 2) || !draft;
     cardnewsPanel.hidden = activeStep !== 2;
     shortformPanel.hidden = activeStep !== 2;
