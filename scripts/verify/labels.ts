@@ -312,6 +312,64 @@ check(/\$\{channelCardsMarkup\(data\.accounts, visibleTrends/.test(LEADERBOARD),
 check(/\["instagram", "youtube", "facebook", "x"\]/.test(LEADERBOARD), "연결 상태 판정이 지원하는 SNS 네 종류를 모두 받는다");
 check(/connected\.size > 0[\s\S]{0,220}SNS 계정이 연결되어 있습니다[\s\S]{0,260}연결된 SNS 계정이 없습니다/.test(LEADERBOARD), "상단 안내는 성과 유무가 아니라 연결 상태를 따른다");
 
+const deckSource = fs.readFileSync("src/features/deck/deck.ts", "utf8");
+const metricsSource = fs.readFileSync("src/features/leaderboard/leaderboard-metrics.ts", "utf8");
+const deckTestFile = path.join(DIR, "labels-deck-channels.mts");
+fs.writeFileSync(deckTestFile, [
+  extract(FEED, "function escapeHtml"),
+  extract(metricsSource, "function sumPlatform"),
+  extract(metricsSource, "function trendChange"),
+  extract(metricsSource, "function changeText"),
+  'const numberFormatter = new Intl.NumberFormat("ko-KR");',
+  'const PLATFORM_LABELS = { instagram: "Instagram", youtube: "YouTube", facebook: "Facebook", x: "X" };',
+  'const channelMarkMarkup = () => "";',
+  extract(deckSource, "function channelBarsMarkup"),
+  "export { channelBarsMarkup };",
+].join("\n\n"));
+const deckTest = await import(pathToFileURL(deckTestFile).href + "?v=" + fs.statSync(deckTestFile).mtimeMs);
+for (const platform of ["instagram", "youtube", "facebook", "x"]) {
+  const account = { platform, connected: true };
+  const empty = deckTest.channelBarsMarkup([account], []);
+  check(empty.includes('data-connected="true"') && !empty.includes("연동이 필요합니다")
+    && empty.includes('class="deck-summary-channel__value">0</span>') && empty.includes("변화 없음"),
+  `대시보드 ${platform}: 성과가 없어도 연결 표시와 0 유지`);
+  const measured = deckTest.channelBarsMarkup([account], [{ platform, points: [{ views: 12 }, { views: 18 }] }]);
+  check(measured.includes('class="deck-summary-channel__value">30</span>'), `대시보드 ${platform}: 실제 성과 합계 유지`);
+  const disconnected = deckTest.channelBarsMarkup([{ ...account, connected: false }], []);
+  check(disconnected.includes('data-connected="false"') && disconnected.includes("연동이 필요합니다"),
+    `대시보드 ${platform}: 미연동 계정 안내 유지`);
+}
+
+const leaderboardTrendTestFile = path.join(DIR, "labels-leaderboard-trends.mts");
+fs.writeFileSync(leaderboardTrendTestFile, [
+  "type LeaderboardData = any; type SocialTrend = any;",
+  extract(LEADERBOARD, "function zeroTrendDates"),
+  extract(LEADERBOARD, "function connectedTrends"),
+  "export { connectedTrends };",
+].join("\n\n"));
+const leaderboardTrendTest = await import(pathToFileURL(leaderboardTrendTestFile).href + "?v=" + fs.statSync(leaderboardTrendTestFile).mtimeMs);
+const continuousZeroTrends = leaderboardTrendTest.connectedTrends({
+  generatedAt: "2026-09-20T12:00:00.000Z",
+  periodDays: 3,
+  accounts: [
+    { platform: "facebook", connected: true },
+    { platform: "instagram", connected: true },
+    { platform: "youtube", connected: false },
+  ],
+  trends: [{ platform: "instagram", points: [
+    { date: "2026-09-18", views: 1, likes: 2, followers: 3 },
+    { date: "2026-09-19", views: 4, likes: 5, followers: 6 },
+    { date: "2026-09-20", views: 7, likes: 8, followers: 9 },
+  ] }],
+});
+check(continuousZeroTrends.length === 2, "성과 화면은 연결된 SNS만 추이에 포함한다");
+check(continuousZeroTrends[0].platform === "facebook"
+  && continuousZeroTrends[0].points.length === 3
+  && continuousZeroTrends[0].points.every((point) => point.views === 0 && point.likes === 0 && point.followers === 0),
+"성과가 없는 연결 SNS를 선택 기간 내내 0인 추이로 만든다");
+check(continuousZeroTrends[1].platform === "instagram" && continuousZeroTrends[1].points[2].views === 7,
+  "성과가 있는 연결 SNS의 실제 추이는 유지한다");
+
 console.log("\n" + (fail === 0 ? "전부 통과" : fail + "건 실패"));
 
 // pnpm verify가 실패 지점에서 멈추도록 종료 코드를 남긴다.

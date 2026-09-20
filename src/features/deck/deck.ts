@@ -238,10 +238,10 @@ function channelBarsMarkup(accounts: SocialAccount[], trends: SocialTrend[]): st
   const max = Math.max(1, ...totals);
   const items = accounts.map((account, index) => {
     const trend = trendByPlatform.get(account.platform);
-    const connected = account.connected && Boolean(trend);
+    const connected = account.connected;
     const total = totals[index]!;
     const width = connected ? Math.round((total / max) * 100) : 0;
-    const change = connected ? trendChange([trend!], "views") : 0;
+    const change = connected && trend ? trendChange([trend], "views") : 0;
     const valueMarkup = connected
       ? `
           <span class="deck-summary-channel__value">${escapeHtml(numberFormatter.format(total))}</span>

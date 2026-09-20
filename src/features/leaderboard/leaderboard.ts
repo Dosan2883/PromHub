@@ -673,10 +673,39 @@ function accountDialog(accounts: SocialAccount[]): string {
     </dialog>`;
 }
 
-/** 연결된 계정의 추이만 센다 — deck 화면과 같은 규칙이다(결정문 25절). */
+/**
+ * 서버 추이가 하나도 없을 때도 선택 기간의 날짜축을 만든다. 일부 채널의 추이가 있으면
+ * 그 날짜를 그대로 써서 모든 채널의 점이 같은 인덱스에서 같은 날을 가리키게 한다.
+ */
+function zeroTrendDates(data: LeaderboardData): string[] {
+  const observedDates = data.trends.find((trend) => trend.points.length > 0)?.points.map((point) => point.date);
+  if (observedDates?.length) return observedDates;
+  const generatedAt = new Date(data.generatedAt);
+  const end = Number.isNaN(generatedAt.valueOf()) ? new Date() : generatedAt;
+  end.setUTCHours(0, 0, 0, 0);
+  return Array.from({ length: data.periodDays }, (_, index) => {
+    const date = new Date(end);
+    date.setUTCDate(end.getUTCDate() - (data.periodDays - index - 1));
+    return date.toISOString().slice(0, 10);
+  });
+}
+
+/**
+ * 연결된 계정의 추이만 센다. 연결됐지만 아직 성과가 없는 SNS도 선택 기간 내내 0인
+ * 추이를 넣는다. 그래야 연결 상태가 사라지지 않고 그래프에서 0이 지속되는 것으로 보인다.
+ */
 function connectedTrends(data: LeaderboardData): SocialTrend[] {
-  const connected = new Set(data.accounts.filter((account) => account.connected).map((account) => account.platform));
-  return data.trends.filter((trend) => connected.has(trend.platform));
+  const trendByPlatform = new Map(data.trends.map((trend) => [trend.platform, trend]));
+  const dates = zeroTrendDates(data);
+  return data.accounts.flatMap((account) => {
+    if (!account.connected) return [];
+    const trend = trendByPlatform.get(account.platform);
+    if (trend?.points.length) return [trend];
+    return [{
+      platform: account.platform,
+      points: dates.map((date) => ({ date, views: 0, likes: 0, followers: 0 })),
+    }];
+  });
 }
 
 /**
