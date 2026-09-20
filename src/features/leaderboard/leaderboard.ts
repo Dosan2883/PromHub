@@ -68,28 +68,22 @@ function socialAccounts(value: unknown): SocialAccount[] | undefined {
  *
  *    지우지 않고 두는 이유와 되살리는 법은 결정문 26절에 있다.
  */
-function summaryCards(data: LeaderboardData, trends: SocialTrend[]): string {
-  const cards: { metric: LeaderboardMetric; label: string; note: string }[] = [
-    {
-      metric: "views",
-      label: "총 조회수",
-      note: data.summary.viewTotalBasis === "deployed-posts" ? "동기화된 배포 글 누적 합계" : "선택 기간 합계",
-    },
-    { metric: "likes", label: "총 좋아요", note: "선택 기간 합계" },
-    { metric: "followers", label: "총 구독자", note: "연결 계정 현재값" },
+/**
+ * 요약 카드 셋 — 시안 그대로 **라벨 + 숫자만**(119절). 증감 칩과 「동기화된 배포 글 누적 합계 · 이전 기간
+ * 대비」 설명 줄은 걷었다. 이전 기간 대비 증감은 바로 아래 그래프의 큰 합계 알약이 보여 준다(115절·118절).
+ * ⚠️ summary.viewTotalBasis(총 조회수가 배포 글 합인지 기간 추이 합인지)는 화면에서 사라졌다 — 서버 계약은 그대로다.
+ */
+function summaryCards(data: LeaderboardData): string {
+  const cards: { metric: LeaderboardMetric; label: string }[] = [
+    { metric: "views", label: "총 조회수" },
+    { metric: "likes", label: "총 좋아요" },
+    { metric: "followers", label: "총 구독자" },
   ];
-  return cards.map((card) => {
-    const change = trendChange(trends, card.metric);
-    return `
+  return cards.map((card) => `
         <article class="leaderboard-summary__card" data-metric="${card.metric}">
-          <div class="leaderboard-summary__head">
-            <span class="leaderboard-summary__label">${card.label}</span>
-            <span class="leaderboard-summary__change" data-direction="${change < 0 ? "down" : change > 0 ? "up" : "flat"}">${changeText(change)}</span>
-          </div>
+          <span class="leaderboard-summary__label">${card.label}</span>
           <strong class="leaderboard-summary__value">${numberFormatter.format(summaryMetricValue(data.summary, card.metric))}${data.source === "demo" ? '<span class="leaderboard-summary__demo">예시</span>' : ""}</strong>
-          <span class="leaderboard-summary__note">${card.note} · 이전 기간 대비</span>
-        </article>`;
-  }).join("");
+        </article>`).join("");
 }
 
 function metricTabs(activeMetric: LeaderboardMetric): string {
@@ -983,7 +977,7 @@ function renderSuccess(
           : "<strong>예시 데이터로 보는 화면입니다.</strong> 실제 계정 연동 전에도 그래프와 게시물 성과 흐름을 확인할 수 있습니다."}</span>
       </aside>
 
-      <section class="leaderboard-summary" aria-label="성과 요약">${summaryCards(data, visibleTrends)}
+      <section class="leaderboard-summary" aria-label="성과 요약">${summaryCards(data)}
       </section>
 
       ${chartSectionMarkup(data, visibleTrends, metric, cumulative, channel, overlay, zoom)}
