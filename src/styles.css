@@ -5673,15 +5673,18 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-chart__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 /* 제목 밑 큰 합계 — 시안 실측(44px/700 Mono · 증감 12.5px/700 · 부제 12.5px #6B6480), 115절.
    ⚠️ 증감 셋 색은 아래 칩(__chip-change)과 같은 값이다 — 한 카드 안에서 두 색을 쓰지 않는다. */
-.leaderboard-chart__total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 14px; }
+.leaderboard-chart__total { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; margin-top: 14px; margin-bottom: 10px; }
+.leaderboard-chart__total-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .leaderboard-chart__total-value { font-family: var(--mono); font-size: 44px; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; color: #241C3B; }
-.leaderboard-chart__total-change { font-family: var(--mono); font-size: 12.5px; font-weight: 700; }
-.leaderboard-chart__total-change[data-direction="up"] { color: #1F7A5A; }
-.leaderboard-chart__total-change[data-direction="down"] { color: #B4462F; }
-.leaderboard-chart__total-change[data-direction="flat"] { color: #8A83A0; }
-.leaderboard-chart__total-note { flex-basis: 100%; margin: 0; font-size: 12.5px; color: #6B6480; }
-/* 입력 방식을 적지 않는 규칙(46절 ③)의 예외 — 스크롤·드래그는 시안이 준 실제 조작법이다. */
-.leaderboard-chart__hint { margin: 14px 0 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
+/* 증감 알약(118절) — 시안 headDeltaStyle: Mono 12.5/700 · radius 7 · 4px 9px · 초록/붉은 바탕. 변화 없음은 회색 바탕. */
+.leaderboard-chart__total-change { font-family: var(--mono); font-size: 12.5px; font-weight: 700; padding: 4px 9px; border-radius: 7px; white-space: nowrap; }
+.leaderboard-chart__total-change[data-direction="up"] { color: #1F7A5A; background: #E6F4EE; }
+.leaderboard-chart__total-change[data-direction="down"] { color: #B4462F; background: #FBEBE7; }
+.leaderboard-chart__total-change[data-direction="flat"] { color: #6B6480; background: #F4F1FE; }
+.leaderboard-chart__total-note { margin: 6px 0 0; font-size: 12.5px; color: #6B6480; }
+/* 입력 방식을 적지 않는 규칙(46절 ③)의 예외 — 스크롤·드래그는 시안이 준 실제 조작법이다.
+   자리는 큰 합계 줄의 오른쪽(시안이 비워 둔 칸, 118절) — 플롯 위에 한 줄을 따로 차지하지 않는다. */
+.leaderboard-chart__hint { margin: 0; color: var(--muted); font-size: var(--text-caption-size); line-height: var(--text-caption-leading); }
 /* 확대했을 때만 나타난다(deck.ts hidden 토글) — 안 보일 때 자리를 차지하지 않는다. */
 .leaderboard-chart__zoom-reset {
   border: 1px solid var(--line-strong);
@@ -5778,16 +5781,21 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 .leaderboard-chart__canvas { position: relative; overflow: hidden; width: 100%; min-height: 240px; border-bottom: 1px solid #EDE9F6; touch-action: pan-y; cursor: grab; }
 .leaderboard-chart__canvas:active { cursor: grabbing; }
 .leaderboard-chart__svg { display: block; width: 100%; height: auto; min-height: 240px; }
-.leaderboard-chart__grid line { stroke: #F4F1FA; stroke-width: 1; }
+/* 눈금줄 셋(118절, 시안 chartGrid) — 기준선만 진하다(#E4DDF8). 글자는 svg 단위라 1440 에서 ×1.38 로 보인다(9 → 12.4px). */
+.leaderboard-chart__grid line { stroke: #F0ECF9; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.leaderboard-chart__grid--base line { stroke: #E4DDF8; }
 .leaderboard-chart__grid text,
-.leaderboard-chart__date { fill: #8A83A0; font-family: var(--mono); font-size: 9.5px; }
+.leaderboard-chart__date { fill: #8A83A0; font-family: var(--mono); font-size: 9px; }
+/* 달이 바뀌는 자리 — 플롯의 세로 표시선과 날짜 축의 「9월」(시안 axisMajor: 1px #EAE3F8 · 10.5px/700 #5B2BD9). */
+.leaderboard-chart__month-mark { stroke: #EAE3F8; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.leaderboard-chart__month { fill: #5B2BD9; font-weight: 700; font-size: 9.5px; }
 
 /* 그림 안에 박힌 워터마크. 꺾은선보다 먼저 그려져 데이터를 가리지 않는다.
    opacity 0.28은 흰 배경 대비 1.19:1이라 "예시"라는 사실이 읽히지 않았다.
    이 글자의 목적은 그래프만 잘라 캡처해도 예시임이 같이 가는 것이므로
    읽히는 쪽을 우선해 0.5(1.38:1)로 올린다. 가리는 것은 점선 눈금뿐이다. */
 .leaderboard-chart__demo { fill: var(--faint-mark); font-family: var(--mono); font-size: var(--text-display-size); letter-spacing: 0.18em; opacity: 0.5; }
-.leaderboard-chart__line { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.leaderboard-chart__line { fill: none; stroke: var(--ink); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .leaderboard-chart__dot { fill: var(--paper); stroke: var(--ink); stroke-width: 2.8; vector-effect: non-scaling-stroke; }
 .leaderboard-chart__line[data-platform="instagram"], .leaderboard-chart__dot[data-platform="instagram"] { stroke: var(--sns-instagram); }
 .leaderboard-chart__line[data-platform="youtube"], .leaderboard-chart__dot[data-platform="youtube"] { stroke: var(--sns-youtube); }
@@ -5814,7 +5822,9 @@ html[data-offline="true"] .app-nav { box-shadow: 0 2px 0 var(--muted); }
 @media (prefers-reduced-motion: no-preference) {
   .leaderboard-chart__pan.is-settling { transition: transform var(--duration-sm) ease-out; }
 }
-.leaderboard-chart__area { pointer-events: none; }
+/* 날짜 축(118절) — 미니 막대(라인 모드) 또는 플롯(막대 모드) 바로 아래. 본 차트와 같은 viewBox 폭이라 x 가 맞는다. */
+.leaderboard-chart__axis { overflow: hidden; }
+.leaderboard-chart__axissvg { display: block; width: 100%; height: auto; }
 
 /* 호버 툴팁 — README 값 그대로(배경 #241C3B, radius 9px, 그림자). */
 .leaderboard-chart__tooltip {
@@ -8359,6 +8369,8 @@ html[data-offline="true"] .deck-rail__offline { display: flex; }
      같은 xFrac 이라도 화면 위치가 어긋난다. */
   .leaderboard-chart__minipanel { overflow-x: auto; }
   .leaderboard-chart__minisvg { width: 720px; max-width: none; }
+  .leaderboard-chart__axis { overflow-x: auto; }
+  .leaderboard-chart__axissvg { width: 720px; max-width: none; }
   .leaderboard-posts { padding: 20px 16px; }
   .leaderboard-posts__table th, .leaderboard-posts__table td { padding-inline: 8px; }
   .leaderboard-post-dialog { width: calc(100% - 20px); max-height: calc(100dvh - 20px); border-radius: var(--radius-lg); }
